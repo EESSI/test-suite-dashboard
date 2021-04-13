@@ -1,9 +1,13 @@
 <template>
   <div id="nav">
-    <router-link to="/">Home</router-link> |
+    <router-link to="/">Dashboard</router-link> |
     <router-link to="/about">About</router-link>
   </div>
   <router-view/>
+  <div class="d-flex w-100 h-5 justify-content-end">
+      <img class="m-2" alt="EAR logo" src="./assets/ear.png">
+      <img class="m-2" alt="SURF logo" src="./assets/surf.svg">
+  </div>
 </template>
 
 <style lang="scss">
@@ -26,5 +30,9 @@
       color: #42b983;
     }
   }
+}
+
+.h-5 {
+  height: 5vh!important;
 }
 </style>
