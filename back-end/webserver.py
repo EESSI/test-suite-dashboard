@@ -88,8 +88,9 @@ def job_stats():
             entry['dc_power'] = dc_power
             entry['time'] = time
             entry['avg_frequency'] = avg_f
+            # Total job energy, same value as reported by eacct, see ear_acct.c
+            entry['energy'] = dc_power * time
             
-    
             # DC_power | DRAM_power | PCK_power | EDP      | GBS     | TPI     | CPI      | Gflops    | time    | FLOPS1     | FLOPS2   | FLOPS3 | FLOPS4 | FLOPS5    | FLOPS6 | FLOPS7 | FLOPS8 | instructions | cycles      | avg_f   | def_f   | min_GPU_sig_id | max_GPU_sig_id
             #cur.execute('select GBS, TPI, CPI, Gflops, time from Signatures where id=?', (signature_id,))
             #gbs, tpi, cpi, gflops, time = next(cur)
@@ -113,7 +114,16 @@ def job_stats():
 
 if __name__ == '__main__':
     
+    import sys
+    
+    if len(sys.argv) == 2:
+        port = int(sys.argv[1])
+    else:
+        port = PORT
+        
+    print('Listening on port %d' % port)
+    
     app.debug = True
-    app.run(port=PORT)
+    app.run(port=port)
     
 
