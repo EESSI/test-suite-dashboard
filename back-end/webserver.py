@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 import sys, datetime, math, os, re, socket, subprocess
-from flask import Flask, request, g, redirect, url_for, abort, render_template, flash, jsonify
+from flask import Flask, request, g, redirect, url_for, abort, render_template, flash, jsonify, make_response
 #from flask_wtf import Form
 #from flask_login import LoginManager, current_user, login_user, login_required, logout_user
 #from wtforms import TextAreaField, IntegerField, BooleanField, StringField, PasswordField, SelectField, validators
@@ -106,10 +106,11 @@ def job_stats():
             # Job not found
             pass
             
+    response = make_response(jsonify(res))
     header = response.headers
     header['Access-Control-Allow-Origin'] = '*'            
         
-    return jsonify(res)
+    return response
 
 
 
