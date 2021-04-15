@@ -63,6 +63,10 @@ def index():
 @app.route('/job-stats', methods=['POST'])
 def job_stats():
     #print(request.json)
+    
+    if 'ids' not in request.json:
+        return 'No job ids specified!', 400
+    
     assert 'ids' in request.json
     ids = request.json['ids']
 
