@@ -79,27 +79,48 @@ def job_stats():
 
             entry = dict(job_id=job_id, app_name=app_name, policy=policy, threshold=threshold, procs=procs)
 
+            
             cur.execute('select power_signature_id from Applications where job_id=? and step_id=4294967291', (job_id,))
             power_signature_id = next(cur)[0]
             print('power_signature', power_signature_id)
-
             cur.execute('select DC_power, time, avg_f from Power_signatures where id=?', (power_signature_id,))
             dc_power, time, avg_f = next(cur)
-            entry['dc_power'] = dc_power
+            entry['avg_dc_power'] = dc_power
             entry['time'] = time
-            entry['avg_frequency'] = avg_f
+            entry['avg_frequency'] = avg_f            
             # Total job energy, same value as reported by eacct, see ear_acct.c
-            entry['energy'] = dc_power * time
+            #entry['energy'] = dc_power * time
+            total_job_energy = 0.0
             
-            # DC_power | DRAM_power | PCK_power | EDP      | GBS     | TPI     | CPI      | Gflops    | time    | FLOPS1     | FLOPS2   | FLOPS3 | FLOPS4 | FLOPS5    | FLOPS6 | FLOPS7 | FLOPS8 | instructions | cycles      | avg_f   | def_f   | min_GPU_sig_id | max_GPU_sig_id
-            #cur.execute('select GBS, TPI, CPI, Gflops, time from Signatures where id=?', (signature_id,))
-            #gbs, tpi, cpi, gflops, time = next(cur)
-            #entry['gbs'] = gbs
-            #entry['tpi'] = tpi
-            #entry['cpi'] = cpi
-            #entry['gflops'] = gflops
-            #entry['time'] = time            
-
+            step = 0
+            step_data = []
+            while True:
+                total_step_energy = 0.0
+                
+                cur.execute('select node_id, signature_id from Applications where job_id=? and step_id=? order by node_id', (job_id, step))
+                
+                signatures = list(cur)
+                if len(signatures) == 0:
+                    break
+                    
+                node_data = []
+                for node_id, signature_id in signatures:
+                    cur.execute('select DC_power, GBS, TPI, CPI, Gflops, time, instructions, cycles, avg_f, def_f from Signatures where id=?', (signature_id,))
+                    dc_power, gbs, tpi, cpi, gflops, time, instructions, cycles, avg_f, def_f = next(cur)
+                    d = dict(node=node_id, dc_power=dc_power, gbs=gbs, tpi=tpi, cpi=cpi, gflops=gflops, time=time, instructions=instructions, cycles=cycles, avg_f=avg_f, def_f=def_f)
+                    d['energy'] = step_energy = dc_power*time
+                    total_step_energy += step_energy
+                    node_data.append(d)
+                    
+                step_data.append(dict(step=step, node_data=node_data, energy=total_step_energy))
+                total_job_energy += total_step_energy
+                    
+                step += 1
+                    
+            #print(step_data)            
+            entry['steps'] = step_data
+            entry['energy'] = total_job_energy
+            
             res.append(entry)
         except StopIteration:
             print('Unknown Job ID %d' % job_id)
