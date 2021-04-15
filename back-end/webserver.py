@@ -105,6 +105,9 @@ def job_stats():
             print('Unknown Job ID %d' % job_id)
             # Job not found
             pass
+            
+    header = response.headers
+    header['Access-Control-Allow-Origin'] = '*'            
         
     return jsonify(res)
 
