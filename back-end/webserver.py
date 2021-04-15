@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 import sys, datetime, math, os, re, socket, subprocess
-from flask import Flask, request, g, redirect, url_for, abort, render_template, flash, jsonify
+from flask import Flask, request, g, redirect, url_for, abort, render_template, flash, jsonify, make_response
+from flask_cors import CORS
 #from flask_wtf import Form
 #from flask_login import LoginManager, current_user, login_user, login_required, logout_user
 #from wtforms import TextAreaField, IntegerField, BooleanField, StringField, PasswordField, SelectField, validators
@@ -45,6 +46,7 @@ def close_db(e=None):
 # App
 
 app = Flask(__name__)
+CORS(app)
 app.config.from_object(__name__)
 
 # Load default config and override config from an environment variable
@@ -62,7 +64,10 @@ def index():
 
 @app.route('/job-stats', methods=['POST'])
 def job_stats():
-    #print(request.json)
+    #print(request.json)    
+    if 'ids' not in request.json:
+        return 'No job ids specified!', 400
+    
     assert 'ids' in request.json
     ids = request.json['ids']
 
@@ -70,7 +75,7 @@ def job_stats():
 
     db = get_db()
     cur = db.cursor()
-    for job_id in ids:
+    for job_id in map(int, ids):
         print('job', job_id)
         # XXX need to include node_id as well?
         try:
@@ -79,31 +84,57 @@ def job_stats():
 
             entry = dict(job_id=job_id, app_name=app_name, policy=policy, threshold=threshold, procs=procs)
 
+            
             cur.execute('select power_signature_id from Applications where job_id=? and step_id=4294967291', (job_id,))
             power_signature_id = next(cur)[0]
             print('power_signature', power_signature_id)
-
             cur.execute('select DC_power, time, avg_f from Power_signatures where id=?', (power_signature_id,))
             dc_power, time, avg_f = next(cur)
-            entry['dc_power'] = dc_power
+            entry['avg_dc_power'] = dc_power
             entry['time'] = time
-            entry['avg_frequency'] = avg_f
+            entry['avg_frequency'] = avg_f            
+            # Total job energy, same value as reported by eacct, see ear_acct.c
+            #entry['energy'] = dc_power * time
+            total_job_energy = 0.0
             
-    
-            # DC_power | DRAM_power | PCK_power | EDP      | GBS     | TPI     | CPI      | Gflops    | time    | FLOPS1     | FLOPS2   | FLOPS3 | FLOPS4 | FLOPS5    | FLOPS6 | FLOPS7 | FLOPS8 | instructions | cycles      | avg_f   | def_f   | min_GPU_sig_id | max_GPU_sig_id
-            #cur.execute('select GBS, TPI, CPI, Gflops, time from Signatures where id=?', (signature_id,))
-            #gbs, tpi, cpi, gflops, time = next(cur)
-            #entry['gbs'] = gbs
-            #entry['tpi'] = tpi
-            #entry['cpi'] = cpi
-            #entry['gflops'] = gflops
-            #entry['time'] = time            
-
+            step = 0
+            step_data = []
+            while True:
+                total_step_energy = 0.0
+                
+                cur.execute('select node_id, signature_id from Applications where job_id=? and step_id=? order by node_id', (job_id, step))
+                
+                signatures = list(cur)
+                if len(signatures) == 0:
+                    break
+                    
+                node_data = []
+                for node_id, signature_id in signatures:
+                    cur.execute('select DC_power, GBS, TPI, CPI, Gflops, time, instructions, cycles, avg_f, def_f from Signatures where id=?', (signature_id,))
+                    dc_power, gbs, tpi, cpi, gflops, time, instructions, cycles, avg_f, def_f = next(cur)
+                    d = dict(node=node_id, dc_power=dc_power, gbs=gbs, tpi=tpi, cpi=cpi, gflops=gflops, time=time, instructions=instructions, cycles=cycles, avg_f=avg_f, def_f=def_f)
+                    d['energy'] = step_energy = dc_power*time
+                    total_step_energy += step_energy
+                    node_data.append(d)
+                    
+                step_data.append(dict(step=step, node_data=node_data, energy=total_step_energy))
+                total_job_energy += total_step_energy
+                    
+                step += 1
+                    
+            #print(step_data)            
+            entry['steps'] = step_data
+            entry['energy'] = total_job_energy
+            
             res.append(entry)
         except StopIteration:
             print('Unknown Job ID %d' % job_id)
             # Job not found
             pass
+            
+    #response = make_response(jsonify(res))
+    #header = response.headers
+    #header['Access-Control-Allow-Origin'] = '*'            
         
     return jsonify(res)
 
@@ -113,7 +144,16 @@ def job_stats():
 
 if __name__ == '__main__':
     
+    import sys
+    
+    if len(sys.argv) == 2:
+        port = int(sys.argv[1])
+    else:
+        port = PORT
+        
+    print('Listening on port %d' % port)
+    
     app.debug = True
-    app.run(port=PORT)
+    app.run(port=port)
     
 
