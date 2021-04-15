@@ -3,7 +3,7 @@
         <table class="table table-bordered table-striped table-sm table-hover hover-cursor">
         <thead>
             <tr>
-                <template v-for="(val, col_name) in tableData" :key="col_name">
+                <template v-for="(val, col_name) in tableData[0]" :key="col_name">
                     <th scope="col">                        
                         <div>{{ col_name }}</div>
                     </th>
@@ -11,10 +11,10 @@
             </tr>
         </thead>
         <tbody>
-            <template v-for="(vals, idx) in Object.values(tableData)[0]" :key="idx">
+            <template v-for="(rowData, idx) in tableData" :key="idx">
                 <tr>
-                    <template v-for="(column, col_name) in tableData" :key="col_name + idx">
-                      <td>{{ column[idx] }}</td>
+                    <template v-for="(val, col_name) in rowData" :key="col_name + idx">
+                      <td>{{ val }}</td>
                     </template>
                 </tr>                
             </template>
@@ -24,16 +24,16 @@
 </template>
 
 <script lang="ts">
-import { defineComponent } from 'vue';
-
-interface TableData {
-    [column_name: string]: number[];
-}
+import { defineComponent, PropType } from 'vue';
+import { JobInfo } from '../store'
 
 export default defineComponent({
   name: 'DynamicTable',
   props: {
-    tableData: Object as () => TableData,
+    tableData: {
+        type: Object as PropType<JobInfo[]>,
+        default: new Array<JobInfo>(),
+    },
   },
 });
 </script>
