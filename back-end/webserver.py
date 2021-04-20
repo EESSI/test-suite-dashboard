@@ -137,7 +137,8 @@ def job_stats():
                     cur.execute('select DC_power, GBS, TPI, CPI, Gflops, time, instructions, cycles, avg_f, def_f from Signatures where id=?', (signature_id,))
                     dc_power, gbs, tpi, cpi, gflops, time, instructions, cycles, avg_f, def_f = next(cur)
                     d = dict(node=node_id, dc_power=dc_power, gbs=gbs, tpi=tpi, cpi=cpi, gflops=gflops, time=time, instructions=instructions, cycles=cycles, avg_f=avg_f, def_f=def_f)
-                    d['energy'] = step_energy = dc_power*time
+                    d['energy_j'] = step_energy = dc_power*time
+                    d['energy_kwh'] = d['energy_j'] / (3600*1000)
                     total_step_energy += step_energy
                     node_data.append(d)
                     
@@ -148,7 +149,26 @@ def job_stats():
                     
             #print(step_data)            
             entry['steps'] = step_data
-            entry['energy'] = total_job_energy
+            entry['energy_j'] = total_job_energy  
+            total_job_energy_kwh = entry['energy_kwh'] = total_job_energy / (3600*1000)
+            
+            # Number of households (with average Dutch household in a year)
+            house_hold_equivalent = total_job_energy_kwh / 2730
+            # Distance (km) driveable by average electric car on the Dutch roads
+            electric_car_equivalent = 100 * total_job_energy_kwh / 20.2
+            # Surface area (m2) of solar panels needed to produce same energy in a year in NL
+            solar_panel_equivalent = total_job_energy_kwh / 316.8 * 1.868352
+            
+            entry['consumption_equivalents'] = [
+                dict(type='House holds', value=house_hold_equivalent, tooltip='Number of Dutch households with average electricity consumption in a year',
+                    source='<a href="https://www.nibud.nl/consumenten/energie-en-water/">Energie en water</a>, Nibud, 2020', icon='/static/household.svg'),
+                dict(type='Electric car distance', value=electric_car_equivalent, unit='km', tooltip='Distance (km) driveable by an average electric passenger car in The Netherlands', 
+                    source='"Real-world fuel consumption of passenger cars and light commercial vehicles (TNO 2020 R11664)", TNO Traffic &amp; Transport, October 2020', icon='/static/electric-car.svg'),
+                dict(type='Solar panel area', value=solar_panel_equivalent, unit='m^2', tooltip='Surface area (m2) of solar panels needed to produce same amount of energy in a year in The Netherlands', 
+                    source='<a href="https://www.essent.nl/content/particulier/energie-besparen/zonnepanelen/vergelijken.html">Zonnepanelen vergelijken</a>, medium panel of 360Wp, size 1.776x1.052m',
+                    icon='/static/solar-panel.svg')
+            ]
+            
             entry['slurm_data'] = slurm_data
             
             res.append(entry)
