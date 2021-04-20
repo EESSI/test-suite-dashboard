@@ -1,20 +1,34 @@
 <template>
   <div class="d-flex w-100 h-100 justify-content-center align-items-center flex-column">
-    <div class="card m-2 p-2 shadow d-flex justify-content-center align-items-center flex-column">
-        <h3>Job signature plot</h3>
-        <ParallelPlot/>
+    <div class="d-flex flex-row">
+      <div class="card m-2 p-2 shadow d-flex justify-content-center align-items-center flex-column">
+          <h3>Job signature plot</h3>
+          <ParallelPlot/>
+      </div>
+      <div class="card m-2 p-2 shadow d-flex  align-items-center flex-column">
+          <h3>Query job information</h3>
+          <form v-on:submit.prevent="submitQuery">
+            <div class="form-group">
+              <label for="jobids">Job ids</label>
+              <input v-model="ids" type="text" class="form-control" id="jobids" placeholder="Type job ids comma separated (xxxx, xxxx, ...)">
+            </div>
+            <button type="submit" class="btn btn-primary">Submit</button>
+          </form>
+      </div>
     </div>
-    <div class="card m-2 p-2 shadow d-flex justify-content-center align-items-center flex-column">
+    <div class="fit-content card m-2 p-2 shadow d-flex justify-content-center align-items-center flex-column">
         <h3>Raw ear data</h3>
-        <DynamicTable :tableData="tableData"/>
+        <DynamicTable :tableData="jobData"/>
     </div>
   </div>
 </template>
 
 <script lang="ts">
-import { defineComponent } from 'vue';
+import { defineComponent, computed, ref } from 'vue';
 import ParallelPlot from '@/components/ParallelPlot.vue';
 import DynamicTable from '@/components/DynamicTable.vue';
+import { useStore } from 'vuex'
+import { JobInfo } from '../store'
 
 export default defineComponent({
   name: 'Dashboard',
@@ -23,10 +37,33 @@ export default defineComponent({
     DynamicTable,
   },
   setup(){
-    let tableData = {'a':[4,5,3,2], 'b':[5,2521,1,235], 'c':[2,455,62,1]}
+    const store = useStore()
+
+    const ids = ref("");
+
+    const jobData = computed(() => {
+        return store.state.jobData
+    })
+
+    function submitQuery(){
+      let idsArr : string[] = ids.value.split(',')
+      store.dispatch('get_jobdata', {'ids':idsArr})
+    }
+
     return{
-        tableData
+        jobData,
+        submitQuery,
+        ids
     }
   }
 });
 </script>
+
+<style scoped lang="scss">
+.flex-grow {
+  flex-grow: 1;
+}
+.fit-content{
+  width:fit-content;
+}
+</style>
