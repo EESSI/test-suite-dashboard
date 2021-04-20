@@ -61,6 +61,30 @@ app.config.update(TEMPLATES_AUTO_RELOAD=True)
 @app.route('/')
 def index():
     return render_template('index.html')
+    
+def get_slurm_data(db, jobid):
+    try:
+        data = []
+        r = subprocess.run(['/usr/bin/sacct', '-j', str(jobid), '-l'], capture_output=True, check=True) 
+        lines = r.stdout.decode('utf8').split('\n')
+        fields = lines[0].split()
+        # We need to use the separator lengths to figure out the per-column values :-/
+        separators = lines[1].split()
+        for line in lines[2:]:
+            if line == '':
+                continue
+                
+            entry = {}
+            start = 0
+            for field, separator in zip(fields, separators):                
+                value = line[start:start+len(separator)].strip()
+                entry[field] = value
+                start += len(separator) + 1
+
+            data.append(entry)
+        return data
+    except subprocess.CalledProcessError:
+        return None    
 
 @app.route('/job-stats', methods=['POST'])
 def job_stats():
@@ -77,14 +101,14 @@ def job_stats():
     cur = db.cursor()
     for job_id in map(int, ids):
         print('job', job_id)
-        # XXX need to include node_id as well?
+        slurm_data = get_slurm_data(db, job_id)        
         try:
+            # XXX need to include node_id as well?
             cur.execute('select app_id, policy, threshold, procs from Jobs where id=? and step_id=0', (job_id,))
             app_name, policy, threshold, procs = next(cur)
 
             entry = dict(job_id=job_id, app_name=app_name, policy=policy, threshold=threshold, procs=procs)
 
-            
             cur.execute('select power_signature_id from Applications where job_id=? and step_id=4294967291', (job_id,))
             power_signature_id = next(cur)[0]
             print('power_signature', power_signature_id)
@@ -125,6 +149,7 @@ def job_stats():
             #print(step_data)            
             entry['steps'] = step_data
             entry['energy'] = total_job_energy
+            entry['slurm_data'] = slurm_data
             
             res.append(entry)
         except StopIteration:
