@@ -1,15 +1,107 @@
 import { createStore } from 'vuex'
 
+interface NodeInfo {
+    avg_f: number,
+    cpi: number,
+    cycles: number,
+    dc_power: number,
+    def_f: number,
+    energy: number,
+    gbs: number,
+    gflops: number,
+    instructions: number,
+    node: string,
+    time: number,
+    tpi: number
+}
+
+interface StepInfo {
+    energy: number,
+    node_data: NodeInfo[],
+    step: number
+}
+
+interface ConsumptionEquivalentsInfo {
+    icon: string,
+    source: string,
+    tooltip: string,
+    type: string,
+    value: number
+}
+
+interface SlurmInfo {
+    AllocCPUS: string,
+    AllocTRES: string,
+    AveCPU: string,
+    AveCPUFreq: string,
+    AveDiskRead: string,
+    AveDiskWrite: string,
+    AvePages: string,
+    AveRSS: string,
+    AveVMSize: string,
+    ConsumedEnergy: string,
+    Elapsed: string,
+    ExitCode: string,
+    JobID: string,
+    JobIDRaw: string,
+    JobName: string,
+    MaxDiskRead: string,
+    MaxDiskReadNode: string,
+    MaxDiskReadTask: string,
+    MaxDiskWrite: string,
+    MaxDiskWriteNode: string,
+    MaxDiskWriteTask: string,
+    MaxPages: string,
+    MaxPagesNode: string,
+    MaxPagesTask: string,
+    MaxRSS: string,
+    MaxRSSNode: string,
+    MaxRSSTask: string,
+    MaxVMSize: string,
+    MaxVMSizeNode: string,
+    MaxVMSizeTask: string,
+    MinCPU: string,
+    MinCPUNode: string,
+    MinCPUTask: string,
+    NTasks: string,
+    Partition: string,
+    ReqCPUFreqGov: string,
+    ReqCPUFreqMax: string,
+    ReqCPUFreqMin: string,
+    ReqMem: string,
+    ReqTRES: string,
+    State: string,
+    TRESUsageInAve: string,
+    TRESUsageInMax: string,
+    TRESUsageInMaxNode: string,
+    TRESUsageInMaxTask: string,
+    TRESUsageInMin: string,
+    TRESUsageInMinNode: string,
+    TRESUsageInMinTask: string,
+    TRESUsageInTot: string,
+    TRESUsageOutAve: string,
+    TRESUsageOutMax: string,
+    TRESUsageOutMaxNode: string,
+    TRESUsageOutMaxTask: string,
+    TRESUsageOutTot: string,
+}
+
 interface JobInfo {
-    app_name: string, 
-    avg_frequency: number, 
-    dc_power: number, 
+    app_name: string,
+    avg_dc_power: number, 
+    avg_frequency: number,
+    consumption_equivalents: ConsumptionEquivalentsInfo[], 
+    energy_j: number,
+    energy_kwh: number,
     job_id: number, 
     policy: string, 
     procs: number, 
+    slurm_data: SlurmInfo[],
     threshold: number, 
-    time: number
-}
+    time: number,
+    steps: StepInfo[],
+    [key:string]: string | number | StepInfo[] | ConsumptionEquivalentsInfo[] | SlurmInfo[]
+} 
 
 interface Query {
     ids: string[]
@@ -55,4 +147,4 @@ export default createStore({
   }
 })
 
-export {JobInfo, Query}
+export {JobInfo, StepInfo, NodeInfo, Query}

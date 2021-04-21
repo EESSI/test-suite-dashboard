@@ -4,8 +4,9 @@
 
 <script lang="ts">
 import { defineComponent } from 'vue';
-import { VisualizationSpec } from 'vega-embed';
-import vegaembed from 'vega-embed';
+import * as d3 from "d3";
+import legend from "../utils/d3-legend"
+import { cars } from '../assets/data'
 
 export default defineComponent({
   name: 'ParallelPlot',
@@ -13,168 +14,121 @@ export default defineComponent({
     plotData: String,
   },
   setup(){
-    const vegaSpec: VisualizationSpec = {
-      "$schema": "https://vega.github.io/schema/vega/v5.json",
-      "description": "Parallel coordinates plot showing 7 dimensions of automobile statistics.",
-      "width": 700,
-      "height": 400,
-      "padding": 5,
+    const width = 800
+    const height = 300
 
-      "config": {
-        "axisY": {
-          "titleX": -2,
-          "titleY": 410,
-          "titleAngle": 0,
-          "titleAlign": "right",
-          "titleBaseline": "top"
+    const margin = ({top: 30, right: 10, bottom: 30, left: 10})    
+
+    const data = cars
+
+    const keys = Object.keys(data[0])    
+    const keyz = keys[0] 
+
+    const brushHeight = 50
+
+    const deselectedColor = "#ddd"
+
+    const colors = d3.interpolateBrBG
+
+    const x = new Map(Array.from(keys, key => [key, d3.scaleLinear(d3.extent(data, d => d[key]), [margin.left, width - margin.right])]))
+
+    const y = d3.scalePoint(keys, [margin.top, height - margin.bottom])
+
+    const z = d3.scaleSequential(x.get(keyz).domain().reverse(), colors)
+
+    const label = d => d.name
+
+    const line = d3.line<[string,number][]>()
+      .defined(([, value]) => value != null)
+      .x(([key, value]) => x.get(String(key))(value))
+      .y(([key]) => y(String(key)))
+
+    //const leg = d3.select('#pplot').call(legend,{color: z, title: keyz})
+
+    const svg = d3.select<SVGElement, unknown>('#pplot')
+      .create("svg")
+      .attr("viewBox", [0, 0, width, height])
+      .attr("preserveAspectRatio", "xMinYMin meet")
+      .classed('svg-content',true);
+
+    const brush = d3.brushX()
+        .extent([
+          [margin.left, -(brushHeight / 2)],
+          [width - margin.right, brushHeight / 2]
+        ])
+        .on("start brush end", brushed);
+
+    const path = svg.append("g")
+        .attr("fill", "none")
+        .attr("stroke-width", 1.5)
+        .attr("stroke-opacity", 0.4)
+          .selectAll("path")
+          .data(data.slice().sort((a:any, b:any) => d3.ascending(a[keyz], b[keyz])))
+          .join("path")
+            .attr("stroke", (d:any) => z(d[keyz]))
+            .attr("d", (d:any) => line(d3.cross<string,number,[string,number][]>(keys, [d], (key:string, d:number) => [key, d[key]])));
+
+    path.append("title")
+        .text(label);
+
+    svg.append("g")
+      .selectAll("g")
+      .data(keys)
+      .join("g")
+        .attr("transform", d => `translate(0,${y(d)})`)
+        .each(function(d) { d3.select(this).call(d3.axisBottom(x.get(d))); })
+        .call(g => g.append("text")
+          .attr("x", margin.left)
+          .attr("y", -6)
+          .attr("text-anchor", "start")
+          .attr("fill", "currentColor")
+          .text(d => d))
+        .call(g => g.selectAll("text")
+          .clone(true).lower()
+          .attr("fill", "none")
+          .attr("stroke-width", 5)
+          .attr("stroke-linejoin", "round")
+          .attr("stroke", "white"))
+        .call(brush);
+
+    const selections = new Map();
+
+    function brushed({selection}, key) {
+      if (selection === null) selections.delete(key);
+      else selections.set(key, selection.map(x.get(key).invert));
+      const selected : any[] = [];
+      path.each(function(d) {
+        const active = Array.from(selections).every(([key, [min, max]]) => d[key] >= min && d[key] <= max);
+        d3.select(this).style("stroke", active ? z(d[keyz]) : deselectedColor);
+        if (active) {
+          d3.select(this).raise();
+          selected.push(d);
         }
-      },
+      });
+      svg.property("value", selected).dispatch("input");
+    }
 
-      "data": [
-        {
-          "name": "cars",
-          "url": "data/cars.json",
-          "format": {
-            "type": "json",
-            "parse": {"Year": "date:%Y-%m-%d"}
-          },
-          "transform": [
-            { "type": "filter", "expr": "datum.Horsepower && datum.Miles_per_Gallon" },
-            { "type": "formula", "as": "Year",
-              "expr": "isNumber(datum.year) ? datum.year : year(datum.Year)" }
-          ]
-        },
-        {
-          "name": "fields",
-          "values": [
-            "Cylinders",
-            "Displacement",
-            "Weight_in_lbs",
-            "Horsepower",
-            "Acceleration",
-            "Miles_per_Gallon",
-            "Year"
-          ]
-        }
-      ],
-
-      "scales": [
-        {
-          "name": "ord", "type": "point",
-          "range": "width", "round": true,
-          "domain": {"data": "fields", "field": "data"}
-        },
-        {
-          "name": "Cylinders", "type": "linear",
-          "range": "height", "zero": false, "nice": true,
-          "domain": {"data": "cars", "field": "Cylinders"}
-        },
-        {
-          "name": "Displacement", "type": "linear",
-          "range": "height", "zero": false, "nice": true,
-          "domain": {"data": "cars", "field": "Displacement"}
-        },
-        {
-          "name": "Weight_in_lbs", "type": "linear",
-          "range": "height", "zero": false, "nice": true,
-          "domain": {"data": "cars", "field": "Weight_in_lbs"}
-        },
-        {
-          "name": "Horsepower", "type": "linear",
-          "range": "height", "zero": false, "nice": true,
-          "domain": {"data": "cars", "field": "Horsepower"}
-        },
-        {
-          "name": "Acceleration", "type": "linear",
-          "range": "height", "zero": false, "nice": true,
-          "domain": {"data": "cars", "field": "Acceleration"}
-        },
-        {
-          "name": "Miles_per_Gallon", "type": "linear",
-          "range": "height", "zero": false, "nice": true,
-          "domain": {"data": "cars", "field": "Miles_per_Gallon"}
-        },
-        {
-          "name": "Year", "type": "linear",
-          "range": "height", "zero": false, "nice": true,
-          "domain": {"data": "cars", "field": "Year"}
-        }
-      ],
-
-      "axes": [
-        {
-          "orient": "left", "zindex": 1,
-          "scale": "Cylinders", "title": "Cylinders",
-          "offset": {"scale": "ord", "value": "Cylinders", "mult": -1}
-        },
-        {
-          "orient": "left", "zindex": 1,
-          "scale": "Displacement", "title": "Displacement",
-          "offset": {"scale": "ord", "value": "Displacement", "mult": -1}
-        },
-        {
-          "orient": "left", "zindex": 1,
-          "scale": "Weight_in_lbs", "title": "Weight_in_lbs",
-          "offset": {"scale": "ord", "value": "Weight_in_lbs", "mult": -1}
-        },
-        {
-          "orient": "left", "zindex": 1,
-          "scale": "Horsepower", "title": "Horsepower",
-          "offset": {"scale": "ord", "value": "Horsepower", "mult": -1}
-        },
-        {
-          "orient": "left", "zindex": 1,
-          "scale": "Acceleration", "title": "Acceleration",
-          "offset": {"scale": "ord", "value": "Acceleration", "mult": -1}
-        },
-        {
-          "orient": "left", "zindex": 1,
-          "scale": "Miles_per_Gallon", "title": "Miles_per_Gallon",
-          "offset": {"scale": "ord", "value": "Miles_per_Gallon", "mult": -1}
-        },
-        {
-          "orient": "left", "zindex": 1,
-          "scale": "Year", "title": "Year", "format": "d",
-          "offset": {"scale": "ord", "value": "Year", "mult": -1}
-        }
-      ],
-
-      "marks": [
-        {
-          "type": "group",
-          "from": {"data": "cars"},
-          "marks": [
-            {
-              "type": "line",
-              "from": {"data": "fields"},
-              "encode": {
-                "enter": {
-                  "x": {"scale": "ord", "field": "data"},
-                  "y": {
-                    "scale": {"datum": "data"},
-                    "field": {"parent": {"datum": "data"}}
-                  },
-                  "stroke": {"value": "steelblue"},
-                  "strokeWidth": {"value": 1.01},
-                  "strokeOpacity": {"value": 0.3}
-                }
-              }
-            }
-          ]
-        }
-      ],
-    };
-
-    vegaembed(
-      '#pplot',
-      vegaSpec        
-    )
-    .then(result => console.log(result))
-    .catch(console.warn);
+    return {}
   }
 });
 </script>
 
 <style scoped lang="scss">
+
+.pplot{
+  display: inline-block;
+  position: relative;
+  width: 100%;
+  padding-bottom: 100%;
+  vertical-align: top;
+  overflow: hidden;
+}
+
+.svg-content {
+  display: inline-block;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
 
 </style>

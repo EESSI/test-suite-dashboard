@@ -1,11 +1,25 @@
 <template>
-  <div class="d-flex w-100 h-100 justify-content-center align-items-center flex-column">
+  <div class="d-flex w-100 h-100 px-4 justify-content-start align-items-stretch flex-column">
     <div class="d-flex flex-row">
-      <div class="card m-2 p-2 shadow d-flex justify-content-center align-items-center flex-column">
+      <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-start flex-column flex-grow">
           <h3>Job signature plot</h3>
           <ParallelPlot/>
       </div>
-      <div class="card m-2 p-2 shadow d-flex  align-items-center flex-column">
+      <div v-show="activeJob" class="card m-2 p-4 shadow d-flex justify-content-center align-items-center flex-column">
+        <h3 class="mb-2">Energy consumption</h3>
+        <p class="mb-2">For job with id: {{ activeJob }}</p>
+        <template :key="ce.type" v-for="ce in consumptionEquivalents">
+          <div class="align-self-start d-flex flex-column mb-4" :title="ce.tooltip">
+            <h4 class="align-self-start"> {{ ce.type }}: </h4>
+            <div class="d-flex flex-row align-items-center">
+              <img class="icon mr-2" :src="`http://localhost:7777${ce.icon}`"/>
+              <strong class="mr-1"> {{ ce.value.toFixed(6) }} </strong>
+              <small> {{ ce.unit }} </small>
+            </div>
+          </div>
+        </template>
+      </div>
+      <div class="card m-2 p-4 shadow d-flex  align-items-center flex-column">
           <h3>Query job information</h3>
           <form v-on:submit.prevent="submitQuery">
             <div class="form-group">
@@ -16,19 +30,48 @@
           </form>
       </div>
     </div>
-    <div class="fit-content card m-2 p-2 shadow d-flex justify-content-center align-items-center flex-column">
-        <h3>Raw ear data</h3>
-        <DynamicTable :tableData="jobData"/>
+    <div class="d-flex flex-row">
+      <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-stretch flex-column fit-content-height flex-grow">
+          <h3 class="align-self-center mb-2">Raw ear data</h3>
+          <div class="d-flex align-self-start flex-row mb-2">
+            <button class="btn btn-padding mr-2" :class="[activeTab == 'job' ? 'btn-primary' : 'btn-secondary']" @click="setActiveTab('job')">All jobs</button>
+            <button class="btn btn-padding mr-2" :class="[activeTab == 'step' ? 'btn-primary' : 'btn-secondary']" @click="setActiveTab('step')">Individual job</button>
+            <button class="btn btn-padding mr-2" :class="[activeTab == 'node' ? 'btn-primary' : 'btn-secondary']" @click="setActiveTab('node')">Individual step</button>
+            <div class="alert alert-primary mr-2 mb-0" > Selected job_id: 
+              <select class="form-select mr-2" v-model="activeJob">
+                <template :key="id" v-for="id in availableJobs">
+                  <option :value="id">{{ id }}</option>
+                </template>
+              </select>
+            </div>
+            <div class="alert alert-primary mr-2 mb-0"> Selected step:
+              <select class="form-select mr-2" v-model="activeStep">
+                <template :key="id" v-for="id in availableSteps">
+                  <option :value="id">{{ id }}</option>
+                </template>
+              </select>
+            </div>
+          </div>
+          <DynamicTable class="pr-2 pb-2" :tableData="tableData"/>
+      </div>
     </div>
   </div>
 </template>
 
 <script lang="ts">
-import { defineComponent, computed, ref } from 'vue';
+import { defineComponent, computed, ref, ComputedRef, watch} from 'vue';
 import ParallelPlot from '@/components/ParallelPlot.vue';
 import DynamicTable from '@/components/DynamicTable.vue';
 import { useStore } from 'vuex'
-import { JobInfo } from '../store'
+import { JobInfo, StepInfo, NodeInfo } from '../store'
+
+interface TableJobInfo extends Omit<JobInfo, 'steps' | 'consumption_equivalents' | 'slurm_data'> {
+  steps:any[],
+}
+
+interface TableStepInfo extends Omit<StepInfo, 'node_data'> {
+  node_data:any[],
+}
 
 export default defineComponent({
   name: 'Dashboard',
@@ -41,8 +84,72 @@ export default defineComponent({
 
     const ids = ref("");
 
+    const activeTab = ref("job")
+
+    const availableJobs : ComputedRef<Array<number>> = computed(()=>jobData.value.map((job: JobInfo)=>job.job_id))
+    const availableSteps : ComputedRef<Array<number>> = computed(()=>{
+      return activeJob.value ? jobData.value.find((job: JobInfo)=>job.job_id == activeJob.value).steps.map((step: StepInfo)=>step.step) : []
+    })
+
+    const activeJob = ref<number | undefined>(undefined);
+
+    const activeStep = ref<number | undefined>(undefined);
+
+    const excludeColumns = ['consumption_equivalents', 'slurm_data']
+
     const jobData = computed(() => {
-        return store.state.jobData
+      return store.state.jobData
+    })
+
+    const consumptionEquivalents = computed(()=> {
+      return jobData.value.length != 0 && activeJob.value ? jobData.value.find((job: JobInfo)=>job.job_id == activeJob.value).consumption_equivalents : [];
+    })
+
+    // When new job data comes in change active job to first job in the list
+    watch(jobData, ()=>{
+      if(jobData.value.length != 0){
+        activeJob.value = jobData.value[0].job_id
+        activeStep.value = jobData.value.find((job:JobInfo)=>job.job_id == activeJob.value).steps[0].step
+      }
+    })
+
+    const tableData = computed(() => {
+      let td = []
+      if(jobData.value.length!=0){
+        switch(activeTab.value){
+          case 'job':{
+            let jd = jobData.value;
+            td = jd.map((ji : JobInfo)=>{
+              let tdji : TableJobInfo = Object.assign({}, ji) as TableJobInfo;
+              tdji.steps = ji.steps.map((si:StepInfo)=>si.step)
+              excludeColumns.forEach((key:string)=>{
+                delete tdji[key]
+              })
+              return tdji
+            })
+            break;
+          }
+          case 'step':{
+            let sd = jobData.value.find((job:JobInfo)=>job.job_id == activeJob.value).steps;
+            td = sd.map((si : StepInfo)=>{
+              let tdsi : TableStepInfo = Object.assign({}, si);
+              tdsi.node_data = si.node_data.map((ni:NodeInfo)=>ni.node)
+              return tdsi
+            })
+            break;
+          }
+          case 'node':{
+            let nd = jobData.value.find((job:JobInfo)=>job.job_id == activeJob.value).steps.find((step:StepInfo)=>step.step == activeStep.value).node_data;
+            td = nd;
+            break;
+          }
+          default: {
+            console.log('Undefined tab')
+            break;
+          }
+        }
+      }
+      return td;
     })
 
     function submitQuery(){
@@ -50,20 +157,48 @@ export default defineComponent({
       store.dispatch('get_jobdata', {'ids':idsArr})
     }
 
+    function setActiveTab(tab:string){
+      activeTab.value = tab
+    }
+
     return{
         jobData,
         submitQuery,
-        ids
+        ids,
+        activeTab,
+        setActiveTab,
+        tableData,
+        activeJob,
+        activeStep,
+        availableJobs,
+        availableSteps,
+        consumptionEquivalents
     }
   }
 });
 </script>
 
 <style scoped lang="scss">
+
 .flex-grow {
-  flex-grow: 1;
+  flex: 1;
 }
+
 .fit-content{
   width:fit-content;
 }
+
+.fit-content-height{
+  height: fit-content;
+}
+
+.btn-padding {
+  padding: .75rem 1.25rem;
+}
+
+.icon {
+  width: 4vw;
+  height: 4vw;
+}
+
 </style>
