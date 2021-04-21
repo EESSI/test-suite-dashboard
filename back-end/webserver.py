@@ -61,6 +61,30 @@ app.config.update(TEMPLATES_AUTO_RELOAD=True)
 @app.route('/')
 def index():
     return render_template('index.html')
+    
+def get_slurm_data(db, jobid):
+    try:
+        data = []
+        r = subprocess.run(['/usr/bin/sacct', '-j', str(jobid), '-l'], capture_output=True, check=True) 
+        lines = r.stdout.decode('utf8').split('\n')
+        fields = lines[0].split()
+        # We need to use the separator lengths to figure out the per-column values :-/
+        separators = lines[1].split()
+        for line in lines[2:]:
+            if line == '':
+                continue
+                
+            entry = {}
+            start = 0
+            for field, separator in zip(fields, separators):                
+                value = line[start:start+len(separator)].strip()
+                entry[field] = value
+                start += len(separator) + 1
+
+            data.append(entry)
+        return data
+    except subprocess.CalledProcessError:
+        return None    
 
 @app.route('/job-stats', methods=['POST'])
 def job_stats():
@@ -77,14 +101,14 @@ def job_stats():
     cur = db.cursor()
     for job_id in map(int, ids):
         print('job', job_id)
-        # XXX need to include node_id as well?
+        slurm_data = get_slurm_data(db, job_id)        
         try:
+            # XXX need to include node_id as well?
             cur.execute('select app_id, policy, threshold, procs from Jobs where id=? and step_id=0', (job_id,))
             app_name, policy, threshold, procs = next(cur)
 
             entry = dict(job_id=job_id, app_name=app_name, policy=policy, threshold=threshold, procs=procs)
 
-            
             cur.execute('select power_signature_id from Applications where job_id=? and step_id=4294967291', (job_id,))
             power_signature_id = next(cur)[0]
             print('power_signature', power_signature_id)
@@ -113,7 +137,8 @@ def job_stats():
                     cur.execute('select DC_power, GBS, TPI, CPI, Gflops, time, instructions, cycles, avg_f, def_f from Signatures where id=?', (signature_id,))
                     dc_power, gbs, tpi, cpi, gflops, time, instructions, cycles, avg_f, def_f = next(cur)
                     d = dict(node=node_id, dc_power=dc_power, gbs=gbs, tpi=tpi, cpi=cpi, gflops=gflops, time=time, instructions=instructions, cycles=cycles, avg_f=avg_f, def_f=def_f)
-                    d['energy'] = step_energy = dc_power*time
+                    d['energy_j'] = step_energy = dc_power*time
+                    d['energy_kwh'] = d['energy_j'] / (3600*1000)
                     total_step_energy += step_energy
                     node_data.append(d)
                     
@@ -124,7 +149,27 @@ def job_stats():
                     
             #print(step_data)            
             entry['steps'] = step_data
-            entry['energy'] = total_job_energy
+            entry['energy_j'] = total_job_energy  
+            total_job_energy_kwh = entry['energy_kwh'] = total_job_energy / (3600*1000)
+            
+            # Number of households (with average Dutch household in a year)
+            house_hold_equivalent = total_job_energy_kwh / 2730
+            # Distance (km) driveable by average electric car on the Dutch roads
+            electric_car_equivalent = 100 * total_job_energy_kwh / 20.2
+            # Surface area (m2) of solar panels needed to produce same energy in a year in NL
+            solar_panel_equivalent = total_job_energy_kwh / 316.8 * 1.868352
+            
+            entry['consumption_equivalents'] = [
+                dict(type='House holds', value=house_hold_equivalent, tooltip='Equivalent number of Dutch households with average electricity consumption in a year',
+                    source='<a href="https://www.nibud.nl/consumenten/energie-en-water/">Energie en water</a>, Nibud, 2020', icon='/static/household.svg'),
+                dict(type='Electric car distance', value=electric_car_equivalent, unit='km', tooltip='Distance driveable by an average Dutch electric passenger car', 
+                    source='"Real-world fuel consumption of passenger cars and light commercial vehicles (TNO 2020 R11664)", TNO Traffic &amp; Transport, October 2020', icon='/static/electric-car.svg'),
+                dict(type='Solar panel area', value=solar_panel_equivalent, unit='m^2', tooltip='Surface area of solar panels needed to produce the same amount of energy in a year in The Netherlands', 
+                    source='<a href="https://www.essent.nl/content/particulier/energie-besparen/zonnepanelen/vergelijken.html">Zonnepanelen vergelijken</a>, medium panel of 360Wp, size 1.776x1.052m, efficiency 0.88',
+                    icon='/static/solar-panel.svg')
+            ]
+            
+            entry['slurm_data'] = slurm_data
             
             res.append(entry)
         except StopIteration:
