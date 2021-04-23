@@ -28,9 +28,10 @@ export default function legend(g, {
 }  
 ) {
 
-  const svg = d3.create("svg")
+  const svg = g.append("svg")
       .attr("width", width)
       .attr("height", height)
+      .attr("id", 'legend')
       .attr("viewBox", `0, 0, ${width}, ${height}`)
       .style("overflow", "visible")
       .style("display", "block");
@@ -144,5 +145,5 @@ export default function legend(g, {
         .attr("class", "title")
         .text(title));
 
-  return svg;
+  return g;
 }

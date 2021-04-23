@@ -1,13 +1,22 @@
 <template>
-  <div class="d-flex w-100 h-100 px-4 justify-content-start align-items-stretch flex-column">
-    <div class="d-flex flex-row">
-      <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-start flex-column flex-grow">
-          <h3>Job signature plot</h3>
-          <ParallelPlot/>
+  <div class="d-flex w-100 h-100 px-4 mb-4 justify-content-start align-items-stretch flex-column">
+    <div class="d-flex flex-row flex-grow">
+      <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-start flex-column flex-grow w-100">
+          <h3 class="align-self-center">Job signature plot</h3>
+          <ParallelPlot :plotData="plotData"/>
       </div>
-      <div v-show="activeJob" class="card m-2 p-4 shadow d-flex justify-content-center align-items-center flex-column">
+      <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column">
+          <h3 clas="align-self-start">Recommendations</h3>
+          <div class="d-flex justify-content-center align-items-center flex-column h-100">
+            <strong class="align-self-center">Stop computing, saves energy!</strong>
+          </div>
+      </div>
+      <div v-show="activeJob" class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column">
         <h3 class="mb-2">Energy consumption</h3>
-        <p class="mb-2">For job with id: {{ activeJob }}</p>
+        <p v-if="activeJob" class="mb-2">For job with id: {{ activeJob }}</p>
+        <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
+          <div> No job information available</div>
+        </div>
         <template :key="ce.type" v-for="ce in consumptionEquivalents">
           <div class="align-self-start d-flex flex-column mb-4" :title="ce.tooltip">
             <h4 class="align-self-start"> {{ ce.type }}: </h4>
@@ -19,6 +28,7 @@
           </div>
         </template>
       </div>
+      
       <div class="card m-2 p-4 shadow d-flex  align-items-center flex-column">
           <h3>Query job information</h3>
           <form v-on:submit.prevent="submitQuery">
@@ -31,8 +41,8 @@
       </div>
     </div>
     <div class="d-flex flex-row">
-      <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-stretch flex-column fit-content-height flex-grow">
-          <h3 class="align-self-center mb-2">Raw ear data</h3>
+      <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-stretch flex-column fit-content-height flex-grow h-100">
+          <h3 class="align-self-center mb-2">Raw EAR data</h3>
           <div class="d-flex align-self-start flex-row mb-2">
             <button class="btn btn-padding mr-2" :class="[activeTab == 'job' ? 'btn-primary' : 'btn-secondary']" @click="setActiveTab('job')">All jobs</button>
             <button class="btn btn-padding mr-2" :class="[activeTab == 'step' ? 'btn-primary' : 'btn-secondary']" @click="setActiveTab('step')">Individual job</button>
@@ -52,7 +62,7 @@
               </select>
             </div>
           </div>
-          <DynamicTable class="pr-2 pb-2" :tableData="tableData"/>
+          <DynamicTable class="pr-2 pb-2 w-100 h-100" :tableData="tableData"/>
       </div>
     </div>
   </div>
@@ -96,6 +106,7 @@ export default defineComponent({
     const activeStep = ref<number | undefined>(undefined);
 
     const excludeColumns = ['consumption_equivalents', 'slurm_data']
+    const excludePlotColumns = ['consumption_equivalents', 'slurm_data', 'app_name', 'policy', 'steps', 'node_data', 'node', 'job_id']
 
     const jobData = computed(() => {
       return store.state.jobData
@@ -152,6 +163,52 @@ export default defineComponent({
       return td;
     })
 
+    const plotData = computed(() => {
+      let pd = []
+      if(jobData.value.length!=0){
+        switch(activeTab.value){
+          case 'job':{
+            let jd = jobData.value;
+            pd = jd.map((ji : JobInfo)=>{
+              let pdji = Object.assign({}, ji);
+              excludePlotColumns.forEach((key:string)=>{
+                delete pdji[key]
+              })
+              return pdji
+            })
+            break;
+          }
+          case 'step':{
+            let sd = jobData.value.find((job:JobInfo)=>job.job_id == activeJob.value).steps;
+            pd = sd.map((si : StepInfo)=>{
+              let pdsi : TableStepInfo = Object.assign({}, si);
+              excludePlotColumns.forEach((key:string)=>{
+                delete pdsi[key]
+              })
+              return pdsi
+            })
+            break;
+          }
+          case 'node':{
+            let nd = jobData.value.find((job:JobInfo)=>job.job_id == activeJob.value).steps.find((step:StepInfo)=>step.step == activeStep.value).node_data;
+            pd = nd.map((ni : NodeInfo)=>{
+              let pdni = Object.assign({}, ni);
+              excludePlotColumns.forEach((key:string)=>{
+                delete pdni[key]
+              })
+              return pdni
+            })
+            break;
+          }
+          default: {
+            console.log('Undefined tab')
+            break;
+          }
+        }
+      }
+      return pd;
+    })
+
     function submitQuery(){
       let idsArr : string[] = ids.value.split(',')
       store.dispatch('get_jobdata', {'ids':idsArr})
@@ -168,6 +225,7 @@ export default defineComponent({
         activeTab,
         setActiveTab,
         tableData,
+        plotData,
         activeJob,
         activeStep,
         availableJobs,
