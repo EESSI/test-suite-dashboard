@@ -88,23 +88,35 @@ def get_slurm_data(db, jobid):
 
 @app.route('/job-stats', methods=['POST'])
 def job_stats():
-    #print(request.json)    
-    if 'ids' not in request.json:
-        return 'No job ids specified!', 400
-    
-    assert 'ids' in request.json
-    ids = request.json['ids']
-
-    res = []
 
     db = get_db()
     cur = db.cursor()
+    
+    #print(request.json)    
+    if 'user' in request.json:
+        user_id = request.json['user']
+        cur.execute('select distinct id from Jobs where user_id=? order by id', (user_id,))
+        ids = [row[0] for row in cur]
+    elif 'ids' in request.json:        
+        ids = request.json['ids']
+    else:
+        return 'No job ids or user specified!', 400
+        
+    include_slurm_data = 'include_slurm_data' in request.json and request.json['include_slurm_data']
+
+    res = []
+
     for job_id in map(int, ids):
         print('job', job_id)
-        slurm_data = get_slurm_data(db, job_id)        
+        
+        slurm_data = None
+        if include_slurm_data:
+            slurm_data = get_slurm_data(db, job_id)        
+        
         try:
+            # Step 0 might not exist
             # XXX need to include node_id as well?
-            cur.execute('select app_id, policy, threshold, procs from Jobs where id=? and step_id=0', (job_id,))
+            cur.execute('select app_id, policy, threshold, procs from Jobs where id=? and step_id=4294967291', (job_id,))
             app_name, policy, threshold, procs = next(cur)
 
             entry = dict(job_id=job_id, app_name=app_name, policy=policy, threshold=threshold, procs=procs)
@@ -126,16 +138,25 @@ def job_stats():
             while True:
                 total_step_energy = 0.0
                 
+                # Step 0 might not exist
                 cur.execute('select node_id, signature_id from Applications where job_id=? and step_id=? order by node_id', (job_id, step))
+                # signature_id can be NULL
                 
                 signatures = list(cur)
                 if len(signatures) == 0:
-                    break
+                    break                                    
                     
                 node_data = []
                 for node_id, signature_id in signatures:
+                    
+                    if signature_id is None:
+                        continue
+                    
+                    print(job_id, node_id, signature_id)
+                    
                     cur.execute('select DC_power, GBS, TPI, CPI, Gflops, time, instructions, cycles, avg_f, def_f from Signatures where id=?', (signature_id,))
                     dc_power, gbs, tpi, cpi, gflops, time, instructions, cycles, avg_f, def_f = next(cur)
+                    
                     d = dict(node=node_id, dc_power=dc_power, gbs=gbs, tpi=tpi, cpi=cpi, gflops=gflops, time=time, instructions=instructions, cycles=cycles, avg_f=avg_f, def_f=def_f)
                     d['energy_j'] = step_energy = dc_power*time
                     d['energy_kwh'] = d['energy_j'] / (3600*1000)
@@ -172,6 +193,7 @@ def job_stats():
             entry['slurm_data'] = slurm_data
             
             res.append(entry)
+            
         except StopIteration:
             print('Unknown Job ID %d' % job_id)
             # Job not found
