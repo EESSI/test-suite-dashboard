@@ -61,12 +61,7 @@ export default defineComponent({
     let paths : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
     let axis : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
 
-    const brush = d3.brushY ()
-          .extent([
-            [-(brushWidth / 2), margin.top - 3],
-            [(brushWidth / 2), height - margin.bottom + 3 ]
-          ])
-          .on("start brush end", brushed);
+    let brush : any = undefined; 
 
     const selections = new Map();
 
@@ -88,7 +83,15 @@ export default defineComponent({
 
     onMounted(() => {
       width = plotRoot.value.offsetWidth
-      height = plotRoot.value.offsettHeight - 10 // Remove small margin
+      height = plotRoot.value.offsetHeight - 10 // Remove small margin
+
+      brush = d3.brushY ()
+          .extent([
+            [-(brushWidth / 2), margin.top - 3],
+            [(brushWidth / 2), height - margin.bottom + 3 ]
+          ])
+          .on("start brush end", brushed);
+
 
       svg = d3.select<SVGSVGElement, unknown>('#svg-content')
         .attr("viewBox", `0, 0, ${width}, ${height}`)
@@ -158,7 +161,10 @@ export default defineComponent({
           .data(pd.slice().sort((a:any, b:any) => d3.ascending(a[keyz.value], b[keyz.value])))
           .join("path")
             .attr("stroke", (d:any) => z(d[keyz.value]))
-            .attr("d", (d:any) => line(d3.cross<string,number,[string,number]>(keys.value, [d], (key, d) => [key, d[key]])));
+            .attr("d", (d:any) => line(d3.cross<string,number,[string,number]>(keys.value, [d], (key, d) => [key, d[key]])))
+            .call(g => g.append("svg:title")
+              .text((d:any)=>d['job_id'])
+              );
       }
     }
 

@@ -8,7 +8,7 @@
       <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column">
           <h3 clas="align-self-start">Recommendations</h3>
           <div class="d-flex justify-content-center align-items-center flex-column h-100">
-            <strong class="align-self-center">Stop computing, saves energy!</strong>
+            <strong class="align-self-center">Recommendations are not available yet!</strong>
           </div>
       </div>
       <div v-show="activeJob" class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column">
@@ -33,8 +33,10 @@
           <h3>Query job information</h3>
           <form v-on:submit.prevent="submitQuery">
             <div class="form-group">
+              <label for="username">User name</label>
+              <input :disabled="ids.length != 0" v-model="username" type="text" class="form-control" id="username" :placeholder="[ids.length == 0 ? 'Type a username' : 'Remove job ids']">
               <label for="jobids">Job ids</label>
-              <input v-model="ids" type="text" class="form-control" id="jobids" placeholder="Type job ids comma separated (xxxx, xxxx, ...)">
+              <input :disabled="username.length != 0" v-model="ids" type="text" class="form-control" id="jobids" :placeholder="[username.length == 0 ? 'Type job ids comma separated (xxxx, xxxx, ...)' : 'Remove username']">
             </div>
             <button type="submit" class="btn btn-primary">Submit</button>
           </form>
@@ -93,6 +95,7 @@ export default defineComponent({
     const store = useStore()
 
     const ids = ref("");
+    const username = ref("");
 
     const activeTab = ref("job")
 
@@ -106,7 +109,7 @@ export default defineComponent({
     const activeStep = ref<number | undefined>(undefined);
 
     const excludeColumns = ['consumption_equivalents', 'slurm_data']
-    const excludePlotColumns = ['consumption_equivalents', 'slurm_data', 'app_name', 'policy', 'steps', 'node_data', 'node', 'job_id']
+    const excludePlotColumns = ['consumption_equivalents', 'slurm_data', 'app_name', 'policy', 'steps', 'node_data', 'node']
 
     const jobData = computed(() => {
       return store.state.jobData
@@ -120,7 +123,8 @@ export default defineComponent({
     watch(jobData, ()=>{
       if(jobData.value.length != 0){
         activeJob.value = jobData.value[0].job_id
-        activeStep.value = jobData.value.find((job:JobInfo)=>job.job_id == activeJob.value).steps[0].step
+        let firstStep = jobData.value.find((job:JobInfo)=>job.job_id == activeJob.value).steps[0]
+        activeStep.value = firstStep ? firstStep.step : undefined; 
       }
     })
 
@@ -211,7 +215,12 @@ export default defineComponent({
 
     function submitQuery(){
       let idsArr : string[] = ids.value.split(',')
-      store.dispatch('get_jobdata', {'ids':idsArr})
+      if(username.value.length != 0){
+        store.dispatch('get_jobdata', {'queryData':{'user':username.value}})
+      }
+      else{
+        store.dispatch('get_jobdata', {'queryData':{'ids':idsArr}})
+      }
     }
 
     function setActiveTab(tab:string){
@@ -222,6 +231,7 @@ export default defineComponent({
         jobData,
         submitQuery,
         ids,
+        username,
         activeTab,
         setActiveTab,
         tableData,

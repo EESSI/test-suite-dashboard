@@ -5,8 +5,8 @@
   </div>
   <router-view/>
   <div class="d-flex w-100 h-5 justify-content-end">
-      <img class="m-2" alt="EAR logo" src="./assets/ear.png">
-      <img class="m-2" alt="SURF logo" src="./assets/surf.svg">
+      <img class="mr-2 h-100" alt="EAR logo" src="./assets/ear.png">
+      <img class="mr-2" alt="SURF logo" src="./assets/surf.svg">
   </div>
 </template>
 

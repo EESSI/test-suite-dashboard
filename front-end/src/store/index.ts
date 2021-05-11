@@ -121,10 +121,10 @@ export default createStore({
       }
   },
   actions: {
-      get_jobdata({commit}, {ids}){
+      get_jobdata({commit}, {queryData}){
           return fetch('http://localhost:7777/job-stats', { 
                 method: 'POST',
-                body: JSON.stringify({'ids':ids}),
+                body: JSON.stringify(queryData),
                 headers: {
                     "Content-type": "application/json; charset=UTF-8"
                 },
