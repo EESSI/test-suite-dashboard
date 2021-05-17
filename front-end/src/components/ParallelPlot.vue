@@ -65,21 +65,39 @@ export default defineComponent({
 
     const selections = new Map();
 
-    function brushed({selection}, key) {
-        if (selection === null) selections.delete(key);
-        else selections.set(key, selection.reverse().map(y.get(key).invert));
-        const selected : any[] = [];
-        paths
-          .selectAll<SVGPathElement, any>("path")
-          .each(function(d,i,n) {
-            const active = Array.from(selections).every(([key, [min, max]]) => d[key] >= min && d[key] <= max);
-            d3.select(n[i]).style("stroke", active ? z(d[keyz.value]) : deselectedColor);
-            if (active) {
-              d3.select(n[i]).raise();
-              selected.push(d);
-            }
-          });
-      }
+    let movingUp = false;
+
+    function brushed({target,type,selection,sourceEvent}, key) {
+      
+      if (selection === null) selections.delete(key);
+      else{
+        if(selection[1]-selection[0] < 10 && type =='end' && sourceEvent != null){
+          selection = movingUp ? [selection[1]-10, selection[1]] : [selection[0], selection[0]+10]
+          axis
+            .selectAll<SVGGElement, string>(".axis")
+            .each((d,i,n)=>{
+              if(d == key){
+                d3.select(n[i]).call(brush.move, selection)
+              }
+            })
+        }
+        selections.set(key, selection.reverse().map(y.get(key).invert));          
+      } 
+
+      const selected : any[] = [];
+      paths
+        .selectAll<SVGPathElement, any>("path")
+        .each(function(d,i,n) {
+          const active = Array.from(selections).every(([key, [min, max]]) => d[key] >= min && d[key] <= max);
+          d3.select(n[i]).style("stroke", active ? z(d[keyz.value]) : deselectedColor);
+          if (active) {
+            d3.select(n[i]).raise();
+            selected.push(d);
+          }
+        });
+
+      movingUp = sourceEvent ? sourceEvent.movementY < 0 : movingUp;
+    }
 
     onMounted(() => {
       width = plotRoot.value.offsetWidth
@@ -91,7 +109,6 @@ export default defineComponent({
             [(brushWidth / 2), height - margin.bottom + 3 ]
           ])
           .on("start brush end", brushed);
-
 
       svg = d3.select<SVGSVGElement, unknown>('#svg-content')
         .attr("viewBox", `0, 0, ${width}, ${height}`)
@@ -116,13 +133,14 @@ export default defineComponent({
         y = new Map(Array.from(keys.value, key => [key, d3.scaleLinear<number,number>(d3.extent(pd, d => d[key]), [height - margin.bottom, margin.top])]))
 
         axis
-          .selectAll<SVGGElement, string>("g")
+          .selectAll<SVGGElement, string>(".axis")
           .remove()
 
         axis
-          .selectAll<SVGGElement, string>("g")
+          .selectAll<SVGGElement, string>(".axis")
           .data(keys.value)
           .join("g")
+            .classed('axis', true)
             .attr("transform", d => `translate(${x(d)},0)`)
             .each((d, i, n)=>{ d3.select<SVGGElement, number>(n[i] as SVGGElement).call(d3.axisLeft<number>(y.get(d)).tickFormat(d3.format("~s")))})
             .call(g => g.append("text")
