@@ -22,6 +22,7 @@ else:
 
 def get_db():
     if 'db' not in g:
+        print('opening new db connection')
 
         try:
             g.db = mariadb.connect(
@@ -35,13 +36,6 @@ def get_db():
             sys.exit(1)
 
     return g.db
-
-
-def close_db(e=None):
-    db = g.pop('db', None)
-
-    if db is not None:
-        db.close()
 
 # App
 
@@ -57,6 +51,13 @@ app.config.update(dict(
     #PASSWORD='default'
 ))
 app.config.update(TEMPLATES_AUTO_RELOAD=True)
+
+@app.teardown_appcontext
+def close_db(exception):
+    print('Closing db')
+    db = g.pop('db', None)
+    if db is not None:
+        db.close()
 
 @app.route('/')
 def index():
