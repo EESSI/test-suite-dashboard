@@ -115,37 +115,70 @@ def job_stats():
             slurm_data = get_slurm_data(db, job_id)        
         
         try:
-            # Step 0 might not exist
-            # XXX need to include node_id as well?
-            cur.execute('select app_id, policy, threshold, procs from Jobs where id=? and step_id=4294967291', (job_id,))
-            app_name, policy, threshold, procs = next(cur)
+            # Some job meta-data
+            # Step 4294967291 is apparently the "batch" step            
+            # XXX need to include node_id as well? Assume there's only a single node for the batch step
+            cur.execute('select app_id, policy, threshold from Jobs where id=? and step_id=4294967291', (job_id,))
+            app_name, policy, threshold = next(cur)
 
-            entry = dict(job_id=job_id, app_name=app_name, policy=policy, threshold=threshold, procs=procs)
+            entry = dict(job_id=job_id, app_name=app_name, policy=policy, threshold=threshold)
 
-            cur.execute('select power_signature_id from Applications where job_id=? and step_id=4294967291', (job_id,))
-            power_signature_id = next(cur)[0]
-            print('power_signature', power_signature_id)
+            cur.execute('select node_id, power_signature_id from Applications where job_id=? and step_id=4294967291', (job_id,))
+            batch_node_id, power_signature_id = next(cur)
             cur.execute('select DC_power, time, avg_f from Power_signatures where id=?', (power_signature_id,))
             dc_power, time, avg_f = next(cur)
             entry['avg_dc_power'] = dc_power
             entry['time'] = time
-            entry['avg_frequency'] = avg_f            
-            # Total job energy, same value as reported by eacct, see ear_acct.c
-            #entry['energy'] = dc_power * time
-            total_job_energy = 0.0
+            entry['avg_frequency'] = avg_f
             
-            step = 0
+            cur.execute('select distinct step_id from Applications where job_id=? order by step_id', (job_id,))
+            available_steps = [int(row[0]) for row in cur]
+            
+            # Total job energy, same value as reported by eacct, see ear_acct.c
+            total_job_energy = 0.0
+            total_job_dc_power = 0.0
+            total_job_gflops = 0.0
+            total_job_gbs = 0.0
+            
             step_data = []
-            while True:
+            
+            for step_id in available_steps:
+                print('Step', step_id)
+                
+                if step_id == 4294967291:
+                    # Batch step, use Power_signatures
+                     
+                    cur.execute('select DC_power, DRAM_POWER, PCK_power, time, avg_f, def_f from Power_signatures where id=?', (power_signature_id,))
+                    
+                    dc_power, dram_power, pck_power, time, avg_f, def_f = next(cur)
+                    
+                    d = dict(node=batch_node_id, dc_power=dc_power, dram_power=dram_power, pck_power=pck_power, 
+                        time=time, avg_f=avg_f, def_f=def_f)
+                    d['energy_j'] = total_step_energy = dc_power*time
+                    d['energy_kwh'] = d['energy_j'] / (3600*1000)                    
+                    node_data = [d]
+                    
+                    d = dict(step='batch', node_data=node_data, energy=total_step_energy)                                
+                    step_data.append(d)
+                    
+                    total_job_energy += total_step_energy
+                    
+                    continue
+                    
+                # Normal step, use Signatures
+
                 total_step_energy = 0.0
+                total_step_dc_power = 0.0
+                total_step_gflops = 0.0
+                total_step_gbs = 0.0
+                total_step_cpi = 0.0
                 
-                # Step 0 might not exist
-                cur.execute('select node_id, signature_id from Applications where job_id=? and step_id=? order by node_id', (job_id, step))
-                # signature_id can be NULL
+                cur.execute('select node_id, signature_id from Applications where job_id=? and step_id=? order by node_id', (job_id, step_id))
                 
+                # Signature_id can be NULL                
                 signatures = list(cur)
                 if len(signatures) == 0:
-                    break                                    
+                    continue                       
                     
                 node_data = []
                 for node_id, signature_id in signatures:
@@ -155,23 +188,41 @@ def job_stats():
                     
                     print(job_id, node_id, signature_id)
                     
-                    cur.execute('select DC_power, GBS, TPI, CPI, Gflops, time, instructions, cycles, avg_f, def_f from Signatures where id=?', (signature_id,))
-                    dc_power, gbs, tpi, cpi, gflops, time, instructions, cycles, avg_f, def_f = next(cur)
+                    # DC_power is total rack power, other power values are subset of that
+                    cur.execute('select DC_power, DRAM_POWER, PCK_power, GBS, TPI, CPI, Gflops, time, instructions, cycles, avg_f, def_f from Signatures where id=?', (signature_id,))
                     
-                    d = dict(node=node_id, dc_power=dc_power, gbs=gbs, tpi=tpi, cpi=cpi, gflops=gflops, time=time, instructions=instructions, cycles=cycles, avg_f=avg_f, def_f=def_f)
+                    dc_power, dram_power, pck_power, gbs, tpi, cpi, gflops, time, instructions, cycles, avg_f, def_f = next(cur)
+                    
+                    d = dict(node=node_id, dc_power=dc_power, dram_power=dram_power, pck_power=pck_power, 
+                        gbs=gbs, tpi=tpi, cpi=cpi, gflops=gflops, time=time, instructions=instructions, cycles=cycles, avg_f=avg_f, def_f=def_f)
                     d['energy_j'] = step_energy = dc_power*time
                     d['energy_kwh'] = d['energy_j'] / (3600*1000)
-                    total_step_energy += step_energy
+                    d['gflops_per_watt'] = d['gflops'] / d['dc_power']                    
                     node_data.append(d)
-                    
-                step_data.append(dict(step=step, node_data=node_data, energy=total_step_energy))
+                                        
+                    total_step_energy += step_energy
+                    total_step_dc_power += dc_power
+                    total_step_gflops += gflops
+                    total_step_gbs += gbs
+                    total_step_cpi += cpi
+
+                num_nodes = len(node_data)
+                print('%d nodes' % num_nodes)
+                
+                d = dict(step=str(step_id), node_data=node_data, energy=total_step_energy)                                
+                # Matches corresponding columns in eacct output for each step
+                d['gflops_per_watt'] = total_step_gflops / total_step_dc_power
+                d['gbs'] = total_step_gbs / num_nodes
+                d['cpi'] = total_step_cpi / num_nodes
+                step_data.append(d)
+                
                 total_job_energy += total_step_energy
-                    
-                step += 1
                     
             #print(step_data)            
             entry['steps'] = step_data
             entry['energy_j'] = total_job_energy  
+
+            # Compute energy usage equivalents
             total_job_energy_kwh = entry['energy_kwh'] = total_job_energy / (3600*1000)
             
             # Number of households (with average Dutch household in a year)
