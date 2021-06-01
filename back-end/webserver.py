@@ -110,10 +110,6 @@ def job_stats():
     for job_id in map(int, ids):
         print('job', job_id)
         
-        slurm_data = None
-        if include_slurm_data:
-            slurm_data = get_slurm_data(db, job_id)        
-        
         try:
             # Some job meta-data
             # Step 4294967291 is apparently the "batch" step            
@@ -232,7 +228,7 @@ def job_stats():
                 print('%d nodes' % num_nodes)
                 
                 d = dict(step=str(step_id), node_data=node_data, energy=total_step_energy)                                
-                # Matches corresponding columns in eacct output for each step                
+                # Matches corresponding columns in eacct output for each non-batch step                
                 d['gflops_per_watt'] = total_step_gflops / total_step_dc_power if total_step_dc_power > 0.0 else 0.0
                 d['gbs'] = total_step_gbs / num_nodes if num_nodes > 0 else 0.0
                 d['cpi'] = total_step_cpi / num_nodes if num_nodes > 0 else 0.0
@@ -240,7 +236,6 @@ def job_stats():
                 
                 total_job_energy += total_step_energy
                     
-            #print(step_data)            
             entry['steps'] = step_data
             entry['energy_j'] = total_job_energy  
 
@@ -264,6 +259,12 @@ def job_stats():
                     icon='/static/solar-panel.svg')
             ]
             
+            # SLURM data
+            
+            slurm_data = None
+            if include_slurm_data:
+                slurm_data = get_slurm_data(db, job_id)        
+            
             entry['slurm_data'] = slurm_data
             
             res.append(entry)
@@ -273,10 +274,6 @@ def job_stats():
             # Job not found
             pass
             
-    #response = make_response(jsonify(res))
-    #header = response.headers
-    #header['Access-Control-Allow-Origin'] = '*'            
-        
     return jsonify(res)
 
 
