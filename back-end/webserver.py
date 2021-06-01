@@ -189,15 +189,37 @@ def job_stats():
                     print(job_id, node_id, signature_id)
                     
                     # DC_power is total rack power, other power values are subset of that
-                    cur.execute('select DC_power, DRAM_POWER, PCK_power, GBS, TPI, CPI, Gflops, time, instructions, cycles, avg_f, def_f from Signatures where id=?', (signature_id,))
+                    cur.execute('select DC_power, DRAM_POWER, PCK_power, GBS, TPI, CPI, Gflops, time, instructions, cycles, avg_f, def_f, min_GPU_sig_id, max_GPU_sig_id from Signatures where id=?', 
+                        (signature_id,))
                     
-                    dc_power, dram_power, pck_power, gbs, tpi, cpi, gflops, time, instructions, cycles, avg_f, def_f = next(cur)
+                    dc_power, dram_power, pck_power, gbs, tpi, cpi, gflops, time, instructions, cycles, avg_f, def_f, min_GPU_sig_id, max_GPU_sig_id = next(cur)
                     
                     d = dict(node=node_id, dc_power=dc_power, dram_power=dram_power, pck_power=pck_power, 
                         gbs=gbs, tpi=tpi, cpi=cpi, gflops=gflops, time=time, instructions=instructions, cycles=cycles, avg_f=avg_f, def_f=def_f)
                     d['energy_j'] = step_energy = dc_power*time
                     d['energy_kwh'] = d['energy_j'] / (3600*1000)
-                    d['gflops_per_watt'] = d['gflops'] / d['dc_power']                    
+                    d['gflops_per_watt'] = d['gflops'] / d['dc_power']            
+                    
+                    if min_GPU_sig_id is not None:
+                        # Have GPU signatures                        
+                        # Don't have GPU IDs, but lets return them in consistent order                        
+                        cur.execute('select id, GPU_power, GPU_freq, GPU_mem_freq, GPU_util, GPU_mem_util from GPU_signatures where id>=? and id<=? order by id', 
+                            (min_GPU_sig_id, max_GPU_sig_id))
+                            
+                        total_gpu_energy = 0.0
+                        total_gpu_power = 0.0
+                            
+                        gpu_data = []
+                        for id, GPU_power, GPU_freq, GPU_mem_freq, GPU_util, GPU_mem_util in cur:
+                            total_gpu_energy += GPU_power * time
+                            total_gpu_power += GPU_power
+                            g = dict(id=id, gpu_power=GPU_power, gpu_freq=GPU_freq, gpu_mem_freq=GPU_mem_freq, gpu_util=GPU_util, gpu_mem_util=GPU_mem_util)
+                            gpu_data.append(g)
+                            
+                        d['gpu_data'] = gpu_data
+                        d['total_gpu_energy'] = total_gpu_energy
+                        d['gpu_power'] = total_gpu_power / len(gpu_data)
+                    
                     node_data.append(d)
                                         
                     total_step_energy += step_energy
@@ -210,10 +232,10 @@ def job_stats():
                 print('%d nodes' % num_nodes)
                 
                 d = dict(step=str(step_id), node_data=node_data, energy=total_step_energy)                                
-                # Matches corresponding columns in eacct output for each step
-                d['gflops_per_watt'] = total_step_gflops / total_step_dc_power
-                d['gbs'] = total_step_gbs / num_nodes
-                d['cpi'] = total_step_cpi / num_nodes
+                # Matches corresponding columns in eacct output for each step                
+                d['gflops_per_watt'] = total_step_gflops / total_step_dc_power if total_step_dc_power > 0.0 else 0.0
+                d['gbs'] = total_step_gbs / num_nodes if num_nodes > 0 else 0.0
+                d['cpi'] = total_step_cpi / num_nodes if num_nodes > 0 else 0.0
                 step_data.append(d)
                 
                 total_job_energy += total_step_energy
