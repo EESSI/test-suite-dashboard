@@ -238,9 +238,9 @@ def job_stats():
                     
             entry['steps'] = step_data
             entry['energy_j'] = total_job_energy  
-
+            entry['energy_kwh'] = total_job_energy_kwh = total_job_energy / (3600*1000)
+            
             # Compute energy usage equivalents
-            total_job_energy_kwh = entry['energy_kwh'] = total_job_energy / (3600*1000)
             
             # Number of households (with average Dutch household in a year)
             house_hold_equivalent = total_job_energy_kwh / 2730
