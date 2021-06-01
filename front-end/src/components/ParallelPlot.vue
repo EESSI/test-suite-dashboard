@@ -1,5 +1,5 @@
 <template>
-  <div class="d-flex justify-content-center align-items-center flex-column w-100 h-100" id="pplot">
+  <div class="d-flex justify-content-center align-items-center flex-column w-100 h-100">
     <div v-if="keys.length != 0" class="d-flex justify-content-center align-items-center flex-row">
       <p class="mb-0 mr-1">Color coded value: </p>
       <select class="form-select mr-2" v-model="keyz">
