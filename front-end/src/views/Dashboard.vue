@@ -1,48 +1,77 @@
 <template>
   <div class="d-flex w-100 h-100 px-4 mb-4 justify-content-start align-items-stretch flex-column">
-    <div class="d-flex flex-row flex-grow">
-      <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-start flex-column flex-grow w-100">
-          <h3 class="align-self-center">Job signature plot</h3>
-          <ParallelPlot :plotData="plotData"/>
-      </div>
-      <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column">
-          <h3 clas="align-self-start">Recommendations</h3>
-          <div class="d-flex justify-content-center align-items-center flex-column h-100">
-            <strong class="align-self-center">Recommendations are not available yet!</strong>
-          </div>
-      </div>
-      <div v-show="activeJob" class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column">
-        <h3 class="mb-2">Energy consumption</h3>
-        <p v-if="activeJob" class="mb-2">For job with id: {{ activeJob }}</p>
-        <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
-          <div> No job information available</div>
+
+    <div class="d-flex flex-row flex-grow justify-content-between">
+
+      <div class="d-flex flex-column flex-grow">
+        <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-start flex-column h-100">
+          <BarPlot ylabel="GFLOPS/watt" xlabel="Job Id" signal-value="5000" :barData="barData"/>
         </div>
-        <template :key="ce.type" v-for="ce in consumptionEquivalents">
-          <div class="align-self-start d-flex flex-column mb-4" :title="ce.tooltip">
-            <h4 class="align-self-start"> {{ ce.type }}: </h4>
-            <div class="d-flex flex-row align-items-center">
-              <img class="icon mr-2" :src="`http://localhost:7777${ce.icon}`"/>
-              <strong class="mr-1"> {{ ce.value.toFixed(6) }} </strong>
-              <small> {{ ce.unit }} </small>
-            </div>
+        <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column h-100">
+          <h4>Energy/Power distribution</h4>
+          <p v-if="activeJob" class="mb-2">For job with id: {{ activeJob }}</p>
+          <div class="d-flex justify-content-center align-items-center flex-column h-100">
+            <strong class="align-self-center"> Under construction. </strong>
           </div>
-        </template>
+        </div>
       </div>
-      
-      <div class="card m-2 p-4 shadow d-flex  align-items-center flex-column">
-          <h3>Query job information</h3>
-          <form v-on:submit.prevent="submitQuery">
-            <div class="form-group">
-              <label for="username">User name</label>
-              <input :disabled="ids.length != 0" v-model="username" type="text" class="form-control" id="username" :placeholder="[ids.length == 0 ? 'Type a username' : 'Remove job ids']">
-              <label for="jobids">Job ids</label>
-              <input :disabled="username.length != 0" v-model="ids" type="text" class="form-control" id="jobids" :placeholder="[username.length == 0 ? 'Type job ids comma separated (xxxx, xxxx, ...)' : 'Remove username']">
+
+      <div class="d-flex flex-column">
+
+        <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column flex-grow">
+            <h3 clas="align-self-start">Recommendations</h3>
+            <div class="d-flex justify-content-center align-items-center flex-column h-100">
+              <strong class="align-self-center">Recommendations are not available yet!</strong>
             </div>
-            <button type="submit" class="btn btn-primary">Submit</button>
-          </form>
+        </div>
+
+        <div v-show="activeJob" class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column flex-grow">
+          <h3 class="mb-2">Energy consumption</h3>
+          <p v-if="activeJob" class="mb-2">For job with id: {{ activeJob }}</p>
+          <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
+            <div> No job information available</div>
+          </div>
+          <template :key="ce.type" v-for="ce in consumptionEquivalents">
+            <div class="align-self-start d-flex flex-column mb-4" :title="ce.tooltip">
+              <h4 class="align-self-start"> {{ ce.type }}: </h4>
+              <div class="d-flex flex-row align-items-center">
+                <img class="icon mr-2" :src="`http://localhost:7777${ce.icon}`"/>
+                <strong class="mr-1"> {{ ce.value.toFixed(6) }} </strong>
+                <small> {{ ce.unit }} </small>
+              </div>
+            </div>
+          </template>
+        </div>
+      
       </div>
+
+      <div class="d-flex flex-column">
+
+        <div class="card m-2 p-4 shadow d-flex  align-items-center flex-column">
+            <h3>Query job information</h3>
+            <form v-on:submit.prevent="submitQuery">
+              <div class="form-group">
+                <label for="username">User name</label>
+                <input :disabled="ids.length != 0" v-model="username" type="text" class="form-control" id="username" :placeholder="[ids.length == 0 ? 'Type a username' : 'Remove job ids']">
+                <label for="jobids">Job ids</label>
+                <input :disabled="username.length != 0" v-model="ids" type="text" class="form-control" id="jobids" :placeholder="[username.length == 0 ? 'Type job ids comma separated (xxxx, xxxx, ...)' : 'Remove username']">
+              </div>
+              <button type="submit" class="btn btn-primary">Submit</button>
+            </form>
+        </div>
+
+        <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column h-100">
+          <h3 class="mb-2">Application characteristics</h3>
+          <p v-if="activeJob" class="mb-2">For job with id: {{ activeJob }}</p>
+          <div class="d-flex justify-content-center align-items-center flex-column h-100">
+            <strong class="align-self-center"> Under construction.</strong>
+          </div>
+        </div>
+      </div>
+
     </div>
-    <div class="d-flex flex-row">
+
+    <!-- <div class="d-flex flex-row">
       <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-stretch flex-column fit-content-height flex-grow h-100">
           <h3 class="align-self-center mb-2">Raw EAR data</h3>
           <div class="d-flex align-self-start flex-row mb-2">
@@ -66,13 +95,14 @@
           </div>
           <DynamicTable class="pr-2 pb-2 w-100 h-100" :tableData="tableData"/>
       </div>
-    </div>
+    </div> -->
   </div>
 </template>
 
 <script lang="ts">
 import { defineComponent, computed, ref, ComputedRef, watch} from 'vue';
 import ParallelPlot from '@/components/ParallelPlot.vue';
+import BarPlot from '@/components/BarPlot.vue';
 import DynamicTable from '@/components/DynamicTable.vue';
 import { useStore } from 'vuex'
 import { JobInfo, StepInfo, NodeInfo } from '../store'
@@ -88,8 +118,8 @@ interface TableStepInfo extends Omit<StepInfo, 'node_data'> {
 export default defineComponent({
   name: 'Dashboard',
   components: {
-    ParallelPlot,
-    DynamicTable,
+    BarPlot,
+    //DynamicTable,
   },
   setup(){
     const store = useStore()
@@ -213,6 +243,13 @@ export default defineComponent({
       return pd;
     })
 
+    const barData = computed(() => {
+      return [
+        {name: '234623456', value:4566}, 
+        {name: '234623463', value:7846}, 
+        {name: '8456845', value:2345}];
+    })
+
     function submitQuery(){
       let idsArr : string[] = ids.value.split(',')
       if(username.value.length != 0){
@@ -236,6 +273,7 @@ export default defineComponent({
         setActiveTab,
         tableData,
         plotData,
+        barData,
         activeJob,
         activeStep,
         availableJobs,
