@@ -161,7 +161,7 @@ def job_stats():
                     d['energy_kwh'] = total_job_energy_kwh = d['energy_j'] / (3600*1000)                    
                     node_data = [d]
                     
-                    d = dict(step='batch', node_data=node_data, energy=total_step_energy)                                
+                    d = dict(step='batch', node_data=node_data, energy=total_job_energy)                                
                     step_data.append(d)
                     
                     continue
