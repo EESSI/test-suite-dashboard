@@ -257,6 +257,17 @@ def job_stats():
                     # Assume DC power is total used by a node
                     d['avg_other_power_per_node'] = avg_dc_power_per_node - avg_dram_power_per_node - avg_pck_power_per_node - avg_gpu_power_per_node
                     
+                d['total_step_energy_j'] = total_step_energy
+                d['total_step_energy_kwh'] = total_step_energy / (3600*1000)
+                d['total_step_dc_power'] = total_step_dc_power
+                d['total_step_dram_power'] = total_step_dram_power
+                d['total_step_pck_power'] = total_step_pck_power
+                d['total_step_gpu_power'] = total_step_gpu_power
+                d['total_step_other_power'] = total_step_dc_power - total_step_dram_power - total_step_pck_power - total_step_gpu_power
+                d['total_step_glops'] = total_step_gflops
+                d['total_step_gbs'] = total_step_gbs
+                d['total_step_cpi'] = total_step_cpi
+                    
                 step_data.append(d)
                 
                 total_job_energy += total_step_energy
