@@ -7,6 +7,11 @@ from flask_cors import CORS
 #from wtforms import TextAreaField, IntegerField, BooleanField, StringField, PasswordField, SelectField, validators
 from jinja2 import evalcontextfilter, Markup, escape
 
+"""
+TODO:
+overall job cpu / ram / gpu / other values
+"""
+
 import mariadb
 
 PORT = 7777
@@ -114,6 +119,7 @@ def job_stats():
             # Some job meta-data
             # Step 4294967291 is apparently the "batch" step            
             # XXX need to include node_id as well? Assume there's only a single node for the batch step
+            # Julita: the sbatch should be (in general) the accumulated of the job (including all the nodes and all the steps)
             cur.execute('select app_id, policy, threshold from Jobs where id=? and step_id=4294967291', (job_id,))
             app_name, policy, threshold = next(cur)
 
@@ -142,7 +148,7 @@ def job_stats():
                 print('Step', step_id)
                 
                 if step_id == 4294967291:
-                    # Batch step, use Power_signatures
+                    # Batch step, use Power_signatures table
                      
                     cur.execute('select DC_power, DRAM_POWER, PCK_power, time, avg_f, def_f from Power_signatures where id=?', (power_signature_id,))
                     
@@ -150,21 +156,23 @@ def job_stats():
                     
                     d = dict(node=batch_node_id, dc_power=dc_power, dram_power=dram_power, pck_power=pck_power, 
                         time=time, avg_f=avg_f, def_f=def_f)
-                    d['energy_j'] = total_step_energy = dc_power*time
-                    d['energy_kwh'] = d['energy_j'] / (3600*1000)                    
+                        
+                    d['energy_j'] = total_job_energy = dc_power*time
+                    d['energy_kwh'] = total_job_energy_kwh = d['energy_j'] / (3600*1000)                    
                     node_data = [d]
                     
                     d = dict(step='batch', node_data=node_data, energy=total_step_energy)                                
                     step_data.append(d)
                     
-                    total_job_energy += total_step_energy
-                    
                     continue
                     
-                # Normal step, use Signatures
+                # Normal step, use Signatures table
 
                 total_step_energy = 0.0
                 total_step_dc_power = 0.0
+                total_step_dram_power = 0.0
+                total_step_pck_power = 0.0
+                total_step_gpu_power = 0.0
                 total_step_gflops = 0.0
                 total_step_gbs = 0.0
                 total_step_cpi = 0.0
@@ -182,7 +190,7 @@ def job_stats():
                     if signature_id is None:
                         continue
                     
-                    print(job_id, node_id, signature_id)
+                    #print(job_id, node_id, signature_id)
                     
                     # DC_power is total rack power, other power values are subset of that
                     cur.execute('select DC_power, DRAM_POWER, PCK_power, GBS, TPI, CPI, Gflops, time, instructions, cycles, avg_f, def_f, min_GPU_sig_id, max_GPU_sig_id from Signatures where id=?', 
@@ -191,13 +199,15 @@ def job_stats():
                     dc_power, dram_power, pck_power, gbs, tpi, cpi, gflops, time, instructions, cycles, avg_f, def_f, min_GPU_sig_id, max_GPU_sig_id = next(cur)
                     
                     d = dict(node=node_id, dc_power=dc_power, dram_power=dram_power, pck_power=pck_power, 
-                        gbs=gbs, tpi=tpi, cpi=cpi, gflops=gflops, time=time, instructions=instructions, cycles=cycles, avg_f=avg_f, def_f=def_f)
+                        gbs=gbs, tpi=tpi, cpi=cpi, gflops=gflops, time=time, 
+                        instructions=instructions, cycles=cycles, avg_f=avg_f, def_f=def_f)
+                        
                     d['energy_j'] = step_energy = dc_power*time
                     d['energy_kwh'] = d['energy_j'] / (3600*1000)
                     d['gflops_per_watt'] = d['gflops'] / d['dc_power']            
                     
-                    if min_GPU_sig_id is not None:
-                        # Have GPU signatures                        
+                    # Process GPU data if available
+                    if min_GPU_sig_id is not None:                        
                         # Don't have GPU IDs, but lets return them in consistent order                        
                         cur.execute('select id, GPU_power, GPU_freq, GPU_mem_freq, GPU_util, GPU_mem_util from GPU_signatures where id>=? and id<=? order by id', 
                             (min_GPU_sig_id, max_GPU_sig_id))
@@ -205,42 +215,57 @@ def job_stats():
                         total_gpu_energy = 0.0
                         total_gpu_power = 0.0
                             
+                        # XXX GPU FLOPS are not available. Seems GPU energy consumption *is* added,
+                        # but since FLOPS are not the avg FLOPS/watt becomes lower.
                         gpu_data = []
                         for id, GPU_power, GPU_freq, GPU_mem_freq, GPU_util, GPU_mem_util in cur:
                             total_gpu_energy += GPU_power * time
                             total_gpu_power += GPU_power
+                            # _util is %?
+                            # _power 
                             g = dict(id=id, gpu_power=GPU_power, gpu_freq=GPU_freq, gpu_mem_freq=GPU_mem_freq, gpu_util=GPU_util, gpu_mem_util=GPU_mem_util)
                             gpu_data.append(g)
                             
                         d['gpu_data'] = gpu_data
                         d['total_gpu_energy'] = total_gpu_energy
-                        d['gpu_power'] = total_gpu_power / len(gpu_data)
+                        d['avg_gpu_power'] = total_gpu_power / len(gpu_data)
+                        
+                        total_step_gpu_power += total_gpu_power
                     
                     node_data.append(d)
                                         
                     total_step_energy += step_energy
                     total_step_dc_power += dc_power
+                    total_step_dram_power += dram_power
+                    total_step_pck_power += pck_power                    
                     total_step_gflops += gflops
                     total_step_gbs += gbs
                     total_step_cpi += cpi
 
                 num_nodes = len(node_data)
-                print('%d nodes' % num_nodes)
                 
-                d = dict(step=str(step_id), node_data=node_data, energy=total_step_energy)                                
-                # Matches corresponding columns in eacct output for each non-batch step                
-                d['gflops_per_watt'] = total_step_gflops / total_step_dc_power if total_step_dc_power > 0.0 else 0.0
-                d['gbs'] = total_step_gbs / num_nodes if num_nodes > 0 else 0.0
-                d['cpi'] = total_step_cpi / num_nodes if num_nodes > 0 else 0.0
+                d = dict(step=str(step_id), node_data=node_data, total_energy_j=total_step_energy)              
+                if num_nodes > 0:
+                    # Matches corresponding columns in eacct output for each non-batch step                
+                    d['avg_gflops_per_watt'] = total_step_gflops / total_step_dc_power
+                    d['avg_gbs_per_node'] = total_step_gbs / num_nodes
+                    d['avg_cpi_per_node'] = total_step_cpi / num_nodes
+                    d['avg_dc_power_per_node'] = avg_dc_power_per_node = total_step_dc_power / num_nodes
+                    d['avg_dram_power_per_node'] = avg_dram_power_per_node = total_step_dram_power / num_nodes
+                    d['avg_pck_power_per_node'] = avg_pck_power_per_node = total_step_pck_power / num_nodes
+                    d['avg_gpu_power_per_node'] = avg_gpu_power_per_node = total_step_gpu_power / num_nodes
+                    # Assume DC power is total used by a node
+                    d['avg_other_power_per_node'] = avg_dc_power_per_node - avg_dram_power_per_node - avg_pck_power_per_node - avg_gpu_power_per_node
+                    
                 step_data.append(d)
                 
                 total_job_energy += total_step_energy
                     
-            entry['steps'] = step_data
-            entry['energy_j'] = total_job_energy  
-            entry['energy_kwh'] = total_job_energy_kwh = total_job_energy / (3600*1000)
+            entry['steps'] = step_data            
+            entry['total_job_energy_j'] = total_job_energy
+            entry['total_job_energy_kwh'] = total_job_energy_kwh
             
-            # Compute energy usage equivalents
+            # Compute energy usage equivalents                    
             
             # Number of households (with average Dutch household in a year)
             house_hold_equivalent = total_job_energy_kwh / 2730
