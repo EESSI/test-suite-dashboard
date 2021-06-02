@@ -221,7 +221,7 @@ export default defineComponent({
           let steps = ji.steps;
           let step0 = steps.find((step:StepInfo)=>step.step == "0")
           return { 'name':ji.job_id, 'value': step0 ? step0.avg_gflops_per_watt : undefined }    
-        })
+        }).filter(bde=>bde.value)
       }
       return bd;
     })
