@@ -31,10 +31,6 @@ export default defineComponent({
       type: String,
       default: "Value"
     },
-    signalValue: {
-      type: Number,
-      default: 0.5
-    }
   },
   setup(props){
     let width = 1200
@@ -53,7 +49,7 @@ export default defineComponent({
     const xAxis = g => g
       .attr("transform", `translate(0,${height - margin.bottom})`)
       .call(d3.axisBottom(x).tickFormat((domainValue: any, index: number) => props.barData[index].name).tickSizeOuter(0))
-      .call(g => g.append("text")
+      .call(g => g.append("text")          
           .attr("x", width - margin.right - 20)
           .attr("y", margin.top)
           .attr("fill", "currentColor")
@@ -72,6 +68,8 @@ export default defineComponent({
           .text(`↑ ${props.ylabel}`))
 
     let svg : d3.Selection<SVGSVGElement, unknown, HTMLElement, unknown> = undefined;
+    let limitline : d3.Selection<SVGLineElement, any, HTMLElement, unknown> = undefined;
+    let bars : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
 
     onMounted(() => {
       width = plotRoot.value.offsetWidth
@@ -82,6 +80,15 @@ export default defineComponent({
         .attr("preserveAspectRatio", "xMinYMin meet")
         .classed('svg-content',true);
 
+      bars = svg.append("g")
+          .attr("fill", "#1a9850")
+
+      limitline = svg.append("line")
+          .attr("x1", margin.left)
+          .attr("x2", width - margin.right)
+          .attr("stroke", "red")
+          .attr("stroke-dasharray", "8,8");
+
       updatePlot(props.barData as Array<dataFormat>)
     })
 
@@ -89,6 +96,8 @@ export default defineComponent({
 
     function updatePlot(bd : Array<dataFormat>){
       if(bd.length != 0){      
+
+        svg.selectAll('.axes').remove()
 
         x = d3.scaleBand<number>()
               .domain(d3.range(bd.length))
@@ -98,8 +107,11 @@ export default defineComponent({
               .domain([0, d3.max(bd, d => d.value)]).nice()
               .range([height - margin.bottom, margin.top])
 
-        svg.append("g")
-          .attr("fill", "#1a9850")
+        limitline
+          .attr("y1", y(props.signalValue))
+          .attr("y2", y(props.signalValue))
+
+        bars
           .selectAll("rect")
           .data(bd)
           .join("rect")
@@ -108,18 +120,19 @@ export default defineComponent({
             .attr("height", d => y(0) - y(d.value))
             .attr("width", x.bandwidth());
 
-        svg.append("line")
-          .attr("x1", margin.left)
-          .attr("x2", width - margin.right)
-          .attr("y1", y(props.signalValue))
-          .attr("y2", y(props.signalValue))
-          .attr("stroke", "red")
-          .attr("stroke-dasharray", "8,8");
+        svg.append("g")   
+          .classed('axes',true)
+          .call(xAxis)
+          .selectAll(".tick")  
+            .select('text')
+              .style("text-anchor", "end")
+              .attr("dx", "-.8em")
+              .attr("dy", ".15em")
+              .attr("transform", "rotate(-45)");
+
 
         svg.append("g")
-          .call(xAxis);
-
-        svg.append("g")
+          .classed('axes',true)
           .call(yAxis);
       }
     }
