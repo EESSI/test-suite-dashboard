@@ -53,7 +53,7 @@ export default defineComponent({
     const xAxis = g => g
       .attr("transform", `translate(0,${height - margin.bottom})`)
       .call(d3.axisBottom(x).tickFormat((domainValue: any, index: number) => props.barData[index].name).tickSizeOuter(0))
-      .call(g => g.append("text")
+      .call(g => g.append("text")          
           .attr("x", width - margin.right - 20)
           .attr("y", margin.top)
           .attr("fill", "currentColor")
@@ -101,12 +101,14 @@ export default defineComponent({
     function updatePlot(bd : Array<dataFormat>){
       if(bd.length != 0){      
 
+        svg.selectAll('.axes').remove()
+
         x = d3.scaleBand<number>()
               .domain(d3.range(bd.length))
               .range([margin.left, width - margin.right])
               .padding(0.1)
         y = d3.scaleLinear()
-              .domain([0, d3.max(bd, d => d.value)]).nice()
+              .domain([0, d3.max(bd, d => d.value ? d.value : 0)]).nice()
               .range([height - margin.bottom, margin.top])
 
         limitline
@@ -118,14 +120,23 @@ export default defineComponent({
           .data(bd)
           .join("rect")
             .attr("x", (d, i) => x(i))
-            .attr("y", d => y(d.value))
-            .attr("height", d => y(0) - y(d.value))
+            .attr("y", d => y(d.value ? d.value : 0))
+            .attr("height", d => y(0) - y(d.value ? d.value : 0))
             .attr("width", x.bandwidth());
 
-        svg.append("g")
-          .call(xAxis);
+        svg.append("g")   
+          .classed('axes',true)
+          .call(xAxis)
+          .selectAll(".tick")  
+            .select('text')
+              .style("text-anchor", "end")
+              .attr("dx", "-.8em")
+              .attr("dy", ".15em")
+              .attr("transform", "rotate(-45)");
+
 
         svg.append("g")
+          .classed('axes',true)
           .call(yAxis);
       }
     }

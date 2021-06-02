@@ -2,6 +2,7 @@ import { createStore } from 'vuex'
 
 interface NodeInfo {
     avg_f: number,
+    avg_gpu_power: number,
     cpi: number,
     cycles: number,
     dc_power: number,
@@ -18,7 +19,26 @@ interface NodeInfo {
 interface StepInfo {
     energy: number,
     node_data: NodeInfo[],
-    step: number
+    step: string,
+    total_energy_j: number, 
+    total_step_cpi: number, 
+    total_step_dc_power: number, 
+    total_step_dram_power: number, 
+    total_step_energy_j: number, 
+    total_step_energy_kwh: number, 
+    total_step_gbs: number, 
+    total_step_glops: number, 
+    total_step_gpu_power: number, 
+    total_step_other_power: number, 
+    total_step_pck_power: number,
+    avg_cpi_per_node: number, 
+    avg_dc_power_per_node: number, 
+    avg_dram_power_per_node: number, 
+    avg_gbs_per_node: number, 
+    avg_gflops_per_watt: number, 
+    avg_gpu_power_per_node: number, 
+    avg_other_power_per_node: number, 
+    avg_pck_power_per_node: number, 
 }
 
 interface ConsumptionEquivalentsInfo {

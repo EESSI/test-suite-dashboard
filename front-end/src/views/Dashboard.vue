@@ -5,7 +5,7 @@
 
       <div class="d-flex flex-column flex-grow">
         <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-start flex-column h-100">
-          <BarPlot ylabel="GFLOPS/watt" xlabel="Job Id" signal-value="5000" :barData="barData"/>
+          <BarPlot ylabel="GFLOPS/watt" xlabel="Job Id" :signal-value="1" :barData="barData"/>
         </div>
         <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column h-100">
           <h4>Energy/Power distribution</h4>
@@ -70,32 +70,6 @@
       </div>
 
     </div>
-
-    <!-- <div class="d-flex flex-row">
-      <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-stretch flex-column fit-content-height flex-grow h-100">
-          <h3 class="align-self-center mb-2">Raw EAR data</h3>
-          <div class="d-flex align-self-start flex-row mb-2">
-            <button class="btn btn-padding mr-2" :class="[activeTab == 'job' ? 'btn-primary' : 'btn-secondary']" @click="setActiveTab('job')">All jobs</button>
-            <button class="btn btn-padding mr-2" :class="[activeTab == 'step' ? 'btn-primary' : 'btn-secondary']" @click="setActiveTab('step')">Individual job</button>
-            <button class="btn btn-padding mr-2" :class="[activeTab == 'node' ? 'btn-primary' : 'btn-secondary']" @click="setActiveTab('node')">Individual step</button>
-            <div class="alert alert-primary mr-2 mb-0" > Selected job_id: 
-              <select class="form-select mr-2" v-model="activeJob">
-                <template :key="id" v-for="id in availableJobs">
-                  <option :value="id">{{ id }}</option>
-                </template>
-              </select>
-            </div>
-            <div class="alert alert-primary mr-2 mb-0"> Selected step:
-              <select class="form-select mr-2" v-model="activeStep">
-                <template :key="id" v-for="id in availableSteps">
-                  <option :value="id">{{ id }}</option>
-                </template>
-              </select>
-            </div>
-          </div>
-          <DynamicTable class="pr-2 pb-2 w-100 h-100" :tableData="tableData"/>
-      </div>
-    </div> -->
   </div>
 </template>
 
@@ -119,7 +93,6 @@ export default defineComponent({
   name: 'Dashboard',
   components: {
     BarPlot,
-    //DynamicTable,
   },
   setup(){
     const store = useStore()
@@ -130,13 +103,11 @@ export default defineComponent({
     const activeTab = ref("job")
 
     const availableJobs : ComputedRef<Array<number>> = computed(()=>jobData.value.map((job: JobInfo)=>job.job_id))
-    const availableSteps : ComputedRef<Array<number>> = computed(()=>{
-      return activeJob.value ? jobData.value.find((job: JobInfo)=>job.job_id == activeJob.value).steps.map((step: StepInfo)=>step.step) : []
-    })
+    const availableSteps : ComputedRef<Array<number>> = computed(()=>activeJob.value ? jobData.value.find((job: JobInfo)=>job.job_id == activeJob.value).steps.map((step: StepInfo)=>step.step) : [])
 
     const activeJob = ref<number | undefined>(undefined);
 
-    const activeStep = ref<number | undefined>(undefined);
+    const activeStep = ref<number | string | undefined>(undefined);
 
     const excludeColumns = ['consumption_equivalents', 'slurm_data']
     const excludePlotColumns = ['consumption_equivalents', 'slurm_data', 'app_name', 'policy', 'steps', 'node_data', 'node']
@@ -244,10 +215,15 @@ export default defineComponent({
     })
 
     const barData = computed(() => {
-      return [
-        {name: '234623456', value:4566}, 
-        {name: '234623463', value:7846}, 
-        {name: '8456845', value:2345}];
+      let bd = [];
+      if(jobData.value.length!=0){
+        bd = jobData.value.map((ji: JobInfo)=>{
+          let steps = ji.steps;
+          let step0 = steps.find((step:StepInfo)=>step.step == "0")
+          return { 'name':ji.job_id, 'value': step0 ? step0.avg_gflops_per_watt : undefined }    
+        })
+      }
+      return bd;
     })
 
     function submitQuery(){
