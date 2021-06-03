@@ -131,6 +131,7 @@ export default createStore({
   state: {
       jobData: new Array<JobInfo>(),
       currentQuery: { ids:[] } as Query,
+      activeJob: undefined,
   },
   mutations: {
       SET_JOBDATA(state, payload: Array<JobInfo>){
@@ -138,6 +139,9 @@ export default createStore({
       },
       SET_CURRENT_QUERY(state, payload: Query){
           state.currentQuery = payload;
+      },
+      SET_ACTIVE_JOB(state, payload: number){
+        state.activeJob = payload;
       }
   },
   actions: {

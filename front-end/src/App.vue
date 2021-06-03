@@ -1,10 +1,10 @@
 <template>
-  <div id="nav">
+  <!-- <div id="nav">
     <router-link to="/">Dashboard</router-link> |
     <router-link to="/about">About</router-link>
-  </div>
+  </div> -->
   <router-view/>
-  <div class="d-flex w-100 h-5 justify-content-end">
+  <div class="my-2 d-flex w-100 h-5 justify-content-end">
       <img class="mr-2 h-100" alt="EAR logo" src="./assets/ear.png">
       <img class="mr-2" alt="SURF logo" src="./assets/surf.svg">
   </div>

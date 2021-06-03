@@ -7,11 +7,12 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, onMounted, watch, toRefs, ref } from 'vue';
+import { defineComponent, onMounted, watch, computed, toRefs, ref } from 'vue';
+import { useStore } from 'vuex'
 import * as d3 from "d3";
 import { v4 as uuidv4 } from 'uuid';
 
-interface dataFormat {
+interface DataFormat {
   name:string, 
   value:number
 }
@@ -21,7 +22,7 @@ export default defineComponent({
   props: {
     barData: {
         type: Array,
-        default: ()=>[] as Array<dataFormat>,
+        default: ()=>[] as Array<DataFormat>,
     },
     ylabel: {
       type: String,
@@ -37,6 +38,12 @@ export default defineComponent({
     }
   },
   setup(props){
+    const store = useStore()
+
+    const activeJob = computed(()=> {
+      return store.state.activeJob      
+    })
+
     let width = 1200
     let height = 450
 
@@ -84,22 +91,63 @@ export default defineComponent({
         .attr("preserveAspectRatio", "xMinYMin meet")
         .classed('svg-content',true);
 
+      svg.append("g")
+        .attr("transform", `translate(${width-120},1)`)
+        .call(g => g.append("text")
+          .attr("text-anchor", "end")
+          .attr("alignment-baseline", "hanging")
+          .attr("fill", "currentColor")
+          .text("Click the bar to select the job."))
+        .call(g => g.append("g")
+          .attr("transform", "translate(5,0)")
+          .call(g=> g.append("text")
+            .attr("transform", "translate(12,0)")
+            .attr("alignment-baseline", "hanging")
+            .attr("fill", "currentColor")
+            .text("Selected"))
+          .call(g=> g.append("rect")
+            .attr("height", 10)
+            .attr("width", 10)
+            .attr("fill","#2b8cbe")))
+        .call(g => g.append("g")
+          .attr("transform", "translate(5,15)")
+          .call(g=> g.append("text")
+            .attr("transform", "translate(12,0)")
+            .attr("alignment-baseline", "hanging")
+            .attr("fill", "currentColor")
+            .text("Un-selected"))
+          .call(g=> g.append("rect")
+            .attr("height", 10)
+            .attr("width", 10)
+            .attr("fill","#1a9850")))        
+
       bars = svg.append("g")
-          .attr("fill", "#1a9850")
 
       limitline = svg.append("line")
           .attr("x1", margin.left)
           .attr("x2", width - margin.right)
           .attr("stroke", "red")
-          .attr("stroke-dasharray", "8,8");
+          .attr("stroke-dasharray", "8,8")
+          .style("display", "none");
 
-      updatePlot(props.barData as Array<dataFormat>)
+      updatePlot(props.barData as Array<DataFormat>)
     })
 
-    watch(()=> props.barData as Array<dataFormat>, updatePlot)
+    watch(()=> activeJob.value, ()=>{
+      let bd = props.barData as Array<DataFormat>
+      if(bd.length != 0){
+        bars
+          .selectAll<SVGRectElement, DataFormat>("rect")
+          .attr('fill', (d: DataFormat,i)=>d.name==activeJob.value?"#2b8cbe":"#1a9850");
+      }
+    })
 
-    function updatePlot(bd : Array<dataFormat>){
+    watch(()=> props.barData as Array<DataFormat>, updatePlot)
+
+    function updatePlot(bd : Array<DataFormat>){
       if(bd.length != 0){      
+        limitline
+          .style("display", "block")
 
         svg.selectAll('.axes').remove()
 
@@ -122,7 +170,12 @@ export default defineComponent({
             .attr("x", (d, i) => x(i))
             .attr("y", d => y(d.value ? d.value : 0))
             .attr("height", d => y(0) - y(d.value ? d.value : 0))
-            .attr("width", x.bandwidth());
+            .attr("width", x.bandwidth())
+            .attr('fill', (d,i)=>d.name==activeJob.value?"#2b8cbe":"#1a9850")
+            .style('cursor', "pointer")
+            .on("click", (e,d)=>{
+              store.commit("SET_ACTIVE_JOB", d.name)
+            });
 
         svg.append("g")   
           .classed('axes',true)
@@ -138,6 +191,10 @@ export default defineComponent({
         svg.append("g")
           .classed('axes',true)
           .call(yAxis);
+      }
+      else{
+        limitline
+          .style("display", "none")
       }
     }
 

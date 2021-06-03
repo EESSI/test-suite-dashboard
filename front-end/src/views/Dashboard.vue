@@ -1,18 +1,22 @@
 <template>
-  <div class="d-flex w-100 h-100 px-4 mb-4 justify-content-start align-items-stretch flex-column">
+  <div class="d-flex w-100 h-100 px-4 my-2 justify-content-start align-items-stretch flex-column">
 
     <div class="d-flex flex-row flex-grow justify-content-between">
 
       <div class="d-flex flex-column flex-grow">
-        <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-start flex-column h-100">
-          <BarPlot ylabel="GFLOPS/watt" xlabel="Job Id" :signal-value="1" :barData="barData"/>
+        <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column h-100">
+          <BarPlot v-if="jobData.length > 0" ylabel="GFLOPS/watt" xlabel="Job Id" :signal-value="1" :barData="barData"/>
+          <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
+            <div> No job data available to show! </div>
+          </div>  
         </div>
         <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column h-100">
           <h4>Energy/Power distribution</h4>
           <p v-if="activeJob" class="mb-2">For job with id: {{ activeJob }}</p>
-          <div class="d-flex justify-content-center align-items-center flex-column h-100">
-            <strong class="align-self-center"> Under construction. </strong>
+          <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
+            <strong> No job selected to show! </strong>
           </div>
+          <NormalizedPercentageBar v-if="percentageData" :percentageData="percentageData"/>
         </div>
       </div>
 
@@ -21,7 +25,7 @@
         <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column flex-grow">
             <h3 clas="align-self-start">Recommendations</h3>
             <div class="d-flex justify-content-center align-items-center flex-column h-100">
-              <strong class="align-self-center">Recommendations are not available yet!</strong>
+              <strong class="align-self-center">Under construction.</strong>
             </div>
         </div>
 
@@ -29,7 +33,7 @@
           <h3 class="mb-2">Energy consumption</h3>
           <p v-if="activeJob" class="mb-2">For job with id: {{ activeJob }}</p>
           <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
-            <div> No job information available</div>
+            <div> No job information available </div>
           </div>
           <template :key="ce.type" v-for="ce in consumptionEquivalents">
             <div class="align-self-start d-flex flex-column mb-4" :title="ce.tooltip">
@@ -75,8 +79,8 @@
 
 <script lang="ts">
 import { defineComponent, computed, ref, ComputedRef, watch} from 'vue';
-import ParallelPlot from '@/components/ParallelPlot.vue';
 import BarPlot from '@/components/BarPlot.vue';
+import NormalizedPercentageBar from '@/components/NormalizedPercentageBar.vue';
 import DynamicTable from '@/components/DynamicTable.vue';
 import { useStore } from 'vuex'
 import { JobInfo, StepInfo, NodeInfo } from '../store'
@@ -92,6 +96,7 @@ interface TableStepInfo extends Omit<StepInfo, 'node_data'> {
 export default defineComponent({
   name: 'Dashboard',
   components: {
+    NormalizedPercentageBar,
     BarPlot,
   },
   setup(){
@@ -102,12 +107,13 @@ export default defineComponent({
 
     const activeTab = ref("job")
 
-    const availableJobs : ComputedRef<Array<number>> = computed(()=>jobData.value.map((job: JobInfo)=>job.job_id))
-    const availableSteps : ComputedRef<Array<number>> = computed(()=>activeJob.value ? jobData.value.find((job: JobInfo)=>job.job_id == activeJob.value).steps.map((step: StepInfo)=>step.step) : [])
-
-    const activeJob = ref<number | undefined>(undefined);
-
+    const activeJob = computed(()=> {
+      return store.state.activeJob      
+    })
     const activeStep = ref<number | string | undefined>(undefined);
+
+    const availableJobs : ComputedRef<Array<number>> = computed(()=>jobData.value.map((job: JobInfo)=>job.job_id))
+    const availableSteps : ComputedRef<Array<number>> = computed(()=>activeJob.value ? jobData.value.find((job: JobInfo)=>job.job_id == activeJob.value).steps.map((step: StepInfo)=>step.step) : [])    
 
     const excludeColumns = ['consumption_equivalents', 'slurm_data']
     const excludePlotColumns = ['consumption_equivalents', 'slurm_data', 'app_name', 'policy', 'steps', 'node_data', 'node']
@@ -123,7 +129,7 @@ export default defineComponent({
     // When new job data comes in change active job to first job in the list
     watch(jobData, ()=>{
       if(jobData.value.length != 0){
-        activeJob.value = jobData.value[0].job_id
+        store.commit('SET_ACTIVE_JOB', jobData.value[0].job_id)
         let firstStep = jobData.value.find((job:JobInfo)=>job.job_id == activeJob.value).steps[0]
         activeStep.value = firstStep ? firstStep.step : undefined; 
       }
@@ -226,6 +232,14 @@ export default defineComponent({
       return bd;
     })
 
+    const percentageData = computed(() => {
+      let job_id = activeJob.value
+      let random_numbers = [Math.random(), Math.random(), Math.random(), Math.random()]
+      let sum = random_numbers.reduce((a, b) => a + b, 0)
+      let random_numbers_norm = random_numbers.map(n=>n/sum)
+      return job_id ? {'cpu':random_numbers_norm[0], 'gpu':random_numbers_norm[1], 'ram':random_numbers_norm[2], 'other':random_numbers_norm[3]} : undefined;
+    })
+
     function submitQuery(){
       let idsArr : string[] = ids.value.split(',')
       if(username.value.length != 0){
@@ -254,7 +268,8 @@ export default defineComponent({
         activeStep,
         availableJobs,
         availableSteps,
-        consumptionEquivalents
+        consumptionEquivalents,
+        percentageData
     }
   }
 });
