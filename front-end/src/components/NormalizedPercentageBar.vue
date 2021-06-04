@@ -111,7 +111,7 @@ export default defineComponent({
                   .attr("y", ((height - margin.bottom - margin.top)/2))
                   .attr("fill", "currentColor")
                   .attr("text-anchor", "middle")
-                  .attr("alignment-baseline", "middle")
+                  .attr("dominant-baseline", "middle")
                   .style("font-size", '1.0rem')
                   .text((d : any) =>{
                     return x(d[1]) - x(d[0]) > 0 ? d.key : '';
