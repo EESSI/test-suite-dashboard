@@ -81,7 +81,7 @@ export default defineComponent({
 
         let color = d3.scaleOrdinal()
           .domain(series.map(d => d.key))
-          .range(d3.schemeSpectral[series.length])
+          .range(d3.schemeAccent)
           .unknown("#ccc")
 
         bar.selectAll('.barplot').remove()
