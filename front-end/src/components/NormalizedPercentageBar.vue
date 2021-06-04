@@ -74,6 +74,8 @@ export default defineComponent({
 
       svg.selectAll(".tick text")
           .style("font-size", '1.0rem')
+
+      updatePlot(props.percentageData as DataFormat)
     })
 
     watch(()=> props.percentageData as DataFormat, updatePlot)

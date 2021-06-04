@@ -17,7 +17,7 @@
             <strong v-if="activeJob"> No energy/power distribution available for the selected job! </strong>
             <strong v-else> No job selected! </strong>
           </div>
-          <NormalizedPercentageBar v-if="percentageData" :percentageData="percentageData"/>
+          <NormalizedPercentageBar :percentageData="percentageData" v-if="percentageData"/>
         </div>
       </div>
 
