@@ -33,7 +33,7 @@ export default defineComponent({
 
     const plotRoot = ref(null)
 
-    const margin = ({top: 30, right: 50, bottom: 30, left: 20})    
+    const margin = ({top: 0, right: 50, bottom: 50, left: 20})    
 
     const plotuuid = ref(uuidv4());
 
@@ -43,10 +43,11 @@ export default defineComponent({
       .attr("transform", `translate(0,${height - margin.bottom})`)
       .call(d3.axisBottom(x).ticks(null,"%"))
       .call(g => g.append("text")          
-          .attr("x", width - margin.right - 20)
-          .attr("y", margin.top)
+          .attr("x", width)
+          .attr("y", margin.bottom - 10)
           .attr("fill", "currentColor")
-          .attr("text-anchor", "start")
+          .attr("text-anchor", "end")
+          .style("font-size", '1.0rem')
           .text(`Percentage (%) →`))
 
     let svg : d3.Selection<SVGSVGElement, unknown, HTMLElement, unknown> = undefined;
@@ -70,6 +71,9 @@ export default defineComponent({
         .call(xAxis);
 
       bar = svg.append("g")
+
+      svg.selectAll(".tick text")
+          .style("font-size", '1.0rem')
     })
 
     watch(()=> props.percentageData as DataFormat, updatePlot)
@@ -97,19 +101,22 @@ export default defineComponent({
               .join("g")
                 .call(g=>g.append('rect')
                   .attr("x", d => x(d[0]))
-                  .attr("y", margin.bottom)
+                  .attr("y", margin.top)
                   .attr("height", height - margin.bottom - margin.top)
                   .attr("width", d => x(d[1]) - x(d[0])))
                 .call(g=>g.append('text')
                   .attr("x", d => x(d[0]) +  ((x(d[1]) - x(d[0])) / 2))
-                  .attr("y", margin.bottom + ((height - margin.bottom - margin.top)/2))
+                  .attr("y", ((height - margin.bottom - margin.top)/2))
                   .attr("fill", "currentColor")
                   .attr("text-anchor", "middle")
                   .attr("alignment-baseline", "middle")
+                  .style("font-size", '1.0rem')
                   .text((d : any) =>{
-                    return d.key;
+                    return x(d[1]) - x(d[0]) > 0 ? d.key : '';
                   } ));
       }
+      svg.selectAll(".tick text")
+          .style("font-size", '1.0rem')
     }
 
     return { plotRoot, plotuuid }
@@ -120,17 +127,4 @@ export default defineComponent({
 <style lang="scss">
   .svg-content {
   }
-</style>
-
-<style scoped lang="scss">
-
-#pplot{
-  display: inline-block;
-  position: relative;
-  width: 100%;
-  height: 100%;
-  vertical-align: top;
-  overflow: hidden;
-}
-
 </style>

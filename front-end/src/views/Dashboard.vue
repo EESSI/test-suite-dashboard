@@ -13,8 +13,9 @@
         <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column h-100">
           <h4>Energy/Power distribution</h4>
           <p v-if="activeJob" class="mb-2">For job with id: {{ activeJob }}</p>
-          <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
-            <strong> No job selected to show! </strong>
+          <div v-if="!percentageData" class="d-flex justify-content-center align-items-center flex-column h-100">
+            <strong v-if="activeJob"> No energy/power distribution available for the selected job! </strong>
+            <strong v-else> No job selected! </strong>
           </div>
           <NormalizedPercentageBar v-if="percentageData" :percentageData="percentageData"/>
         </div>
@@ -233,11 +234,20 @@ export default defineComponent({
     })
 
     const percentageData = computed(() => {
-      let job_id = activeJob.value
-      let random_numbers = [Math.random(), Math.random(), Math.random(), Math.random()]
-      let sum = random_numbers.reduce((a, b) => a + b, 0)
-      let random_numbers_norm = random_numbers.map(n=>n/sum)
-      return job_id ? {'cpu':random_numbers_norm[0], 'gpu':random_numbers_norm[1], 'ram':random_numbers_norm[2], 'other':random_numbers_norm[3]} : undefined;
+      if(activeJob.value){
+        let step0 = jobData.value.find(j=>j.job_id == activeJob.value).steps.find((step:StepInfo)=>step.step == "0")
+        return step0 && !(step0.total_step_pck_power == 0 
+                          && step0.total_step_gpu_power == 0 
+                          && step0.total_step_dram_power == 0 
+                          && step0.total_step_other_power == 0 
+                          && step0.total_step_dc_power == 0) ? {'cpu':step0.total_step_pck_power/step0.total_step_dc_power, 
+                        'gpu':step0.total_step_gpu_power/step0.total_step_dc_power, 
+                        'ram':step0.total_step_dram_power/step0.total_step_dc_power, 
+                        'other':step0.total_step_other_power/step0.total_step_dc_power} : undefined;
+      }
+      else{
+        return undefined;
+      }
     })
 
     function submitQuery(){
