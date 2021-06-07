@@ -91,12 +91,33 @@ def get_slurm_data(db, jobid):
         return data
     except subprocess.CalledProcessError:
         return None    
+        
+@app.route('/roofline-data', methods=['POST'])
+def roofline_data():
+    
+    db = get_db()
+    cur = db.cursor()
+    
+    cur.execute("""
+    select Job_id, sum(s.Gflops), sum(s.Gflops)/sum(s.GBS) from Applications a, Signatures s where 
+    a.step_id=0 
+    and a.Signature_id = s.id
+    group by Job_id
+    """)
+    
+    res = []
+    for job_id, gflops, intensity in cur:
+        res.append(dict(job_id=job_id, gflops=gflops, intensity=intensity))
+    
+    return jsonify(res)
+
+
 
 @app.route('/job-stats', methods=['POST'])
 def job_stats():
 
     db = get_db()
-    cur = db.cursor()
+    cur = db.cursor()    
     
     #print(request.json)    
     if 'user' in request.json:
