@@ -32,9 +32,9 @@ export default defineComponent({
       type: String,
       default: "Value"
     },
-    signalValue: {
-      type: Number,
-      default: 0.5
+    signalRange: {
+      type: Array,
+      default: ()=>[2.5,4.5] as Array<number>,
     }
   },
   setup(props){
@@ -82,12 +82,21 @@ export default defineComponent({
           .text(`↑ ${props.ylabel}`))
 
     let svg : d3.Selection<SVGSVGElement, unknown, HTMLElement, unknown> = undefined;
-    let limitline : d3.Selection<SVGLineElement, any, HTMLElement, unknown> = undefined;
+    let limitrange : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
+    let limitlinetext : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
     let bars : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
 
     onMounted(() => {
       width = plotRoot.value.offsetWidth
       height = plotRoot.value.offsetHeight - 10 // Remove small margin
+
+      x = d3.scaleBand<number>()
+              .range([margin.left, width - margin.right])
+              .padding(0.1)
+
+      y = d3.scaleLinear()
+            .domain([0, 6]).nice()
+            .range([height - margin.bottom, margin.top])
 
       svg = d3.select<SVGSVGElement, unknown>(`#svg-content-${plotuuid.value}`)
         .attr("viewBox", `0, 0, ${width}, ${height}`)
@@ -95,7 +104,7 @@ export default defineComponent({
         .classed('svg-content',true);
 
       svg.append("g")
-        .attr("transform", `translate(${width-200},1)`)
+        .attr("transform", `translate(${width-200},5)`)
         .call(g => g.append("text")
           .attr("text-anchor", "end")
           .attr("dominant-baseline", "hanging")
@@ -105,7 +114,7 @@ export default defineComponent({
         .call(g => g.append("g")
           .attr("transform", "translate(5,0)")
           .call(g=> g.append("text")
-            .attr("transform", "translate(15,0)")
+            .attr("transform", "translate(17,3)")
             .attr("dominant-baseline", "hanging")
             .attr("fill", "currentColor")
             .style("font-size", '1.0rem')
@@ -113,11 +122,11 @@ export default defineComponent({
           .call(g=> g.append("rect")
             .attr("height", 15)
             .attr("width", 15)
-            .attr("fill","#2b8cbe")))
+            .attr("fill","#d73027")))
         .call(g => g.append("g")
           .attr("transform", "translate(5,17)")
           .call(g=> g.append("text")
-            .attr("transform", "translate(15,0)")
+            .attr("transform", "translate(17,3)")
             .attr("dominant-baseline", "hanging")
             .attr("fill", "currentColor")
             .style("font-size", '1.0rem')
@@ -127,14 +136,56 @@ export default defineComponent({
             .attr("width", 15)
             .attr("fill","#1a9850")))        
 
-      bars = svg.append("g")
+      limitrange = svg.append("g")
+          .style("display", "none")
+          .call(g=>g.append('rect')
+            .attr("x", margin.left)
+            .attr("y", y(props.signalRange[1]))
+            .attr("height", y(props.signalRange[0])-y(props.signalRange[1]))
+            .attr("width", width-margin.left)
+            .attr("fill", '#ccebc5')
+            .attr('fill-opacity', 0.5))
+          .call(g=>g.append('line')
+            .attr("x1", margin.left)
+            .attr("x2", width)
+            .attr("stroke", "#fbb4ae")
+            .attr("stroke-dasharray", "8,8")
+            .attr("y1", y(props.signalRange[0]))
+            .attr("y2", y(props.signalRange[0])))
+          .call(g=>g.append('line')
+            .attr("x1", margin.left)
+            .attr("x2", width)
+            .attr("stroke", "#fbb4ae")
+            .attr("stroke-dasharray", "8,8")
+            .attr("y1", y(props.signalRange[1]))
+            .attr("y2", y(props.signalRange[1])))
 
-      limitline = svg.append("line")
-          .attr("x1", margin.left)
-          .attr("x2", width - margin.right)
-          .attr("stroke", "#f46d43")
-          .attr("stroke-dasharray", "8,8")
-          .style("display", "none");
+      limitlinetext = svg.append('g')
+        .attr("transform", `translate(${width - margin.right},${y(props.signalRange[0]+(props.signalRange[1]-props.signalRange[0])/2)})`)
+        .call(g=>g.append('text')
+          .attr("fill", "currentColor")
+          .attr("dominant-baseline", "middle")
+          .style("font-size", '1.0rem')
+          .attr("x", 0)
+          .attr("y", -16)
+          .text("In this"))
+        .call(g=>g.append('text')
+          .attr("fill", "currentColor")
+          .attr("dominant-baseline", "middle")
+          .style("font-size", '1.0rem')
+          .attr("x", 0)
+          .attr("y", 0)
+          .text("range is"))
+        .call(g=>g.append('text')
+          .attr("fill", "currentColor")
+          .attr("dominant-baseline", "middle")
+          .style("font-size", '1.0rem')
+          .attr("x", 0)
+          .attr("y", 15)
+          .text("efficient"))
+
+
+      bars = svg.append("g")
 
       updatePlot(props.barData as Array<DataFormat>)
     })
@@ -144,7 +195,7 @@ export default defineComponent({
       if(bd.length != 0){
         bars
           .selectAll<SVGRectElement, DataFormat>("rect")
-          .attr('fill', (d: DataFormat,i)=>d.name==activeJob.value?"#2b8cbe":"#1a9850");
+          .attr('fill', (d: DataFormat,i)=>d.name==activeJob.value?"#d73027":"#1a9850");
       }
     })
 
@@ -152,22 +203,12 @@ export default defineComponent({
 
     function updatePlot(bd : Array<DataFormat>){
       if(bd.length != 0){      
-        limitline
+        limitrange
           .style("display", "block")
 
         svg.selectAll('.axes').remove()
 
-        x = d3.scaleBand<number>()
-              .domain(d3.range(bd.length))
-              .range([margin.left, width - margin.right])
-              .padding(0.1)
-        y = d3.scaleLinear()
-              .domain([0, d3.max(bd, d => d.value ? d.value : 0)]).nice()
-              .range([height - margin.bottom, margin.top])
-
-        limitline
-          .attr("y1", y(props.signalValue))
-          .attr("y2", y(props.signalValue))
+        x.domain(d3.range(bd.length))
 
         bars
           .selectAll("rect")
@@ -177,7 +218,7 @@ export default defineComponent({
             .attr("y", d => y(d.value ? d.value : 0))
             .attr("height", d => y(0) - y(d.value ? d.value : 0))
             .attr("width", x.bandwidth())
-            .attr('fill', (d,i)=>d.name==activeJob.value?"#2b8cbe":"#1a9850")
+            .attr('fill', (d,i)=>d.name==activeJob.value?"#d73027":"#1a9850")
             .style('cursor', "pointer")
             .on("click", (e,d)=>{
               store.commit("SET_ACTIVE_JOB", d.name)
@@ -188,20 +229,20 @@ export default defineComponent({
           .call(xAxis)
           .selectAll(".tick text")  
               .style("text-anchor", "end")
-              .attr("dx", "-.5em")
-              .attr("dy", ".15em")
-              .attr("transform", "rotate(-65)");
+              .attr("dx", "-1em")
+              .attr("dy", "-0.2em")
+              .attr("transform", "rotate(-65)")
+              .style("font-size", '0.6rem');
 
 
         svg.append("g")
           .classed('axes',true)
-          .call(yAxis);
-
-        svg.selectAll(".tick text")
-          .style("font-size", '1.0rem')
+          .call(yAxis)
+          .selectAll(".tick text")
+            .style("font-size", '1.0rem');
       }
       else{
-        limitline
+        limitrange
           .style("display", "none")
       }
     }

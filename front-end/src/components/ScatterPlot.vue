@@ -14,13 +14,14 @@ import { v4 as uuidv4 } from 'uuid';
 
 interface DataFormat {
   name:string, 
-  value:number
+  x:number,
+  y:number,
 }
 
 export default defineComponent({
-  name: 'BarPlot',
+  name: 'ScatterPlot',
   props: {
-    barData: {
+    scatterData: {
         type: Array,
         default: ()=>[] as Array<DataFormat>,
     },
@@ -32,10 +33,6 @@ export default defineComponent({
       type: String,
       default: "Value"
     },
-    signalValue: {
-      type: Number,
-      default: 0.5
-    }
   },
   setup(props){
     const store = useStore()
@@ -49,7 +46,7 @@ export default defineComponent({
 
     const plotRoot = ref(null)
 
-    const margin = ({top: 30, right: 20, bottom: 30, left: 60})    
+    const margin = ({top: 30, right: 80, bottom: 55, left: 60})    
 
     const plotuuid = ref(uuidv4());
 
@@ -59,10 +56,10 @@ export default defineComponent({
 
     const xAxis = g => g
       .attr("transform", `translate(0,${height - margin.bottom})`)
-      .call(d3.axisBottom(x).tickFormat((domainValue: any, index: number) => props.barData[index].name).tickSizeOuter(0))
+      .call(d3.axisBottom(x).ticks(null, "~e"))
       .call(g => g.append("text")          
           .attr("x", width)
-          .attr("y", margin.top)
+          .attr("y", margin.bottom-10)
           .attr("fill", "currentColor")
           .attr("text-anchor", "end")
           .style("font-size", '1.0rem')
@@ -70,136 +67,102 @@ export default defineComponent({
 
     const yAxis = g => g
       .attr("transform", `translate(${margin.left},0)`)
-      .call(d3.axisLeft(y).ticks(null,"~s"))
-      .call(g => g.select(".domain").remove())
+      .call(d3.axisLeft(y).ticks(null,"~e"))
       .call(g => g.append("text")
+          .attr("dominant-baseline", "hanging")
           .attr("x", -margin.left)
-          .attr("y", 10)
+          .attr("y", 5)
           .attr("fill", "currentColor")
           .attr("text-anchor", "start")
           .style("font-size", '1.0rem')
           .text(`↑ ${props.ylabel}`))
 
     let svg : d3.Selection<SVGSVGElement, unknown, HTMLElement, unknown> = undefined;
-    let limitline : d3.Selection<SVGLineElement, any, HTMLElement, unknown> = undefined;
-    let bars : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
+    let scatterpoints : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
+    let indicationlines : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
 
     onMounted(() => {
       width = plotRoot.value.offsetWidth
       height = plotRoot.value.offsetHeight - 10 // Remove small margin
 
+      x = d3.scaleLog<number>()
+              .domain([0.0001,10000]).nice()
+              .range([margin.left, width - margin.right])
+      y = d3.scaleLog<number>()
+              .domain([0.001, 10000]).nice()
+              .range([height - margin.bottom, margin.top])
+
       svg = d3.select<SVGSVGElement, unknown>(`#svg-content-${plotuuid.value}`)
         .attr("viewBox", `0, 0, ${width}, ${height}`)
         .attr("preserveAspectRatio", "xMinYMin meet")
-        .classed('svg-content',true);
+        .classed('svg-content',true);      
 
-      svg.append("g")
-        .attr("transform", `translate(${width-120},1)`)
-        .call(g => g.append("text")
-          .attr("text-anchor", "end")
-          .attr("dominant-baseline", "hanging")
-          .attr("fill", "currentColor")
-          .text("Click the bar to select the job."))
-        .call(g => g.append("g")
-          .attr("transform", "translate(5,0)")
-          .call(g=> g.append("text")
-            .attr("transform", "translate(12,0)")
-            .attr("dominant-baseline", "hanging")
-            .attr("fill", "currentColor")
-            .text("Selected"))
-          .call(g=> g.append("rect")
-            .attr("height", 10)
-            .attr("width", 10)
-            .attr("fill","#2b8cbe")))
-        .call(g => g.append("g")
-          .attr("transform", "translate(5,15)")
-          .call(g=> g.append("text")
-            .attr("transform", "translate(12,0)")
-            .attr("dominant-baseline", "hanging")
-            .attr("fill", "currentColor")
-            .text("Un-selected"))
-          .call(g=> g.append("rect")
-            .attr("height", 10)
-            .attr("width", 10)
-            .attr("fill","#1a9850")))        
-
-      bars = svg.append("g")
-
-      limitline = svg.append("line")
+      indicationlines = svg.append("g")
+        .call(g=>g
+          .append('line')
+          .classed('lineone',true)
           .attr("x1", margin.left)
+          .attr("x2", x(120))
+          .attr("stroke", "#4575b4")
+          .attr("y1", y(0.01))
+          .attr("y2", y(3000)))
+        .call(g=>g
+          .append('line')
+          .classed('linetwo',true)
+          .attr("x1", x(120))
           .attr("x2", width - margin.right)
-          .attr("stroke", "#f46d43")
-          .attr("stroke-dasharray", "8,8")
-          .style("display", "none");
+          .attr("stroke", "#4575b4")
+          .attr("y1", y(3000))
+          .attr("y2", y(3000)))
 
-      updatePlot(props.barData as Array<DataFormat>)
+      scatterpoints = svg.append("g")
+        .attr("stroke", "#1a9850")
+        .attr("stroke-width", 1.5)
+        .attr("fill", "none")
+
+      updatePlot(props.scatterData as Array<DataFormat>)
     })
 
     watch(()=> activeJob.value, ()=>{
-      let bd = props.barData as Array<DataFormat>
-      if(bd.length != 0){
-        bars
-          .selectAll<SVGRectElement, DataFormat>("rect")
-          .attr('fill', (d: DataFormat,i)=>d.name==activeJob.value?"#2b8cbe":"#1a9850");
+      let sd = props.scatterData as Array<DataFormat>
+      if(sd.length != 0){
+        scatterpoints
+          .selectAll<SVGCircleElement, DataFormat>("circle")
+          .attr('stroke', (d: DataFormat,i)=>d.name==activeJob.value?"#d73027":"#1a9850")
+          .attr("stroke-width", (d: DataFormat,i)=>d.name==activeJob.value?3.0:1.5);
+
+        scatterpoints
+          .selectAll<SVGCircleElement, DataFormat>("circle")
+          .filter((d:DataFormat)=>d.name==activeJob.value)
+          .raise()
       }
     })
 
-    watch(()=> props.barData as Array<DataFormat>, updatePlot)
+    watch(()=> props.scatterData as Array<DataFormat>, updatePlot)
 
-    function updatePlot(bd : Array<DataFormat>){
-      if(bd.length != 0){      
-        limitline
-          .style("display", "block")
-
+    function updatePlot(sd : Array<DataFormat>){
+      if(sd.length != 0){      
         svg.selectAll('.axes').remove()
 
-        x = d3.scaleBand<number>()
-              .domain(d3.range(bd.length))
-              .range([margin.left, width - margin.right])
-              .padding(0.1)
-        y = d3.scaleLinear()
-              .domain([0, d3.max(bd, d => d.value ? d.value : 0)]).nice()
-              .range([height - margin.bottom, margin.top])
-
-        limitline
-          .attr("y1", y(props.signalValue))
-          .attr("y2", y(props.signalValue))
-
-        bars
-          .selectAll("rect")
-          .data(bd)
-          .join("rect")
-            .attr("x", (d, i) => x(i))
-            .attr("y", d => y(d.value ? d.value : 0))
-            .attr("height", d => y(0) - y(d.value ? d.value : 0))
-            .attr("width", x.bandwidth())
-            .attr('fill', (d,i)=>d.name==activeJob.value?"#2b8cbe":"#1a9850")
-            .style('cursor', "pointer")
-            .on("click", (e,d)=>{
-              store.commit("SET_ACTIVE_JOB", d.name)
-            });
+        scatterpoints
+          .selectAll("circle")
+          .data(sd)
+          .join("circle")
+            .attr("cx", d => x(d.x))
+            .attr("cy", d => y(d.y))
+            .attr("r", 3)
+            .attr('stroke', (d,i)=>d.name==activeJob.value?"#d73027":"#1a9850");
 
         svg.append("g")   
           .classed('axes',true)
-          .call(xAxis)
-          .selectAll(".tick")  
-            .select('text')
-              .style("text-anchor", "end")
-              .attr("dx", "-.8em")
-              .attr("dy", ".15em")
-              .attr("transform", "rotate(-45)");
-
+          .call(xAxis);
 
         svg.append("g")
           .classed('axes',true)
           .call(yAxis);
 
-        svg.selectAll(".tick  text")
+        svg.selectAll(".tick text")
           .style("font-size", '1.0rem')
-      }
-      else{
-        limitline
-          .style("display", "none")
       }
     }
 

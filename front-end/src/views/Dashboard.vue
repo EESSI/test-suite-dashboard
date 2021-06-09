@@ -1,37 +1,31 @@
 <template>
-  <div class="d-flex w-100 h-100 px-4 my-2 justify-content-start align-items-stretch flex-column">
+  <div class="d-flex w-100 h-100 px-4 justify-content-start align-items-stretch flex-column">
 
-    <div class="d-flex flex-row flex-grow justify-content-between">
+    <div class="d-flex w-100 h-100 flex-row flex-grow-1 justify-content-between">
 
-      <div class="d-flex flex-column flex-grow">
+      <div class="h-100 d-flex flex-column flex-grow-2">
         <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column h-100">
-          <BarPlot v-if="jobData.length > 0" ylabel="GFLOPS/watt" xlabel="Job Id" :signal-value="1" :barData="barData"/>
+          <BarPlot v-if="jobData.length > 0" ylabel="GFLOPS/watt" xlabel="Job Id" :signal-value="4.5" :barData="barData"/>
           <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
             <div> No job data available to show! </div>
           </div>  
         </div>
         <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column h-100">
-          <h4>Energy/Power distribution</h4>
-          <p v-if="activeJob" class="mb-2">For job with id: {{ activeJob }}</p>
-          <div v-if="!percentageData" class="d-flex justify-content-center align-items-center flex-column h-100">
-            <strong v-if="activeJob"> No energy/power distribution available for the selected job! </strong>
-            <strong v-else> No job selected! </strong>
-          </div>
-          <NormalizedPercentageBar :percentageData="percentageData" v-if="percentageData"/>
+          <ScatterPlot :scatter-data="roofLineData" ylabel="GFLOPS" xlabel="FLOPS/Byte"/>
         </div>
       </div>
 
-      <div class="d-flex flex-column">
+      <div class="h-100 d-flex flex-column">
 
-        <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column flex-grow">
-            <h3 clas="align-self-start">Recommendations</h3>
+        <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
+            <h4 clas="align-self-start">Recommendations</h4>
             <div class="d-flex justify-content-center align-items-center flex-column h-100">
               <strong class="align-self-center">Under construction.</strong>
             </div>
         </div>
 
-        <div v-show="activeJob" class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column flex-grow">
-          <h3 class="mb-2">Energy consumption</h3>
+        <div v-show="activeJob" class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
+          <h4 class="mb-2">Energy consumption</h4>
           <p v-if="activeJob" class="mb-2">For job with id: {{ activeJob }}</p>
           <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
             <div> No job information available </div>
@@ -50,10 +44,10 @@
       
       </div>
 
-      <div class="d-flex flex-column">
+      <div class="h-100 d-flex flex-column flex-grow-1">
 
-        <div class="card m-2 p-4 shadow d-flex  align-items-center flex-column">
-            <h3>Query job information</h3>
+        <div class="card m-2 p-4 shadow d-flex  align-items-center flex-column flex-grow-1">
+            <h4>Query job information</h4>
             <form v-on:submit.prevent="submitQuery">
               <div class="form-group">
                 <label for="username">User name</label>
@@ -65,12 +59,29 @@
             </form>
         </div>
 
-        <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column h-100">
-          <h3 class="mb-2">Application characteristics</h3>
+        <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-grow-1">
+          <h4>Energy/Power distribution</h4>
           <p v-if="activeJob" class="mb-2">For job with id: {{ activeJob }}</p>
-          <div class="d-flex justify-content-center align-items-center flex-column h-100">
-            <strong class="align-self-center"> Under construction.</strong>
+          <div v-if="!percentageData" class="d-flex justify-content-center align-items-center flex-column h-100">
+            <strong v-if="activeJob"> No Energy/Power distribution available for the selected job! </strong>
+            <strong v-else> No job selected! </strong>
           </div>
+          <NormalizedPercentageBar :percentage-data="percentageData" v-if="percentageData"/>
+        </div>
+
+        <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-grow-1">
+          <h4 class="mb-2">Application characteristics</h4>
+          <!-- <p v-if="activeJob" class="mb-2">For job with id: {{ activeJob }}</p>
+          <div v-if="!spiderData" class="d-flex justify-content-center align-items-center flex-column h-100">
+            <strong v-if="activeJob"> No application characteristics available for the selected job! </strong>
+            <strong v-else> No job selected! </strong>
+          </div> -->
+          <small class="align-self-center">Under construction, placeholder image:</small>
+          <img class="align-self-center w-50 h-auto" alt="EAR logo" src="../assets/template-spiderplot.png">
+<!-- 
+          <h4>Spider plot</h4>
+          <SpiderPlot :spider-data="spiderData" v-if="spiderData"/>          
+ -->
         </div>
       </div>
 
@@ -79,12 +90,12 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, computed, ref, ComputedRef, watch} from 'vue';
+import { defineComponent, computed, ref, ComputedRef, watch, onMounted} from 'vue';
 import BarPlot from '@/components/BarPlot.vue';
 import NormalizedPercentageBar from '@/components/NormalizedPercentageBar.vue';
-import DynamicTable from '@/components/DynamicTable.vue';
+import ScatterPlot from '@/components/ScatterPlot.vue';
 import { useStore } from 'vuex'
-import { JobInfo, StepInfo, NodeInfo } from '../store'
+import { JobInfo, StepInfo, NodeInfo, JobRoofData } from '../store'
 
 interface TableJobInfo extends Omit<JobInfo, 'steps' | 'consumption_equivalents' | 'slurm_data'> {
   steps:any[],
@@ -99,6 +110,7 @@ export default defineComponent({
   components: {
     NormalizedPercentageBar,
     BarPlot,
+    ScatterPlot,
   },
   setup(){
     const store = useStore()
@@ -250,6 +262,66 @@ export default defineComponent({
       }
     })
 
+    const roofLineData = computed(() => {
+      return store.state.roofLineData.map((d : JobRoofData)=>{
+        return {'name':d.job_id, 'x':d.intensity, 'y':d.gflops}
+      });
+    })
+
+    const spiderData = computed(() => {
+      let defaultSpiderData = [
+          [
+          {axis:"Email",value:0.59},
+          {axis:"Social Networks",value:0.56},
+          {axis:"Internet Banking",value:0.42},
+          {axis:"News Sportsites",value:0.34},
+          {axis:"Search Engine",value:0.48},
+          {axis:"View Shopping sites",value:0.14},
+          {axis:"Paying Online",value:0.11},
+          {axis:"Buy Online",value:0.05},
+          {axis:"Stream Music",value:0.07},
+          {axis:"Online Gaming",value:0.12},
+          {axis:"Navigation",value:0.27},
+          {axis:"App connected to TV program",value:0.03},
+          {axis:"Offline Gaming",value:0.12},
+          {axis:"Photo Video",value:0.4},
+          {axis:"Reading",value:0.03},
+          {axis:"Listen Music",value:0.22},
+          {axis:"Watch TV",value:0.03},
+          {axis:"TV Movies Streaming",value:0.03},
+          {axis:"Listen Radio",value:0.07},
+          {axis:"Sending Money",value:0.18},
+          {axis:"Other",value:0.07},
+          {axis:"Use less Once week",value:0.08}
+          ],[
+          {axis:"Email",value:0.48},
+          {axis:"Social Networks",value:0.41},
+          {axis:"Internet Banking",value:0.27},
+          {axis:"News Sportsites",value:0.28},
+          {axis:"Search Engine",value:0.46},
+          {axis:"View Shopping sites",value:0.29},
+          {axis:"Paying Online",value:0.11},
+          {axis:"Buy Online",value:0.14},
+          {axis:"Stream Music",value:0.05},
+          {axis:"Online Gaming",value:0.19},
+          {axis:"Navigation",value:0.14},
+          {axis:"App connected to TV program",value:0.06},
+          {axis:"Offline Gaming",value:0.24},
+          {axis:"Photo Video",value:0.17},
+          {axis:"Reading",value:0.15},
+          {axis:"Listen Music",value:0.12},
+          {axis:"Watch TV",value:0.1},
+          {axis:"TV Movies Streaming",value:0.14},
+          {axis:"Listen Radio",value:0.06},
+          {axis:"Sending Money",value:0.16},
+          {axis:"Other",value:0.07},
+          {axis:"Use less Once week",value:0.17}
+          ]
+        ];
+
+      return defaultSpiderData;
+    })
+
     function submitQuery(){
       let idsArr : string[] = ids.value.split(',')
       if(username.value.length != 0){
@@ -263,6 +335,10 @@ export default defineComponent({
     function setActiveTab(tab:string){
       activeTab.value = tab
     }
+
+    onMounted(() => {
+      store.dispatch('get_roofline_data')
+    })    
 
     return{
         jobData,
@@ -279,7 +355,9 @@ export default defineComponent({
         availableJobs,
         availableSteps,
         consumptionEquivalents,
-        percentageData
+        percentageData,
+        roofLineData,
+        spiderData,
     }
   }
 });
@@ -287,8 +365,12 @@ export default defineComponent({
 
 <style scoped lang="scss">
 
-.flex-grow {
+.flex-grow-1 {
   flex: 1;
+}
+
+.flex-grow-2 {
+  flex: 2;
 }
 
 .fit-content{

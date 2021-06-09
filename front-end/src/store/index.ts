@@ -123,6 +123,12 @@ interface JobInfo {
     [key:string]: string | number | StepInfo[] | ConsumptionEquivalentsInfo[] | SlurmInfo[]
 } 
 
+interface JobRoofData {
+  job_id: number,
+  gflops: number,
+  intensity: number,
+}
+
 interface Query {
     ids: string[]
 }
@@ -132,6 +138,7 @@ export default createStore({
       jobData: new Array<JobInfo>(),
       currentQuery: { ids:[] } as Query,
       activeJob: undefined,
+      roofLineData: new Array<JobRoofData>(),
   },
   mutations: {
       SET_JOBDATA(state, payload: Array<JobInfo>){
@@ -142,7 +149,10 @@ export default createStore({
       },
       SET_ACTIVE_JOB(state, payload: number){
         state.activeJob = payload;
-      }
+      },
+      SET_ROOFLINE_DATA(state, payload: Array<JobRoofData>){
+        state.roofLineData = payload;
+      },
   },
   actions: {
       get_jobdata({commit}, {queryData}){
@@ -165,10 +175,31 @@ export default createStore({
                 commit('SET_JOBDATA', jobdata)
                 return jobdata
             })
+      },
+      get_roofline_data({commit}){
+        return fetch('http://localhost:7777/roofline-data', { 
+                method: 'POST',
+                headers: {
+                    "Content-type": "application/json; charset=UTF-8"
+                },
+            })
+            .then((response) => {
+              if(response.ok){
+                return response.json();
+              }
+              else{
+                throw new Error(`Server responded with ${response.statusText}..`)
+              }
+            })
+            .then((rooflinedata: JobRoofData[])=>{
+                commit('SET_ROOFLINE_DATA', rooflinedata)
+                console.log(rooflinedata)
+                return rooflinedata
+            })
       }
   },
   modules: {
   }
 })
 
-export {JobInfo, StepInfo, NodeInfo, Query}
+export {JobInfo, StepInfo, NodeInfo, JobRoofData, Query}
