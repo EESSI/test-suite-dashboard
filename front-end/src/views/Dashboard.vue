@@ -264,7 +264,7 @@ export default defineComponent({
 
     const roofLineData = computed(() => {
       return store.state.roofLineData.map((d : JobRoofData)=>{
-        return {'name':d.job_id, 'x':d.intensity, 'y':d.gflops}
+        return {'name':d.job_id, 'x':d.avg_intensity, 'y':d.avg_gflops}
       });
     })
 
