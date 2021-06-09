@@ -99,15 +99,15 @@ def roofline_data():
     cur = db.cursor()
     
     cur.execute("""
-    select Job_id, sum(s.Gflops), sum(s.Gflops)/sum(s.GBS) from Applications a, Signatures s where 
+    select Job_id, count(*), sum(s.Gflops), sum(s.GBS), sum(s.Gflops/s.GBS) from Applications a, Signatures s where 
     a.step_id=0 
     and a.Signature_id = s.id
     group by Job_id
     """)
     
     res = []
-    for job_id, gflops, intensity in cur:
-        res.append(dict(job_id=job_id, gflops=gflops, intensity=intensity))
+    for job_id, num_nodes, gflops_sum, gbs_sum, intensity_sum in cur:
+        res.append(dict(job_id=job_id, nodes=num_nodes, avg_gflops=gflops_sum/num_nodes, avg_gbs=gbs_sum//num_nodes, avg_intensity=intensity_sum/num_nodes))
     
     return jsonify(res)
 
