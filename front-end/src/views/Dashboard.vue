@@ -11,7 +11,7 @@
           </div>  
         </div>
         <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column h-100">
-          <ScatterPlot :scatter-data="roofLineData" ylabel="GFLOPS" xlabel="FLOPS/Byte"/>
+          <ScatterPlot :scatter-data="roofLineData" ylabel="Performance [GFLOPS]" xlabel="Operational intensity [FLOPS/Byte]"/>
         </div>
       </div>
 
