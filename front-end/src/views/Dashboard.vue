@@ -123,7 +123,6 @@ export default defineComponent({
     const activeJob = computed(()=> {
       return store.state.activeJob      
     })
-    const activeStep = ref<number | string | undefined>(undefined);
 
     const availableJobs : ComputedRef<Array<number>> = computed(()=>jobData.value.map((job: JobInfo)=>job.job_id))
     const availableSteps : ComputedRef<Array<number>> = computed(()=>activeJob.value ? jobData.value.find((job: JobInfo)=>job.job_id == activeJob.value).steps.map((step: StepInfo)=>step.step) : [])    
@@ -141,11 +140,7 @@ export default defineComponent({
 
     // When new job data comes in change active job to first job in the list
     watch(jobData, ()=>{
-      if(jobData.value.length != 0){
-        store.commit('SET_ACTIVE_JOB', jobData.value[0].job_id)
-        let firstStep = jobData.value.find((job:JobInfo)=>job.job_id == activeJob.value).steps[0]
-        activeStep.value = firstStep ? firstStep.step : undefined; 
-      }
+      store.commit('SET_ACTIVE_JOB', undefined)
     })
 
     const tableData = computed(() => {
@@ -173,11 +168,6 @@ export default defineComponent({
             })
             break;
           }
-          case 'node':{
-            let nd = jobData.value.find((job:JobInfo)=>job.job_id == activeJob.value).steps.find((step:StepInfo)=>step.step == activeStep.value).node_data;
-            td = nd;
-            break;
-          }
           default: {
             console.log('Undefined tab')
             break;
@@ -185,52 +175,6 @@ export default defineComponent({
         }
       }
       return td;
-    })
-
-    const plotData = computed(() => {
-      let pd = []
-      if(jobData.value.length!=0){
-        switch(activeTab.value){
-          case 'job':{
-            let jd = jobData.value;
-            pd = jd.map((ji : JobInfo)=>{
-              let pdji = Object.assign({}, ji);
-              excludePlotColumns.forEach((key:string)=>{
-                delete pdji[key]
-              })
-              return pdji
-            })
-            break;
-          }
-          case 'step':{
-            let sd = jobData.value.find((job:JobInfo)=>job.job_id == activeJob.value).steps;
-            pd = sd.map((si : StepInfo)=>{
-              let pdsi : TableStepInfo = Object.assign({}, si);
-              excludePlotColumns.forEach((key:string)=>{
-                delete pdsi[key]
-              })
-              return pdsi
-            })
-            break;
-          }
-          case 'node':{
-            let nd = jobData.value.find((job:JobInfo)=>job.job_id == activeJob.value).steps.find((step:StepInfo)=>step.step == activeStep.value).node_data;
-            pd = nd.map((ni : NodeInfo)=>{
-              let pdni = Object.assign({}, ni);
-              excludePlotColumns.forEach((key:string)=>{
-                delete pdni[key]
-              })
-              return pdni
-            })
-            break;
-          }
-          default: {
-            console.log('Undefined tab')
-            break;
-          }
-        }
-      }
-      return pd;
     })
 
     const barData = computed(() => {
@@ -348,10 +292,8 @@ export default defineComponent({
         activeTab,
         setActiveTab,
         tableData,
-        plotData,
         barData,
         activeJob,
-        activeStep,
         availableJobs,
         availableSteps,
         consumptionEquivalents,

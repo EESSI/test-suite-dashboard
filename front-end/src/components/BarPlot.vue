@@ -202,49 +202,43 @@ export default defineComponent({
     watch(()=> props.barData as Array<DataFormat>, updatePlot)
 
     function updatePlot(bd : Array<DataFormat>){
-      if(bd.length != 0){      
-        limitrange
-          .style("display", "block")
+      limitrange
+        .style("display", "block")
 
-        svg.selectAll('.axes').remove()
+      svg.selectAll('.axes').remove()
 
-        x.domain(d3.range(bd.length))
+      x.domain(d3.range(bd.length))
 
-        bars
-          .selectAll("rect")
-          .data(bd)
-          .join("rect")
-            .attr("x", (d, i) => x(i))
-            .attr("y", d => y(d.value ? d.value : 0))
-            .attr("height", d => y(0) - y(d.value ? d.value : 0))
-            .attr("width", x.bandwidth())
-            .attr('fill', (d,i)=>d.name==activeJob.value?"#d73027":"#1a9850")
-            .style('cursor', "pointer")
-            .on("click", (e,d)=>{
-              store.commit("SET_ACTIVE_JOB", d.name)
-            });
+      bars
+        .selectAll("rect")
+        .data(bd)
+        .join("rect")
+          .attr("x", (d, i) => x(i))
+          .attr("y", d => y(d.value ? d.value : 0))
+          .attr("height", d => y(0) - y(d.value ? d.value : 0))
+          .attr("width", x.bandwidth())
+          .attr('fill', (d,i)=>d.name==activeJob.value?"#d73027":"#1a9850")
+          .style('cursor', "pointer")
+          .on("click", (e,d)=>{
+            store.commit("SET_ACTIVE_JOB", d.name)
+          });
 
-        svg.append("g")   
-          .classed('axes',true)
-          .call(xAxis)
-          .selectAll(".tick text")  
-              .style("text-anchor", "end")
-              .attr("dx", "-1em")
-              .attr("dy", "-0.2em")
-              .attr("transform", "rotate(-65)")
-              .style("font-size", '0.6rem');
+      svg.append("g")   
+        .classed('axes',true)
+        .call(xAxis)
+        .selectAll(".tick text")  
+            .style("text-anchor", "end")
+            .attr("dx", "-1em")
+            .attr("dy", "-0.2em")
+            .attr("transform", "rotate(-65)")
+            .style("font-size", '0.6rem');
 
 
-        svg.append("g")
-          .classed('axes',true)
-          .call(yAxis)
-          .selectAll(".tick text")
-            .style("font-size", '1.0rem');
-      }
-      else{
-        limitrange
-          .style("display", "none")
-      }
+      svg.append("g")
+        .classed('axes',true)
+        .call(yAxis)
+        .selectAll(".tick text")
+          .style("font-size", '1.0rem');
     }
 
     return { plotRoot, plotuuid }
