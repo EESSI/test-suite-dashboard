@@ -71,17 +71,14 @@
 
         <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-grow-1">
           <h4 class="mb-2">Application characteristics</h4>
-          <!-- <p v-if="activeJob" class="mb-2">For job with id: {{ activeJob }}</p>
+          <p v-if="activeJob" class="mb-2">For job with id: {{ activeJob }}</p>
           <div v-if="!spiderData" class="d-flex justify-content-center align-items-center flex-column h-100">
             <strong v-if="activeJob"> No application characteristics available for the selected job! </strong>
             <strong v-else> No job selected! </strong>
-          </div> -->
-          <small class="align-self-center">Under construction, placeholder image:</small>
-          <img class="align-self-center w-50 h-auto" alt="EAR logo" src="../assets/template-spiderplot.png">
-<!-- 
-          <h4>Spider plot</h4>
+          </div>
+
           <SpiderPlot :spider-data="spiderData" v-if="spiderData"/>          
- -->
+
         </div>
       </div>
 
@@ -94,6 +91,7 @@ import { defineComponent, computed, ref, ComputedRef, watch, onMounted} from 'vu
 import BarPlot from '@/components/BarPlot.vue';
 import NormalizedPercentageBar from '@/components/NormalizedPercentageBar.vue';
 import ScatterPlot from '@/components/ScatterPlot.vue';
+import SpiderPlot from '@/components/SpiderPlot.vue';
 import { useStore } from 'vuex'
 import { JobInfo, StepInfo, NodeInfo, JobRoofData } from '../store'
 
@@ -111,6 +109,7 @@ export default defineComponent({
     NormalizedPercentageBar,
     BarPlot,
     ScatterPlot,
+    SpiderPlot,
   },
   setup(){
     const store = useStore()
@@ -214,54 +213,12 @@ export default defineComponent({
 
     const spiderData = computed(() => {
       let defaultSpiderData = [
-          [
-          {axis:"Email",value:0.59},
-          {axis:"Social Networks",value:0.56},
-          {axis:"Internet Banking",value:0.42},
-          {axis:"News Sportsites",value:0.34},
-          {axis:"Search Engine",value:0.48},
-          {axis:"View Shopping sites",value:0.14},
-          {axis:"Paying Online",value:0.11},
-          {axis:"Buy Online",value:0.05},
-          {axis:"Stream Music",value:0.07},
-          {axis:"Online Gaming",value:0.12},
-          {axis:"Navigation",value:0.27},
-          {axis:"App connected to TV program",value:0.03},
-          {axis:"Offline Gaming",value:0.12},
-          {axis:"Photo Video",value:0.4},
-          {axis:"Reading",value:0.03},
-          {axis:"Listen Music",value:0.22},
-          {axis:"Watch TV",value:0.03},
-          {axis:"TV Movies Streaming",value:0.03},
-          {axis:"Listen Radio",value:0.07},
-          {axis:"Sending Money",value:0.18},
-          {axis:"Other",value:0.07},
-          {axis:"Use less Once week",value:0.08}
-          ],[
-          {axis:"Email",value:0.48},
-          {axis:"Social Networks",value:0.41},
-          {axis:"Internet Banking",value:0.27},
-          {axis:"News Sportsites",value:0.28},
-          {axis:"Search Engine",value:0.46},
-          {axis:"View Shopping sites",value:0.29},
-          {axis:"Paying Online",value:0.11},
-          {axis:"Buy Online",value:0.14},
-          {axis:"Stream Music",value:0.05},
-          {axis:"Online Gaming",value:0.19},
-          {axis:"Navigation",value:0.14},
-          {axis:"App connected to TV program",value:0.06},
-          {axis:"Offline Gaming",value:0.24},
-          {axis:"Photo Video",value:0.17},
-          {axis:"Reading",value:0.15},
-          {axis:"Listen Music",value:0.12},
-          {axis:"Watch TV",value:0.1},
-          {axis:"TV Movies Streaming",value:0.14},
-          {axis:"Listen Radio",value:0.06},
-          {axis:"Sending Money",value:0.16},
-          {axis:"Other",value:0.07},
-          {axis:"Use less Once week",value:0.17}
+            {axis:"GB/s",value:0.59},
+            {axis:"CPI",value:0.69},
+            {axis:"I/O",value:0.73},
+            {axis:"Load balancing",value:0.29},
+            {axis:"MPI comm",value:0.49},
           ]
-        ];
 
       return defaultSpiderData;
     })
