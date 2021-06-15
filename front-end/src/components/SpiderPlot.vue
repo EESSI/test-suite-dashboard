@@ -17,6 +17,11 @@ interface DataFormat {
   value:number,
 }
 
+interface AxesFormat {
+  axis:string,
+  range:number[],
+}
+
 // Spider plot based on http://bl.ocks.org/nbremer/6506614
 
 export default defineComponent({
@@ -25,6 +30,10 @@ export default defineComponent({
     spiderData: {
         type: Array,
         default: ()=>[] as Array<DataFormat>,
+    },
+    axes: {
+      type: Array,
+      default: ()=>[] as Array<AxesFormat>,
     },
     levels: {
         type: Number,
@@ -49,6 +58,8 @@ export default defineComponent({
 
     let y = undefined
 
+    let scales = undefined
+
     let svg : d3.Selection<SVGSVGElement, unknown, HTMLElement, unknown> = undefined;
     let polygons : d3.Selection<SVGPolygonElement, any, HTMLElement, unknown> = undefined;
 
@@ -63,6 +74,60 @@ export default defineComponent({
         .attr("preserveAspectRatio", "xMinYMin meet")
         .classed('svg-content',true);      
 
+      let axes = props.axes as Array<AxesFormat>
+
+      let allAxis = axes.map(function(d){return d.axis});
+      let total = allAxis.length;
+      let levels : number = props.levels as number;
+
+      //Circular segments
+      for(let j=0; j<(levels-1); j++){
+        let levelFactor = radius*((j+1)/levels);
+        svg.selectAll(".levels")
+         .data(allAxis)
+         .enter()
+         .append("svg:line")
+         .attr("x1", function(d, i){return width/2 - levelFactor*(Math.sin(i*2 * Math.PI/total));})
+         .attr("y1", function(d, i){return height/2 - levelFactor*(Math.cos(i*2 * Math.PI/total));})
+         .attr("x2", function(d, i){return width/2 - levelFactor*(Math.sin((i+1)*2 * Math.PI/total));})
+         .attr("y2", function(d, i){return height/2 - levelFactor*(Math.cos((i+1)*2 * Math.PI/total));})
+         .attr("class", "line")
+         .style("stroke", "grey")
+         .style("stroke-opacity", "0.75")
+         .style("stroke-width", "0.3px");
+      }
+
+      let axis = svg.selectAll(".axis")
+        .data(allAxis)
+        .enter()
+        .append("g")
+        .attr("class", "axis");
+
+      axis.append("line")
+          .attr("x1", width/2)
+          .attr("y1", height/2)
+          .attr("x2", function(d, i){return width/2 - radius*(Math.sin(i*(2 * Math.PI)/total));})
+          .attr("y2", function(d, i){return height/2 - radius*(Math.cos(i*(2 * Math.PI)/total));})
+          .attr("class", "line")
+          .style("stroke", "grey")
+          .style("stroke-width", "1px");
+
+      axis.append("text")
+          .attr("class", "legend")
+          .text(function(d){return d})
+          .attr("text-anchor", "middle")
+          .attr("font-size", "0.75rem")
+          .attr("x", function(d, i){return width/2 - radius*(Math.sin(i*2 * Math.PI/total))*(i==0?1.05:1.2);}) // Slightly the top label down with conditional operator
+          .attr("y", function(d, i){return height/2 - radius*(Math.cos(i*2 * Math.PI/total))*(i==0?1.05:1.2);});
+
+      // Scales
+      scales = axes.reduce((accu, d, i)=>{
+        accu[d.axis] = { x:d3.scaleLinear(d.range, [width/2, width/2 - radius*(Math.sin(i*(2 * Math.PI)/total))]), 
+                         y:d3.scaleLinear(d.range, [height/2, height/2 - radius*(Math.cos(i*(2 * Math.PI)/total))]) }
+        return accu
+      }, {})
+
+
       updatePlot(props.spiderData as Array<DataFormat>)
     })
 
@@ -70,57 +135,8 @@ export default defineComponent({
 
     function updatePlot(sd : Array<DataFormat>){
       if(sd.length != 0){      
-        let allAxis = sd.map(function(d){return d.axis});
-        var total = allAxis.length;
-        let levels : number = props.levels as number;
 
-        //Circular segments
-        for(let j=0; j<(levels-1); j++){
-          let levelFactor = radius*((j+1)/levels);
-          svg.selectAll(".levels")
-           .data(allAxis)
-           .enter()
-           .append("svg:line")
-           .attr("x1", function(d, i){return width/2 + levelFactor*(Math.sin(i*2 * Math.PI/total));})
-           .attr("y1", function(d, i){return height/2 + levelFactor*(Math.cos(i*2 * Math.PI/total));})
-           .attr("x2", function(d, i){return width/2 + levelFactor*(Math.sin((i+1)*2 * Math.PI/total));})
-           .attr("y2", function(d, i){return height/2 + levelFactor*(Math.cos((i+1)*2 * Math.PI/total));})
-           .attr("class", "line")
-           .style("stroke", "grey")
-           .style("stroke-opacity", "0.75")
-           .style("stroke-width", "0.3px");
-        }
-
-        let axis = svg.selectAll(".axis")
-            .data(allAxis)
-            .enter()
-            .append("g")
-            .attr("class", "axis");
-
-        axis.append("line")
-          .attr("x1", width/2)
-          .attr("y1", height/2)
-          .attr("x2", function(d, i){return width/2 + radius*(Math.sin(i*(2 * Math.PI)/total));})
-          .attr("y2", function(d, i){return height/2 + radius*(Math.cos(i*(2 * Math.PI)/total));})
-          .attr("class", "line")
-          .style("stroke", "grey")
-          .style("stroke-width", "1px");
-
-        axis.append("text")
-          .attr("class", "legend")
-          .text(function(d){return d})
-          .attr("text-anchor", "middle")
-          .attr("font-size", "0.75rem")
-          .attr("x", function(d, i){return width/2 + radius*(Math.sin(i*2 * Math.PI/total))*1.2;})
-          .attr("y", function(d, i){return height/2 + radius*(Math.cos(i*2 * Math.PI/total))*1.2;});
-
-        // Scales
-        let scales = sd.reduce((accu, d, i)=>{
-          accu[d.axis] = { x:d3.scaleLinear([0, 1], [width/2, width/2 + radius*(Math.sin(i*(2 * Math.PI)/total))]), 
-                           y:d3.scaleLinear([0, 1], [height/2, height/2 + radius*(Math.cos(i*(2 * Math.PI)/total))]) }
-          return accu
-        }, {})
-
+        svg.selectAll(".area").remove();
 
         svg.selectAll(".area")
           .data([sd])
@@ -138,7 +154,8 @@ export default defineComponent({
               return str;
             })
           .style("fill", "#1a9850")
-          .style("fill-opacity", 0.5);
+          .style("fill-opacity", 0.5)
+          .attr("class", "area");
       }
     }
 

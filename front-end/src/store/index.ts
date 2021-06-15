@@ -195,7 +195,6 @@ export default createStore({
             })
             .then((rooflinedata: JobRoofData[])=>{
                 commit('SET_ROOFLINE_DATA', rooflinedata)
-                console.log(rooflinedata)
                 return rooflinedata
             })
       }

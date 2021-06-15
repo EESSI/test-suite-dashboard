@@ -70,14 +70,18 @@
         </div>
 
         <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-grow-1">
-          <h4 class="mb-2">Application characteristics</h4>
+          <h4 class="mb-0">Application characteristics</h4>
           <p v-if="activeJob" class="mb-2">For job with id: {{ activeJob }}</p>
           <div v-if="!spiderData" class="d-flex justify-content-center align-items-center flex-column h-100">
             <strong v-if="activeJob"> No application characteristics available for the selected job! </strong>
             <strong v-else> No job selected! </strong>
           </div>
 
-          <SpiderPlot :spider-data="spiderData" v-if="spiderData"/>          
+          <SpiderPlot :spider-data="spiderData" :axes="[{axis:'GB/s', range:[0,140]}, 
+                                                        {axis:'CPI', range:[0,6]},
+                                                        {axis:'I/O', range:[0,1]},
+                                                        {axis:'Load balancing', range:[0,1]},
+                                                        {axis:'MPI comm', range:[0,1]}]" v-if="spiderData"/>          
 
         </div>
       </div>
@@ -212,14 +216,17 @@ export default defineComponent({
     })
 
     const spiderData = computed(() => {
-      let defaultSpiderData = [
-            {axis:"GB/s",value:0.59},
-            {axis:"CPI",value:0.69},
-            {axis:"I/O",value:0.73},
-            {axis:"Load balancing",value:0.29},
-            {axis:"MPI comm",value:0.49},
-          ]
-
+      let defaultSpiderData = undefined
+      if(activeJob.value){
+        let step0 = jobData.value.find((d:JobInfo)=>d.job_id==activeJob.value).steps.find((step:StepInfo)=>step.step == "0")
+        defaultSpiderData = [
+              {axis:"GB/s",value:step0.avg_gbs_per_node, range:[0,140]},
+              {axis:"CPI",value:step0.avg_cpi_per_node, range:[0,6]},
+              {axis:"I/O",value:0, range:[0,1]},
+              {axis:"Load balancing",value:0, range:[0,1]},
+              {axis:"MPI comm",value:0, range:[0,1]},
+            ]
+      }
       return defaultSpiderData;
     })
 
