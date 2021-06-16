@@ -22,8 +22,4 @@
     }
   }
 }
-
-.h-5 {
-  height: 5vh!important;
-}
 </style>

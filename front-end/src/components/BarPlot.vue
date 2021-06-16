@@ -196,6 +196,10 @@ export default defineComponent({
         bars
           .selectAll<SVGRectElement, DataFormat>("rect")
           .attr('fill', (d: DataFormat,i)=>d.name==activeJob.value?"#d73027":"#1a9850");
+
+        svg.selectAll('.xaxis .tick')
+          .classed('font-weight-bold text-danger', (d,i)=>props.barData[i].name==activeJob.value);          
+
       }
     })
 
@@ -224,7 +228,7 @@ export default defineComponent({
           });
 
       svg.append("g")   
-        .classed('axes',true)
+        .classed('axes xaxis',true)
         .call(xAxis)
         .selectAll(".tick text")  
             .style("text-anchor", "end")
@@ -247,6 +251,5 @@ export default defineComponent({
 </script>
 
 <style lang="scss">
-  .svg-content {
-  }
+
 </style>

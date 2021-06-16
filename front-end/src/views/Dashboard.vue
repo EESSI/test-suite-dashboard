@@ -18,21 +18,21 @@
       <div class="h-100 d-flex flex-column">
 
         <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
-            <h4 clas="align-self-start">Recommendations</h4>
+            <h5 clas="align-self-start">Recommendations</h5>
             <div class="d-flex justify-content-center align-items-center flex-column h-100">
               <strong class="align-self-center">Under construction.</strong>
             </div>
         </div>
 
-        <div v-show="activeJob" class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
-          <h4 class="mb-2">Energy consumption</h4>
+        <div v-show="activeJob" class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column">
+          <h5>Energy consumption</h5>
           <p v-if="activeJob" class="mb-2">For job with id: {{ activeJob }}</p>
           <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
             <div> No job information available </div>
           </div>
           <template :key="ce.type" v-for="ce in consumptionEquivalents">
-            <div class="align-self-start d-flex flex-column mb-4" :title="ce.tooltip">
-              <h4 class="align-self-start"> {{ ce.type }}: </h4>
+            <div class="align-self-start d-flex flex-column mt-4" :title="ce.tooltip">
+              <strong class="align-self-start"> {{ ce.type }}: </strong>
               <div class="d-flex flex-row align-items-center">
                 <img class="icon mr-2" :src="`http://localhost:7777${ce.icon}`"/>
                 <strong class="mr-1"> {{ ce.value.toFixed(6) }} </strong>
@@ -47,7 +47,7 @@
       <div class="h-100 d-flex flex-column flex-grow-1">
 
         <div class="card m-2 p-4 shadow d-flex  align-items-center flex-column flex-grow-1">
-            <h4>Query job information</h4>
+            <h5>Query job information</h5>
             <form v-on:submit.prevent="submitQuery">
               <div class="form-group">
                 <label for="username">User name</label>
@@ -60,7 +60,7 @@
         </div>
 
         <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-grow-1">
-          <h4>Energy/Power distribution</h4>
+          <h5>Energy/Power distribution</h5>
           <p v-if="activeJob" class="mb-2">For job with id: {{ activeJob }}</p>
           <div v-if="!percentageData" class="d-flex justify-content-center align-items-center flex-column h-100">
             <strong v-if="activeJob"> No Energy/Power distribution available for the selected job! </strong>
@@ -70,7 +70,7 @@
         </div>
 
         <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-grow-1">
-          <h4 class="mb-0">Application characteristics</h4>
+          <h5 class="mb-0">Application characteristics</h5>
           <p v-if="activeJob" class="mb-2">For job with id: {{ activeJob }}</p>
           <div v-if="!spiderData" class="d-flex justify-content-center align-items-center flex-column h-100">
             <strong v-if="activeJob"> No application characteristics available for the selected job! </strong>
@@ -84,7 +84,7 @@
                                                         {axis:'MPI comm', range:[0,1]}]" v-if="spiderData"/>          
 
         </div>
-        <div class="my-2 d-flex w-100 h-5 justify-content-end">
+        <div class="my-2 d-flex w-100 h-small justify-content-end">
             <img class="mr-2 h-100" alt="EAR logo" src="../assets/ear.png">
             <img class="mr-2" alt="SURF logo" src="../assets/surf.svg">
         </div>
@@ -275,6 +275,8 @@ export default defineComponent({
 
 <style scoped lang="scss">
 
+// Dashboard
+
 .flex-grow-1 {
   flex: 1;
 }
@@ -296,8 +298,28 @@ export default defineComponent({
 }
 
 .icon {
-  width: 4vw;
-  height: 4vw;
+  width: 2vw;
+  height: 2vw;
 }
+
+// plots
+
+.plot-text-label {
+  font-size:1.0rem!important;
+}
+
+.plot-text-ticks {
+  font-size:0.6rem!important;
+}
+
+.plot-text-legend {
+  font-size:1.2rem!important; 
+}
+
+.h-small {
+  height: 2.5vh!important;
+}
+
+
 
 </style>
