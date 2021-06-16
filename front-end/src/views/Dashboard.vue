@@ -1,5 +1,5 @@
 <template>
-  <div class="d-flex w-100 h-100 px-4 justify-content-start align-items-stretch flex-column">
+  <div class="d-flex w-100 h-100 p-2 justify-content-start align-items-stretch flex-column">
 
     <div class="d-flex w-100 h-100 flex-row flex-grow-1 justify-content-between">
 
@@ -83,6 +83,10 @@
                                                         {axis:'Load balancing', range:[0,1]},
                                                         {axis:'MPI comm', range:[0,1]}]" v-if="spiderData"/>          
 
+        </div>
+        <div class="my-2 d-flex w-100 h-5 justify-content-end">
+            <img class="mr-2 h-100" alt="EAR logo" src="../assets/ear.png">
+            <img class="mr-2" alt="SURF logo" src="../assets/surf.svg">
         </div>
       </div>
 
