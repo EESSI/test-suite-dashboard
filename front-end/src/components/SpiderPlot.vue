@@ -81,8 +81,8 @@ export default defineComponent({
       let levels : number = props.levels as number;
 
       //Circular segments
-      for(let j=0; j<(levels-1); j++){
-        let levelFactor = radius*((j+1)/levels);
+      for(let j=0; j<(levels); j++){
+        let levelFactor = radius*(j/levels);
         svg.selectAll(".levels")
          .data(allAxis)
          .enter()

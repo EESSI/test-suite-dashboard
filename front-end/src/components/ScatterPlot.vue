@@ -77,6 +77,26 @@ export default defineComponent({
           .style("font-size", '1.0rem')
           .text(`↑ ${props.ylabel}`))
 
+    const grid = g => g
+      .attr("stroke", "currentColor")
+      .attr("stroke-opacity", 0.1)
+      .call(g => g.append("g")
+        .selectAll("line")
+        .data(x.ticks().filter(t=>!(Math.log10(t) % 1)))
+        .join("line")
+          .attr("x1", d => 0.5 + x(d))
+          .attr("x2", d => 0.5 + x(d))
+          .attr("y1", margin.top)
+          .attr("y2", height - margin.bottom))
+      .call(g => g.append("g")
+        .selectAll("line")
+        .data(y.ticks().filter(t=>!(Math.log10(t) % 1)))
+        .join("line")
+          .attr("y1", d => 0.5 + y(d))
+          .attr("y2", d => 0.5 + y(d))
+          .attr("x1", margin.left)
+          .attr("x2", width - margin.right));
+
     let svg : d3.Selection<SVGSVGElement, unknown, HTMLElement, unknown> = undefined;
     let scatterpoints : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
     let indicationlines : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
@@ -96,6 +116,9 @@ export default defineComponent({
         .attr("viewBox", `0, 0, ${width}, ${height}`)
         .attr("preserveAspectRatio", "xMinYMin meet")
         .classed('svg-content',true);      
+
+      svg.append("g")
+        .call(grid);
 
       indicationlines = svg.append("g")
         .call(g=>g
