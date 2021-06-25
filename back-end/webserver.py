@@ -1,16 +1,12 @@
 #!/usr/bin/env python
 import sys, datetime, math, os, re, socket, subprocess
+from urllib.parse import urlparse, urljoin
 from flask import Flask, request, g, redirect, url_for, abort, render_template, flash, jsonify, make_response
 from flask_cors import CORS
+from flask_login import LoginManager, current_user, login_user, login_required, logout_user, UserMixin
 #from flask_wtf import Form
-#from flask_login import LoginManager, current_user, login_user, login_required, logout_user
 #from wtforms import TextAreaField, IntegerField, BooleanField, StringField, PasswordField, SelectField, validators
 from jinja2 import evalcontextfilter, Markup, escape
-
-"""
-TODO:
-overall job cpu / ram / gpu / other values
-"""
 
 import mariadb
 
@@ -20,7 +16,7 @@ hostname = socket.gethostname()
 if hostname.endswith('.esc.surfsara.nl'):
     SYSTEM = 'esc'
 else:
-    print("Warning: can't detect system, please specify manually")
+    print("Warning: can't detect system, please specify manually in this script")
     SYSTEM = ''
 
 # DB
@@ -41,34 +37,10 @@ def get_db():
             sys.exit(1)
 
     return g.db
-
-# App
-
-app = Flask(__name__)
-CORS(app)
-app.config.from_object(__name__)
-
-# Load default config and override config from an environment variable
-app.config.update(dict(
-    SERVER='127.0.0.1:%d' % PORT,
-    #SECRET_KEY='development key',
-    #USERNAME='admin',
-    #PASSWORD='default'
-))
-app.config.update(TEMPLATES_AUTO_RELOAD=True)
-
-@app.teardown_appcontext
-def close_db(exception):
-    print('Closing db')
-    db = g.pop('db', None)
-    if db is not None:
-        db.close()
-
-@app.route('/')
-def index():
-    return render_template('index.html')
     
-def get_slurm_data(db, jobid):
+# SLURM 
+    
+def get_slurm_data(jobid):
     try:
         data = []
         r = subprocess.run(['/usr/bin/sacct', '-j', str(jobid), '-l'], capture_output=True, check=True) 
@@ -90,8 +62,121 @@ def get_slurm_data(db, jobid):
             data.append(entry)
         return data
     except subprocess.CalledProcessError:
-        return None    
+        return None        
+    
+# For authentication
+
+class User:
+    
+    def __init__(self, id):
+        self.id = id
         
+    @property
+    def is_authenticated(self):
+        return True
+
+    @property
+    def is_active(self):
+        # Needs to be True for login() to have any effect
+        return True
+
+    @property
+    def is_anonymous(self):
+        return False
+        
+    def get_id(self):
+        return self.id
+
+def is_safe_url(target):
+    """Check that target url (to be used for redirect after login) is on
+    same host as current host"""
+    ref_url = urlparse(request.host_url)
+    test_url = urlparse(urljoin(request.host_url, target))
+    return test_url.scheme in ('http', 'https') and \
+           ref_url.netloc == test_url.netloc
+
+# App
+
+app = Flask(__name__)
+CORS(app)
+app.config.from_object(__name__)
+
+# Load default config and override config from an environment variable
+app.config.update(dict(
+    SERVER='127.0.0.1:%d' % PORT,
+    SECRET_KEY='c5baad409e344de9be2e6f35577dccd3',
+))
+app.config.update(TEMPLATES_AUTO_RELOAD=True)
+
+@app.teardown_appcontext
+def close_db(exception):
+    print('Closing db')
+    db = g.pop('db', None)
+    if db is not None:
+        db.close()
+                        
+# Login
+
+login_manager = LoginManager()
+login_manager.init_app(app)
+login_manager.login_view = 'login'
+
+# user_loader callback, returns user object corresponding to user_id
+@login_manager.user_loader
+def load_user(user_id):
+    # XXX 
+    # XXX return None if id isn't valid
+    print('load_user("%s")' % user_id, repr(user_id))
+    user = User(user_id)
+    #user.is_authenticated = True
+    return user
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():    
+    if request.method == 'POST':
+        # XXX actually check user is allowed to log in :)
+        user = User('paulm')
+        #user.is_authenticated = True
+        
+        if not login_user(user):
+            print('login_user() failed!')
+        
+        next = request.args.get('next')
+        if not is_safe_url(next):
+            return abort(400)
+            
+        return redirect(next or url_for('index'))
+        
+    next = '/'
+        
+    for target in request.values.get('next'), request.referrer:
+        if not target:
+            continue
+        if is_safe_url(target):
+            next = target
+            break
+        
+    return render_template('login.html', next=next)
+
+@app.route('/logout')
+@login_required
+def logout():
+    logout_user()
+    return redirect('/')
+
+# For testing    
+@app.route('/protected')
+@login_required
+def protected():
+    return render_template('protected.html')
+    
+
+# Main
+
+@app.route('/')
+def index():
+    return render_template('index.html')
+            
 @app.route('/roofline-data', methods=['POST'])
 def roofline_data():
     
@@ -332,7 +417,7 @@ def job_stats():
             
             slurm_data = None
             if include_slurm_data:
-                slurm_data = get_slurm_data(db, job_id)        
+                slurm_data = get_slurm_data(job_id)        
             
             entry['slurm_data'] = slurm_data
             
