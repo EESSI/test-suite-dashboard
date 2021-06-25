@@ -141,7 +141,9 @@ export default createStore({
       jobData: new Array<JobInfo>(),
       currentQuery: { ids:[] } as Query,
       activeJob: undefined,
+      hoverJob: undefined,
       roofLineData: new Array<JobRoofData>(),
+      tooltipPos: [0,0]
   },
   mutations: {
       SET_JOBDATA(state, payload: Array<JobInfo>){
@@ -153,8 +155,15 @@ export default createStore({
       SET_ACTIVE_JOB(state, payload: number){
         state.activeJob = payload;
       },
+      SET_HOVER_JOB(state, payload: number){
+        state.hoverJob = payload;
+      },
       SET_ROOFLINE_DATA(state, payload: Array<JobRoofData>){
         state.roofLineData = payload;
+      },
+      SET_TOOLTIP_POS(state, payload: Array<number>){
+        payload[1] += 18; // slight offset in the y-axis to not have mouse over lap
+        state.tooltipPos = payload;
       },
   },
   actions: {

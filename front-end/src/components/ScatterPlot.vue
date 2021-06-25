@@ -53,6 +53,10 @@ export default defineComponent({
       return store.state.activeJob      
     })
 
+    const hoverJob = computed(()=> {
+      return store.state.hoverJob      
+    })
+
     let width = 1200
     let height = 450
 
@@ -175,6 +179,26 @@ export default defineComponent({
       }
     })
 
+     watch(()=> hoverJob.value, ()=>{
+      let sd = props.scatterData as Array<DataFormat>
+      if(sd.length != 0){
+        scatterpoints
+          .selectAll<SVGCircleElement, DataFormat>("circle")
+          .attr('stroke', (d: DataFormat,i)=>d.name==activeJob.value ? "#d73027" : d.name==hoverJob.value?"#fee08b":"#1a9850")
+          .attr("stroke-width", (d: DataFormat,i)=>d.name==hoverJob.value?3.0:1.5);
+
+        scatterpoints
+          .selectAll<SVGCircleElement, DataFormat>("circle")
+          .filter((d:DataFormat)=>d.name==activeJob.value)
+          .raise()
+
+        scatterpoints
+          .selectAll<SVGCircleElement, DataFormat>("circle")
+          .filter((d:DataFormat)=>d.name==hoverJob.value)
+          .raise()
+      }
+    })
+
     watch(()=> props.scatterData as Array<DataFormat>, updatePlot)
 
     function updatePlot(sd : Array<DataFormat>){
@@ -188,7 +212,18 @@ export default defineComponent({
             .attr("cx", d => x(d.x))
             .attr("cy", d => d.y != 0 ? y(d.y) : y(Number.MIN_VALUE))
             .attr("r", 3)
-            .attr('stroke', (d,i)=>d.name==activeJob.value?"#d73027":"#1a9850");
+            .attr('stroke', (d,i)=>d.name==activeJob.value?"#d73027":"#1a9850")
+            .on("mouseover", (e,d)=>{
+              store.commit("SET_TOOLTIP_POS", [e.pageX, e.pageY])
+              store.commit("SET_HOVER_JOB", d.name)
+            })
+            .on("mousemove", (e)=>{
+              store.commit("SET_TOOLTIP_POS", [e.pageX, e.pageY])
+            })
+            .on("mouseout", ()=>{
+              store.commit("SET_TOOLTIP_POS", [Number.MAX_VALUE, Number.MAX_VALUE])
+              store.commit("SET_HOVER_JOB", undefined)
+            });
 
         svg.append("g")   
           .classed('axes',true)

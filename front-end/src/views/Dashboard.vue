@@ -1,106 +1,108 @@
 <template>
-  <div class="d-flex w-100 h-100 p-2 justify-content-start align-items-stretch flex-column">
+  <div class="d-flex w-100 h-100 p-2 flex-row flex-grow-1 justify-content-between">
+    <div class="h-100 d-flex flex-column flex-grow-2">
 
-    <div class="d-flex w-100 h-100 flex-row flex-grow-1 justify-content-between">
-
-      <div class="h-100 d-flex flex-column flex-grow-2">
-
-        <div class="card m-2 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
-          <BarPlot v-if="jobData.length > 0" ylabel="GFLOPS/watt" xlabel="Job Id" :signal-value="4.5" :barData="barData"/>
-          <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
-            <div> No job data available to show! </div>
-          </div>  
-        </div>
-
-        <div class="card m-2 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-2">
-          <ScatterPlot :scatter-data="energyRoofLineData" ylabel="Efficiency [GFLOP/j]" xlabel="Operational intensity [FLOPS/Byte]" :xrange="[0.0001,10000]" :yrange="[0.00001, 1000]"/>
-        </div>
-
-        <div class="card m-2 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-2">
-          <ScatterPlot :scatter-data="performanceRoofLineData" ylabel="Performance [GFLOP/s]" xlabel="Operational intensity [FLOPS/Byte]"  :xrange="[0.0001,10000]" :yrange="[0.001, 10000]"  :limitline="true"/>
-        </div>
-
+      <div class="card m-2 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
+        <BarPlot v-if="jobData.length > 0" ylabel="GFLOPS/watt" xlabel="Job Id" :barData="barData"/>
+        <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
+          <div> No job data available to show! </div>
+        </div>  
       </div>
 
-      <div class="h-100 d-flex flex-column">
-
-        <div class="card m-2 p-3 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
-            <h5 clas="align-self-start">Recommendations</h5>
-            <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
-            <div class="d-flex justify-content-center align-items-center flex-column h-100">
-              <strong class="align-self-center">Under construction.</strong>
-            </div>
-        </div>
-
-        <div v-show="activeJob" class="card m-2 p-3 shadow d-flex justify-content-start align-items-center flex-column">
-          <h5>Energy consumption</h5>
-          <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
-          <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
-            <div> No job information available </div>
-          </div>
-          <template :key="ce.type" v-for="(ce, i) in consumptionEquivalents">
-            <div class="align-self-start d-flex flex-column" :class="{'mt-4':i>1}" :title="ce.tooltip">
-              <strong class="align-self-start"> {{ ce.type }}: </strong>
-              <div class="d-flex flex-row align-items-center">
-                <img class="icon mr-2" :src="`http://localhost:7777${ce.icon}`"/>
-                <strong class="mr-1"> {{ ce.value.toFixed(6) }} </strong>
-                <small> {{ ce.unit }} </small>
-              </div>
-            </div>
-          </template>
-        </div>
-      
+      <div class="card m-2 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-2">
+        <ScatterPlot :scatter-data="energyRoofLineData" ylabel="Efficiency [GFLOP/j]" xlabel="Operational intensity [FLOPS/Byte]" :xrange="[0.0001,10000]" :yrange="[0.00001, 1000]"/>
       </div>
 
-      <div class="h-100 d-flex flex-column flex-grow-1">
-
-        <div class="card m-2 p-3 shadow d-flex  align-items-center flex-column flex-shrink-1">
-            <h5>Query job information</h5>
-            <form class="mt-2 w-100" v-on:submit.prevent="submitQuery">
-              <div class="d-flex form-group flex-row">
-                <label for="username" class="col-form-label mr-2 flex-grow-1">User name</label>
-                <input :disabled="ids.length != 0" v-model="username" type="text" class="form-control w-75" id="username" :placeholder="[ids.length == 0 ? 'Type a username' : 'Remove job ids']">
-              </div>
-              <div class="d-flex form-group flex-row">
-                <label for="jobids" class="col-form-label mr-2 flex-grow-1">Job ids</label>
-                <input :disabled="username.length != 0" v-model="ids" type="text" class="form-control w-75" id="jobids" :placeholder="[username.length == 0 ? 'Type job ids comma separated (xxxx, xxxx, ...)' : 'Remove username']">
-              </div>
-              <button type="submit" class="btn btn-primary">Submit</button>
-            </form>
-        </div>
-
-        <div class="card m-2 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-grow-1">
-          <h5>Energy/Power distribution</h5>
-          <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
-          <div v-if="!percentageData" class="d-flex justify-content-center align-items-center flex-column h-100">
-            <strong v-if="activeJob"> No Energy/Power distribution available for the selected job! </strong>
-            <strong v-else> No job selected! </strong>
-          </div>
-          <NormalizedPercentageBar :percentage-data="percentageData" v-if="percentageData"/>
-        </div>
-
-        <div class="card m-2 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-grow-1">
-          <h5 class="mb-0">Application characteristics</h5>
-          <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
-          <div v-if="!spiderData" class="d-flex justify-content-center align-items-center flex-column h-100">
-            <strong v-if="activeJob"> No application characteristics available for the selected job! </strong>
-            <strong v-else> No job selected! </strong>
-          </div>
-
-          <SpiderPlot :spider-data="spiderData" :axes="[{axis:'GB/s', range:[0,140]}, 
-                                                        {axis:'CPI', range:[0,6]},
-                                                        {axis:'I/O', range:[0,1]},
-                                                        {axis:'Load balancing', range:[0,1]},
-                                                        {axis:'MPI comm', range:[0,1]}]" v-if="spiderData"/>          
-
-        </div>
-        <div class="my-2 d-flex w-100 h-small justify-content-end">
-            <img class="mr-2 h-100" alt="EAR logo" src="../assets/ear.png">
-            <img class="mr-2" alt="SURF logo" src="../assets/surf.svg">
-        </div>
+      <div class="card m-2 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-2">
+        <ScatterPlot :scatter-data="performanceRoofLineData" ylabel="Performance [GFLOP/s]" xlabel="Operational intensity [FLOPS/Byte]"  :xrange="[0.0001,10000]" :yrange="[0.001, 10000]"  :limitline="true"/>
       </div>
 
     </div>
+
+    <div class="h-100 d-flex flex-column">
+
+      <div class="card m-2 p-3 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
+          <h5 clas="align-self-start">Job information</h5>
+          <strong class="align-self-center">Under construction.</strong>
+      </div>
+
+      <div class="card m-2 p-3 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
+          <h5 clas="align-self-start">Recommendations</h5>
+          <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
+          <div class="d-flex justify-content-center align-items-center flex-column h-100">
+            <strong class="align-self-center">Under construction.</strong>
+          </div>
+      </div>
+
+      <div v-show="activeJob" class="card m-2 p-3 shadow d-flex justify-content-start align-items-center flex-column">
+        <h5>Energy consumption</h5>
+        <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
+        <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
+          <div> No job information available </div>
+        </div>
+        <template :key="ce.type" v-for="(ce, i) in consumptionEquivalents">
+          <div class="align-self-start d-flex flex-column" :class="{'mt-4':i>1}" :title="ce.tooltip">
+            <strong class="align-self-start"> {{ ce.type }}: </strong>
+            <div class="d-flex flex-row align-items-center">
+              <img class="icon mr-2" :src="`http://localhost:7777${ce.icon}`"/>
+              <strong class="mr-1"> {{ ce.value.toFixed(6) }} </strong>
+              <small> {{ ce.unit }} </small>
+            </div>
+          </div>
+        </template>
+      </div>
+    
+    </div>
+
+    <div class="h-100 d-flex flex-column flex-grow-1">
+
+      <div class="card m-2 p-3 shadow d-flex  align-items-center flex-column flex-shrink-1">
+          <h5>Query job information</h5>
+          <form class="mt-2 w-100" v-on:submit.prevent="submitQuery">
+            <div class="d-flex form-group flex-row">
+              <label for="username" class="col-form-label mr-2 flex-grow-1">User name</label>
+              <input :disabled="ids.length != 0" v-model="username" type="text" class="form-control w-75" id="username" :placeholder="[ids.length == 0 ? 'Type a username' : 'Remove job ids']">
+            </div>
+            <div class="d-flex form-group flex-row">
+              <label for="jobids" class="col-form-label mr-2 flex-grow-1">Job ids</label>
+              <input :disabled="username.length != 0" v-model="ids" type="text" class="form-control w-75" id="jobids" :placeholder="[username.length == 0 ? 'Type job ids comma separated (xxxx, xxxx, ...)' : 'Remove username']">
+            </div>
+            <button type="submit" class="btn btn-primary">Submit</button>
+          </form>
+      </div>
+
+      <div class="card m-2 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-grow-1">
+        <h5>Energy/Power distribution</h5>
+        <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
+        <div v-if="!percentageData" class="d-flex justify-content-center align-items-center flex-column h-100">
+          <strong v-if="activeJob"> No Energy/Power distribution available for the selected job! </strong>
+          <strong v-else> No job selected! </strong>
+        </div>
+        <NormalizedPercentageBar :percentage-data="percentageData" v-if="percentageData"/>
+      </div>
+
+      <div class="card m-2 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-grow-1">
+        <h5 class="mb-0">Application characteristics</h5>
+        <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
+        <div v-if="!spiderData" class="d-flex justify-content-center align-items-center flex-column h-100">
+          <strong v-if="activeJob"> No application characteristics available for the selected job! </strong>
+          <strong v-else> No job selected! </strong>
+        </div>
+
+        <SpiderPlot :spider-data="spiderData" :axes="[{axis:'GB/s', range:[0,140]}, 
+                                                      {axis:'CPI', range:[0,6]},
+                                                      {axis:'I/O', range:[0,1]},
+                                                      {axis:'Load balancing', range:[0,1]},
+                                                      {axis:'MPI comm', range:[0,1]}]" v-if="spiderData"/>          
+
+      </div>
+      <div class="my-2 d-flex w-100 h-small justify-content-end">
+          <img class="mr-2 h-100" alt="EAR logo" src="../assets/ear.png">
+          <img class="mr-2" alt="SURF logo" src="../assets/surf.svg">
+      </div>
+    </div>
+
+    <Tooltip :title="'Job information'" :class="[hoverjobdata ? 'd-flex' : 'd-none']" :content="hoverjobdata" :position="tooltipPos"/>
   </div>
 </template>
 
@@ -110,6 +112,7 @@ import BarPlot from '@/components/BarPlot.vue';
 import NormalizedPercentageBar from '@/components/NormalizedPercentageBar.vue';
 import ScatterPlot from '@/components/ScatterPlot.vue';
 import SpiderPlot from '@/components/SpiderPlot.vue';
+import Tooltip from '@/components/Tooltip.vue';
 import { useStore } from 'vuex'
 import { JobInfo, StepInfo, NodeInfo, JobRoofData } from '../store'
 
@@ -128,6 +131,7 @@ export default defineComponent({
     BarPlot,
     ScatterPlot,
     SpiderPlot,
+    Tooltip,
   },
   setup(){
     const store = useStore()
@@ -139,6 +143,19 @@ export default defineComponent({
 
     const activeJob = computed(()=> {
       return store.state.activeJob      
+    })
+
+    const hoverjobdata = computed(()=> {
+      let hjd = undefined;
+      if(store.state.hoverJob){
+        let jd = jobData.value.find((d:JobInfo)=>d.job_id==store.state.hoverJob)
+        let rld = store.state.roofLineData.find((d:JobRoofData)=>d.job_id==store.state.hoverJob)
+        hjd = Object.assign({}, jd, rld);
+        ['steps', 'slurm_data', 'consumption_equivalents'].forEach((key:string)=>{
+          delete hjd[key]
+        })
+      }
+      return hjd      
     })
 
     const availableJobs : ComputedRef<Array<number>> = computed(()=>jobData.value.map((job: JobInfo)=>job.job_id))
@@ -251,6 +268,10 @@ export default defineComponent({
       return defaultSpiderData;
     })
 
+    const tooltipPos = computed(() => {
+      return store.state.tooltipPos
+    })
+
     function submitQuery(){
       let idsArr : string[] = ids.value.split(',')
       if(username.value.length != 0){
@@ -286,6 +307,8 @@ export default defineComponent({
         performanceRoofLineData,
         energyRoofLineData,
         spiderData,
+        hoverjobdata,
+        tooltipPos
     }
   }
 });

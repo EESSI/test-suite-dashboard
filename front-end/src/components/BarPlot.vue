@@ -32,16 +32,16 @@ export default defineComponent({
       type: String,
       default: "Value"
     },
-    signalRange: {
-      type: Array,
-      default: ()=>[2.5,4.5] as Array<number>,
-    }
   },
   setup(props){
     const store = useStore()
 
     const activeJob = computed(()=> {
       return store.state.activeJob      
+    })
+
+    const hoverJob = computed(()=> {
+      return store.state.hoverJob      
     })
 
     let width = 1200
@@ -130,7 +130,18 @@ export default defineComponent({
           .call(g=> g.append("rect")
             .attr("height", 15)
             .attr("width", 15)
-            .attr("fill","#1a9850")))        
+            .attr("fill","#1a9850")))
+        .call(g => g.append("g")
+          .attr("transform", "translate(5,34)")
+          .call(g=> g.append("text")
+            .attr("transform", "translate(17,3)")
+            .attr("dominant-baseline", "hanging")
+            .attr("fill", "currentColor")
+            .text("Highlighted"))
+          .call(g=> g.append("rect")
+            .attr("height", 15)
+            .attr("width", 15)
+            .attr("fill","#fee08b")))           
 
       bars = svg.append("g")
 
@@ -146,6 +157,19 @@ export default defineComponent({
 
         svg.selectAll('.xaxis .tick')
           .classed('font-weight-bold text-danger plot-text-tick', (d,i)=>props.barData[i].name==activeJob.value);          
+
+      }
+    })
+
+    watch(()=> hoverJob.value, ()=>{
+      let bd = props.barData as Array<DataFormat>
+      if(bd.length != 0){
+        bars
+          .selectAll<SVGRectElement, DataFormat>("rect")
+          .attr('fill', (d: DataFormat,i)=>d.name==activeJob.value ? "#d73027" : d.name==hoverJob.value?"#fee08b":"#1a9850");
+
+        svg.selectAll('.xaxis .tick')
+          .classed('font-weight-bold text-warning plot-text-tick', (d,i)=>props.barData[i].name==hoverJob.value);          
 
       }
     })
@@ -169,8 +193,17 @@ export default defineComponent({
           .attr("width", x.bandwidth())
           .attr('fill', (d,i)=>d.name==activeJob.value?"#d73027":"#1a9850")
           .style('cursor', "pointer")
-          .on("click", (e,d)=>{
-            store.commit("SET_ACTIVE_JOB", d.name)
+          .on("click", (e,d)=>{store.commit("SET_ACTIVE_JOB", d.name)})
+          .on("mouseover", (e,d)=>{
+            store.commit("SET_TOOLTIP_POS", [e.pageX, e.pageY])
+            store.commit("SET_HOVER_JOB", d.name)
+          })
+          .on("mousemove", (e)=>{
+            store.commit("SET_TOOLTIP_POS", [e.pageX, e.pageY])
+          })
+          .on("mouseout", ()=>{
+            store.commit("SET_TOOLTIP_POS", [Number.MAX_VALUE, Number.MAX_VALUE])
+            store.commit("SET_HOVER_JOB", undefined)
           });
 
       svg.append("g")   
