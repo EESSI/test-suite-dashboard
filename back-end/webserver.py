@@ -95,10 +95,6 @@ def is_safe_url(target):
     return test_url.scheme in ('http', 'https') and \
            ref_url.netloc == test_url.netloc
 
-def get_redirect_target():
-    """Find redirect target from current request, returns None if not found"""
-
-   
 # App
 
 app = Flask(__name__)
