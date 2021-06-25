@@ -42,12 +42,12 @@ export default defineComponent({
     const xAxis = g => g
       .attr("transform", `translate(0,${height - margin.bottom})`)
       .call(d3.axisBottom(x).ticks(null,"%"))
-      .call(g => g.append("text")          
+      .call(g => g.append("text")    
+          .classed("plot-text-label", true)      
           .attr("x", width)
           .attr("y", margin.bottom - 10)
           .attr("fill", "currentColor")
           .attr("text-anchor", "end")
-          .style("font-size", '1.0rem')
           .text(`Percentage (%) →`))
 
     let svg : d3.Selection<SVGSVGElement, unknown, HTMLElement, unknown> = undefined;
@@ -73,7 +73,7 @@ export default defineComponent({
       bar = svg.append("g")
 
       svg.selectAll(".tick text")
-          .style("font-size", '1.0rem')
+        .classed("plot-text-tick", true)      
 
       updatePlot(props.percentageData as DataFormat)
     })
@@ -107,18 +107,18 @@ export default defineComponent({
                   .attr("height", height - margin.bottom - margin.top)
                   .attr("width", d => x(d[1]) - x(d[0])))
                 .call(g=>g.append('text')
+                  .classed("plot-text-tick", true)      
                   .attr("x", d => x(d[0]) +  ((x(d[1]) - x(d[0])) / 2))
                   .attr("y", ((height - margin.bottom - margin.top)/2))
                   .attr("fill", "currentColor")
                   .attr("text-anchor", "middle")
                   .attr("dominant-baseline", "middle")
-                  .style("font-size", '1.0rem')
                   .text((d : any) =>{
                     return x(d[1]) - x(d[0]) > 0 ? d.key : '';
                   } ));
       }
       svg.selectAll(".tick text")
-          .style("font-size", '1.0rem')
+          .classed("plot-text-tick", true)      
     }
 
     return { plotRoot, plotuuid }
@@ -127,6 +127,4 @@ export default defineComponent({
 </script>
 
 <style lang="scss">
-  .svg-content {
-  }
 </style>

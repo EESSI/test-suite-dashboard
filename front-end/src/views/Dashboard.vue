@@ -4,34 +4,42 @@
     <div class="d-flex w-100 h-100 flex-row flex-grow-1 justify-content-between">
 
       <div class="h-100 d-flex flex-column flex-grow-2">
-        <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column h-100">
+
+        <div class="card m-2 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
           <BarPlot v-if="jobData.length > 0" ylabel="GFLOPS/watt" xlabel="Job Id" :signal-value="4.5" :barData="barData"/>
           <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
             <div> No job data available to show! </div>
           </div>  
         </div>
-        <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column h-100">
-          <ScatterPlot :scatter-data="roofLineData" ylabel="Performance [GFLOPS]" xlabel="Operational intensity [FLOPS/Byte]"/>
+
+        <div class="card m-2 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-2">
+          <ScatterPlot :scatter-data="energyRoofLineData" ylabel="Efficiency [GFLOP/j]" xlabel="Operational intensity [FLOPS/Byte]" :xrange="[0.0001,10000]" :yrange="[0.00001, 1000]"/>
         </div>
+
+        <div class="card m-2 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-2">
+          <ScatterPlot :scatter-data="performanceRoofLineData" ylabel="Performance [GFLOP/s]" xlabel="Operational intensity [FLOPS/Byte]"  :xrange="[0.0001,10000]" :yrange="[0.001, 10000]"  :limitline="true"/>
+        </div>
+
       </div>
 
       <div class="h-100 d-flex flex-column">
 
-        <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
+        <div class="card m-2 p-3 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
             <h5 clas="align-self-start">Recommendations</h5>
+            <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
             <div class="d-flex justify-content-center align-items-center flex-column h-100">
               <strong class="align-self-center">Under construction.</strong>
             </div>
         </div>
 
-        <div v-show="activeJob" class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column">
+        <div v-show="activeJob" class="card m-2 p-3 shadow d-flex justify-content-start align-items-center flex-column">
           <h5>Energy consumption</h5>
-          <p v-if="activeJob" class="mb-2">For job with id: {{ activeJob }}</p>
+          <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
           <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
             <div> No job information available </div>
           </div>
-          <template :key="ce.type" v-for="ce in consumptionEquivalents">
-            <div class="align-self-start d-flex flex-column mt-4" :title="ce.tooltip">
+          <template :key="ce.type" v-for="(ce, i) in consumptionEquivalents">
+            <div class="align-self-start d-flex flex-column" :class="{'mt-4':i>1}" :title="ce.tooltip">
               <strong class="align-self-start"> {{ ce.type }}: </strong>
               <div class="d-flex flex-row align-items-center">
                 <img class="icon mr-2" :src="`http://localhost:7777${ce.icon}`"/>
@@ -46,22 +54,24 @@
 
       <div class="h-100 d-flex flex-column flex-grow-1">
 
-        <div class="card m-2 p-4 shadow d-flex  align-items-center flex-column flex-grow-1">
+        <div class="card m-2 p-3 shadow d-flex  align-items-center flex-column flex-shrink-1">
             <h5>Query job information</h5>
-            <form v-on:submit.prevent="submitQuery">
-              <div class="form-group">
-                <label for="username">User name</label>
-                <input :disabled="ids.length != 0" v-model="username" type="text" class="form-control" id="username" :placeholder="[ids.length == 0 ? 'Type a username' : 'Remove job ids']">
-                <label for="jobids">Job ids</label>
-                <input :disabled="username.length != 0" v-model="ids" type="text" class="form-control" id="jobids" :placeholder="[username.length == 0 ? 'Type job ids comma separated (xxxx, xxxx, ...)' : 'Remove username']">
+            <form class="mt-2 w-100" v-on:submit.prevent="submitQuery">
+              <div class="d-flex form-group flex-row">
+                <label for="username" class="col-form-label mr-2 flex-grow-1">User name</label>
+                <input :disabled="ids.length != 0" v-model="username" type="text" class="form-control w-75" id="username" :placeholder="[ids.length == 0 ? 'Type a username' : 'Remove job ids']">
+              </div>
+              <div class="d-flex form-group flex-row">
+                <label for="jobids" class="col-form-label mr-2 flex-grow-1">Job ids</label>
+                <input :disabled="username.length != 0" v-model="ids" type="text" class="form-control w-75" id="jobids" :placeholder="[username.length == 0 ? 'Type job ids comma separated (xxxx, xxxx, ...)' : 'Remove username']">
               </div>
               <button type="submit" class="btn btn-primary">Submit</button>
             </form>
         </div>
 
-        <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-grow-1">
+        <div class="card m-2 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-grow-1">
           <h5>Energy/Power distribution</h5>
-          <p v-if="activeJob" class="mb-2">For job with id: {{ activeJob }}</p>
+          <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
           <div v-if="!percentageData" class="d-flex justify-content-center align-items-center flex-column h-100">
             <strong v-if="activeJob"> No Energy/Power distribution available for the selected job! </strong>
             <strong v-else> No job selected! </strong>
@@ -69,9 +79,9 @@
           <NormalizedPercentageBar :percentage-data="percentageData" v-if="percentageData"/>
         </div>
 
-        <div class="card m-2 p-4 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-grow-1">
+        <div class="card m-2 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-grow-1">
           <h5 class="mb-0">Application characteristics</h5>
-          <p v-if="activeJob" class="mb-2">For job with id: {{ activeJob }}</p>
+          <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
           <div v-if="!spiderData" class="d-flex justify-content-center align-items-center flex-column h-100">
             <strong v-if="activeJob"> No application characteristics available for the selected job! </strong>
             <strong v-else> No job selected! </strong>
@@ -213,9 +223,16 @@ export default defineComponent({
       }
     })
 
-    const roofLineData = computed(() => {
+    const performanceRoofLineData = computed(() => {
       return store.state.roofLineData.map((d : JobRoofData)=>{
-        return {'name':d.job_id, 'x':d.avg_intensity, 'y':d.avg_gflops}
+        return {'name':d.job_id, 'x':d.avg_intensity, 'y':d.avg_gflops_per_second}
+      });
+    })
+
+    const energyRoofLineData = computed(() => {
+      return store.state.roofLineData.map((d : JobRoofData)=>{
+        console.log(`${d.job_id}: ${d.avg_gflops_per_joule}`)
+        return {'name':d.job_id, 'x':d.avg_intensity, 'y':d.avg_gflops_per_joule}
       });
     })
 
@@ -266,19 +283,24 @@ export default defineComponent({
         availableSteps,
         consumptionEquivalents,
         percentageData,
-        roofLineData,
+        performanceRoofLineData,
+        energyRoofLineData,
         spiderData,
     }
   }
 });
 </script>
 
-<style scoped lang="scss">
+<style lang="scss">
 
 // Dashboard
 
 .flex-grow-1 {
   flex: 1;
+}
+
+.flex-shrink-1 {
+  flex: 0 1;
 }
 
 .flex-grow-2 {
@@ -305,21 +327,24 @@ export default defineComponent({
 // plots
 
 .plot-text-label {
-  font-size:1.0rem!important;
+  font-size:0.8rem!important;
 }
 
-.plot-text-ticks {
+.plot-text-tick {
   font-size:0.6rem!important;
 }
 
 .plot-text-legend {
-  font-size:1.2rem!important; 
+  font-size:0.8rem!important; 
 }
 
 .h-small {
   height: 2.5vh!important;
 }
 
-
+.text-corner {
+  top:0.1rem;
+  right:0.3rem;
+}
 
 </style>

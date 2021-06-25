@@ -33,6 +33,18 @@ export default defineComponent({
       type: String,
       default: "Value"
     },
+    yrange: {
+      type: Array,
+      default: ()=>[0,1] as Array<number>
+    },
+    xrange: {
+      type: Array,
+      default: ()=>[0,1] as Array<number>
+    },
+    limitline: {
+      type: Boolean,
+      default: false,
+    }
   },
   setup(props){
     const store = useStore()
@@ -46,7 +58,7 @@ export default defineComponent({
 
     const plotRoot = ref(null)
 
-    const margin = ({top: 30, right: 80, bottom: 55, left: 60})    
+    const margin = ({top: 30, right: 20, bottom: 40, left: 60})    
 
     const plotuuid = ref(uuidv4());
 
@@ -57,24 +69,24 @@ export default defineComponent({
     const xAxis = g => g
       .attr("transform", `translate(0,${height - margin.bottom})`)
       .call(d3.axisBottom(x).ticks(null, "~e"))
-      .call(g => g.append("text")          
-          .attr("x", width)
+      .call(g => g.append("text")
+          .classed("plot-text-label", true)
+          .attr("x", width-margin.right)
           .attr("y", margin.bottom-10)
           .attr("fill", "currentColor")
           .attr("text-anchor", "end")
-          .style("font-size", '1.0rem')
           .text(`${props.xlabel} →`))
 
     const yAxis = g => g
       .attr("transform", `translate(${margin.left},0)`)
       .call(d3.axisLeft(y).ticks(null,"~e"))
       .call(g => g.append("text")
+          .classed("plot-text-label", true)
           .attr("dominant-baseline", "hanging")
           .attr("x", -margin.left)
           .attr("y", 5)
           .attr("fill", "currentColor")
           .attr("text-anchor", "start")
-          .style("font-size", '1.0rem')
           .text(`↑ ${props.ylabel}`))
 
     const grid = g => g
@@ -106,10 +118,10 @@ export default defineComponent({
       height = plotRoot.value.offsetHeight - 10 // Remove small margin
 
       x = d3.scaleLog<number>()
-              .domain([0.0001,10000]).nice()
+              .domain(props.xrange as Array<number>).nice()
               .range([margin.left, width - margin.right])
       y = d3.scaleLog<number>()
-              .domain([0.001, 10000]).nice()
+              .domain(props.yrange as Array<number>).nice()
               .range([height - margin.bottom, margin.top])
 
       svg = d3.select<SVGSVGElement, unknown>(`#svg-content-${plotuuid.value}`)
@@ -120,23 +132,25 @@ export default defineComponent({
       svg.append("g")
         .call(grid);
 
-      indicationlines = svg.append("g")
-        .call(g=>g
-          .append('line')
-          .classed('lineone',true)
-          .attr("x1", margin.left)
-          .attr("x2", x(25))
-          .attr("stroke", "#4575b4")
-          .attr("y1", y(0.012))
-          .attr("y2", y(3000)))
-        .call(g=>g
-          .append('line')
-          .classed('linetwo',true)
-          .attr("x1", x(25))
-          .attr("x2", width - margin.right)
-          .attr("stroke", "#4575b4")
-          .attr("y1", y(3000))
-          .attr("y2", y(3000)))
+      if(props.limitline){
+        indicationlines = svg.append("g")
+          .call(g=>g
+            .append('line')
+            .classed('lineone',true)
+            .attr("x1", margin.left)
+            .attr("x2", x(25))
+            .attr("stroke", "#4575b4")
+            .attr("y1", y(0.012))
+            .attr("y2", y(3000)))
+          .call(g=>g
+            .append('line')
+            .classed('linetwo',true)
+            .attr("x1", x(25))
+            .attr("x2", width - margin.right)
+            .attr("stroke", "#4575b4")
+            .attr("y1", y(3000))
+            .attr("y2", y(3000)))
+      }
 
       scatterpoints = svg.append("g")
         .attr("stroke", "#1a9850")
@@ -172,7 +186,7 @@ export default defineComponent({
           .data(sd)
           .join("circle")
             .attr("cx", d => x(d.x))
-            .attr("cy", d => y(d.y))
+            .attr("cy", d => d.y != 0 ? y(d.y) : y(Number.MIN_VALUE))
             .attr("r", 3)
             .attr('stroke', (d,i)=>d.name==activeJob.value?"#d73027":"#1a9850");
 
@@ -185,7 +199,7 @@ export default defineComponent({
           .call(yAxis);
 
         svg.selectAll(".tick text")
-          .style("font-size", '1.0rem')
+          .classed("plot-text-tick", true)
       }
     }
 
@@ -195,6 +209,4 @@ export default defineComponent({
 </script>
 
 <style lang="scss">
-  .svg-content {
-  }
 </style>

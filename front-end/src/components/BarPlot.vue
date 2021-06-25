@@ -49,7 +49,7 @@ export default defineComponent({
 
     const plotRoot = ref(null)
 
-    const margin = ({top: 30, right: 80, bottom: 55, left: 60})    
+    const margin = ({top: 30, right: 100, bottom: 30, left: 60})    
 
     const plotuuid = ref(uuidv4());
 
@@ -60,30 +60,28 @@ export default defineComponent({
     const xAxis = g => g
       .attr("transform", `translate(0,${height - margin.bottom})`)
       .call(d3.axisBottom(x).tickFormat((domainValue: any, index: number) => props.barData[index].name).tickSizeOuter(0))
-      .call(g => g.append("text")          
+      .call(g => g.append("text")  
+          .classed("plot-text-label", true)        
           .attr("x", width)
           .attr("y", margin.top)
           .attr("fill", "currentColor")
           .attr("text-anchor", "end")
-          .style("font-size", '1.0rem')
           .text(`${props.xlabel} →`))
 
     const yAxis = g => g
       .attr("transform", `translate(${margin.left},0)`)
-      .call(d3.axisLeft(y).ticks(null,"~s"))
+      .call(d3.axisLeft(y).ticks(5,"~s"))
       .call(g => g.select(".domain").remove())
       .call(g => g.append("text")
+          .classed("plot-text-label", true)         
           .attr("dominant-baseline", "hanging")
           .attr("x", -margin.left)
           .attr("y", 5)
           .attr("fill", "currentColor")
           .attr("text-anchor", "start")
-          .style("font-size", '1.0rem')
           .text(`↑ ${props.ylabel}`))
 
     let svg : d3.Selection<SVGSVGElement, unknown, HTMLElement, unknown> = undefined;
-    let limitrange : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
-    let limitlinetext : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
     let bars : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
 
     onMounted(() => {
@@ -104,12 +102,12 @@ export default defineComponent({
         .classed('svg-content',true);
 
       svg.append("g")
-        .attr("transform", `translate(${width-200},5)`)
+        .attr("transform", `translate(${width-100},5)`)
+        .classed("plot-text-legend", true)
         .call(g => g.append("text")
           .attr("text-anchor", "end")
           .attr("dominant-baseline", "hanging")
           .attr("fill", "currentColor")
-          .style("font-size", '1.0rem')
           .text("Click the bar to select the job."))
         .call(g => g.append("g")
           .attr("transform", "translate(5,0)")
@@ -117,7 +115,6 @@ export default defineComponent({
             .attr("transform", "translate(17,3)")
             .attr("dominant-baseline", "hanging")
             .attr("fill", "currentColor")
-            .style("font-size", '1.0rem')
             .text("Selected"))
           .call(g=> g.append("rect")
             .attr("height", 15)
@@ -129,61 +126,11 @@ export default defineComponent({
             .attr("transform", "translate(17,3)")
             .attr("dominant-baseline", "hanging")
             .attr("fill", "currentColor")
-            .style("font-size", '1.0rem')
             .text("Un-selected"))
           .call(g=> g.append("rect")
             .attr("height", 15)
             .attr("width", 15)
             .attr("fill","#1a9850")))        
-
-      limitrange = svg.append("g")
-          .style("display", "none")
-          .call(g=>g.append('rect')
-            .attr("x", margin.left)
-            .attr("y", y(props.signalRange[1]))
-            .attr("height", y(props.signalRange[0])-y(props.signalRange[1]))
-            .attr("width", width-margin.left)
-            .attr("fill", '#ccebc5')
-            .attr('fill-opacity', 0.5))
-          .call(g=>g.append('line')
-            .attr("x1", margin.left)
-            .attr("x2", width)
-            .attr("stroke", "#fbb4ae")
-            .attr("stroke-dasharray", "8,8")
-            .attr("y1", y(props.signalRange[0]))
-            .attr("y2", y(props.signalRange[0])))
-          .call(g=>g.append('line')
-            .attr("x1", margin.left)
-            .attr("x2", width)
-            .attr("stroke", "#fbb4ae")
-            .attr("stroke-dasharray", "8,8")
-            .attr("y1", y(props.signalRange[1]))
-            .attr("y2", y(props.signalRange[1])))
-
-      limitlinetext = svg.append('g')
-        .attr("transform", `translate(${width - margin.right},${y(props.signalRange[0]+(props.signalRange[1]-props.signalRange[0])/2)})`)
-        .call(g=>g.append('text')
-          .attr("fill", "currentColor")
-          .attr("dominant-baseline", "middle")
-          .style("font-size", '1.0rem')
-          .attr("x", 0)
-          .attr("y", -16)
-          .text("In this"))
-        .call(g=>g.append('text')
-          .attr("fill", "currentColor")
-          .attr("dominant-baseline", "middle")
-          .style("font-size", '1.0rem')
-          .attr("x", 0)
-          .attr("y", 0)
-          .text("range is"))
-        .call(g=>g.append('text')
-          .attr("fill", "currentColor")
-          .attr("dominant-baseline", "middle")
-          .style("font-size", '1.0rem')
-          .attr("x", 0)
-          .attr("y", 15)
-          .text("efficient"))
-
 
       bars = svg.append("g")
 
@@ -198,7 +145,7 @@ export default defineComponent({
           .attr('fill', (d: DataFormat,i)=>d.name==activeJob.value?"#d73027":"#1a9850");
 
         svg.selectAll('.xaxis .tick')
-          .classed('font-weight-bold text-danger', (d,i)=>props.barData[i].name==activeJob.value);          
+          .classed('font-weight-bold text-danger plot-text-tick', (d,i)=>props.barData[i].name==activeJob.value);          
 
       }
     })
@@ -206,12 +153,11 @@ export default defineComponent({
     watch(()=> props.barData as Array<DataFormat>, updatePlot)
 
     function updatePlot(bd : Array<DataFormat>){
-      limitrange
-        .style("display", "block")
 
       svg.selectAll('.axes').remove()
 
       x.domain(d3.range(bd.length))
+      y.domain([0,d3.max(bd.map(d=>d.value))]).nice()
 
       bars
         .selectAll("rect")
@@ -230,19 +176,18 @@ export default defineComponent({
       svg.append("g")   
         .classed('axes xaxis',true)
         .call(xAxis)
-        .selectAll(".tick text")  
+        .selectAll(".tick text")
+            .classed("plot-text-tick", true)  
             .style("text-anchor", "end")
             .attr("dx", "-1em")
             .attr("dy", "-0.2em")
             .attr("transform", "rotate(-65)")
-            .style("font-size", '0.6rem');
-
 
       svg.append("g")
         .classed('axes',true)
         .call(yAxis)
         .selectAll(".tick text")
-          .style("font-size", '1.0rem');
+          .classed("plot-text-tick", true)  
     }
 
     return { plotRoot, plotuuid }

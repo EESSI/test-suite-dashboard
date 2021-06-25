@@ -125,10 +125,11 @@ interface JobInfo {
 
 interface JobRoofData {
   job_id: number,
-  avg_gflops: number,
-  avg_intensity: number,
-  avg_gbs: number,
   nodes: number,
+  avg_gbs: number,
+  avg_intensity: number,
+  avg_gflops_per_second: number,
+  avg_gflops_per_joule: number,
 }
 
 interface Query {

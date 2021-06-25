@@ -113,10 +113,9 @@ export default defineComponent({
           .style("stroke-width", "1px");
 
       axis.append("text")
-          .attr("class", "legend")
+          .classed("plot-text-tick legend", true)  
           .text(function(d){return d})
           .attr("text-anchor", "middle")
-          .attr("font-size", "0.75rem")
           .attr("x", function(d, i){return width/2 - radius*(Math.sin(i*2 * Math.PI/total))*(i==0?1.05:1.2);}) // Slightly the top label down with conditional operator
           .attr("y", function(d, i){return height/2 - radius*(Math.cos(i*2 * Math.PI/total))*(i==0?1.05:1.2);});
 
