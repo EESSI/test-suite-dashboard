@@ -98,16 +98,28 @@ def roofline_data():
     db = get_db()
     cur = db.cursor()
     
+    # XXX step 0 only
+    # Intensity = GFLOP/s / GB/s = FLOP/byte
     cur.execute("""
-    select Job_id, count(*), sum(s.Gflops), sum(s.GBS), sum(s.Gflops/s.GBS) from Applications a, Signatures s where 
+    select Job_id, count(*), sum(s.Gflops), sum(s.GBS), sum(s.Gflops/s.GBS), sum(s.Gflops/s.DC_power) from Applications a, Signatures s where 
     a.step_id=0 
     and a.Signature_id = s.id
     group by Job_id
     """)
     
     res = []
-    for job_id, num_nodes, gflops_sum, gbs_sum, intensity_sum in cur:
-        res.append(dict(job_id=job_id, nodes=num_nodes, avg_gflops=gflops_sum/num_nodes, avg_gbs=gbs_sum//num_nodes, avg_intensity=intensity_sum/num_nodes))
+    for job_id, num_nodes, gflops_sum, gbs_sum, intensity_sum, glops_per_joule_sum in cur:
+        if glops_per_joule_sum is None:
+            # Seems DC_power can sometimes be 0, e.g. job 1933, signature 6433
+            glops_per_joule_sum = 0
+        res.append(dict(
+            job_id=job_id, 
+            nodes=num_nodes,             
+            avg_gbs=gbs_sum/num_nodes, 
+            avg_intensity=intensity_sum/num_nodes,
+            avg_gflops_per_second=gflops_sum/num_nodes,             
+            avg_gflops_per_joule=glops_per_joule_sum/num_nodes
+        ))
     
     return jsonify(res)
 
