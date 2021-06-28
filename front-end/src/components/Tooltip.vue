@@ -52,7 +52,7 @@ export default defineComponent({
       let vals = []
       if(props.content){
         vals = Object.values(props.content).map(v=>{
-          return typeof v == 'number' ? numeral(v).format('0.0[00]') : v;
+          return typeof v == 'number' ? numeral(v).format('0.[000]') : v;
         })
       }
       return vals
