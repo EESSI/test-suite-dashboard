@@ -33,9 +33,16 @@ export default defineComponent({
 
     const plotRoot = ref(null)
 
-    const margin = ({top: 0, right: 50, bottom: 50, left: 20})    
+    const margin = ({top: 0, right: 70, bottom: 50, left: 20})    
 
     const plotuuid = ref(uuidv4());
+
+    const keys = ['cpu', 'gpu', 'ram', 'other']
+
+    const color = d3.scaleOrdinal()
+          .domain(keys)
+          .range(d3.schemeAccent)
+          .unknown("#ccc")
 
     let x = undefined
 
@@ -44,7 +51,7 @@ export default defineComponent({
       .call(d3.axisBottom(x).ticks(null,"%"))
       .call(g => g.append("text")    
           .classed("plot-text-label", true)      
-          .attr("x", width)
+          .attr("x", width - margin.right)
           .attr("y", margin.bottom - 10)
           .attr("fill", "currentColor")
           .attr("text-anchor", "end")
@@ -61,6 +68,23 @@ export default defineComponent({
         .attr("viewBox", `0, 0, ${width}, ${height}`)
         .attr("preserveAspectRatio", "xMinYMin meet")
         .classed('svg-content',true);
+
+      svg.append("g")
+        .attr("transform", `translate(${width-65},5)`)
+        .classed("plot-text-legend", true)
+        .selectAll("g")
+        .data(keys)
+        .join("g")
+          .attr("transform", (d,i)=>`translate(5,${i*17})`)
+          .call(g=> g.append("text")
+            .attr("transform", "translate(17,3)")
+            .attr("dominant-baseline", "hanging")
+            .attr("fill", "currentColor")
+            .text(d=>d))
+          .call(g=> g.append("rect")
+            .attr("height", 15)
+            .attr("width", 15)
+            .attr("fill",(d:string):any => color(d)))
 
       x = d3.scaleLinear()
       .domain([0, 1]).nice()
@@ -82,13 +106,8 @@ export default defineComponent({
 
     function updatePlot(pd : DataFormat){
       if(pd){     
-        let series = d3.stack<DataFormat>().keys(['cpu', 'gpu', 'ram', 'other'])([pd])
+        let series = d3.stack<DataFormat>().keys(keys)([pd])
             .map(d => (d.forEach((v : any) => v.key = d.key), d))
-
-        let color = d3.scaleOrdinal()
-          .domain(series.map(d => d.key))
-          .range(d3.schemeAccent)
-          .unknown("#ccc")
 
         bar.selectAll('.barplot').remove()
 
@@ -106,16 +125,6 @@ export default defineComponent({
                   .attr("y", margin.top)
                   .attr("height", height - margin.bottom - margin.top)
                   .attr("width", d => x(d[1]) - x(d[0])))
-                .call(g=>g.append('text')
-                  .classed("plot-text-tick", true)      
-                  .attr("x", d => x(d[0]) +  ((x(d[1]) - x(d[0])) / 2))
-                  .attr("y", ((height - margin.bottom - margin.top)/2))
-                  .attr("fill", "currentColor")
-                  .attr("text-anchor", "middle")
-                  .attr("dominant-baseline", "middle")
-                  .text((d : any) =>{
-                    return x(d[1]) - x(d[0]) > 0 ? d.key : '';
-                  } ));
       }
       svg.selectAll(".tick text")
           .classed("plot-text-tick", true)      

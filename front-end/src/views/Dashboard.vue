@@ -9,14 +9,15 @@
         </div>  
       </div>
 
-      <div class="card m-2 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-2">
-        <ScatterPlot :scatter-data="energyRoofLineData" ylabel="Efficiency [GFLOP/j]" xlabel="Operational intensity [FLOPS/Byte]" :xrange="[0.0001,10000]" :yrange="[0.00001, 1000]"/>
-      </div>
+      <div class="h-100 d-flex flex-row flex-grow-2">
+        <div class="card m-2 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
+          <ScatterPlot :scatter-data="energyRoofLineData" ylabel="Efficiency [GFLOP/j]" xlabel="Operational intensity [FLOPS/Byte]" :xrange="[0.0001,100]" :yrange="[0.00001, 1000]"/>
+        </div>
 
-      <div class="card m-2 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-2">
-        <ScatterPlot :scatter-data="performanceRoofLineData" ylabel="Performance [GFLOP/s]" xlabel="Operational intensity [FLOPS/Byte]"  :xrange="[0.0001,10000]" :yrange="[0.001, 10000]"  :limitline="true"/>
+        <div class="card m-2 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
+          <ScatterPlot :scatter-data="performanceRoofLineData" ylabel="Performance [GFLOP/s]" xlabel="Operational intensity [FLOPS/Byte]"  :xrange="[0.0001,100]" :yrange="[0.001, 10000]"  :limitline="true"/>
+        </div>
       </div>
-
     </div>
 
     <div class="h-100 d-flex flex-column">
@@ -71,7 +72,7 @@
           </form>
       </div>
 
-      <div class="card m-2 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-grow-1">
+      <div class="card m-2 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-shrink-1">
         <h5>Energy/Power distribution</h5>
         <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
         <div v-if="!percentageData" class="d-flex justify-content-center align-items-center flex-column h-100">
