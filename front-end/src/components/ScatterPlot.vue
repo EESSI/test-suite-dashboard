@@ -58,11 +58,11 @@ export default defineComponent({
       return store.state.hoverJob      
     })
 
-    const pointOpacityTransparent = 0.5
+    const pointOpacityTransparent = 0.7
     const pointOpacity = 1
 
     const colors = {
-      normal :      "LightGray",
+      normal :      "silver",
       owned :       "#1a9850",
       active :      "#d73027",
       highlighted : "#fee08b",
@@ -127,6 +127,7 @@ export default defineComponent({
     let svg : d3.Selection<SVGSVGElement, unknown, HTMLElement, unknown> = undefined;
     let scatterpoints : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
     let indicationlines : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
+    let indicationareas : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
 
     onMounted(() => {
       width = plotRoot.value.offsetWidth
@@ -145,26 +146,46 @@ export default defineComponent({
         .classed('svg-content',true);      
 
       svg.append("g")
-        .attr("transform", `translate(185,5)`)
+        .attr("transform", `translate(${margin.left+15},${margin.top+10})`)
         .classed("plot-text-legend", true)
-        .selectAll("g")
-        .data([{text:'Selected', color:colors.active, x:0, y:0},
-               {text:'Highlighted', color:colors.highlighted, x:70, y:0},
-               {text:'Owned',    color:colors.owned,  x:150, y:0},
-               {text:'Others',   color:colors.normal,x:210, y:0}])
-        .join("g")
-          .attr("transform", (d,i)=>`translate(${d.x},${d.y})`)
-          .call(g=> g.append("text")
-            .attr("transform", "translate(6,0)")
-            .attr("dominant-baseline", "hanging")
-            .attr("fill", "currentColor")
-            .text(d=>d.text))
-          .call(g=> g.append("circle")
-            .attr("r", 3)
-            .attr("stroke-width", 1.5)
-            .attr("cy", 5.5)
-            .attr("stroke",(d:any):any => d.color))
-            .attr("fill", "none")
+        .call(g=>g.append('g')
+          .selectAll("g")
+          .data([{text:'Selected', color:colors.active, x:0, y:0},
+                 {text:'Highlighted', color:colors.highlighted, x:70, y:0},
+                 {text:'Owned',    color:colors.owned,  x:150, y:0},
+                 {text:'Others',   color:colors.normal,x:210, y:0}])
+          .join("g")
+            .attr("transform", (d,i)=>`translate(${d.x},${d.y})`)
+            .call(g=> g.append("text")
+              .attr("transform", "translate(6,0)")
+              .attr("dominant-baseline", "hanging")
+              .attr("fill", "currentColor")
+              .text(d=>d.text))
+            .call(g=> g.append("circle")
+              .attr("r", 3)
+              .attr("stroke-width", 1.5)
+              .attr("cy", 5.5)
+              .attr("stroke",(d:any):any => d.color)
+              .attr("fill", "none")))
+        .call(g=>g.append('g')
+          .selectAll("g")
+          .data([{text:'Memory bound', color:'purple', x:-7.5, y:20},
+                 {text:'Compute bound', color:'blue', x:110, y:20}])
+          .join("g")
+            .attr("transform", (d,i)=>`translate(${d.x},${d.y})`)
+            .call(g=> g.append("text")
+              .attr("transform", "translate(20,2)")
+              .attr("dominant-baseline", "hanging")
+              .attr("fill", "currentColor")
+              .text(d=>d.text))
+            .call(g=> g.append("rect")
+              .attr("height", 15)
+              .attr("width", 15)  
+              .attr("stroke-width", 1)
+              .attr("fill-opacity", 0.1)
+              .attr("stroke-opacity", 0.2)
+              .attr("stroke",(d:any):any => d.color)
+              .attr("fill", (d:any):any => d.color)))
 
       svg.append("g")
         .call(grid);
@@ -187,6 +208,44 @@ export default defineComponent({
             .attr("stroke", "#4575b4")
             .attr("y1", y(3000))
             .attr("y2", y(3000)))
+
+        indicationareas = svg.append("g")
+          .call(g=>g
+            .append('polygon')
+              .style("stroke-width", "1px")
+              .style("stroke-opacity", 0.2)
+              .style("stroke", 'purple')
+              .attr("points",function(d) {
+                  let str="";
+                  [[margin.left, y(props.yrange[0])],
+                   [margin.left, y(0.012)],
+                   [x(25),y(3000)],
+                   [x(25),y(props.yrange[0])]].forEach((d,i)=>{
+                    str=str+d[0]+","+d[1]+" ";
+                  })
+                  return str;
+                })
+              .style("fill", "purple")
+              .style("fill-opacity", 0.1)
+              .attr("class", "area"))
+          .call(g=>g
+            .append('polygon')
+              .style("stroke-width", "1px")
+              .style("stroke", "blue")
+              .style("stroke-opacity", 0.2)
+              .attr("points",function(d) {
+                  let str="";
+                  [[x(25), y(3000)],
+                   [x(props.xrange[1]), y(3000)],
+                   [x(props.xrange[1]),y(props.yrange[0])],
+                   [x(25),y(props.yrange[0])]].forEach((d,i)=>{
+                    str=str+d[0]+","+d[1]+" ";
+                  })
+                  return str;
+                })
+              .style("fill", "blue")
+              .style("fill-opacity", 0.1)
+              .attr("class", "area"))
       }
 
       scatterpoints = svg.append("g")
