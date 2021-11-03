@@ -23,12 +23,12 @@
     <div class="h-100 d-flex flex-column">
 
       <div class="card m-2 p-3 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
-          <h5 clas="align-self-start">Job information</h5>
+          <h6 clas="align-self-start">Job information</h6>
           <strong class="align-self-center">Under construction.</strong>
       </div>
 
       <div class="card m-2 p-3 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
-          <h5 clas="align-self-start">Recommendations</h5>
+          <h6 clas="align-self-start">Recommendations</h6>
           <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
           <div class="d-flex justify-content-center align-items-center flex-column h-100">
             <strong class="align-self-center">Under construction.</strong>
@@ -36,13 +36,13 @@
       </div>
 
       <div v-show="activeJob" class="card m-2 p-3 shadow d-flex justify-content-start align-items-center flex-column">
-        <h5>Energy consumption</h5>
+        <h6>Energy consumption</h6>
         <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
         <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
           <div> No job information available </div>
         </div>
-        <template :key="ce.type" v-for="(ce, i) in consumptionEquivalents">
-          <div class="align-self-start d-flex flex-column" :class="{'mt-4':i>1}" :title="ce.tooltip">
+        <template :key="ce.type" v-for="(ce) in consumptionEquivalents">
+          <div class="align-self-start d-flex flex-column" :title="ce.tooltip">
             <strong class="align-self-start"> {{ ce.type }}: </strong>
             <div class="d-flex flex-row align-items-center">
               <img class="icon mr-2" :src="`http://localhost:7777${ce.icon}`"/>
@@ -58,7 +58,7 @@
     <div class="h-100 d-flex flex-column flex-grow-1">
 
       <div class="card m-2 p-3 shadow d-flex  align-items-center flex-column flex-shrink-1">
-          <h5>Query job information</h5>
+          <h6>Query job information</h6>
           <form class="mt-2 w-100" v-on:submit.prevent="submitQuery">
             <div class="d-flex form-group flex-row">
               <label for="username" class="col-form-label mr-2 flex-grow-1">User name</label>
@@ -73,7 +73,7 @@
       </div>
 
       <div class="card m-2 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-shrink-1">
-        <h5>Energy/Power distribution</h5>
+        <h6>Energy/Power distribution</h6>
         <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
         <div v-if="!percentageData" class="d-flex justify-content-center align-items-center flex-column h-100">
           <strong v-if="activeJob"> No Energy/Power distribution available for the selected job! </strong>
@@ -83,7 +83,7 @@
       </div>
 
       <div class="card m-2 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-grow-1">
-        <h5 class="mb-0">Application characteristics</h5>
+        <h6 class="mb-0">Application characteristics</h6>
         <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
         <div v-if="!spiderData" class="d-flex justify-content-center align-items-center flex-column h-100">
           <strong v-if="activeJob"> No application characteristics available for the selected job! </strong>
