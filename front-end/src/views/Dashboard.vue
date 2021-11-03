@@ -11,7 +11,7 @@
 
       <div class="h-100 d-flex flex-row flex-grow-2">
         <div class="card m-2 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
-          <ScatterPlot :scatter-data="energyRoofLineData" ylabel="Efficiency [GFLOP/j]" xlabel="Operational intensity [FLOPS/Byte]" :xrange="[0.0001,100]" :yrange="[0.00001, 1000]"/>
+          <ScatterPlot :scatter-data="energyRoofLineData" ylabel="Efficiency [GFLOP/J]" xlabel="Operational intensity [FLOPS/Byte]" :xrange="[0.0001,100]" :yrange="[0.00001, 1000]"/>
         </div>
 
         <div class="card m-2 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
@@ -125,6 +125,23 @@ interface TableStepInfo extends Omit<StepInfo, 'node_data'> {
   node_data:any[],
 }
 
+const userFaceValueUnitMapping = {
+  job_id:       {name: 'JobId',                   factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}}, 
+  app_name:     {name: 'Application name',        factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}}, 
+  avg_dc_power: {name: 'Average dc power (W)',    factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}},  
+  avg_frequency:{name: 'Average frequency (Ghz)', factor:1000000, exceptionMapping:{value:undefined, replacement:'undefined'}}, 
+  energy_j:     {name: 'Energy in Joule (J)',     factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}}, 
+  energy_kwh:   {name: 'Energy in kWh (kWh)',     factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}}, 
+  policy:       {name: 'Policy',                  factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}},  
+  procs:        {name: 'Processes',               factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}},  
+  threshold:    {name: 'Threshold',               factor:1, exceptionMapping:{value:-1, replacement:'N/A'}},  
+  time:         {name: 'Time (s)',                factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}}, 
+  avg_gbs:      {name: 'Average data rate (GB/s)',factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}}, 
+  avg_intensity: {name: 'Average intensity (FLOPS/Byte)',        factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}}, 
+  avg_gflops_per_second: {name: 'Average performance (GFLOP/s)', factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}}, 
+  avg_gflops_per_joule: {name: 'Average efficiency (GFLOP/J)',   factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}}, 
+}
+
 export default defineComponent({
   name: 'Dashboard',
   components: {
@@ -147,13 +164,21 @@ export default defineComponent({
     })
 
     const hoverjobdata = computed(()=> {
-      let hjd = undefined;
+      let hjd = {};
       if(store.state.hoverJob){
         let jd = jobData.value.find((d:JobInfo)=>d.job_id==store.state.hoverJob)
         let rld = store.state.roofLineData.find((d:JobRoofData)=>d.job_id==store.state.hoverJob)
-        hjd = Object.assign({}, jd, rld);
-        ['steps', 'slurm_data', 'consumption_equivalents'].forEach((key:string)=>{
-          delete hjd[key]
+        Object.entries(userFaceValueUnitMapping).forEach(([key, mapping])=>{
+          if(jd && jd[key]){
+            hjd[mapping.name] = jd[key] == mapping.exceptionMapping.value ? 
+                                mapping.exceptionMapping.replacement : typeof jd[key] == 'number' ? 
+                                jd[key]/mapping.factor: jd[key]
+          }
+          else if(rld && rld[key]){
+            hjd[mapping.name] = rld[key] == mapping.exceptionMapping.value ?
+                                mapping.exceptionMapping.replacement : typeof rld[key] == 'number' ? 
+                                rld[key]/mapping.factor: rld[key]
+          }
         })
       }
       return hjd      

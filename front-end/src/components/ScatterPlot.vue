@@ -162,7 +162,7 @@ export default defineComponent({
           .call(g=> g.append("circle")
             .attr("r", 3)
             .attr("stroke-width", 1.5)
-            .attr("cy", 4.5)
+            .attr("cy", 5.5)
             .attr("stroke",(d:any):any => d.color))
             .attr("fill", "none")
 
