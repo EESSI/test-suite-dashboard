@@ -243,14 +243,13 @@ export default defineComponent({
 
     const performanceRoofLineData = computed(() => {
       return store.state.roofLineData.map((d : JobRoofData)=>{
-        return {'name':d.job_id, 'x':d.avg_intensity, 'y':d.avg_gflops_per_second}
+        return {'name':d.job_id, 'x':d.avg_intensity, 'y':d.avg_gflops_per_second, 'owned':d.owned}
       });
     })
 
     const energyRoofLineData = computed(() => {
       return store.state.roofLineData.map((d : JobRoofData)=>{
-        console.log(`${d.job_id}: ${d.avg_gflops_per_joule}`)
-        return {'name':d.job_id, 'x':d.avg_intensity, 'y':d.avg_gflops_per_joule}
+        return {'name':d.job_id, 'x':d.avg_intensity, 'y':d.avg_gflops_per_joule, 'owned':d.owned}
       });
     })
 

@@ -130,6 +130,7 @@ interface JobRoofData {
   avg_intensity: number,
   avg_gflops_per_second: number,
   avg_gflops_per_joule: number,
+  owned: boolean,
 }
 
 interface Query {
@@ -147,10 +148,14 @@ export default createStore({
   },
   mutations: {
       SET_JOBDATA(state, payload: Array<JobInfo>){
-          state.jobData = payload;
+        state.jobData = payload;
+
+        state.roofLineData.forEach((dr)=>{
+          dr.owned = state.jobData.find((dj)=>dr.job_id==dj.job_id) ? true : false;
+        })
       },
       SET_CURRENT_QUERY(state, payload: Query){
-          state.currentQuery = payload;
+        state.currentQuery = payload;
       },
       SET_ACTIVE_JOB(state, payload: number){
         state.activeJob = payload;
@@ -167,7 +172,7 @@ export default createStore({
       },
   },
   actions: {
-      get_jobdata({commit}, {queryData}){
+      get_jobdata({commit, state}, {queryData}){
           return fetch('http://localhost:7777/job-stats', { 
                 method: 'POST',
                 body: JSON.stringify(queryData),

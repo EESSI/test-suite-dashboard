@@ -16,6 +16,7 @@ interface DataFormat {
   name:string, 
   x:number,
   y:number,
+  owned:boolean
 }
 
 export default defineComponent({
@@ -56,6 +57,16 @@ export default defineComponent({
     const hoverJob = computed(()=> {
       return store.state.hoverJob      
     })
+
+    const pointOpacityTransparent = 0.5
+    const pointOpacity = 1
+
+    const colors = {
+      normal :      "LightGray",
+      owned :       "#1a9850",
+      active :      "#d73027",
+      highlighted : "#fee08b",
+    }
 
     let width = 1200
     let height = 450
@@ -134,6 +145,28 @@ export default defineComponent({
         .classed('svg-content',true);      
 
       svg.append("g")
+        .attr("transform", `translate(185,5)`)
+        .classed("plot-text-legend", true)
+        .selectAll("g")
+        .data([{text:'Selected', color:colors.active, x:0, y:0},
+               {text:'Highlighted', color:colors.highlighted, x:70, y:0},
+               {text:'Owned',    color:colors.owned,  x:150, y:0},
+               {text:'Others',   color:colors.normal,x:210, y:0}])
+        .join("g")
+          .attr("transform", (d,i)=>`translate(${d.x},${d.y})`)
+          .call(g=> g.append("text")
+            .attr("transform", "translate(6,0)")
+            .attr("dominant-baseline", "hanging")
+            .attr("fill", "currentColor")
+            .text(d=>d.text))
+          .call(g=> g.append("circle")
+            .attr("r", 3)
+            .attr("stroke-width", 1.5)
+            .attr("cy", 4.5)
+            .attr("stroke",(d:any):any => d.color))
+            .attr("fill", "none")
+
+      svg.append("g")
         .call(grid);
 
       if(props.limitline){
@@ -157,35 +190,34 @@ export default defineComponent({
       }
 
       scatterpoints = svg.append("g")
-        .attr("stroke", "#1a9850")
+        .attr("stroke", colors.normal)
         .attr("stroke-width", 1.5)
         .attr("fill", "none")
 
       updatePlot(props.scatterData as Array<DataFormat>)
     })
 
-    watch(()=> activeJob.value, ()=>{
+    watch(()=> activeJob.value, colorScatterPoints)
+
+    watch(()=> hoverJob.value, colorScatterPoints)
+
+    function colorScatterPoints(){
       let sd = props.scatterData as Array<DataFormat>
       if(sd.length != 0){
         scatterpoints
           .selectAll<SVGCircleElement, DataFormat>("circle")
-          .attr('stroke', (d: DataFormat,i)=>d.name==activeJob.value?"#d73027":"#1a9850")
-          .attr("stroke-width", (d: DataFormat,i)=>d.name==activeJob.value?3.0:1.5);
-
-        scatterpoints
-          .selectAll<SVGCircleElement, DataFormat>("circle")
-          .filter((d:DataFormat)=>d.name==activeJob.value)
-          .raise()
-      }
-    })
-
-     watch(()=> hoverJob.value, ()=>{
-      let sd = props.scatterData as Array<DataFormat>
-      if(sd.length != 0){
-        scatterpoints
-          .selectAll<SVGCircleElement, DataFormat>("circle")
-          .attr('stroke', (d: DataFormat,i)=>d.name==activeJob.value ? "#d73027" : d.name==hoverJob.value?"#fee08b":"#1a9850")
+          .attr('stroke', (d: DataFormat,i)=>d.name==activeJob.value ?
+                                             colors.active : d.name==hoverJob.value ? 
+                                             colors.highlighted : d.owned ?
+                                             colors.owned : colors.normal)
+          .attr('stroke-opacity', (d: DataFormat,i)=>d.name==activeJob.value || d.name==hoverJob.value || d.owned ?
+                                             pointOpacity : pointOpacityTransparent)
           .attr("stroke-width", (d: DataFormat,i)=>d.name==hoverJob.value?3.0:1.5);
+
+        scatterpoints
+          .selectAll<SVGCircleElement, DataFormat>("circle")
+          .filter((d:DataFormat)=>d.owned)
+          .raise()
 
         scatterpoints
           .selectAll<SVGCircleElement, DataFormat>("circle")
@@ -197,7 +229,7 @@ export default defineComponent({
           .filter((d:DataFormat)=>d.name==hoverJob.value)
           .raise()
       }
-    })
+    }
 
     watch(()=> props.scatterData as Array<DataFormat>, updatePlot)
 
@@ -212,7 +244,6 @@ export default defineComponent({
             .attr("cx", d => x(d.x))
             .attr("cy", d => d.y != 0 ? y(d.y) : y(Number.MIN_VALUE))
             .attr("r", 3)
-            .attr('stroke', (d,i)=>d.name==activeJob.value?"#d73027":"#1a9850")
             .on("mouseover", (e,d)=>{
               store.commit("SET_TOOLTIP_POS", [e.pageX, e.pageY])
               store.commit("SET_HOVER_JOB", d.name)
@@ -224,6 +255,8 @@ export default defineComponent({
               store.commit("SET_TOOLTIP_POS", [Number.MAX_VALUE, Number.MAX_VALUE])
               store.commit("SET_HOVER_JOB", undefined)
             });
+
+        colorScatterPoints()
 
         svg.append("g")   
           .classed('axes',true)
