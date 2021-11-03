@@ -20,7 +20,7 @@
       </div>
     </div>
 
-    <div class="h-100 d-flex flex-column">
+    <div class="h-100 d-flex flex-column flex-shrink-1">
 
       <div class="card m-2 p-3 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
           <h6 clas="align-self-start">Job information</h6>
@@ -43,12 +43,15 @@
         </div>
         <template :key="ce.type" v-for="(ce) in consumptionEquivalents">
           <div class="align-self-start d-flex flex-column" :title="ce.tooltip">
-            <strong class="align-self-start"> {{ ce.type }}: </strong>
+            <!-- <h6 class="align-self-start"> {{ ce.type }}: </h6> -->
             <div class="d-flex flex-row align-items-center">
               <img class="icon mr-2" :src="`http://localhost:7777${ce.icon}`"/>
-              <strong class="mr-1"> {{ ce.value.toFixed(6) }} </strong>
-              <small> {{ ce.unit }} </small>
+              <div class="d-flex flex-row align-items-center">
+                <strong class="mr-1"> {{ ce.value.toFixed(6) }} </strong>
+                <small> {{ ce.unit }} </small>
+              </div>
             </div>
+            <small>{{ce.info}}</small>
           </div>
         </template>
       </div>
@@ -142,6 +145,12 @@ const userFaceValueUnitMapping = {
   avg_gflops_per_joule: {name: 'Average efficiency (GFLOP/J)',   factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}}, 
 }
 
+const extraInfoEnergyEquivalent = {
+  'House holds':'Number of average house holds over a year.',
+  'Solar panel area':'Area needed for the same amount of energy.',
+  'Electric car distance':'Drivable distance average electric car.',
+}
+
 export default defineComponent({
   name: 'Dashboard',
   components: {
@@ -195,7 +204,12 @@ export default defineComponent({
     })
 
     const consumptionEquivalents = computed(()=> {
-      return jobData.value.length != 0 && activeJob.value ? jobData.value.find((job: JobInfo)=>job.job_id == activeJob.value).consumption_equivalents : [];
+      let ce = jobData.value.length != 0 && activeJob.value ? jobData.value.find((job: JobInfo)=>job.job_id == activeJob.value).consumption_equivalents : []
+      ce.map(d=>{
+        d['info'] = extraInfoEnergyEquivalent[d.type]
+        return d
+      })
+      return ce;
     })
 
     // When new job data comes in change active job to first job in the list
@@ -393,6 +407,10 @@ export default defineComponent({
 .text-corner {
   top:0.1rem;
   right:0.3rem;
+}
+
+.w-70 {
+  width: 70%; 
 }
 
 </style>
