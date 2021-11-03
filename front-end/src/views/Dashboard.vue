@@ -10,9 +10,9 @@
       </div>
 
       <div class="h-100 d-flex flex-row flex-grow-2">
-        <div class="card m-2 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
+        <!-- <div class="card m-2 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
           <ScatterPlot :scatter-data="energyRoofLineData" ylabel="Efficiency [GFLOP/J]" xlabel="Operational intensity [FLOPS/Byte]" :xrange="[0.0001,100]" :yrange="[0.00001, 1000]"/>
-        </div>
+        </div> -->
 
         <div class="card m-2 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
           <ScatterPlot :scatter-data="performanceRoofLineData" ylabel="Performance [GFLOP/s]" xlabel="Operational intensity [FLOPS/Byte]"  :xrange="[0.0001,100]" :yrange="[0.001, 10000]"  :limitline="true"/>
