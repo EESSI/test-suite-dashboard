@@ -241,6 +241,7 @@ export default defineComponent({
           .selectAll("circle")
           .data(sd)
           .join("circle")
+            .filter(d=>d.x!=0)
             .attr("cx", d => x(d.x))
             .attr("cy", d => d.y != 0 ? y(d.y) : y(Number.MIN_VALUE))
             .attr("r", 3)

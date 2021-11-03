@@ -187,6 +187,7 @@ export default defineComponent({
         .selectAll("rect")
         .data(bd)
         .join("rect")
+          .filter(d=>d.value!=0)
           .attr("x", (d, i) => x(i))
           .attr("y", d => y(d.value ? d.value : 0))
           .attr("height", d => y(0) - y(d.value ? d.value : 0))
