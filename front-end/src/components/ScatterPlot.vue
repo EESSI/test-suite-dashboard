@@ -330,16 +330,17 @@ export default defineComponent({
 
       indicationareas
         .selectAll('.memboundarea')
-          .style("display", ()=>y1>margin.top+1? 
-                                y2<height-margin.bottom-1?
-                                x1<width-margin.right?
-                                x2>margin.left?'inline':'none':'none':'none':'none')
+          .style("display", ()=>
+                                x1>width - margin.right -1&&x2>width - margin.right -1? 'none':
+                                x1<margin.left+1&&x2<margin.left+1 && y1>height-margin.bottom-1&&y2>height-margin.bottom-1? 'none':
+                                'inline')
           .attr("points",function(d) {
                   let str="";
                   [[x1, zy.range()[0]],
                    [x1, y1],
-                   [x2,y2],
-                   [x2,zy.range()[0]]].forEach((d,i)=>{
+                   [x2, y2],
+                   [Math.max(zx.range()[0],Math.min(zx(25),zx.range()[1])), y2],
+                   [Math.max(zx.range()[0],Math.min(zx(25),zx.range()[1])), zy.range()[0]]].forEach((d,i)=>{
                     str=str+d[0]+","+d[1]+" ";
                   })
                   return str;
@@ -350,10 +351,10 @@ export default defineComponent({
           .style("display", ()=> y2<height-margin.bottom-1?'inline':'none')
           .attr("points",function(d) {
                   let str="";
-                  [[x2, y2],
+                  [[Math.max(zx.range()[0],Math.min(zx(25),zx.range()[1])), y2],
                    [zx.range()[1], y2],
                    [zx.range()[1],zy.range()[0]],
-                   [x2,zy.range()[0]]].forEach((d,i)=>{
+                   [Math.max(zx.range()[0],Math.min(zx(25),zx.range()[1])),zy.range()[0]]].forEach((d,i)=>{
                     str=str+d[0]+","+d[1]+" ";
                   })
                   return str;
