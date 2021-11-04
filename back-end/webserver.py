@@ -646,15 +646,12 @@ def reframe_data():
                     {
                       'type': 'line',
                       'from': {'data': 'table'},
-                      'encode': {
+                      'encode': {                            
                             'enter': {
                                 'x': {'scale': 'x', 'field': '@timestamp'},
                                 'y': {'scale': 'y', 'field': 'pv_value'},
                                 'strokeWidth': {'value': 2}
                             },
-                            'hover': {
-                                'strokeOpacity': {'value': 0.5}
-                            }
                         }
                     }          
                 ]
@@ -670,18 +667,23 @@ def reframe_data():
                     'strokeWidth': {'value': 2}       
                 }
 
+                line_update_spec = {}
+
+                if color_parameter != '':
+                    line_enter_spec['stroke'] = {'scale': 'color', 'field': color_parameter}
+                    line_update_spec['stroke'] = {'scale': 'color', 'field': color_parameter}
+
                 submarks_spec.append({
                     'type': 'line',
                     'from': {'data': 'grouped_series'},
-                    'encode': {
+                    'encode': {                    
                         'enter': line_enter_spec,
+                        'update': line_update_spec,
                         'hover': {
-                            'strokeOpacity': {'value': 0.5}
+                            'stroke': {'value': 'rgb(255,0,255)'}                                
                         }
                     }
                 })
-
-
 
                 if shape_parameter != '':                
 
@@ -701,31 +703,38 @@ def reframe_data():
 
                     group_by.append(shape_parameter)     
 
-                    # XXX color param
-
                     enter_spec = {
                         'x': {'scale': 'x', 'field': '@timestamp'},
-                        'y': {'scale': 'y', 'field': 'pv_value'},                        
-                        'strokeWidth': {'value': 2},
-                        'shape': {'scale': 'shape', 'field': shape_parameter}                    
+                        'y': {'scale': 'y', 'field': 'pv_value'},                                                
+                        'shape': {'scale': 'shape', 'field': shape_parameter},
+                        'tooltip': {'signal': 'datum.url'}
                     }
+
+                    update_spec = {}
+                    hover_spec = {}
 
                     if color_parameter != '':
                         enter_spec['stroke'] = {'scale': 'color', 'field': color_parameter}
+                        enter_spec['fill'] = {'scale': 'color', 'field': color_parameter}
+
+                        update_spec['stroke'] = {'scale': 'color', 'field': color_parameter}
+                        update_spec['fill'] = {'scale': 'color', 'field': color_parameter}
+
+                        hover_spec['stroke'] = {'value': 'rgb(255,0,255)'}
+                        hover_spec['fill'] = {'value': 'rgb(255,0,255)'}
 
                     submarks_spec.append({
                         'type': 'symbol',                    
                         'from': {'data': 'grouped_series'},
-                        'encode': {
+                        'encode': {                            
                             'enter': enter_spec,
-                            'hover': {
-                                'strokeOpacity': {'value': 0.5}
-                            }
+                            'update': update_spec,
+                            'hover': hover_spec
                         }
                     })
 
 
-                if color_parameter != '':                
+                if color_parameter != '':
 
                     legends_spec.append({
                         # stroke (line) color
@@ -741,9 +750,7 @@ def reframe_data():
                         'range': 'category'                    
                     })             
 
-                    group_by.append(color_parameter)
-
-                    line_enter_spec['stroke'] = {'scale': 'color', 'field': color_parameter}
+                    group_by.append(color_parameter)                
 
                 marks_spec = [
                     { 
