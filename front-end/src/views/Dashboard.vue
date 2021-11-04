@@ -14,8 +14,10 @@
           <ScatterPlot :scatter-data="energyRoofLineData" ylabel="Efficiency [GFLOP/J]" xlabel="Operational intensity [FLOPS/Byte]" :xrange="[0.0001,100]" :yrange="[0.00001, 1000]"/>
         </div> -->
 
+        <!-- Roofline function is y=min(0.011999403410066596*1.6440630320406302^x,3000) -->
+
         <div class="card m-2 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
-          <ScatterPlot :scatter-data="performanceRoofLineData" ylabel="Performance [GFLOP/s]" xlabel="Operational intensity [FLOPS/Byte]"  :xrange="[0.0001,100]" :yrange="[0.001, 10000]"  :limitline="true"/>
+          <ScatterPlot :scatter-data="performanceRoofLineData" ylabel="Performance [GFLOP/s]" xlabel="Operational intensity [FLOPS/Byte]"  :xrange="[0.0001,100]" :yrange="[0.001, 10000]"  :limitline="true" :limitlinecurve="(x)=>120*x" :limitlinecurveinverse="(y)=>y/120"/><!-- :limitlinecurve="(x)=>Math.min(0.011999403410066596*1.6440630320406302**x,3000)" :limitlinecurveinverse="(y)=>Math.log(y/0.011999403410066596)/Math.log(1.6440630320406302)"/> -->
         </div>
       </div>
     </div>
