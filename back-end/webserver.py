@@ -571,6 +571,12 @@ def reframe_data():
                 assert color_parameter in params_data
                 unused_params.remove(color_parameter)
 
+            size_parameter = ''
+            if 'size_by' in R:
+                size_parameter = R['size_by']
+                assert size_parameter in params_data
+                unused_params.remove(size_parameter)
+
             # Here we go, set up the Vega spec
             title = ['%s / %s / %s / %s / %s' % (group, test, system, environment, variable)]
             if len(unused_params) > 0:
@@ -610,7 +616,7 @@ def reframe_data():
                 },
                 {
                   'name': 'y',
-                  'type': 'linear',
+                  'type': 'linear',     # type log, zero false
                   'range': 'height',
                   'nice': True,
                   'zero': True,
@@ -639,7 +645,7 @@ def reframe_data():
             legends_spec = []
             marks_spec = []
 
-            if shape_parameter == '' and color_parameter == '':
+            if shape_parameter == '' and color_parameter == '' and size_parameter == '':
                 # Simple single line plot, no legends
 
                 marks_spec = [
@@ -723,6 +729,9 @@ def reframe_data():
                         hover_spec['stroke'] = {'value': 'rgb(255,0,255)'}
                         hover_spec['fill'] = {'value': 'rgb(255,0,255)'}
 
+                    if size_parameter != '':
+                        enter_spec['size'] = {'scale': 'size', 'field': size_parameter}
+
                     submarks_spec.append({
                         'type': 'symbol',                    
                         'from': {'data': 'grouped_series'},
@@ -750,7 +759,31 @@ def reframe_data():
                         'range': 'category'                    
                     })             
 
-                    group_by.append(color_parameter)                
+                    group_by.append(color_parameter)       
+
+
+                if size_parameter != '':
+
+                    legends_spec.append({                        
+                        'size': 'size',  
+                        'symbolType': 'circle',                    
+                        'title': size_parameter
+                    })                     
+                    
+                    size_domain = sorted(set([v[size_parameter] for v in timeseries_data['timeseries']]))
+                    assert len(size_domain) > 1
+                    min_size = 20
+                    max_size = 150
+                    size_step = (max_size - min_size) / (len(size_domain)-1)
+                    size_range = [min_size+i*size_step for i in range(len(size_domain))]
+
+                    scales_spec.append({
+                        'name': 'size',
+                        'type': 'ordinal',          
+                        'domain': {'data': 'table', 'field': size_parameter},
+                        'range': size_range
+                    })             
+
 
                 marks_spec = [
                     { 
