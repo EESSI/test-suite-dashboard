@@ -607,6 +607,13 @@ def reframe_data():
                 }
             ]
 
+            if 'ylogscale' in R and R['ylogscale']:
+                ytype = 'log'
+                yzero = False
+            else:
+                ytype = 'linear'
+                yzero = True
+
             scales_spec = [
                 {
                   'name': 'x',
@@ -616,10 +623,10 @@ def reframe_data():
                 },
                 {
                   'name': 'y',
-                  'type': 'linear',     # type log, zero false
+                  'type': ytype,
+                  'zero': yzero,
                   'range': 'height',
-                  'nice': True,
-                  'zero': True,
+                  'nice': True,                  
                   'domain': {'data': 'table', 'field': 'pv_value'}
                 }
             ]
