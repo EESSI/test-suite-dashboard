@@ -7,7 +7,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, onMounted, watch, computed, toRefs, ref } from 'vue';
+import { defineComponent, onMounted, watch, computed, toRefs, ref, PropType } from 'vue';
 import { useStore } from 'vuex'
 import * as d3 from "d3";
 import { v4 as uuidv4 } from 'uuid';
@@ -45,6 +45,14 @@ export default defineComponent({
     limitline: {
       type: Boolean,
       default: false,
+    },
+    limitlinecurve: {
+      type: Function as PropType<(number)=>number>,
+      default: (x:number)=>Math.min(x**2),
+    },
+    limitlinecurveinverse: {
+      type: Function as PropType<(number)=>number>,
+      default: (x:number)=>Math.min(x**2),
     }
   },
   setup(props){
@@ -81,53 +89,51 @@ export default defineComponent({
 
     let y = undefined
 
-    const xAxis = g => g
-      .attr("transform", `translate(0,${height - margin.bottom})`)
+    const zoom : d3.ZoomBehavior<SVGSVGElement, unknown> = d3.zoom<SVGSVGElement, unknown>()
+      .scaleExtent([0.5, 32])
+      .on("zoom", zoomed);
+
+    const xAxis = (g, x) => g
       .call(d3.axisBottom(x).ticks(null, "~e"))
-      .call(g => g.append("text")
-          .classed("plot-text-label", true)
-          .attr("x", width-margin.right)
-          .attr("y", margin.bottom-10)
-          .attr("fill", "currentColor")
-          .attr("text-anchor", "end")
-          .text(`${props.xlabel} →`))
 
-    const yAxis = g => g
-      .attr("transform", `translate(${margin.left},0)`)
+    const yAxis = (g, y) => g
       .call(d3.axisLeft(y).ticks(null,"~e"))
-      .call(g => g.append("text")
-          .classed("plot-text-label", true)
-          .attr("dominant-baseline", "hanging")
-          .attr("x", -margin.left)
-          .attr("y", 5)
-          .attr("fill", "currentColor")
-          .attr("text-anchor", "start")
-          .text(`↑ ${props.ylabel}`))
 
-    const grid = g => g
+    const grid = (g,x,y) => g
       .attr("stroke", "currentColor")
       .attr("stroke-opacity", 0.1)
-      .call(g => g.append("g")
-        .selectAll("line")
+      .call(g => g
+        .selectAll(".x")
         .data(x.ticks().filter(t=>!(Math.log10(t) % 1)))
-        .join("line")
+        .join(
+          enter => enter.append("line").attr("class","x")
+                        .attr("y1", margin.top)
+                        .attr("y2", height - margin.bottom),
+          update => update,
+          exit => exit.remove()
+        )
           .attr("x1", d => 0.5 + x(d))
-          .attr("x2", d => 0.5 + x(d))
-          .attr("y1", margin.top)
-          .attr("y2", height - margin.bottom))
-      .call(g => g.append("g")
-        .selectAll("line")
+          .attr("x2", d => 0.5 + x(d)))
+      .call(g => g
+        .selectAll(".y")
         .data(y.ticks().filter(t=>!(Math.log10(t) % 1)))
-        .join("line")
+        .join(
+          enter => enter.append("line").attr("class","y")
+                        .attr("x1", margin.left)
+                        .attr("x2", width-margin.right),
+          update => update,
+          exit => exit.remove()
+        )
           .attr("y1", d => 0.5 + y(d))
-          .attr("y2", d => 0.5 + y(d))
-          .attr("x1", margin.left)
-          .attr("x2", width - margin.right));
+          .attr("y2", d => 0.5 + y(d)));
 
     let svg : d3.Selection<SVGSVGElement, unknown, HTMLElement, unknown> = undefined;
     let scatterpoints : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
     let indicationlines : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
     let indicationareas : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
+    let gGrid : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
+    let gxaxis : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
+    let gyaxis : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
 
     onMounted(() => {
       width = plotRoot.value.offsetWidth
@@ -187,22 +193,46 @@ export default defineComponent({
               .attr("stroke",(d:any):any => d.color)
               .attr("fill", (d:any):any => d.color)))
 
-      svg.append("g")
-        .call(grid);
+      gGrid = svg.append("g")
+        .call(grid, x, y);
+
+      gxaxis = svg.append("g")
+            .attr("transform", `translate(0,${height - margin.bottom})`)
+            .call(g => g.append("text")
+              .classed("plot-text-label", true)
+              .attr("x", width-margin.right)
+              .attr("y", margin.bottom-10)
+              .attr("fill", "currentColor")
+              .attr("text-anchor", "end")
+              .text(`${props.xlabel} →`))
+            .call(xAxis, x);
+
+      gyaxis = svg.append("g")
+            .attr("transform", `translate(${margin.left},0)`)
+            .call(g => g.append("text")
+              .classed("plot-text-label", true)
+              .attr("dominant-baseline", "hanging")
+              .attr("x", -margin.left)
+              .attr("y", 5)
+              .attr("fill", "currentColor")
+              .attr("text-anchor", "start")
+              .text(`↑ ${props.ylabel}`))
+            .call(yAxis, y);
 
       if(props.limitline){
+
         indicationlines = svg.append("g")
           .call(g=>g
             .append('line')
-            .classed('lineone',true)
-            .attr("x1", margin.left)
+            .attr("class", 'lineone')
+            .attr("x1", x(0.0001))
             .attr("x2", x(25))
             .attr("stroke", "#4575b4")
-            .attr("y1", y(0.012))
-            .attr("y2", y(3000)))
+            .attr("y1", y((props.limitlinecurve as (x:number)=>number)(0.0001)))
+            .attr("y2", y((props.limitlinecurve as (x:number)=>number)(25))))
           .call(g=>g
             .append('line')
-            .classed('linetwo',true)
+            .attr("class", 'linetwo')
             .attr("x1", x(25))
             .attr("x2", width - margin.right)
             .attr("stroke", "#4575b4")
@@ -212,6 +242,7 @@ export default defineComponent({
         indicationareas = svg.append("g")
           .call(g=>g
             .append('polygon')
+              .attr('class', "memboundarea")
               .style("stroke-width", "1px")
               .style("stroke-opacity", 0.2)
               .style("stroke", 'purple')
@@ -226,10 +257,10 @@ export default defineComponent({
                   return str;
                 })
               .style("fill", "purple")
-              .style("fill-opacity", 0.1)
-              .attr("class", "area"))
+              .style("fill-opacity", 0.1))
           .call(g=>g
             .append('polygon')
+              .attr('class', "cpuboundarea")
               .style("stroke-width", "1px")
               .style("stroke", "blue")
               .style("stroke-opacity", 0.2)
@@ -244,14 +275,15 @@ export default defineComponent({
                   return str;
                 })
               .style("fill", "blue")
-              .style("fill-opacity", 0.1)
-              .attr("class", "area"))
+              .style("fill-opacity", 0.1))
       }
 
       scatterpoints = svg.append("g")
         .attr("stroke", colors.normal)
         .attr("stroke-width", 1.5)
         .attr("fill", "none")
+
+      svg.call(zoom).call(zoom.transform, d3.zoomIdentity);
 
       updatePlot(props.scatterData as Array<DataFormat>)
     })
@@ -260,9 +292,87 @@ export default defineComponent({
 
     watch(()=> hoverJob.value, colorScatterPoints)
 
+    function zoomed({transform}) {
+      const zx = transform.rescaleX(x).interpolate(d3.interpolateRound);
+      const zy = transform.rescaleY(y).interpolate(d3.interpolateRound);
+      scatterpoints
+        .selectAll<SVGCircleElement, DataFormat>('circle')
+        .style("display", (d: DataFormat)=>zy(d.y)>margin.top && zy(d.y)<height-margin.bottom ?
+                                zx(d.x)<width-margin.right && zx(d.x)>margin.left ?
+                                'inline':'none':'none')
+        .attr("transform", transform)
+        .attr("r", 3/transform.k)
+        .attr("stroke-width", 1.5/transform.k);
+      gGrid.call(grid, zx, zy);
+      gxaxis.call(xAxis, zx);
+      gyaxis.call(yAxis, zy);
+
+      let [x1,x2,y1,y2] = recalculateLinePoints(zx, zy)
+
+      indicationlines
+        .select('.lineone')
+          .style("display", ()=>y1>margin.top+1? 
+                                y2<height-margin.bottom-1?
+                                x1<width-margin.right?
+                                x2>margin.left?'inline':'none':'none':'none':'none')
+          .attr("x1", x1)
+          .attr("x2", x2)
+          .attr("y1", y1) 
+          .attr("y2", y2)
+
+      indicationlines
+        .select('.linetwo')
+          .style("display", ()=>y2>margin.top+1?
+                                y2<height-margin.bottom-1?'inline':'none':'none')
+          .attr("x1", x2)
+          .attr("y1", y2)
+          .attr("y2", y2)
+
+      indicationareas
+        .selectAll('.memboundarea')
+          .style("display", ()=>y1>margin.top+1? 
+                                y2<height-margin.bottom-1?
+                                x1<width-margin.right?
+                                x2>margin.left?'inline':'none':'none':'none':'none')
+          .attr("points",function(d) {
+                  let str="";
+                  [[x1, zy.range()[0]],
+                   [x1, y1],
+                   [x2,y2],
+                   [x2,zy.range()[0]]].forEach((d,i)=>{
+                    str=str+d[0]+","+d[1]+" ";
+                  })
+                  return str;
+                })
+
+      indicationareas
+        .selectAll('.cpuboundarea')
+          .style("display", ()=> y2<height-margin.bottom-1?'inline':'none')
+          .attr("points",function(d) {
+                  let str="";
+                  [[x2, y2],
+                   [zx.range()[1], y2],
+                   [zx.range()[1],zy.range()[0]],
+                   [x2,zy.range()[0]]].forEach((d,i)=>{
+                    str=str+d[0]+","+d[1]+" ";
+                  })
+                  return str;
+                })
+    }
+
+    function recalculateLinePoints(zx, zy){
+      let x1 = Math.max(margin.left, Math.max(margin.left, zx((props.limitlinecurveinverse as (x:number)=>number)(zy.domain()[0]))))
+      let x2 = Math.max(margin.left, Math.min(zx(Math.min(zx.domain()[1], 25)),Math.min(width-margin.right, zx((props.limitlinecurveinverse as (x:number)=>number)(zy.domain()[1])))))
+      let y1 = Math.max(margin.top, zy((props.limitlinecurve as (x:number)=>number)(Math.max((props.limitlinecurveinverse as (x:number)=>number)(zy.domain()[0]),zx.domain()[0]))))
+      let y2 = Math.max(margin.top, zy(Math.min(3000, (props.limitlinecurve as (x:number)=>number)(zx.domain()[1]))))
+      return [x1, x2, y1, y2]
+    }
+
     function colorScatterPoints(){
       let sd = props.scatterData as Array<DataFormat>
       if(sd.length != 0){
+        let transform = d3.zoomTransform(svg.node());
+
         scatterpoints
           .selectAll<SVGCircleElement, DataFormat>("circle")
           .attr('stroke', (d: DataFormat,i)=>d.name==activeJob.value ?
@@ -271,7 +381,7 @@ export default defineComponent({
                                              colors.owned : colors.normal)
           .attr('stroke-opacity', (d: DataFormat,i)=>d.name==activeJob.value || d.name==hoverJob.value || d.owned ?
                                              pointOpacity : pointOpacityTransparent)
-          .attr("stroke-width", (d: DataFormat,i)=>d.name==hoverJob.value?3.0:1.5);
+          .attr("stroke-width", (d: DataFormat,i)=>d.name==hoverJob.value?3.0/transform.k:1.5/transform.k);
 
         scatterpoints
           .selectAll<SVGCircleElement, DataFormat>("circle")
@@ -294,16 +404,17 @@ export default defineComponent({
 
     function updatePlot(sd : Array<DataFormat>){
       if(sd.length != 0){      
-        svg.selectAll('.axes').remove()
+        let transform = d3.zoomTransform(svg.node());
 
         scatterpoints
           .selectAll("circle")
+          .attr("r", 3)
+          .attr("stroke-width", 1.5/transform.k)
           .data(sd)
           .join("circle")
             .filter(d=>d.x!=0)
             .attr("cx", d => x(d.x))
             .attr("cy", d => d.y != 0 ? y(d.y) : y(Number.MIN_VALUE))
-            .attr("r", 3)
             .on("mouseover", (e,d)=>{
               store.commit("SET_TOOLTIP_POS", [e.pageX, e.pageY])
               store.commit("SET_HOVER_JOB", d.name)
@@ -318,16 +429,11 @@ export default defineComponent({
 
         colorScatterPoints()
 
-        svg.append("g")   
-          .classed('axes',true)
-          .call(xAxis);
-
-        svg.append("g")
-          .classed('axes',true)
-          .call(yAxis);
-
         svg.selectAll(".tick text")
           .classed("plot-text-tick", true)
+
+        svg.transition()
+          .duration(750).call(zoom.transform, d3.zoomIdentity);
       }
     }
 
