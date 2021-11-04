@@ -7,6 +7,7 @@ from flask_login import LoginManager, current_user, login_user, login_required, 
 #from flask_wtf import Form
 #from wtforms import TextAreaField, IntegerField, BooleanField, StringField, PasswordField, SelectField, validators
 from jinja2 import evalcontextfilter, Markup, escape
+import requests
 
 import mariadb
 
@@ -109,10 +110,10 @@ app.config.update(dict(
 app.config.update(TEMPLATES_AUTO_RELOAD=True)
 
 @app.teardown_appcontext
-def close_db(exception):
-    print('Closing db')
+def close_db(exception):    
     db = g.pop('db', None)
     if db is not None:
+        print('Closing db')
         db.close()
                         
 # Login
@@ -429,6 +430,435 @@ def job_stats():
             pass
             
     return jsonify(res)
+
+
+
+"""
+https://reframe.irodspoc-sara.surf-hosted.nl:5443/reframe_api/tests/${GROUP}/${NAME}/${SYSTEM}/${ENVIRONMENT}${PERFVAR}
+
+group
+test
+system
+environment
+variable
+return: parameters, timeseries, 
+
+"""
+
+
+class ReframeAPIError(Exception):
+    pass
+
+def query_reframe_api(url):
+    r = requests.get(url)
+    if r.status_code != 200:
+        raise ReframeAPIError('Request to Reframe API (%s) failed with code %d' % (url, r.status_code))
+    return r.json()
+
+@app.route('/reframe-data', methods=['POST'])
+def reframe_data():
+
+    REFRAME_URL = 'https://reframe.irodspoc-sara.surf-hosted.nl:5443/reframe_api/tests'
+
+    R = request.json
+    res = {}
+
+    try:
+
+        url = REFRAME_URL
+
+        if 'group' not in R:            
+            rr = query_reframe_api(url)
+            # key, not name
+            groups = {e['key']: e['doc_count'] for e in rr['tests']['tests']}
+            return jsonify({'success': True, 'result': groups, 'reframe_api_url': url})
+
+        assert 'group' in R
+        group = R['group']
+        url += '/'+group
+
+        if 'test' not in R:
+            rr = query_reframe_api(url)
+            tests = {e['key']: e['doc_count'] for e in rr['tests']['tests']}
+            return jsonify({'success': True, 'result': tests, 'reframe_api_url': url})
+
+        assert 'test' in R
+        test = R['test']
+        url += '/'+test
+
+        if 'system' not in R:
+            rr = query_reframe_api(url)
+            systems = {e['key']: e['doc_count'] for e in rr['tests']['tests']}
+            return jsonify({'success': True, 'result': systems, 'reframe_api_url': url})
+
+        assert 'system' in R
+        system = R['system']
+        url += '/'+system
+
+        if 'environment' not in R:
+            rr = query_reframe_api(url)
+            environments = {e['key']: e['doc_count'] for e in rr['tests']['tests']}
+            return jsonify({'success': True, 'result': environments, 'reframe_api_url': url})
+
+        assert 'environment' in R
+        environment = R['environment']
+        url += '/'+environment
+
+        if 'variable' not in R:
+            rr = query_reframe_api(url)
+            variables = {e['key']: e['doc_count'] for e in rr['tests']['tests']}
+            return jsonify({'success': True, 'result': variables, 'reframe_api_url': url})
+
+        assert 'variable' in R
+        variable = R['variable']
+        url += '/'+variable
+
+        # Main results fully specified at this point, but what type of result is requested?
+
+        mode = 'plot'
+        if 'mode' in R:
+            mode = R['mode']
+
+        if mode == 'plot':
+
+            timeseries_data = query_reframe_api(url+'/_timeseries')
+            params_data = query_reframe_api(url+'/_params')['params']
+
+            """
+            params_data = 
+            {
+                "tp_constraint": [
+                      {
+                        "doc_count": 10,
+                        "key": "inter-node"
+                      },
+                      {
+                        "doc_count": 10,
+                        "key": "intra-node"
+                      }
+                ],
+                "tp_launcher": [
+                      {
+                        "doc_count": 10,
+                        "key": "mpirun"
+                      },
+                      {
+                        "doc_count": 10,
+                        "key": "srun"
+                      }
+                ],
+                "tp_messagesize": [
+                      {
+                        "doc_count": 20,
+                        "key": 0
+                      }
+                ], 
+                ...
+            }
+            """                    
+
+            unused_params = set(params_data.keys())
+
+            shape_parameter = ''
+            if 'shape_by' in R:
+                shape_parameter = R['shape_by']
+                assert shape_parameter in params_data
+                unused_params.remove(shape_parameter)
+
+            color_parameter = ''
+            if 'color_by' in R:
+                color_parameter = R['color_by']
+                assert color_parameter in params_data
+                unused_params.remove(color_parameter)
+
+            size_parameter = ''
+            if 'size_by' in R:
+                size_parameter = R['size_by']
+                assert size_parameter in params_data
+                unused_params.remove(size_parameter)
+
+            # Here we go, set up the Vega spec
+            title = ['%s / %s / %s / %s / %s' % (group, test, system, environment, variable)]
+            if len(unused_params) > 0:
+                s = ', '.join(sorted(unused_params))
+                title.append('(unused params: %s)' % s)
+
+            spec = {
+                '$schema': 'https://vega.github.io/schema/vega/v5.json',                
+                'width': 800,
+                'height': 500,
+                'padding': 5,
+                'title': {
+                    'text': title
+                }
+            }
+
+            data_spec = [
+                {
+                    'name': 'table',
+                    'format': {
+                        'type': 'json',                    
+                        'parse':{'@timestamp': 'date'}
+                    },
+                    'transform' : [
+                        {'type': 'collect', 'sort': {'field': '@timestamp'}}
+                    ],
+                    'values': timeseries_data['timeseries']       
+                }
+            ]
+
+            scales_spec = [
+                {
+                  'name': 'x',
+                  'type': 'time',
+                  'range': 'width',
+                  'domain': {'data': 'table', 'field': '@timestamp'}
+                },
+                {
+                  'name': 'y',
+                  'type': 'linear',     # type log, zero false
+                  'range': 'height',
+                  'nice': True,
+                  'zero': True,
+                  'domain': {'data': 'table', 'field': 'pv_value'}
+                }
+            ]
+
+            value_name = timeseries_data['timeseries'][0]['pv_name']
+            value_unit = timeseries_data['timeseries'][0]['pv_unit']
+
+            axes_spec = [
+                {
+                    'orient': 'bottom', 
+                    'scale': 'x',
+                    'format': '%d/%m/%y'
+                },
+                {
+                    'orient': 'left', 
+                    'scale': 'y',
+                    'title': '%s (%s)' % (value_name, value_unit)
+                }
+            ]
+
+            # Marks and legends depend on the values plotted
+
+            legends_spec = []
+            marks_spec = []
+
+            if shape_parameter == '' and color_parameter == '' and size_parameter == '':
+                # Simple single line plot, no legends
+
+                marks_spec = [
+                    {
+                      'type': 'line',
+                      'from': {'data': 'table'},
+                      'encode': {                            
+                            'enter': {
+                                'x': {'scale': 'x', 'field': '@timestamp'},
+                                'y': {'scale': 'y', 'field': 'pv_value'},
+                                'strokeWidth': {'value': 2}
+                            },
+                        }
+                    }          
+                ]
+
+            else:
+
+                group_by = []
+                submarks_spec = []
+
+                line_enter_spec = {
+                    'x': {'scale': 'x', 'field': '@timestamp'},
+                    'y': {'scale': 'y', 'field': 'pv_value'},                    
+                    'strokeWidth': {'value': 2}       
+                }
+
+                line_update_spec = {}
+
+                if color_parameter != '':
+                    line_enter_spec['stroke'] = {'scale': 'color', 'field': color_parameter}
+                    line_update_spec['stroke'] = {'scale': 'color', 'field': color_parameter}
+
+                submarks_spec.append({
+                    'type': 'line',
+                    'from': {'data': 'grouped_series'},
+                    'encode': {                    
+                        'enter': line_enter_spec,
+                        'update': line_update_spec,
+                        'hover': {
+                            'stroke': {'value': 'rgb(255,0,255)'}                                
+                        }
+                    }
+                })
+
+                if shape_parameter != '':                
+
+                    legends_spec.append({
+                        # shape value
+                        'shape': 'shape',
+                        'symbolType': 'circle',
+                        'title': shape_parameter
+                    })
+
+                    scales_spec.append({
+                        'name': 'shape',
+                        'type': 'ordinal',
+                        'domain': {'data': 'table', 'field': shape_parameter}, 
+                        'range': 'symbol'
+                    })   
+
+                    group_by.append(shape_parameter)     
+
+                    enter_spec = {
+                        'x': {'scale': 'x', 'field': '@timestamp'},
+                        'y': {'scale': 'y', 'field': 'pv_value'},                                                
+                        'shape': {'scale': 'shape', 'field': shape_parameter},
+                        'tooltip': {'signal': 'datum.url'}
+                    }
+
+                    update_spec = {}
+                    hover_spec = {}
+
+                    if color_parameter != '':
+                        enter_spec['stroke'] = {'scale': 'color', 'field': color_parameter}
+                        enter_spec['fill'] = {'scale': 'color', 'field': color_parameter}
+
+                        update_spec['stroke'] = {'scale': 'color', 'field': color_parameter}
+                        update_spec['fill'] = {'scale': 'color', 'field': color_parameter}
+
+                        hover_spec['stroke'] = {'value': 'rgb(255,0,255)'}
+                        hover_spec['fill'] = {'value': 'rgb(255,0,255)'}
+
+                    if size_parameter != '':
+                        enter_spec['size'] = {'scale': 'size', 'field': size_parameter}
+
+                    submarks_spec.append({
+                        'type': 'symbol',                    
+                        'from': {'data': 'grouped_series'},
+                        'encode': {                            
+                            'enter': enter_spec,
+                            'update': update_spec,
+                            'hover': hover_spec
+                        }
+                    })
+
+
+                if color_parameter != '':
+
+                    legends_spec.append({
+                        # stroke (line) color
+                        'stroke': 'color',  
+                        'symbolType': 'stroke',                    
+                        'title': color_parameter
+                    }) 
+
+                    scales_spec.append({
+                        'name': 'color',
+                        'type': 'ordinal',          
+                        'domain': {'data': 'table', 'field': color_parameter, 'sort': True},
+                        'range': 'category'                    
+                    })             
+
+                    group_by.append(color_parameter)       
+
+
+                if size_parameter != '':
+
+                    legends_spec.append({                        
+                        'size': 'size',  
+                        'symbolType': 'circle',                    
+                        'title': size_parameter
+                    })                     
+                    
+                    size_domain = sorted(set([v[size_parameter] for v in timeseries_data['timeseries']]))
+                    assert len(size_domain) > 1
+                    min_size = 20
+                    max_size = 150
+                    size_step = (max_size - min_size) / (len(size_domain)-1)
+                    size_range = [min_size+i*size_step for i in range(len(size_domain))]
+
+                    scales_spec.append({
+                        'name': 'size',
+                        'type': 'ordinal',          
+                        'domain': {'data': 'table', 'field': size_parameter},
+                        'range': size_range
+                    })             
+
+
+                marks_spec = [
+                    { 
+                        'type': 'group',
+                        'from': {
+                            'facet': {
+                                'name': 'grouped_series',
+                                'data': 'table',
+                                'groupby': group_by
+                            }
+                        },
+                        'marks': submarks_spec
+                    }
+                ]           
+
+            spec['data'] = data_spec
+            spec['scales'] = scales_spec
+            spec['axes'] = axes_spec            
+            spec['marks'] = marks_spec            
+            spec['legends'] = legends_spec
+
+            return jsonify(spec)
+
+        elif mode == 'timeseries':
+
+            """
+            {
+              "enviornment": "eb-intelcuda",
+              "filter": {},
+              "name": "OSU",
+              "perfvar": "latency",
+              "subname": "MPIPt2ptLatencyGPU2GPU",
+              "system": "cartesius:gpu",
+              "timeseries": [
+                {
+                  "@timestamp": "2021-09-24T11:15:38+02:00",
+                  "_id": "0ff7e1e2-2273-4055-8a2b-13a33119cd12",
+                  "pv_name": "latency",
+                  "pv_reference": 0.77,
+                  "pv_thres_lower": null,
+                  "pv_thres_upper": null,
+                  "pv_unit": "us",
+                  "pv_value": 1.68,
+                  "tp_constraint": "inter-node",
+                  "tp_launcher": "mpirun",
+                  "tp_messagesize": 0,
+                  "url": "/reframe_api/tests/all/0ff7e1e2-2273-4055-8a2b-13a33119cd12"
+                },
+                {
+            """
+
+            timeseries_data = query_reframe_api(url+'/_timeseries')            
+            return jsonify({'success': True, 'result': timeseries_data, 'reframe_api_url': url+'/_timeseries'})
+
+        elif mode == 'params':
+
+            rr = query_reframe_api(url+'/_params')            
+            return jsonify({'success': True, 'result': rr['params'], 'reframe_api_url': url+'/_params'})
+
+        elif mode == 'stats':
+
+            rr = query_reframe_api(url+'/_stats')            
+            return jsonify({'success': True, 'result': rr['stats'], 'reframe_api_url': url+'/_stats'})
+
+        
+
+    except ReframeAPIError as e:
+        return jsonify({'success': False, 'reason': e.msg})
+
+    except Exception as e:
+        import traceback
+        return jsonify({'success': False, 'reason': 'Exception: %s' % traceback.format_exc()})
+
+    return jsonify(res)
+
 
 
 
