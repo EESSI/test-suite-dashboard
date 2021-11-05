@@ -1,6 +1,7 @@
 <template>
   <div class="d-flex justify-content-center align-items-center flex-column w-100 h-100">
-    <div ref="plotRoot" class="d-flex justify-content-center align-items-center flex-column w-100 h-100">
+    <div ref="plotRoot" class="d-flex position-relative justify-content-center align-items-center flex-column w-100 h-100">
+      <img src="@/assets/home.png" class="img-button" @click="resetView"/>
       <svg :id="`svg-content-${plotuuid}`"></svg>
     </div>
   </div>
@@ -417,6 +418,11 @@ export default defineComponent({
             .filter(d=>d.x!=0)
             .attr("cx", d => x(d.x))
             .attr("cy", d => d.y != 0 ? y(d.y) : y(Number.MIN_VALUE))
+            .on("click", (e,d)=>{
+              if(d.owned){
+                store.commit("SET_ACTIVE_JOB", d.name)
+              }
+            })
             .on("mouseover", (e,d)=>{
               store.commit("SET_TOOLTIP_POS", [e.pageX, e.pageY])
               store.commit("SET_HOVER_JOB", d.name)
@@ -439,10 +445,30 @@ export default defineComponent({
       }
     }
 
-    return { plotRoot, plotuuid }
+    function resetView(){
+      svg.transition()
+        .duration(750).call(zoom.transform, d3.zoomIdentity);
+    }
+
+    return { plotRoot, plotuuid, resetView }
   }
 });
 </script>
 
-<style lang="scss">
+<style lang="scss" scoped>
+  .img-button{
+    width:25px;
+    height:25px;
+    top:35px;
+    right:20px;
+    cursor:pointer;
+    position:absolute;
+    border-radius: 4px;
+    border: 1px solid #111;
+    background: rgba(238, 238, 238, 0.7);
+  }
+
+  .img-button:hover {
+    background-color: rgba(200,200,255,0.7);
+  }
 </style>
