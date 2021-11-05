@@ -332,7 +332,8 @@ export default defineComponent({
         .selectAll('.memboundarea')
           .style("display", ()=>
                                 x1>width - margin.right -1&&x2>width - margin.right -1? 'none':
-                                x1<margin.left+1&&x2<margin.left+1 && y1>height-margin.bottom-1&&y2>height-margin.bottom-1? 'none':
+                                x1<margin.left+1&&x2<margin.left+1 && y1>height-margin.bottom-1? 'none':
+                                y2>height-margin.bottom-1? 'none':
                                 'inline')
           .attr("points",function(d) {
                   let str="";
