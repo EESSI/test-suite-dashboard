@@ -48,7 +48,7 @@ export default defineComponent({
 
     const xAxis = g => g
       .attr("transform", `translate(0,${height - margin.bottom})`)
-      .call(d3.axisBottom(x).ticks(null,"%"))
+      .call(d3.axisBottom(x).ticks(5,"%"))
       .call(g => g.append("text")    
           .classed("plot-text-label", true)      
           .attr("x", width - margin.right)
