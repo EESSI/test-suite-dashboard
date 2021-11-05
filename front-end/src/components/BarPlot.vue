@@ -11,6 +11,7 @@ import { defineComponent, onMounted, watch, computed, toRefs, ref } from 'vue';
 import { useStore } from 'vuex'
 import * as d3 from "d3";
 import { v4 as uuidv4 } from 'uuid';
+import colors from '@/utils/colors'
 
 interface DataFormat {
   name:string, 
@@ -119,7 +120,7 @@ export default defineComponent({
           .call(g=> g.append("rect")
             .attr("height", 15)
             .attr("width", 15)
-            .attr("fill","#d73027")))
+            .attr("fill",colors.active)))
         .call(g => g.append("g")
           .attr("transform", "translate(5,17)")
           .call(g=> g.append("text")
@@ -130,7 +131,7 @@ export default defineComponent({
           .call(g=> g.append("rect")
             .attr("height", 15)
             .attr("width", 15)
-            .attr("fill","#1a9850")))
+            .attr("fill",colors.owned)))
         .call(g => g.append("g")
           .attr("transform", "translate(5,34)")
           .call(g=> g.append("text")
@@ -141,7 +142,7 @@ export default defineComponent({
           .call(g=> g.append("rect")
             .attr("height", 15)
             .attr("width", 15)
-            .attr("fill","#fee08b")))           
+            .attr("fill",colors.highlighted)))           
 
       bars = svg.append("g")
 
@@ -153,7 +154,7 @@ export default defineComponent({
       if(bd.length != 0){
         bars
           .selectAll<SVGRectElement, DataFormat>("rect")
-          .attr('fill', (d: DataFormat,i)=>d.name==activeJob.value?"#d73027":"#1a9850");
+          .attr('fill', (d: DataFormat,i)=>d.name==activeJob.value?colors.active:colors.owned);
 
         svg.selectAll('.xaxis .tick')
           .classed('font-weight-bold text-danger plot-text-tick', (d,i)=>props.barData[i].name==activeJob.value);          
@@ -166,7 +167,7 @@ export default defineComponent({
       if(bd.length != 0){
         bars
           .selectAll<SVGRectElement, DataFormat>("rect")
-          .attr('fill', (d: DataFormat,i)=>d.name==activeJob.value ? "#d73027" : d.name==hoverJob.value?"#fee08b":"#1a9850");
+          .attr('fill', (d: DataFormat,i)=>d.name==activeJob.value ? colors.active : d.name==hoverJob.value?colors.highlighted:colors.owned);
 
         svg.selectAll('.xaxis .tick')
           .classed('font-weight-bold text-warning plot-text-tick', (d,i)=>props.barData[i].name==hoverJob.value);          
@@ -192,7 +193,7 @@ export default defineComponent({
           .attr("y", d => y(d.value ? d.value : 0))
           .attr("height", d => y(0) - y(d.value ? d.value : 0))
           .attr("width", x.bandwidth())
-          .attr('fill', (d,i)=>d.name==activeJob.value?"#d73027":"#1a9850")
+          .attr('fill', (d,i)=>d.name==activeJob.value?colors.active:colors.owned)
           .style('cursor', "pointer")
           .on("click", (e,d)=>{store.commit("SET_ACTIVE_JOB", d.name)})
           .on("mouseover", (e,d)=>{

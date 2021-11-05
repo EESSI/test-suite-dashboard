@@ -1,6 +1,6 @@
 <template>
   <div class="d-flex w-100 h-100 p-2 flex-row flex-grow-1 justify-content-between">
-    <div class="h-100 d-flex flex-column flex-grow-2">
+    <div class="h-100 d-flex flex-column col-7 px-0">
 
       <div class="card m-2 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
         <BarPlot v-if="jobData.length > 0" ylabel="GFLOPS/watt" xlabel="Job Id" :barData="barData"/>
@@ -22,11 +22,26 @@
       </div>
     </div>
 
-    <div class="h-100 d-flex flex-column flex-shrink-1">
+    <div class="h-100 d-flex flex-column col-3 px-0">
 
-      <div class="card m-2 p-3 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
+      <div class="card m-2 p-3 shadow d-flex justify-content-start align-items-center flex-column">
           <h6 clas="align-self-start">Job information</h6>
-          <strong class="align-self-center">Under construction.</strong>
+          <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
+          <div v-if="!activeJob" class="d-flex justify-content-center align-items-center flex-column h-100">
+            <strong v-if="activeJob"> No application characteristics available for the selected job! </strong>
+            <strong v-else> No job selected! </strong>
+          </div>
+          <div class="d-flex justify-content-between align-items-start flex-column w-100" v-if="activeJobInformation">
+            <div class="d-flex justify-content-between align-items-start flex-row w-100" 
+                 v-for="(content, attribute) in activeJobInformation?activeJobInformation:{}" :key="attribute">
+              <div :class="[content.indent ? 'pl-4' : 'pl-0']" class="d-flex col-8 pr-1 justify-content-start">
+                <div class="text-left"><b>{{ attribute }}</b></div>
+              </div>
+              <div class="d-flex col-4 px-0 justify-content-start">
+                <div class="text-left" >{{ content.text }}</div>
+              </div>
+            </div>
+          </div>
       </div>
 
       <div class="card m-2 p-3 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
@@ -44,9 +59,9 @@
           <div> No job information available </div>
         </div>
         <template :key="ce.type" v-for="(ce) in consumptionEquivalents">
-          <div class="align-self-start d-flex flex-column" :title="ce.tooltip">
+          <div class="align-self-center d-flex flex-column" :title="ce.tooltip">
             <!-- <h6 class="align-self-start"> {{ ce.type }}: </h6> -->
-            <div class="d-flex flex-row align-items-center">
+            <div class="d-flex flex-row align-items-center align-self-center">
               <img class="icon mr-2" :src="`http://localhost:7777${ce.icon}`"/>
               <div class="d-flex flex-row align-items-center">
                 <strong class="mr-1"> {{ ce.value.toFixed(6) }} </strong>
@@ -60,7 +75,7 @@
     
     </div>
 
-    <div class="h-100 d-flex flex-column flex-grow-1">
+    <div class="h-100 d-flex flex-column col-2 px-0">
 
       <div class="card m-2 p-3 shadow d-flex  align-items-center flex-column flex-shrink-1">
           <h6>Query job information</h6>
@@ -108,7 +123,7 @@
       </div>
     </div>
 
-    <Tooltip :title="'Job information'" :class="[hoverjobdata ? 'd-flex' : 'd-none']" :content="hoverjobdata" :position="tooltipPos"/>
+    <Tooltip :title="'Job information'" :class="[hoverJobInformation ? 'd-flex' : 'd-none']" :toolTipData="hoverJobInformation" :position="tooltipPos"/>
   </div>
 </template>
 
@@ -121,6 +136,7 @@ import SpiderPlot from '@/components/SpiderPlot.vue';
 import Tooltip from '@/components/Tooltip.vue';
 import { useStore } from 'vuex'
 import { JobInfo, StepInfo, NodeInfo, JobRoofData } from '../store'
+import numeral from 'numeral'
 
 interface TableJobInfo extends Omit<JobInfo, 'steps' | 'consumption_equivalents' | 'slurm_data'> {
   steps:any[],
@@ -131,20 +147,22 @@ interface TableStepInfo extends Omit<StepInfo, 'node_data'> {
 }
 
 const userFaceValueUnitMapping = {
-  job_id:       {name: 'JobId',                   factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}}, 
-  app_name:     {name: 'Application name',        factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}}, 
-  avg_dc_power: {name: 'Average dc power (W)',    factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}},  
-  avg_frequency:{name: 'Average frequency (Ghz)', factor:1000000, exceptionMapping:{value:undefined, replacement:'undefined'}}, 
-  energy_j:     {name: 'Energy in Joule (J)',     factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}}, 
-  energy_kwh:   {name: 'Energy in kWh (kWh)',     factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}}, 
-  policy:       {name: 'Policy',                  factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}},  
-  procs:        {name: 'Processes',               factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}},  
-  threshold:    {name: 'Threshold',               factor:1, exceptionMapping:{value:-1, replacement:'N/A'}},  
-  time:         {name: 'Time (s)',                factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}}, 
-  avg_gbs:      {name: 'Average data rate (GB/s)',factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}}, 
-  avg_intensity: {name: 'Average intensity (FLOPS/Byte)',        factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}}, 
-  avg_gflops_per_second: {name: 'Average performance (GFLOP/s)', factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}}, 
-  avg_gflops_per_joule: {name: 'Average efficiency (GFLOP/J)',   factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}}, 
+  job_id:       {name: 'JobId',                   factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:false}, 
+  app_name:     {name: 'Application name',        factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:false}, 
+  nodes:        {name: 'Number of nodes',         factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:false},
+  avg_gflops_per_watt: {name: 'Average efficiency (GFLOP/Watt)',   factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:true}, 
+  avg_gflops_per_joule: {name: 'Average efficiency (GFLOP/J)',   factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:true}, 
+  avg_dc_power: {name: 'Average dc power (W)',    factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:true}, 
+  avg_intensity: {name: 'Average intensity (FLOPS/Byte)',        factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:true}, 
+  avg_gflops_per_second: {name: 'Average performance (GFLOP/s)', factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:true},  
+  avg_frequency:{name: 'Average frequency (Ghz)', factor:1000000, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:true}, 
+  avg_gbs:      {name: 'Average data rate (GB/s)',factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:true}, 
+  energy_j:     {name: 'Energy in Joule (J)',     factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:false}, 
+  energy_kwh:   {name: 'Energy in kWh (kWh)',     factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:false}, 
+  policy:       {name: 'Policy',                  factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:false},  
+  procs:        {name: 'Processes',               factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:false},  
+  threshold:    {name: 'Threshold',               factor:1, exceptionMapping:{value:-1, replacement:'N/A'}, indent:false},  
+  time:         {name: 'Time (s)',                factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:false}, 
 }
 
 const extraInfoEnergyEquivalent = {
@@ -172,27 +190,6 @@ export default defineComponent({
 
     const activeJob = computed(()=> {
       return store.state.activeJob      
-    })
-
-    const hoverjobdata = computed(()=> {
-      let hjd = {};
-      if(store.state.hoverJob){
-        let jd = jobData.value.find((d:JobInfo)=>d.job_id==store.state.hoverJob)
-        let rld = store.state.roofLineData.find((d:JobRoofData)=>d.job_id==store.state.hoverJob)
-        Object.entries(userFaceValueUnitMapping).forEach(([key, mapping])=>{
-          if(jd && jd[key]){
-            hjd[mapping.name] = jd[key] == mapping.exceptionMapping.value ? 
-                                mapping.exceptionMapping.replacement : typeof jd[key] == 'number' ? 
-                                jd[key]/mapping.factor: jd[key]
-          }
-          else if(rld && rld[key]){
-            hjd[mapping.name] = rld[key] == mapping.exceptionMapping.value ?
-                                mapping.exceptionMapping.replacement : typeof rld[key] == 'number' ? 
-                                rld[key]/mapping.factor: rld[key]
-          }
-        })
-      }
-      return hjd      
     })
 
     const availableJobs : ComputedRef<Array<number>> = computed(()=>jobData.value.map((job: JobInfo)=>job.job_id))
@@ -331,6 +328,47 @@ export default defineComponent({
       store.dispatch('get_roofline_data')
     })    
 
+    const hoverJobInformation = computed(()=> {
+      return formatJobInformation(store.state.hoverJob)
+    })
+
+    const activeJobInformation = computed(()=> {
+      return formatJobInformation(store.state.activeJob)
+    })
+
+    function formatJobInformation(job){
+      let fjd = null;
+      if(job){
+        fjd = {}
+        let jd = jobData.value.find((d:JobInfo)=>d.job_id==job)
+        let rld = store.state.roofLineData.find((d:JobRoofData)=>d.job_id==job)
+        let sd = jd?jd.steps[0]:null
+
+        Object.entries(userFaceValueUnitMapping).forEach(([key, mapping])=>{
+          if(jd && jd[key]){
+            fjd[mapping.name] = {'text': jd[key] == mapping.exceptionMapping.value ? 
+                                         mapping.exceptionMapping.replacement : typeof jd[key] == 'number' ? 
+                                         numeral(jd[key]/mapping.factor).format('0.[000]') : jd[key],
+                                 'indent': mapping.indent}
+
+          }
+          else if(rld && rld[key]){
+            fjd[mapping.name] = {'text': rld[key] == mapping.exceptionMapping.value ?
+                                         mapping.exceptionMapping.replacement : typeof rld[key] == 'number' ? 
+                                         numeral(rld[key]/mapping.factor).format('0.[000]'): rld[key],
+                                'indent': mapping.indent}
+          }
+          else if(sd && sd[key]){
+            fjd[mapping.name] = {'text': sd[key] == mapping.exceptionMapping.value ?
+                                         mapping.exceptionMapping.replacement : typeof sd[key] == 'number' ? 
+                                         numeral(sd[key]/mapping.factor).format('0.[000]'): sd[key],
+                                'indent': mapping.indent}
+          }
+        })
+      }
+      return fjd   
+    }
+
     return{
         jobData,
         submitQuery,
@@ -348,7 +386,8 @@ export default defineComponent({
         performanceRoofLineData,
         energyRoofLineData,
         spiderData,
-        hoverjobdata,
+        hoverJobInformation,
+        activeJobInformation,
         tooltipPos
     }
   }

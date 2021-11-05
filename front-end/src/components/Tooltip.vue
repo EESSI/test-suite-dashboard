@@ -1,12 +1,12 @@
 <template>
   <div class="card jobtooltip shadow p-2 align-items-start flex-column" :style="{ 'transform': tooltipTransform }">
     <strong class="align-self-center"> {{ title }} </strong>
-    <div class="d-flex justify-content-between align-items-start flex-row">
+    <div class="d-flex justify-toolTipData-between align-items-start flex-row">
       <div class="d-flex align-items-start flex-column mr-1">
-        <strong v-for="attribute in attributes" :key="attribute">{{ attribute }}</strong>
+        <strong :class="[content.indent ? 'pl-2' : 'pl-0']" v-for="(content, attribute) in toolTipData?toolTipData:{}" :key="attribute">{{ attribute }}</strong>
       </div>
       <div class="d-flex align-items-start flex-column">
-        <div v-for="val in values" :key="val">{{ val }}</div>
+        <div v-for="val in Object.values(toolTipData?toolTipData:{})" :key="val.text">{{ val.text }}</div>
       </div>
     </div>
   </div>
@@ -15,9 +15,8 @@
 <script lang="ts">
 import { defineComponent, PropType, computed } from 'vue';
 import { useStore } from 'vuex'
-import numeral from 'numeral'
 
-interface ContentFormat {
+interface ToolTipData {
   [key:string]:string | number,
 }
 
@@ -28,8 +27,8 @@ export default defineComponent({
       type: String,
       default: 'Tooltip'
     },
-    content: {
-        type: Object as PropType<ContentFormat>,
+    toolTipData: {
+        type: Object as PropType<ToolTipData>,
         default: undefined,
     },
     position: {
@@ -40,24 +39,6 @@ export default defineComponent({
   setup(props){
     const store = useStore()
 
-    const attributes = computed(() => {
-      let attrs = []
-      if(props.content){
-        attrs = Object.keys(props.content)
-      }
-      return attrs
-    })
-
-    const values = computed(() => {
-      let vals = []
-      if(props.content){
-        vals = Object.values(props.content).map(v=>{
-          return typeof v == 'number' ? numeral(v).format('0.[000]') : v;
-        })
-      }
-      return vals
-    })
-
     const tooltipTransform = computed(() => {
       let transform = 'translate(0px,0px)'
       let pos = props.position
@@ -67,7 +48,7 @@ export default defineComponent({
       return transform
     })
 
-    return { attributes, values, tooltipTransform }
+    return {tooltipTransform }
   }
 });
 </script>

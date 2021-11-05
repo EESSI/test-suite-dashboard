@@ -12,6 +12,7 @@ import { defineComponent, onMounted, watch, computed, toRefs, ref, PropType } fr
 import { useStore } from 'vuex'
 import * as d3 from "d3";
 import { v4 as uuidv4 } from 'uuid';
+import colors from '@/utils/colors'
 
 interface DataFormat {
   name:string, 
@@ -70,13 +71,6 @@ export default defineComponent({
     const pointOpacityTransparent = 0.7
     const pointOpacity = 1
 
-    const colors = {
-      normal :      "silver",
-      owned :       "#1a9850",
-      active :      "#d73027",
-      highlighted : "#fee08b",
-    }
-
     let width = 1200
     let height = 450
 
@@ -89,6 +83,8 @@ export default defineComponent({
     let x = undefined
 
     let y = undefined
+
+    const pointSize =4
 
     const zoom : d3.ZoomBehavior<SVGSVGElement, unknown> = d3.zoom<SVGSVGElement, unknown>()
       .scaleExtent([0.5, 32])
@@ -160,7 +156,7 @@ export default defineComponent({
           .data([{text:'Selected', color:colors.active, x:0, y:0},
                  {text:'Highlighted', color:colors.highlighted, x:70, y:0},
                  {text:'Owned',    color:colors.owned,  x:150, y:0},
-                 {text:'Others',   color:colors.normal,x:210, y:0}])
+                 {text:'Others',   color:colors.other,x:210, y:0}])
           .join("g")
             .attr("transform", (d,i)=>`translate(${d.x},${d.y})`)
             .call(g=> g.append("text")
@@ -169,7 +165,7 @@ export default defineComponent({
               .attr("fill", "currentColor")
               .text(d=>d.text))
             .call(g=> g.append("circle")
-              .attr("r", 3)
+              .attr("r", pointSize)
               .attr("stroke-width", 1.5)
               .attr("cy", 5.5)
               .attr("stroke",(d:any):any => d.color)
@@ -280,9 +276,10 @@ export default defineComponent({
       }
 
       scatterpoints = svg.append("g")
-        .attr("stroke", colors.normal)
+        .attr("stroke", colors.other)
         .attr("stroke-width", 1.5)
-        .attr("fill", "none")
+        .attr("fill", colors.other)
+        .attr("fill-opacity", 0.1)
 
       svg.call(zoom).call(zoom.transform, d3.zoomIdentity);
 
@@ -302,7 +299,7 @@ export default defineComponent({
                                 zx(d.x)<width-margin.right && zx(d.x)>margin.left ?
                                 'inline':'none':'none')
         .attr("transform", transform)
-        .attr("r", 3/transform.k)
+        .attr("r", pointSize/transform.k)
         .attr("stroke-width", 1.5/transform.k);
       gGrid.call(grid, zx, zy);
       gxaxis.call(xAxis, zx);
@@ -378,13 +375,18 @@ export default defineComponent({
 
         scatterpoints
           .selectAll<SVGCircleElement, DataFormat>("circle")
+          .classed("focus",(d: DataFormat)=>d.name==activeJob.value || d.name==hoverJob.value)
           .attr('stroke', (d: DataFormat,i)=>d.name==activeJob.value ?
                                              colors.active : d.name==hoverJob.value ? 
                                              colors.highlighted : d.owned ?
-                                             colors.owned : colors.normal)
+                                             colors.owned : colors.other)
+          .attr('fill', (d: DataFormat,i)=>d.name==activeJob.value ?
+                                             colors.active : d.name==hoverJob.value ? 
+                                             colors.highlighted : d.owned ?
+                                             colors.owned : colors.other)
           .attr('stroke-opacity', (d: DataFormat,i)=>d.name==activeJob.value || d.name==hoverJob.value || d.owned ?
                                              pointOpacity : pointOpacityTransparent)
-          .attr("stroke-width", (d: DataFormat,i)=>d.name==hoverJob.value?3.0/transform.k:1.5/transform.k);
+          .attr("stroke-width", (d: DataFormat,i)=>d.name==hoverJob.value || d.name==activeJob.value?3.0/transform.k:1.5/transform.k);
 
         scatterpoints
           .selectAll<SVGCircleElement, DataFormat>("circle")
@@ -411,7 +413,7 @@ export default defineComponent({
 
         scatterpoints
           .selectAll("circle")
-          .attr("r", 3)
+          .attr("r", pointSize)
           .attr("stroke-width", 1.5/transform.k)
           .data(sd)
           .join("circle")
@@ -455,7 +457,7 @@ export default defineComponent({
 });
 </script>
 
-<style lang="scss" scoped>
+<style lang="scss">
   .img-button{
     width:25px;
     height:25px;
@@ -471,4 +473,24 @@ export default defineComponent({
   .img-button:hover {
     background-color: rgba(200,200,255,0.7);
   }
+
+  .focus {
+    fill-opacity: 0.1;
+    animation-name: focus-animation;
+    animation-duration: 1s;
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+    animation-timing-function: ease-in-out
+  }
+
+  @keyframes focus-animation {
+    from {
+      fill-opacity: 1.0;
+    }
+    to {
+      fill-opacity: 0.1;
+    }
+  }
+
+
 </style>
