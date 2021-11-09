@@ -117,6 +117,8 @@ app.config.update(TEMPLATES_AUTO_RELOAD=True)
 app.config['SESSION_TYPE'] = 'filesystem'
 app.config['SESSION_FILE_DIR'] = '/tmp'
 
+Session(app)
+
 @app.teardown_appcontext
 def close_db(exception):    
     db = g.pop('db', None)
@@ -866,14 +868,11 @@ def reframe_records(group, test):
     
     # Caches a single set of records
     if 'reframe_records_key' not in session or session['reframe_records_key'] != (group, test):        
-        if 'reframe_records_key' in session:
-            print('retrieving (cached = %s)' % session['reframe_records_key'])
-        else:
-            print('retrieving (no cache)')
         records = session['reframe_records'] = gather_reframe_records(group, test)
         session['reframe_records_key'] = (group, test)
     else:
         # Serve from cache
+        print('Serving reframe records from cache (key=%s, %s)' % (group, test))
         records = session['reframe_records']
 
     return jsonify(records)
