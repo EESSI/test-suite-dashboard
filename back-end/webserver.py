@@ -1,14 +1,14 @@
 #!/usr/bin/env python
 import sys, datetime, math, os, re, socket, subprocess
 from urllib.parse import urlparse, urljoin
-from flask import Flask, request, g, redirect, url_for, abort, render_template, flash, jsonify, make_response
+from flask import Flask, request, g, session, redirect, url_for, abort, render_template, flash, jsonify, make_response
 from flask_cors import CORS
 from flask_login import LoginManager, current_user, login_user, login_required, logout_user, UserMixin
-#from flask_wtf import Form
-#from wtforms import TextAreaField, IntegerField, BooleanField, StringField, PasswordField, SelectField, validators
+from flask_session import Session
 from jinja2 import evalcontextfilter, Markup, escape
 from reframe import query_reframe_parameters, gather_reframe_records
 import mariadb
+import secrets
 
 PORT = 7777
 
@@ -101,12 +101,21 @@ app = Flask(__name__)
 CORS(app)
 app.config.from_object(__name__)
 
+if not os.path.isfile('secret.key'):
+    secret_key = secrets.token_hex()
+    open('secret.key', 'wt').write(secret_key)
+else:
+    secret_key = open('secret.key', 'rt').read()
+
 # Load default config and override config from an environment variable
 app.config.update(dict(
     SERVER='127.0.0.1:%d' % PORT,
-    SECRET_KEY='c5baad409e344de9be2e6f35577dccd3',
+    SECRET_KEY=secret_key
 ))
 app.config.update(TEMPLATES_AUTO_RELOAD=True)
+
+app.config['SESSION_TYPE'] = 'filesystem'
+app.config['SESSION_FILE_DIR'] = '/tmp'
 
 @app.teardown_appcontext
 def close_db(exception):    
@@ -848,14 +857,26 @@ def reframe_data():
 def reframe_parameters(group, test):
     
     parameters = query_reframe_parameters(group, test)
+    
+    return jsonify(parameters)
 
 
 @app.route('/reframe-records/<group>/<test>')
-def reframe_records(group, test):
+def reframe_records(group, test):    
     
-    records = gather_reframe_records(group, test)
+    # Caches a single set of records
+    if 'reframe_records_key' not in session or session['reframe_records_key'] != (group, test):        
+        if 'reframe_records_key' in session:
+            print('retrieving (cached = %s)' % session['reframe_records_key'])
+        else:
+            print('retrieving (no cache)')
+        records = session['reframe_records'] = gather_reframe_records(group, test)
+        session['reframe_records_key'] = (group, test)
+    else:
+        # Serve from cache
+        records = session['reframe_records']
 
-
+    return jsonify(records)
 
 
 if __name__ == '__main__':
