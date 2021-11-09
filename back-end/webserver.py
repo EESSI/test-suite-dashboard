@@ -7,8 +7,7 @@ from flask_login import LoginManager, current_user, login_user, login_required, 
 #from flask_wtf import Form
 #from wtforms import TextAreaField, IntegerField, BooleanField, StringField, PasswordField, SelectField, validators
 from jinja2 import evalcontextfilter, Markup, escape
-import requests
-
+from reframe import query_reframe_parameters, gather_reframe_records
 import mariadb
 
 PORT = 7777
@@ -186,6 +185,7 @@ def roofline_data():
     
     # XXX step 0 only
     # Intensity = GFLOP/s / GB/s = FLOP/byte
+    # GFLOP/s / DC_power = GFLOP/s / Joule/s = GLOP/s * s/Joule = GLOP/Joule
     cur.execute("""
     select Job_id, count(*), sum(s.Gflops), sum(s.GBS), sum(s.Gflops/s.GBS), sum(s.Gflops/s.DC_power) from Applications a, Signatures s where 
     a.step_id=0 
@@ -431,30 +431,7 @@ def job_stats():
             
     return jsonify(res)
 
-
-
-"""
-https://reframe.irodspoc-sara.surf-hosted.nl:5443/reframe_api/tests/${GROUP}/${NAME}/${SYSTEM}/${ENVIRONMENT}${PERFVAR}
-
-group
-test
-system
-environment
-variable
-return: parameters, timeseries, 
-
-"""
-
-
-class ReframeAPIError(Exception):
-    pass
-
-def query_reframe_api(url):
-    r = requests.get(url)
-    if r.status_code != 200:
-        raise ReframeAPIError('Request to Reframe API (%s) failed with code %d' % (url, r.status_code))
-    return r.json()
-
+        
 @app.route('/reframe-data', methods=['POST'])
 def reframe_data():
 
@@ -867,6 +844,16 @@ def reframe_data():
     return jsonify(res)
 
 
+@app.route('/reframe-parameters/<group>/<test>')
+def reframe_parameters(group, test):
+    
+    parameters = query_reframe_parameters(group, test)
+
+
+@app.route('/reframe-records/<group>/<test>')
+def reframe_records(group, test):
+    
+    records = gather_reframe_records(group, test)
 
 
 
