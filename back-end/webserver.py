@@ -1,14 +1,16 @@
 #!/usr/bin/env python
-import sys, datetime, math, os, re, socket, subprocess
+import sys, datetime, json, math, os, re, socket, subprocess
 from urllib.parse import urlparse, urljoin
 from flask import Flask, request, g, session, redirect, url_for, abort, render_template, flash, jsonify, make_response
 from flask_cors import CORS
 from flask_login import LoginManager, current_user, login_user, login_required, logout_user, UserMixin
 from flask_session import Session
 from jinja2 import evalcontextfilter, Markup, escape
-from reframe import query_reframe_parameters, gather_reframe_records
+from reframe import query_reframe_parameters, gather_reframe_records, reframe_groups, reframe_tests
 import mariadb
 import secrets
+import altair, pandas
+from altair import datum
 
 PORT = 7777
 
@@ -116,6 +118,7 @@ app.config.update(TEMPLATES_AUTO_RELOAD=True)
 
 app.config['SESSION_TYPE'] = 'filesystem'
 app.config['SESSION_FILE_DIR'] = '/tmp'
+app.config['SESSION_PERMANENT'] = True     # Controls handling of client-side (browser) restarts
 
 Session(app)
 
@@ -853,6 +856,17 @@ def reframe_data():
         return jsonify({'success': False, 'reason': 'Exception: %s' % traceback.format_exc()})
 
     return jsonify(res)
+    
+@app.route('/reframe-groups')
+def list_reframe_groups():
+    groups = reframe_groups()
+    return jsonify(groups)
+    
+
+@app.route('/reframe-tests/<group>')
+def list_reframe_tests(group):
+    tests = reframe_tests(group)
+    return jsonify(tests)
 
 
 @app.route('/reframe-parameters/<group>/<test>')
@@ -863,19 +877,103 @@ def reframe_parameters(group, test):
     return jsonify(parameters)
 
 
+# XXX this currently caches too aggresively, need to remove cached files when restarting
 @app.route('/reframe-records/<group>/<test>')
-def reframe_records(group, test):    
+def reframe_records(group, test): 
     
     # Caches a single set of records
-    if 'reframe_records_key' not in session or session['reframe_records_key'] != (group, test):        
-        records = session['reframe_records'] = gather_reframe_records(group, test)
+    if 'reframe_records_key' not in session or session['reframe_records_key'] != (group, test):   
+        records, systems, environments, variables = gather_reframe_records(group, test)
+        records = session['reframe_records'] = {
+            'records': records,
+            'systems': systems,
+            'environments': environments,
+            'variables': variables
+        }
         session['reframe_records_key'] = (group, test)
     else:
         # Serve from cache
         print('Serving reframe records from cache (key=%s, %s)' % (group, test))
         records = session['reframe_records']
 
-    return jsonify(records)
+    response = make_response(jsonify(records))
+    response.headers.add("Access-Control-Allow-Origin", "*")    
+
+    return response
+    
+@app.route('/plot/<group>/<test>/<system>/<environment>/<variable>')
+def plot(group, test, system=None, environment=None, variable=None):
+    
+    #source = 'http://localhost:7777/reframe-records/%s/%s' % (group, test)
+    source = altair.InlineData(values={})
+    
+    x = request.args.get('x', 'time')
+    color = request.args.get('color', None)
+    shape = request.args.get('shape', None)
+    
+    print('color', color)
+    
+    if x == 'time':
+        x_axis = altair.X('@timestamp:T', title='Time')
+    elif x == '__system':
+        x_axis = altair.X('__system:O', title='System', axis=altair.Axis(labelAngle=-45))
+    elif x == '__environment':
+        x_axis = altair.X('__environment:O', title='Environment', axis=altair.Axis(labelAngle=-45))
+    else:
+        # Assume parameter name
+        x_axis = altair.X('%s:O' % x, title=x, axis=altair.Axis(labelAngle=-45))
+        
+    # XXX title based on 
+    #if variable is not None and variable != '*':
+    y_axis = altair.Y('pv_value:Q', title='Value')
+    
+    encoding = dict(x=x_axis, y=y_axis)
+    
+    # https://stackoverflow.com/a/59653492/9296788
+    # Altair's API does not currently support any sentinel to represent an empty encoding.
+    if color is not None:
+        encoding['color'] = color + ':N'
+    if shape is not None:
+        # Use custom scale range, as otherwise we always get circles and squares, which
+        # look too much alike
+        encoding['shape'] = altair.Shape(shape + ':N', scale=altair.Scale(range=["circle", "triangle", "cross", "diamond", "square"]))
+        
+    print('encoding', encoding)
+    
+    chart = altair.Chart(source) \
+        .mark_point(size=80, filled=True, opacity=1) \
+        .encode(**encoding)
+        
+    #.encode(altair.X('@timestamp:T', title='Time'), altair.Y('pv_value:Q', title='Value'))        
+        
+    if system is not None and system != '*':
+        chart = chart.transform_filter(datum.__system == system)        
+    if environment is not None and environment != '*':
+        chart = chart.transform_filter(datum.__environment == environment)        
+    if variable is not None and variable != '*':
+        chart = chart.transform_filter(datum.__variable == variable)     
+
+    spec = chart.to_dict()
+    
+    # Hack in the force transform, as Altair and Vega-lite don't support it, but
+    # the generated Vega spec does
+    
+    spec['transform'].append(
+        {
+          "type": "force",
+          "iterations": 100,
+          "static": True,
+          "forces": [
+            {"force": "collide", "iterations": 20, "radius": 8},
+            {"force": "x", "x": "xfocus", "strength": 0.3}
+          ]
+        })
+        
+    response = make_response(jsonify(spec))
+    response.headers.add("Access-Control-Allow-Origin", "*")
+        
+    return response
+
 
 
 if __name__ == '__main__':

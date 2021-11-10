@@ -30,6 +30,24 @@ def query_reframe_parameters(q_group, q_test):
     return parameters
     
     
+def reframe_groups():
+    
+    TEST_BASEURL = 'https://reframe.irodspoc-sara.surf-hosted.nl:5443/reframe_api/tests'
+    
+    rr = query_reframe_api(TEST_BASEURL)
+    groups = [e['key'] for e in rr['tests']['tests']]
+    
+    return groups
+
+def reframe_tests(q_group):
+    
+    TEST_BASEURL = 'https://reframe.irodspoc-sara.surf-hosted.nl:5443/reframe_api/tests/' + q_group
+    
+    rr = query_reframe_api(TEST_BASEURL)
+    tests = [e['key'] for e in rr['tests']['tests']]
+    
+    return tests
+    
     
 def gather_reframe_records(q_group, q_test, q_system=None, q_environment=None, q_variable=None, q_parameters=None):
     """
@@ -65,6 +83,9 @@ def gather_reframe_records(q_group, q_test, q_system=None, q_environment=None, q
         systems = q_system
         
     #print('systems', systems)
+    
+    occurring_environments = set()
+    occurring_variables = set()
         
     for system in systems:
         
@@ -84,6 +105,8 @@ def gather_reframe_records(q_group, q_test, q_system=None, q_environment=None, q
             
         #print('environments', environments)
         
+        occurring_environments.update(environments)
+        
         for environment in environments:
             
             #print('ENVIRONMENT', environment)
@@ -101,6 +124,8 @@ def gather_reframe_records(q_group, q_test, q_system=None, q_environment=None, q
                 variables = q_variable            
                 
             #print('variables', variables)
+            
+            occurring_variables.update(variables)
             
             for variable in variables:
                 
@@ -128,7 +153,7 @@ def gather_reframe_records(q_group, q_test, q_system=None, q_environment=None, q
                         record['__variable'] = variable
                         records.append(record)
                 
-    return records
+    return records, sorted(systems), sorted(occurring_environments), sorted(occurring_variables)
     
 
 if __name__ == '__main__':
