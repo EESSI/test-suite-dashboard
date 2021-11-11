@@ -29,7 +29,7 @@ def query_reframe_parameters(q_group, q_test):
     
     return parameters
     
-    
+# xxx return number of tests/records as well
 def reframe_groups():
     
     TEST_BASEURL = 'https://reframe.irodspoc-sara.surf-hosted.nl:5443/reframe_api/tests'

@@ -40,9 +40,13 @@
         <option value="__environment">Environment</option>
         <option v-for="item in parameters" :key="item">{{item}}</option>
       </select>
-        
-      <b>Y</b>      
       <div>
+        <input type="checkbox" v-model="y_q1_median_q3" @change="this.plot()">
+        <label>Q1-Median-Q3</label>
+      </div>                
+           
+      <b>Y</b>              
+      <div>        
         <input type="checkbox" v-model="y_logscale" @change="this.plot()">
         <label>Log scale</label>
       </div>
@@ -62,7 +66,7 @@
         <option value="__environment">Environment</option>
         <option v-for="item in parameters" :key="item">{{item}}</option>
       </select>
-        
+                
     </header>
 
     <div class="hor">
@@ -76,6 +80,14 @@
 </template>
 
 <script>
+/*
+TODO
+Busy indicator when loading test records
+Show number of tests/records in dropdowns
+Add back q1-median-q3 box marker
+Hover highlight
+Tooltip improvements
+*/
 import embed from 'vega-embed'
 import axios from 'axios'
 
@@ -86,7 +98,7 @@ export default {
   plot_spec: null,
   data(){
     return{        
-      groups: ['OSU', 'GROMACS'],   // make dynamic based on server response
+      groups: [],
       tests: [],
       systems: [],
       environments: [],
@@ -101,11 +113,16 @@ export default {
       value_unit: '',
       x: 'time',
       y_logscale: false,
-      color: '',
-      shape: '',
-      size: '',
+      y_q1_median_q3: false,
+      color: '__system',
+      shape: '__environment',
+      //size: '',             // not implemented
       visible_def: null
     }
+  },
+  async mounted() {
+      let src = await axios(`${BASEURL}/reframe-groups`)
+      this.groups = src.data;    
   },
   watch:{
   },
@@ -154,6 +171,10 @@ export default {
         "padding": 5,
         "data": null,
       }      
+      
+      let signals = [
+        { "name": "plotHeight", "value": 60 }
+      ]
 
       let transforms = [
         {'type': 'collect', 'sort': {'field': '@timestamp'}},
@@ -247,10 +268,10 @@ export default {
       {
         shape_spec = {scale: 'shape', field: this.shape};
         
-        let title = this.color;
-        if (this.color == '__system')
+        let title = this.shape;
+        if (this.shape == '__system')
           title = 'System';
-        else if (this.color == '__environment')
+        else if (this.shape == '__environment')
           title = 'Environment';        
         
         legends_spec.push({
@@ -347,10 +368,16 @@ export default {
           'range': 'width'
         })
         
+        let title = this.x;
+        if (this.x == '__system')
+          title = 'System';
+        else if (this.x == '__environment')
+          title = 'Environment';        
+        
         axes_spec.push({ 
           "orient": "bottom", 
           "scale": "x", 
-          "title": this.x 
+          "title": title 
         })
         
         let enter_spec = {
@@ -366,35 +393,115 @@ export default {
         if (this.shape)
           enter_spec['shape'] = {'scale': 'shape', 'field': this.shape};
           
-        marks_spec = [        
-          {
-            'name': 'nodes',
-            'type': 'symbol',
-            'from': {'data': 'records'},
-            'encode': {
-              'enter': enter_spec,
-              'update': {
-                'stroke': {'value': 'white'},
-                'strokeWidth': {'value': 1},
-                'zindex': {'value': 0},
-                'fy': {'scale':'y', 'field':'fy'}
-              }
-            },            
-            'transform': [
-              {
-                'type': 'force',
-                'iterations': 40,
-                'static': false,
-                'forces': [
-                  {'force': 'collide', 'iterations': 20, 'radius': 5},
-                  {'force': 'x', 'x': 'xfocus', 'strength': 0.7}
+        let node_marks = {
+          'name': 'nodes',
+          'type': 'symbol',
+          'from': {'data': 'records'},
+          'encode': {
+            'enter': enter_spec,
+            'update': {
+              'stroke': {'value': 'white'},
+              'strokeWidth': {'value': 1},
+              'zindex': {'value': 0},
+              'fy': {'scale':'y', 'field':'fy'}
+            }
+          },            
+          'transform': [
+            {
+              'type': 'force',
+              'iterations': 40,
+              'static': true,
+              'forces': [
+                {'force': 'collide', 'iterations': 20, 'radius': 5},
+                {'force': 'x', 'x': 'xfocus', 'strength': 0.7}
+              ]
+            }
+          ]
+        }        
+        
+        marks_spec = [node_marks];
+          
+        if (this.y_q1_median_q3)
+        {
+          marks_spec = [
+            {
+              'type': 'group',
+
+              'from': {
+                'facet': {
+                  'name': 'grouped',
+                  'data': 'records',          
+                  'groupby': this.x
+                }
+              },
+            
+              'data': {
+                'name': 'summary',
+                'source': 'grouped',
+                'transform': [
+                  {
+                    'type': 'aggregate',
+                    'fields': ['pv_value', 'pv_value', 'pv_value', 'pv_value', 'pv_value'],
+                    'ops': ['min', 'q1', 'median', 'q3', 'max'],
+                    'as': ['min', 'q1', 'median', 'q3', 'max']
+                  }
                 ]
-              }
-            ]
-          }        
-        ]
+              },
+
+              'encode': {
+                'enter': {
+                  'xc': {'scale': 'x', 'field': this.x, 'band': 0.5},
+                  'width': {'signal': 'plotHeight'},
+                  'height': {'signal': 'height'}
+                }
+              },
+              
+              'marks': [              
+                // Q1 - Q3 box
+                {
+                  'type': 'rect',
+                  'from': {'data': 'summary'},
+                  'encode': {
+                    'enter': {
+                      'stroke': {'value': 'darkgrey'},
+                      'strokeWidth': {'value': 2},
+                      'tooltip': {'signal':'datum.median'}
+                    },
+                    'update': {
+                      'xc': {'signal': 'plotHeight / 2'},
+                      'width': {'value': 100},
+                      'y': {'scale': 'y', 'field': 'q3'},
+                      'y2': {'scale': 'y', 'field': 'q1'}
+                    }
+                  }
+                },
+                
+                // Median line (drawn as thin box)
+                {
+                  'type': 'rect',
+                  'from': {'data': 'summary'},
+                  'encode': {
+                    'enter': {
+                      'fill': {'value': 'darkgrey'},
+                      'height': {'value': 2}
+                    },
+                    'update': {
+                      'xc': {'signal': 'plotHeight / 2'},
+                      'width': {'value': 100},
+                      'y': {'scale': 'y', 'field': 'median'}
+                    }
+                  }
+                }
+              ]
+            },
+
+            // Original beeswarm points (drawn on top of boxes)
+            node_marks
+          ]
+        }
       }    
 
+      plot_spec.signals = signals
       plot_spec.data = data_spec
       plot_spec.scales = scales_spec
       plot_spec.axes = axes_spec            
@@ -481,4 +588,10 @@ input{
 #app .hor > #viz{
   flex:1;
 }
+
+input[type="checkbox"]
+{
+  display: inline-block;
+  width: auto;
+}  
 </style>

@@ -859,13 +859,13 @@ def reframe_data():
     
 @app.route('/reframe-groups')
 def list_reframe_groups():
-    groups = reframe_groups()
+    groups = sorted(reframe_groups())
     return jsonify(groups)
     
 
 @app.route('/reframe-tests/<group>')
 def list_reframe_tests(group):
-    tests = reframe_tests(group)
+    tests = sorted(reframe_tests(group))
     return jsonify(tests)
 
 
