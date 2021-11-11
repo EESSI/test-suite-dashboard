@@ -41,6 +41,12 @@
         <option v-for="item in parameters" :key="item">{{item}}</option>
       </select>
         
+      <b>Y</b>      
+      <div>
+        <input type="checkbox" v-model="y_logscale" @change="this.plot()">
+        <label>Log scale</label>
+      </div>
+        
       <b>Color</b>
       <select v-model="color" @change="this.plot()">
         <option value="">(none)</option>
@@ -94,6 +100,7 @@ export default {
       value_name: '',
       value_unit: '',
       x: 'time',
+      y_logscale: false,
       color: '',
       shape: '',
       size: '',
@@ -157,10 +164,15 @@ export default {
         transforms.push({'type': 'filter', 'expr': `datum.__system == "${this.system}"`})
       if (this.environment != '*')
         transforms.push({'type': 'filter', 'expr': `datum.__environment == "${this.environment}"`})
+      if (this.x != 'time')
+      {
+        // For fixing datapoints in Y with beeswarm plot
+        transforms.push({'type':'formula', 'as':'fy', 'expr':'datum.pv_value'})
+      }
 
       let data_spec = [
         {
-          'name': 'table',
+          'name': 'records',
           'format': {
             'type': 'json',            
             'parse':{'@timestamp': 'date'}
@@ -171,35 +183,24 @@ export default {
       ]      
         
       let ytype = 'linear', yzero = true;
-      /*if (false)
+      if (this.y_logscale)
       {
         ytype = 'log';
         yzero = false;
-      }*/
+      }
 
       let scales_spec = [
-        {
-          'name': 'x',
-          'type': 'time',
-          'range': 'width',
-          'domain': {'data': 'table', 'field': '@timestamp'}
-        },
         {
           'name': 'y',
           'type': ytype,
           'zero': yzero,
           'range': 'height',
           'nice': true,                  
-          'domain': {'data': 'table', 'field': 'pv_value'}
+          'domain': {'data': 'records', 'field': 'pv_value'}
         }
       ]      
 
       let axes_spec = [
-        {
-          'orient': 'bottom', 
-          'scale': 'x',
-          'format': '%d/%m/%y'
-        },
         {
           'orient': 'left', 
           'scale': 'y',
@@ -221,17 +222,23 @@ export default {
       {        
         color_spec = {scale: 'color', field: this.color};
         
+        let title = this.color;
+        if (this.color == '__system')
+          title = 'System';
+        else if (this.color == '__environment')
+          title = 'Environment';
+        
         legends_spec.push({     
             // stroke (line) color
             stroke: 'color',  
             symbolType: 'stroke',                    
-            title: this.color
+            title: title
         })
         
         scales_spec.push({
             name: 'color',
             type: 'ordinal',          
-            domain: {data: 'table', field: this.color, sort: true},
+            domain: {data: 'records', field: this.color, sort: true},
             range: 'category'                    
         })                   
       }
@@ -240,16 +247,22 @@ export default {
       {
         shape_spec = {scale: 'shape', field: this.shape};
         
+        let title = this.color;
+        if (this.color == '__system')
+          title = 'System';
+        else if (this.color == '__environment')
+          title = 'Environment';        
+        
         legends_spec.push({
             shape: 'shape',
             symbolType: 'circle',
-            title: 'tp_launcher'
+            title: title
         })
         
         scales_spec.push({
             name: 'shape',
             type: 'ordinal',
-            domain: {'data': 'table', 'field': this.shape, sort: true}, 
+            domain: {'data': 'records', 'field': this.shape, sort: true}, 
             // Use custom range, as otherwise we always get circles and squares,
             // which look too much alike
             range: ['circle', 'triangle', 'cross', 'diamond', 'square']
@@ -261,6 +274,19 @@ export default {
       if (this.x == 'time')
       {
         // Lines over time
+        
+        scales_spec.push({
+          'name': 'x',
+          'type': 'time',
+          'range': 'width',
+          'domain': {'data': 'records', 'field': '@timestamp'}
+        });
+        
+        axes_spec.push({
+          'orient': 'bottom', 
+          'scale': 'x',
+          'format': '%d/%m/%y'
+        });
         
         let groupby = Array.from(this.parameters);
         groupby.push('__system');
@@ -283,7 +309,7 @@ export default {
             from: {
               facet: {
                 name: 'grouped_series',
-                data: 'table',
+                data: 'records',
                 groupby: groupby
               }
             },
@@ -305,12 +331,68 @@ export default {
             ]
           }
         ]
-          
-          
       }
       else
       {
         // Beeswarm plot
+        
+        scales_spec.push({
+          'name': 'x',
+          'type': 'band',
+          'domain': {
+            'data': 'records',
+            'field': this.x,
+            'sort': true
+          },
+          'range': 'width'
+        })
+        
+        axes_spec.push({ 
+          "orient": "bottom", 
+          "scale": "x", 
+          "title": this.x 
+        })
+        
+        let enter_spec = {
+          'fill': {'value': 'black'},  // XXX
+          'xfocus': {'scale': 'x', 'field': this.x, 'band': 0.5},
+          'fy': {'scale':'y', 'field':'fy'},
+          'tooltip': {'signal':'datum.pv_value+" "+datum["@timestamp"]+" "+datum.url'}
+        };
+        
+        if (this.color)
+          enter_spec['fill'] = {'scale': 'color', 'field': this.color};
+          
+        if (this.shape)
+          enter_spec['shape'] = {'scale': 'shape', 'field': this.shape};
+          
+        marks_spec = [        
+          {
+            'name': 'nodes',
+            'type': 'symbol',
+            'from': {'data': 'records'},
+            'encode': {
+              'enter': enter_spec,
+              'update': {
+                'stroke': {'value': 'white'},
+                'strokeWidth': {'value': 1},
+                'zindex': {'value': 0},
+                'fy': {'scale':'y', 'field':'fy'}
+              }
+            },            
+            'transform': [
+              {
+                'type': 'force',
+                'iterations': 40,
+                'static': false,
+                'forces': [
+                  {'force': 'collide', 'iterations': 20, 'radius': 5},
+                  {'force': 'x', 'x': 'xfocus', 'strength': 0.7}
+                ]
+              }
+            ]
+          }        
+        ]
       }    
 
       plot_spec.data = data_spec
@@ -318,69 +400,7 @@ export default {
       plot_spec.axes = axes_spec            
       plot_spec.marks = marks_spec            
       plot_spec.legends = legends_spec      
-          
-      /*
-      let x_enc = {'field': '@timestamp', 'type': 'temporal', 'title': 'Time'}
-      
-      if (this.x == '__system' || this.x == '__environment')
-          x_enc = {'field': this.x, 'type': 'ordinal'}
-      else if (this.x == '__environment')
-          x_enc = {'field': '__environment', 'type': 'ordinal', 'title': 'Environment'}
-      else if (this.x != 'time')
-      {
-        // Assume parameter name
-        x_enc = {'field': this.x, 'title': this.x }
-      }
-      
-      if (this.x != 'time')
-        x_enc['axis'] = {'labelAngle': -45};
-        
-      let encoding = {
-        "x": x_enc,
-        "y": {
-          "field": "pv_value",
-          "title": "Value",
-          "type": "quantitative"
-        }
-      };
-      
-      if (this.color)
-        encoding['color'] = {'field': this.color, 'type': 'nominal'}
-
-      if (this.shape)
-      {
-        // Use custom scale range, as otherwise we always get circles and squares, 
-        // which look too much alike
-        encoding['shape'] = {'field': this.shape, 'type': 'nominal', 'scale': {'range': ["circle", "triangle", "cross", "diamond", "square"]}}
-      }
-
-      
-      let transforms = [
-        {filter: `datum.__variable == '${this.variable}'`}
-      ];
-      
-      if (this.system != '*')
-      {
-        // XXX doesn't work?
-        transforms.push({'filter': `datum.__system == '${this.system}'`})
-      }    
-      
-      if (this.x != 'time')
-      {
-        transforms.push({
-          "type": "force",
-          "iterations": 100,
-          "static": true,
-          "forces": [
-            {"force": "collide", "iterations": 20, "radius": 8},
-            {"force": "x", "x": "xfocus", "strength": 0.3}
-          ]
-        })
-      }
-      
-      plot_spec['transforms'] = transforms;
-      */
-      
+               
       // Set text area version of the spec (which is slightly different from what we really use)
       this.visible_def = JSON.stringify(plot_spec, null, 2);
       
@@ -392,7 +412,7 @@ export default {
     },
     async draw(){
       let spec = this.$options.plot_spec
-      spec.width = 800
+      spec.width = 750
       spec.height = 600
       spec.autosize = 'none'
       spec.padding = {"left": 100, "right": 120, "top": 60, "bottom": 100}

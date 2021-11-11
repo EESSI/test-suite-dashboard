@@ -875,12 +875,19 @@ def reframe_parameters(group, test):
     parameters = query_reframe_parameters(group, test)
     
     return jsonify(parameters)
+    
 
+reframe_records_key = None
+reframe_records = []
 
 # XXX this currently caches too aggresively, need to remove cached files when restarting
 @app.route('/reframe-records/<group>/<test>')
 def reframe_records(group, test): 
     
+    global reframe_records_key, reframe_records
+    
+    # XXX hack caching for now, as session-based caching doesn't seem to work with vue frontend
+    """
     # Caches a single set of records
     if 'reframe_records_key' not in session or session['reframe_records_key'] != (group, test):   
         records, systems, environments, variables = gather_reframe_records(group, test)
@@ -895,6 +902,22 @@ def reframe_records(group, test):
         # Serve from cache
         print('Serving reframe records from cache (key=%s, %s)' % (group, test))
         records = session['reframe_records']
+    """
+    
+    # Caches a single set of records
+    if reframe_records_key != (group, test):   
+        records, systems, environments, variables = gather_reframe_records(group, test)
+        records = reframe_records = {
+            'records': records,
+            'systems': systems,
+            'environments': environments,
+            'variables': variables
+        }
+        reframe_records_key = (group, test)
+    else:
+        # Serve from cache
+        print('Serving reframe records from cache (key=%s, %s)' % (group, test))
+        records = reframe_records
 
     response = make_response(jsonify(records))
     response.headers.add("Access-Control-Allow-Origin", "*")    
