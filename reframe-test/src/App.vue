@@ -85,7 +85,11 @@ TODO
 Busy indicator when loading test records
 Show number of tests/records in dropdowns
 Hover highlight
-Tooltip improvements
+Format timestamp in tooltip
+Zooming/panning of the plot
+Improve q1-median-q3 box width/shape
+Ability to inspect records
+Tooltip for timeseries points
 */
 import embed from 'vega-embed'
 import axios from 'axios'
@@ -383,7 +387,7 @@ export default {
           'fill': {'value': 'black'},  // XXX
           'xfocus': {'scale': 'x', 'field': this.x, 'band': 0.5},
           'fy': {'scale':'y', 'field':'fy'},
-          'tooltip': {'signal':'datum.pv_value+" "+datum["@timestamp"]+" "+datum.url'}
+          'tooltip': {'signal': '{pv_value: datum.pv_value, timestamp: datum["@timestamp"], url: datum.url}'}
         };
         
         if (this.color)
@@ -409,7 +413,7 @@ export default {
             {
               'type': 'force',
               'iterations': 40,
-              'static': true,
+              'static': false,
               'forces': [
                 {'force': 'collide', 'iterations': 20, 'radius': 5},
                 {'force': 'x', 'x': 'xfocus', 'strength': 0.7}
@@ -464,7 +468,7 @@ export default {
                     'enter': {
                       'stroke': {'value': 'darkgrey'},
                       'strokeWidth': {'value': 2},
-                      'tooltip': {'signal':'datum.median'}
+                      'tooltip': {'signal': '{median: datum.median, q3: datum.q3, q1: datum.q1}'}
                     },
                     'update': {
                       'xc': {'signal': 'plotHeight / 2'},

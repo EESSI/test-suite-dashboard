@@ -117,7 +117,7 @@ app.config.update(dict(
 app.config.update(TEMPLATES_AUTO_RELOAD=True)
 
 app.config['SESSION_TYPE'] = 'filesystem'
-app.config['SESSION_FILE_DIR'] = '/tmp'
+app.config['SESSION_FILE_DIR'] = '/tmp/reframe-server-cache'
 app.config['SESSION_PERMANENT'] = True     # Controls handling of client-side (browser) restarts
 
 Session(app)
