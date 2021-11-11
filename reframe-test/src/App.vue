@@ -15,13 +15,11 @@
       
       <b>System</b>
       <select v-model="system" @change="this.plot()">
-        <option>*</option>
         <option v-for="item in systems" :key="item">{{item}}</option>
       </select>
 
       <b>Environments</b>
       <select v-model="environment" @change="this.plot()">
-        <option>*</option>
         <option v-for="item in environments" :key="item">{{item}}</option>
       </select>
         
@@ -42,9 +40,10 @@
         <option value="__environment">Environment</option>
         <option v-for="item in parameters" :key="item">{{item}}</option>
       </select>
-
+        
       <b>Color</b>
       <select v-model="color" @change="this.plot()">
+        <option value="">(none)</option>
         <option value="__system">System</option>
         <option value="__environment">Environment</option>
         <option v-for="item in parameters" :key="item">{{item}}</option>
@@ -52,6 +51,7 @@
 
       <b>Shape</b>
       <select v-model="shape" @change="this.plot()">
+        <option value="">(none)</option>
         <option value="__system">System</option>
         <option value="__environment">Environment</option>
         <option v-for="item in parameters" :key="item">{{item}}</option>
@@ -70,7 +70,6 @@
 </template>
 
 <script>
-import { compile } from 'vega-lite'
 import embed from 'vega-embed'
 import axios from 'axios'
 
@@ -92,32 +91,18 @@ export default {
       system: null,
       environment: null,
       variable: null,
+      value_name: '',
+      value_unit: '',
       x: 'time',
-      color: null,
-      shape: null,
-      list: [['OSU', 'MPIInit']],
-      visible_def: null,
-      current:null,
-      index:0,
+      color: '',
+      shape: '',
+      size: '',
+      visible_def: null
     }
   },
   watch:{
   },
   methods:{
-    prev(){
-      this.index--
-      this.current = this.list[this.index]
-      this.plot()
-    },
-    next(){
-      this.index++
-      this.current = this.list[this.index]
-      this.plot()
-    },
-    fromDrop(){
-      this.index = this.list.indexOf(this.current)
-      this.plot()
-    },
     async groupChanged() {
       let src = await axios(`${BASEURL}/reframe-tests/${this.group}`)
       this.tests = src.data
@@ -125,14 +110,30 @@ export default {
     async testChanged() {      
       // get updated records data
       let src = await axios(`${BASEURL}/reframe-records/${this.group}/${this.test}`)  
-      let data = src.data;
+      let data = src.data;          
+      
       this.$options.current_records = data.records;
+      this.value_name = data.records[0]['pv_name'];
+      this.value_unit = data.records[0]['pv_unit'];
+      
       this.systems = data.systems;
+      this.systems.unshift('*');
       this.environments = data.environments;
-      this.variables = data.variables;      
+      this.environments.unshift('*');
+      console.log(data.variables);
+      if (data.variables[0] == 'avg' && data.variables[1] == 'max' && data.variables[2] == 'min')
+      {
+        this.variables = ['min', 'avg', 'max'];   // ;-)
+        this.variable = 'avg';
+      }
+      else
+      {
+        this.variables = data.variables;      
+        this.variable = data.variables[0];
+      }
+      
       this.system = '*';
       this.environment = '*';
-      this.variable = data.variables[0];
       
       let params = await axios(`${BASEURL}/reframe-parameters/${this.group}/${this.test}`);      
       this.parameters = Object.keys(params.data);
@@ -140,22 +141,185 @@ export default {
       this.plot();
     },
     async plot(){
-      // get updated plot JSON            
-      //let sys = '*';
-      //if (this.system) sys = this.system;
-      //let env = '*';
-      //if (this.environment) env = this.environment;
+
+      let plot_spec = {
+        $schema: 'https://vega.github.io/schema/vega/v5.json',
+        "padding": 5,
+        "data": null,
+      }      
+
+      let transforms = [
+        {'type': 'collect', 'sort': {'field': '@timestamp'}},
+        {'type': 'filter', 'expr': `datum.pv_name == "${this.variable}"`}
+      ]
         
-        /*
-      let url = `${BASEURL}/plot/${this.group}/${this.test}/${sys}/${env}/${this.variable}?x=${this.x}`
-      if (this.color)
-        url = url + `&color=${this.color}`
-      if (this.shape)
-        url = url + `&shape=${this.shape}`
-      let src = await axios(url)
-      let plot_spec = src.data;
-        */
+      if (this.system != '*')
+        transforms.push({'type': 'filter', 'expr': `datum.__system == "${this.system}"`})
+      if (this.environment != '*')
+        transforms.push({'type': 'filter', 'expr': `datum.__environment == "${this.environment}"`})
+
+      let data_spec = [
+        {
+          'name': 'table',
+          'format': {
+            'type': 'json',            
+            'parse':{'@timestamp': 'date'}
+          },
+          'transform' : transforms,
+          'values': '<not shown>',          
+        }
+      ]      
         
+      let ytype = 'linear', yzero = true;
+      /*if (false)
+      {
+        ytype = 'log';
+        yzero = false;
+      }*/
+
+      let scales_spec = [
+        {
+          'name': 'x',
+          'type': 'time',
+          'range': 'width',
+          'domain': {'data': 'table', 'field': '@timestamp'}
+        },
+        {
+          'name': 'y',
+          'type': ytype,
+          'zero': yzero,
+          'range': 'height',
+          'nice': true,                  
+          'domain': {'data': 'table', 'field': 'pv_value'}
+        }
+      ]      
+
+      let axes_spec = [
+        {
+          'orient': 'bottom', 
+          'scale': 'x',
+          'format': '%d/%m/%y'
+        },
+        {
+          'orient': 'left', 
+          'scale': 'y',
+          'title': `${this.value_name} (${this.value_unit})`
+        }
+      ]        
+        
+      // Marks and legends depend on the values plotted  
+        
+      let marks_spec = []
+      let legends_spec = []
+        
+      console.log(this.shape, this.color, this.size)
+        
+      let color_spec = {}        
+      let shape_spec = {}
+      
+      if (this.color != '')
+      {        
+        color_spec = {scale: 'color', field: this.color};
+        
+        legends_spec.push({     
+            // stroke (line) color
+            stroke: 'color',  
+            symbolType: 'stroke',                    
+            title: this.color
+        })
+        
+        scales_spec.push({
+            name: 'color',
+            type: 'ordinal',          
+            domain: {data: 'table', field: this.color, sort: true},
+            range: 'category'                    
+        })                   
+      }
+        
+      if (this.shape != '')
+      {
+        shape_spec = {scale: 'shape', field: this.shape};
+        
+        legends_spec.push({
+            shape: 'shape',
+            symbolType: 'circle',
+            title: 'tp_launcher'
+        })
+        
+        scales_spec.push({
+            name: 'shape',
+            type: 'ordinal',
+            domain: {'data': 'table', 'field': this.shape, sort: true}, 
+            // Use custom range, as otherwise we always get circles and squares,
+            // which look too much alike
+            range: ['circle', 'triangle', 'cross', 'diamond', 'square']
+        })                   
+      }        
+      
+      // Marks
+        
+      if (this.x == 'time')
+      {
+        // Lines over time
+        
+        let groupby = Array.from(this.parameters);
+        groupby.push('__system');
+        groupby.push('__environment');                
+        
+        let enter_spec = {
+          x: {scale: 'x', field: '@timestamp'},
+          y: {scale: 'y', field: 'pv_value'},
+          strokeWidth: {'value': 2}
+        };
+        
+        if (this.color != '')
+          enter_spec['stroke'] = color_spec;
+        if (this.shape != '')
+          enter_spec['shape'] = shape_spec;
+        
+        marks_spec = [        
+          {
+            type: 'group',
+            from: {
+              facet: {
+                name: 'grouped_series',
+                data: 'table',
+                groupby: groupby
+              }
+            },
+            marks: [
+              {
+                type: 'line',
+                from: {data: 'grouped_series'},
+                encode: {                            
+                  enter: enter_spec
+                }
+              },
+              {
+                type: 'symbol',                    
+                from: {'data': 'grouped_series'},
+                encode: {
+                  enter: enter_spec
+                }
+              }
+            ]
+          }
+        ]
+          
+          
+      }
+      else
+      {
+        // Beeswarm plot
+      }    
+
+      plot_spec.data = data_spec
+      plot_spec.scales = scales_spec
+      plot_spec.axes = axes_spec            
+      plot_spec.marks = marks_spec            
+      plot_spec.legends = legends_spec      
+          
+      /*
       let x_enc = {'field': '@timestamp', 'type': 'temporal', 'title': 'Time'}
       
       if (this.x == '__system' || this.x == '__environment')
@@ -189,18 +353,7 @@ export default {
         // which look too much alike
         encoding['shape'] = {'field': this.shape, 'type': 'nominal', 'scale': {'range': ["circle", "triangle", "cross", "diamond", "square"]}}
       }
-        
-      let plot_spec = {
-        $schema: 'https://vega.github.io/schema/vega-lite/v5.json',
-        "data": null,
-          "encoding": encoding,
-          "mark": {
-            "type": "point",
-            "size": 80,
-            "filled": true,
-            "opacity": 1
-          },
-      }
+
       
       let transforms = [
         {filter: `datum.__variable == '${this.variable}'`}
@@ -226,19 +379,15 @@ export default {
       }
       
       plot_spec['transforms'] = transforms;
+      */
       
-      // Set text area version of the spec (which is slightly different from what we really use
+      // Set text area version of the spec (which is slightly different from what we really use)
       this.visible_def = JSON.stringify(plot_spec, null, 2);
       
-      // Use the (already loaded) data
-      plot_spec.data = {values: this.$options.current_records}
+      // Actually use the (already loaded) data
+      plot_spec.data[0].values = this.$options.current_records
       
-      // Convert from a Vega-lite to a Vega spec
-      console.log(compile);
-      let full_plot_spec = compile(plot_spec, {}).spec;
-      console.log(full_plot_spec);
-      
-      this.$options.plot_spec = full_plot_spec;
+      this.$options.plot_spec = plot_spec;
       this.draw();
     },
     async draw(){
@@ -247,9 +396,10 @@ export default {
       spec.height = 600
       spec.autosize = 'none'
       spec.padding = {"left": 100, "right": 120, "top": 60, "bottom": 100}
+      
+      console.log('drawing', spec);
 
-      const result = await embed('#viz', spec);
-      console.log(result.view);
+      await embed('#viz', spec);
     }
   }
 }
