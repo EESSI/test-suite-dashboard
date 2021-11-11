@@ -105,16 +105,22 @@
       <div class="card m-2 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-grow-1">
         <h6 class="mb-0">Application characteristics</h6>
         <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
-        <div v-if="!spiderData" class="d-flex justify-content-center align-items-center flex-column h-100">
+        <div v-if="!horizontalBarData" class="d-flex justify-content-center align-items-center flex-column h-100">
           <strong v-if="activeJob"> No application characteristics available for the selected job! </strong>
           <strong v-else> No job selected! </strong>
         </div>
 
-        <SpiderPlot :spider-data="spiderData" :axes="[{axis:'GB/s', range:[0,140]}, 
+        <!-- <SpiderPlot :spider-data="spiderData" :axes="[{axis:'GB/s', range:[0,140]}, 
                                                       {axis:'CPI', range:[0,6]},
                                                       {axis:'I/O', range:[0,1]},
                                                       {axis:'Load balancing', range:[0,1]},
-                                                      {axis:'MPI comm', range:[0,1]}]" v-if="spiderData"/>          
+                                                      {axis:'MPI comm', range:[0,1]}]" v-if="spiderData"/>           -->
+
+        <HorizontalBarPlot :bar-data="horizontalBarData" :axes="[{name:'GB/s', range:[0,140], units:undefined}, 
+                                                      {name:'CPI', range:[0,6], units:undefined},
+                                                      {name:'I/O', range:[0,1], units:undefined},
+                                                      {name:'Load balancing', range:[0,1], units:undefined},
+                                                      {name:'MPI comm', range:[0,1], units:undefined}]" v-if="horizontalBarData"/>                                                                 
 
       </div>
       <div class="my-2 d-flex w-100 h-small justify-content-end">
@@ -132,7 +138,7 @@ import { defineComponent, computed, ref, ComputedRef, watch, onMounted} from 'vu
 import BarPlot from '@/components/BarPlot.vue';
 import NormalizedPercentageBar from '@/components/NormalizedPercentageBar.vue';
 import ScatterPlot from '@/components/ScatterPlot.vue';
-import SpiderPlot from '@/components/SpiderPlot.vue';
+import HorizontalBarPlot from '@/components/HorizontalBarPlot.vue';
 import Tooltip from '@/components/Tooltip.vue';
 import { useStore } from 'vuex'
 import { JobInfo, StepInfo, NodeInfo, JobRoofData } from '../store'
@@ -177,7 +183,7 @@ export default defineComponent({
     NormalizedPercentageBar,
     BarPlot,
     ScatterPlot,
-    SpiderPlot,
+    HorizontalBarPlot,
     Tooltip,
   },
   setup(){
@@ -291,19 +297,19 @@ export default defineComponent({
       });
     })
 
-    const spiderData = computed(() => {
-      let defaultSpiderData = undefined
+    const horizontalBarData = computed(() => {
+      let barData = undefined
       if(activeJob.value){
         let step0 = jobData.value.find((d:JobInfo)=>d.job_id==activeJob.value).steps.find((step:StepInfo)=>step.step == "0")
-        defaultSpiderData = [
-              {axis:"GB/s",value:step0.avg_gbs_per_node, range:[0,140]},
-              {axis:"CPI",value:step0.avg_cpi_per_node, range:[0,6]},
-              {axis:"I/O",value:0, range:[0,1]},
-              {axis:"Load balancing",value:0, range:[0,1]},
-              {axis:"MPI comm",value:0, range:[0,1]},
+        barData = [
+              {name:"GB/s",value:step0.avg_gbs_per_node},
+              {name:"CPI",value:step0.avg_cpi_per_node},
+              {name:"I/O",value:0},
+              {name:"Load balancing",value:0},
+              {name:"MPI comm",value:0},
             ]
       }
-      return defaultSpiderData;
+      return barData;
     })
 
     const tooltipPos = computed(() => {
@@ -385,7 +391,7 @@ export default defineComponent({
         percentageData,
         performanceRoofLineData,
         energyRoofLineData,
-        spiderData,
+        horizontalBarData,
         hoverJobInformation,
         activeJobInformation,
         tooltipPos
