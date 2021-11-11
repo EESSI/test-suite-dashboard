@@ -2,34 +2,40 @@
   <div id="app">
   
     <header>
-      Group:
+    
+      <b>Group</b>
       <select v-model="group" @change="groupChanged">
         <option v-for="item in groups" :key="item">{{item}}</option>
       </select>
         
-      Test:
+      <b>Test</b>
       <select v-model="test" @change="testChanged">
         <option v-for="item in tests" :key="item">{{item}}</option>
       </select>
       
-      System:
+      <b>System</b>
       <select v-model="system" @change="this.plot()">
         <option>*</option>
         <option v-for="item in systems" :key="item">{{item}}</option>
       </select>
 
-      Environments:
+      <b>Environments</b>
       <select v-model="environment" @change="this.plot()">
         <option>*</option>
         <option v-for="item in environments" :key="item">{{item}}</option>
       </select>
         
-      Variables:
+      <b>Variables</b>
       <select v-model="variable" @change="this.plot()">
         <option v-for="item in variables" :key="item">{{item}}</option>
-      </select>    
-
-      X:
+      </select>                    
+        
+    </header>  
+        
+    <header>        
+      <button style="background-color:lightgreen" @click="this.plot()">Re-plot</button>              
+        
+      <b>X</b>
       <select v-model="x" @change="this.plot()">
         <option value="time">Time</option>
         <option value="__system">System</option>
@@ -37,25 +43,21 @@
         <option v-for="item in parameters" :key="item">{{item}}</option>
       </select>
 
-      Color:
+      <b>Color</b>
       <select v-model="color" @change="this.plot()">
-        <option value="time">Time</option>
         <option value="__system">System</option>
         <option value="__environment">Environment</option>
         <option v-for="item in parameters" :key="item">{{item}}</option>
       </select>
 
-      Shape:
+      <b>Shape</b>
       <select v-model="shape" @change="this.plot()">
-        <option value="time">Time</option>
         <option value="__system">System</option>
         <option value="__environment">Environment</option>
         <option v-for="item in parameters" :key="item">{{item}}</option>
       </select>
-            
-      <button @click="this.plot()">Re-plot</button>      
         
-    </header>  
+    </header>
 
     <div class="hor">
       <div id="viz"></div>
@@ -68,6 +70,7 @@
 </template>
 
 <script>
+import { compile } from 'vega-lite'
 import embed from 'vega-embed'
 import axios from 'axios'
 
@@ -78,7 +81,7 @@ export default {
   plot_spec: null,
   data(){
     return{        
-      groups: ['OSU', 'GROMACS'],
+      groups: ['OSU', 'GROMACS'],   // make dynamic based on server response
       tests: [],
       systems: [],
       environments: [],
@@ -137,11 +140,13 @@ export default {
       this.plot();
     },
     async plot(){
-      // get updated plot JSON
-      let sys = '*';
-      if (this.system) sys = this.system;
-      let env = '*';
-      if (this.environment) env = this.environment;
+      // get updated plot JSON            
+      //let sys = '*';
+      //if (this.system) sys = this.system;
+      //let env = '*';
+      //if (this.environment) env = this.environment;
+        
+        /*
       let url = `${BASEURL}/plot/${this.group}/${this.test}/${sys}/${env}/${this.variable}?x=${this.x}`
       if (this.color)
         url = url + `&color=${this.color}`
@@ -149,18 +154,102 @@ export default {
         url = url + `&shape=${this.shape}`
       let src = await axios(url)
       let plot_spec = src.data;
+        */
+        
+      let x_enc = {'field': '@timestamp', 'type': 'temporal', 'title': 'Time'}
+      
+      if (this.x == '__system' || this.x == '__environment')
+          x_enc = {'field': this.x, 'type': 'ordinal'}
+      else if (this.x == '__environment')
+          x_enc = {'field': '__environment', 'type': 'ordinal', 'title': 'Environment'}
+      else if (this.x != 'time')
+      {
+        // Assume parameter name
+        x_enc = {'field': this.x, 'title': this.x }
+      }
+      
+      if (this.x != 'time')
+        x_enc['axis'] = {'labelAngle': -45};
+        
+      let encoding = {
+        "x": x_enc,
+        "y": {
+          "field": "pv_value",
+          "title": "Value",
+          "type": "quantitative"
+        }
+      };
+      
+      if (this.color)
+        encoding['color'] = {'field': this.color, 'type': 'nominal'}
+
+      if (this.shape)
+      {
+        // Use custom scale range, as otherwise we always get circles and squares, 
+        // which look too much alike
+        encoding['shape'] = {'field': this.shape, 'type': 'nominal', 'scale': {'range': ["circle", "triangle", "cross", "diamond", "square"]}}
+      }
+        
+      let plot_spec = {
+        $schema: 'https://vega.github.io/schema/vega-lite/v5.json',
+        "data": null,
+          "encoding": encoding,
+          "mark": {
+            "type": "point",
+            "size": 80,
+            "filled": true,
+            "opacity": 1
+          },
+      }
+      
+      let transforms = [
+        {filter: `datum.__variable == '${this.variable}'`}
+      ];
+      
+      if (this.system != '*')
+      {
+        // XXX doesn't work?
+        transforms.push({'filter': `datum.__system == '${this.system}'`})
+      }    
+      
+      if (this.x != 'time')
+      {
+        transforms.push({
+          "type": "force",
+          "iterations": 100,
+          "static": true,
+          "forces": [
+            {"force": "collide", "iterations": 20, "radius": 8},
+            {"force": "x", "x": "xfocus", "strength": 0.3}
+          ]
+        })
+      }
+      
+      plot_spec['transforms'] = transforms;
+      
+      // Set text area version of the spec (which is slightly different from what we really use
       this.visible_def = JSON.stringify(plot_spec, null, 2);
-      // hack the plot specification to use the (already loaded) data
+      
+      // Use the (already loaded) data
       plot_spec.data = {values: this.$options.current_records}
-      this.$options.plot_spec = plot_spec;
+      
+      // Convert from a Vega-lite to a Vega spec
+      console.log(compile);
+      let full_plot_spec = compile(plot_spec, {}).spec;
+      console.log(full_plot_spec);
+      
+      this.$options.plot_spec = full_plot_spec;
       this.draw();
     },
     async draw(){
       let spec = this.$options.plot_spec
-      spec.width = 'container'
-      spec.height = 'container'
+      spec.width = 800
+      spec.height = 600
+      spec.autosize = 'none'
+      spec.padding = {"left": 100, "right": 120, "top": 60, "bottom": 100}
 
-      await embed('#viz', spec, {actions:false})
+      const result = await embed('#viz', spec);
+      console.log(result.view);
     }
   }
 }
@@ -184,8 +273,9 @@ html, body{
 <style scoped>
 header{
   display: flex;
-  justify-content: space-between;  
+  justify-content: left; 
   padding: .5rem;
+  gap: 1rem;
   background-color: #eee;
 }
 .hor{
@@ -205,7 +295,7 @@ header{
 }
 textarea{
   width: 100%;
-  height: 100%;
+  height: 600px;
   padding: .5rem;
   border:none;
   border-left:1px solid #ddd;
