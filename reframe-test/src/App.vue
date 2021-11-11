@@ -84,7 +84,6 @@
 TODO
 Busy indicator when loading test records
 Show number of tests/records in dropdowns
-Add back q1-median-q3 box marker
 Hover highlight
 Tooltip improvements
 */
