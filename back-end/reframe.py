@@ -35,7 +35,7 @@ def reframe_groups():
     TEST_BASEURL = 'https://reframe.irodspoc-sara.surf-hosted.nl:5443/reframe_api/tests'
     
     rr = query_reframe_api(TEST_BASEURL)
-    groups = [e['key'] for e in rr['tests']['tests']]
+    groups = [{'key': e['key'], 'count': e['doc_count']} for e in rr['tests']['tests']]
     
     return groups
 
@@ -44,14 +44,14 @@ def reframe_tests(q_group):
     TEST_BASEURL = 'https://reframe.irodspoc-sara.surf-hosted.nl:5443/reframe_api/tests/' + q_group
     
     rr = query_reframe_api(TEST_BASEURL)
-    tests = [e['key'] for e in rr['tests']['tests']]
+    tests = [{'key': e['key'], 'count': e['doc_count']} for e in rr['tests']['tests']]
     
     return tests
     
     
 def gather_reframe_records(q_group, q_test, q_system=None, q_environment=None, q_variable=None, q_parameters=None):
     """
-    Return reframe records for a specific test, mmatching the specified restrictions.
+    Return reframe records for a specific test, matching the specified restrictions.
     
     For q_system, q_environment, q_variable:
     - When None will return all records
@@ -86,6 +86,10 @@ def gather_reframe_records(q_group, q_test, q_system=None, q_environment=None, q
     
     occurring_environments = set()
     occurring_variables = set()
+    
+    occurring_parameter_values = {}
+    for pname in query_reframe_parameters(q_group, q_test):
+        occurring_parameter_values[pname] = set()
         
     for system in systems:
         
@@ -139,9 +143,9 @@ def gather_reframe_records(q_group, q_test, q_system=None, q_environment=None, q
                     
                     include = True
                     
-                    if q_parameters is not None:                        
+                    if q_parameters is not None:
                         for pname, q_value in q_parameters.items():
-                            recvalue = record[pname]                            
+                            recvalue = record[pname]
                             if (isinstance(q_value, list) and recvalue not in q_value) or \
                                 recvalue != q_value:
                                     include = False
@@ -151,9 +155,16 @@ def gather_reframe_records(q_group, q_test, q_system=None, q_environment=None, q
                         record['__system'] = system
                         record['__environment'] = environment
                         record['__variable'] = variable
+
+                        for pname in occurring_parameter_values:
+                            occurring_parameter_values[pname].add(record[pname])
+
                         records.append(record)
+
+    occurring_parameter_values = [{'key':k, 'values':sorted(v)} for (k,v) in occurring_parameter_values.items()]
+    occurring_parameter_values.sort(key=lambda e: e['key'])
                 
-    return records, sorted(systems), sorted(occurring_environments), sorted(occurring_variables)
+    return records, sorted(systems), sorted(occurring_environments), sorted(occurring_variables), occurring_parameter_values
     
 
 if __name__ == '__main__':

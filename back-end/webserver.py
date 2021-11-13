@@ -859,13 +859,13 @@ def reframe_data():
     
 @app.route('/reframe-groups')
 def list_reframe_groups():
-    groups = sorted(reframe_groups())
+    groups = sorted(reframe_groups(), key=lambda e: e['key'])
     return jsonify(groups)
     
 
 @app.route('/reframe-tests/<group>')
 def list_reframe_tests(group):
-    tests = sorted(reframe_tests(group))
+    tests = sorted(reframe_tests(group), key=lambda e: e['key'])
     return jsonify(tests)
 
 
@@ -906,12 +906,13 @@ def reframe_records(group, test):
     
     # Caches a single set of records
     if reframe_records_key != (group, test):   
-        records, systems, environments, variables = gather_reframe_records(group, test)
+        records, systems, environments, variables, parameters = gather_reframe_records(group, test)
         records = reframe_records = {
             'records': records,
             'systems': systems,
             'environments': environments,
-            'variables': variables
+            'variables': variables,
+            'parameters': parameters
         }
         reframe_records_key = (group, test)
     else:

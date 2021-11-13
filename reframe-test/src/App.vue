@@ -5,66 +5,70 @@
     
       <b>Group</b>
       <select v-model="group" @change="groupChanged">
-        <option v-for="item in groups" :key="item">{{item}}</option>
+        <option v-for="item in groups" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.count}})</option>
       </select>
         
       <b>Test</b>
       <select v-model="test" @change="testChanged">
-        <option v-for="item in tests" :key="item">{{item}}</option>
+        <option v-for="item in tests" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.count}})</option>
       </select>
       
-      <b>System</b>
+      <b>System ({{this.systems.length-1}})</b>
       <select v-model="system" @change="this.plot()">
         <option v-for="item in systems" :key="item">{{item}}</option>
       </select>
 
-      <b>Environments</b>
+      <b>Environment ({{this.environments.length-1}})</b>
       <select v-model="environment" @change="this.plot()">
         <option v-for="item in environments" :key="item">{{item}}</option>
       </select>
         
-      <b>Variables</b>
+      <b>Variables ({{this.variables.length}})</b>
       <select v-model="variable" @change="this.plot()">
         <option v-for="item in variables" :key="item">{{item}}</option>
       </select>                    
         
+      <b>Parameters ({{this.parameters.length}})</b>
+        
     </header>  
         
     <header>        
-      <button style="background-color:lightgreen" @click="this.plot()">Re-plot</button>              
+      <button v-if="fetching_data" style="width:120px; background-color:red">Fetching data...</button>              
+      <button v-else style="width:120px; background-color:lightgreen" @click="this.plot()">Re-plot</button>              
         
       <b>X</b>
       <select v-model="x" @change="this.plot()">
         <option value="time">Time</option>
         <option value="__system">System</option>
         <option value="__environment">Environment</option>
-        <option v-for="item in parameters" :key="item">{{item}}</option>
+        <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
       </select>
-      <div>
-        <input type="checkbox" v-model="y_q1_median_q3" @change="this.plot()">
-        <label>Q1-Median-Q3</label>
-      </div>                
            
       <b>Y</b>              
       <div>        
         <input type="checkbox" v-model="y_logscale" @change="this.plot()">
         <label>Log scale</label>
       </div>
+
+      <div>
+        <input type="checkbox" v-model="y_q1_median_q3" :disabled="x == 'time'" @change="this.plot()">
+        <label>Q1-Median-Q3</label>
+      </div>                
         
       <b>Color</b>
       <select v-model="color" @change="this.plot()">
-        <option value="">(none)</option>
+        <option value="">(unspecified)</option>
         <option value="__system">System</option>
         <option value="__environment">Environment</option>
-        <option v-for="item in parameters" :key="item">{{item}}</option>
+        <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
       </select>
 
       <b>Shape</b>
       <select v-model="shape" @change="this.plot()">
-        <option value="">(none)</option>
+        <option value="">(unspecified)</option>
         <option value="__system">System</option>
         <option value="__environment">Environment</option>
-        <option v-for="item in parameters" :key="item">{{item}}</option>
+        <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
       </select>
                 
     </header>
@@ -80,17 +84,6 @@
 </template>
 
 <script>
-/*
-TODO
-Busy indicator when loading test records
-Show number of tests/records in dropdowns
-Hover highlight
-Format timestamp in tooltip
-Zooming/panning of the plot
-Improve q1-median-q3 box width/shape
-Ability to inspect records
-Tooltip for timeseries points
-*/
 import embed from 'vega-embed'
 import axios from 'axios'
 
@@ -101,8 +94,9 @@ export default {
   plot_spec: null,
   data(){
     return{        
+      fetching_data: false,
       groups: [],
-      tests: [],
+      tests: [],      
       systems: [],
       environments: [],
       variables: [],
@@ -136,7 +130,10 @@ export default {
     },
     async testChanged() {      
       // get updated records data
+      this.fetching_data = true;
       let src = await axios(`${BASEURL}/reframe-records/${this.group}/${this.test}`)  
+      this.fetching_data = false;
+      
       let data = src.data;          
       
       this.$options.current_records = data.records;
@@ -162,8 +159,7 @@ export default {
       this.system = '*';
       this.environment = '*';
       
-      let params = await axios(`${BASEURL}/reframe-parameters/${this.group}/${this.test}`);      
-      this.parameters = Object.keys(params.data);
+      this.parameters = data.parameters;
       
       this.plot();
     },
@@ -312,7 +308,7 @@ export default {
           'format': '%d/%m/%y'
         });
         
-        let groupby = Array.from(this.parameters);
+        let groupby = Array.from(Object.keys(this.parameters));
         groupby.push('__system');
         groupby.push('__environment');                
         
@@ -427,6 +423,10 @@ export default {
         if (this.y_q1_median_q3)
         {
           marks_spec = [
+
+            // Original beeswarm points
+            node_marks,
+            
             {
               'type': 'group',
 
@@ -466,7 +466,7 @@ export default {
                   'from': {'data': 'summary'},
                   'encode': {
                     'enter': {
-                      'stroke': {'value': 'darkgrey'},
+                      'stroke': {'value': 'black'},
                       'strokeWidth': {'value': 2},
                       'tooltip': {'signal': '{median: datum.median, q3: datum.q3, q1: datum.q1}'}
                     },
@@ -485,7 +485,7 @@ export default {
                   'from': {'data': 'summary'},
                   'encode': {
                     'enter': {
-                      'fill': {'value': 'darkgrey'},
+                      'fill': {'value': 'black'},
                       'height': {'value': 2}
                     },
                     'update': {
@@ -496,10 +496,7 @@ export default {
                   }
                 }
               ]
-            },
-
-            // Original beeswarm points (drawn on top of boxes)
-            node_marks
+            }
           ]
         }
       }    
