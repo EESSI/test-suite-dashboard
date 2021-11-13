@@ -13,12 +13,12 @@
         <option v-for="item in tests" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.count}})</option>
       </select>
       
-      <b>System ({{this.systems.length-1}})</b>
+      <b>System ({{this.systems.length > 0 ? this.systems.length-1 : 0}})</b>
       <select v-model="system" @change="this.plot()">
         <option v-for="item in systems" :key="item">{{item}}</option>
       </select>
 
-      <b>Environment ({{this.environments.length-1}})</b>
+      <b>Environment ({{this.environments.length > 0 ? this.environments.length-1 : 0}})</b>
       <select v-model="environment" @change="this.plot()">
         <option v-for="item in environments" :key="item">{{item}}</option>
       </select>
@@ -39,8 +39,8 @@
       <b>X</b>
       <select v-model="x" @change="this.plot()">
         <option value="time">Time</option>
-        <option value="__system">System</option>
-        <option value="__environment">Environment</option>
+        <option value="__system">System ({{systems.length-1}})</option>
+        <option value="__environment">Environment ({{environments.length-1}})</option>
         <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
       </select>
            
@@ -58,16 +58,16 @@
       <b>Color</b>
       <select v-model="color" @change="this.plot()">
         <option value="">(unspecified)</option>
-        <option value="__system">System</option>
-        <option value="__environment">Environment</option>
+        <option value="__system">System ({{systems.length-1}})</option>
+        <option value="__environment">Environment ({{environments.length-1}})</option>
         <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
       </select>
 
       <b>Shape</b>
       <select v-model="shape" @change="this.plot()">
         <option value="">(unspecified)</option>
-        <option value="__system">System</option>
-        <option value="__environment">Environment</option>
+        <option value="__system">System ({{systems.length-1}})</option>
+        <option value="__environment">Environment ({{environments.length-1}})</option>
         <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
       </select>
                 
@@ -473,7 +473,7 @@ export default {
                   'encode': {
                     'enter': {
                       'stroke': {'value': 'black'},
-                      'strokeWidth': {'value': 2},
+                      'strokeWidth': {'value': 1},
                       'tooltip': {'signal': '{median: datum.median, q3: datum.q3, q1: datum.q1}'}
                     },
                     'update': {
@@ -492,7 +492,7 @@ export default {
                   'encode': {
                     'enter': {
                       'fill': {'value': 'black'},
-                      'height': {'value': 2}
+                      'height': {'value': 1}
                     },
                     'update': {
                       'xc': {'signal': 'plotHeight / 2'},
