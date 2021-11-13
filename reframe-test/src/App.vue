@@ -177,7 +177,8 @@ export default {
 
       let transforms = [
         {'type': 'collect', 'sort': {'field': '@timestamp'}},
-        {'type': 'filter', 'expr': `datum.pv_name == "${this.variable}"`}
+        {'type': 'filter', 'expr': `datum.pv_name == "${this.variable}"`},
+        {'type': 'formula', 'expr': 'timeFormat(datum["@timestamp"], "%Y-%m-%d %H:%M:%S")', 'as': 'date_as_string'}
       ]
         
       if (this.system != '*')
@@ -194,8 +195,12 @@ export default {
         {
           'name': 'records',
           'format': {
-            'type': 'json',            
-            'parse':{'@timestamp': 'date'}
+            'type': 'json',
+            // "@timestamp": "2021-09-20T16:14:09+02:00" 
+            'parse': {'@timestamp': 'date'}
+            // XXX this doesn't work although the docs say so. it turns the date into
+            // a string field instead of a Date value
+            //'parse': {'@timestamp': "date:'%Y-%m-%dT%H:%M:%S%Z'"}
           },
           'transform' : transforms,
           'values': '<not shown>',          
@@ -315,7 +320,8 @@ export default {
         let enter_spec = {
           x: {scale: 'x', field: '@timestamp'},
           y: {scale: 'y', field: 'pv_value'},
-          strokeWidth: {'value': 2}
+          strokeWidth: {'value': 2},
+          tooltip: {'signal': '{pv_value: datum.pv_value, timestamp: datum.date_as_string, url: datum.url}'}
         };
         
         if (this.color != '')
@@ -383,7 +389,7 @@ export default {
           'fill': {'value': 'black'},  // XXX
           'xfocus': {'scale': 'x', 'field': this.x, 'band': 0.5},
           'fy': {'scale':'y', 'field':'fy'},
-          'tooltip': {'signal': '{pv_value: datum.pv_value, timestamp: datum["@timestamp"], url: datum.url}'}
+          'tooltip': {'signal': '{pv_value: datum.pv_value, timestamp: datum.date_as_string, url: datum.url}'}
         };
         
         if (this.color)

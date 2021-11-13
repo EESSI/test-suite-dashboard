@@ -86,7 +86,7 @@ def gather_reframe_records(q_group, q_test, q_system=None, q_environment=None, q
     
     occurring_environments = set()
     occurring_variables = set()
-    
+
     occurring_parameter_values = {}
     for pname in query_reframe_parameters(q_group, q_test):
         occurring_parameter_values[pname] = set()
@@ -126,7 +126,7 @@ def gather_reframe_records(q_group, q_test, q_system=None, q_environment=None, q
             else:
                 assert isinstance(variable, list)
                 variables = q_variable            
-                
+
             #print('variables', variables)
             
             occurring_variables.update(variables)
