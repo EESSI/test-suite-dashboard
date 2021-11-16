@@ -13,31 +13,31 @@
         <option v-for="item in tests" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.count}})</option>
       </select>
       
-      <b>System ({{this.systems.length > 0 ? this.systems.length-1 : 0}})</b>
-      <select v-model="system" @change="this.plot()">
+      <b>System ({{systems.length > 0 ? systems.length-1 : 0}})</b>
+      <select v-model="system" @change="plot">
         <option v-for="item in systems" :key="item">{{item}}</option>
       </select>
 
-      <b>Environment ({{this.environments.length > 0 ? this.environments.length-1 : 0}})</b>
-      <select v-model="environment" @change="this.plot()">
+      <b>Environment ({{environments.length > 0 ? environments.length-1 : 0}})</b>
+      <select v-model="environment" @change="plot">
         <option v-for="item in environments" :key="item">{{item}}</option>
       </select>
         
-      <b>Variables ({{this.variables.length}})</b>
-      <select v-model="variable" @change="this.plot()">
+      <b>Variables ({{variables.length}})</b>
+      <select v-model="variable" @change="plot">
         <option v-for="item in variables" :key="item">{{item}}</option>
       </select>                    
         
-      <b>Parameters ({{this.parameters.length}})</b>
+      <b>Parameters ({{parameters.length}})</b>
         
     </header>  
         
     <header>        
       <button v-if="fetching_data" style="width:120px; background-color:red">Fetching data...</button>              
-      <button v-else style="width:120px; background-color:lightgreen" @click="this.plot()">Re-plot</button>              
+      <button v-else style="width:120px; background-color:lightgreen" @click="plot">Re-plot</button>              
         
       <b>X</b>
-      <select v-model="x" @change="this.plot()">
+      <select v-model="x" @change="plot">
         <option value="time">Time</option>
         <option value="__system">System ({{systems.length-1}})</option>
         <option value="__environment">Environment ({{environments.length-1}})</option>
@@ -46,17 +46,17 @@
            
       <b>Y</b>              
       <div>        
-        <input type="checkbox" v-model="y_logscale" @change="this.plot()">
+        <input type="checkbox" v-model="y_logscale" @change="plot">
         <label>Log scale</label>
       </div>
 
       <div>
-        <input type="checkbox" v-model="y_q1_median_q3" :disabled="x == 'time'" @change="this.plot()">
+        <input type="checkbox" v-model="y_q1_median_q3" :disabled="x == 'time'" @change="plot">
         <label>Q1-Median-Q3</label>
       </div>                
         
       <b>Color</b>
-      <select v-model="color" @change="this.plot()">
+      <select v-model="color" @change="plot">
         <option value="">(unspecified)</option>
         <option value="__system">System ({{systems.length-1}})</option>
         <option value="__environment">Environment ({{environments.length-1}})</option>
@@ -64,7 +64,7 @@
       </select>
 
       <b>Shape</b>
-      <select v-model="shape" @change="this.plot()">
+      <select v-model="shape" @change="plot">
         <option value="">(unspecified)</option>
         <option value="__system">System ({{systems.length-1}})</option>
         <option value="__environment">Environment ({{environments.length-1}})</option>
@@ -92,7 +92,7 @@ import axios from 'axios';
 const BASEURL = 'http://localhost:7777';
 
 export default defineComponent({
-
+  name: 'ReframeDashboard',
   // Values that should not be reactive
   current_records: null,
   plot_spec: null,
