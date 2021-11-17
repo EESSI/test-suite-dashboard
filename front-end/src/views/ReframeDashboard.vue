@@ -1,83 +1,90 @@
 <template>
-  <div id="reframe">
+
+  <div class="d-flex w-100 h-100 p-2 flex-column flex-grow-1 justify-content-start">
   
-    <header>
-    
-      <b>Group</b>
-      <select v-model="group" @change="groupChanged">
-        <option v-for="item in groups" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.count}})</option>
-      </select>
+    <div class="p-0 h-5">
+        <header>
         
-      <b>Test</b>
-      <select v-model="test" @change="testChanged">
-        <option v-for="item in tests" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.count}})</option>
-      </select>
-      
-      <b>System ({{systems.length > 0 ? systems.length-1 : 0}})</b>
-      <select v-model="system" @change="plot">
-        <option v-for="item in systems" :key="item">{{item}}</option>
-      </select>
+          <b>Group</b>
+          <select v-model="group" @change="groupChanged">
+            <option v-for="item in groups" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.count}})</option>
+          </select>
+            
+          <b>Test</b>
+          <select v-model="test" @change="testChanged">
+            <option v-for="item in tests" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.count}})</option>
+          </select>
+          
+          <b>System ({{systems.length > 0 ? systems.length-1 : 0}})</b>
+          <select v-model="system" @change="plot">
+            <option v-for="item in systems" :key="item">{{item}}</option>
+          </select>
 
-      <b>Environment ({{environments.length > 0 ? environments.length-1 : 0}})</b>
-      <select v-model="environment" @change="plot">
-        <option v-for="item in environments" :key="item">{{item}}</option>
-      </select>
+          <b>Environment ({{environments.length > 0 ? environments.length-1 : 0}})</b>
+          <select v-model="environment" @change="plot">
+            <option v-for="item in environments" :key="item">{{item}}</option>
+          </select>
+            
+          <b>Variables ({{variables.length}})</b>
+          <select v-model="variable" @change="plot">
+            <option v-for="item in variables" :key="item">{{item}}</option>
+          </select>                    
+            
+          <b>Parameters ({{parameters.length}})</b>
+            
+        </header>  
+    </div>
         
-      <b>Variables ({{variables.length}})</b>
-      <select v-model="variable" @change="plot">
-        <option v-for="item in variables" :key="item">{{item}}</option>
-      </select>                    
-        
-      <b>Parameters ({{parameters.length}})</b>
-        
-    </header>  
-        
-    <header>        
-      <button v-if="fetching_data" style="width:120px; background-color:red">Fetching data...</button>              
-      <button v-else style="width:120px; background-color:lightgreen" @click="plot">Re-plot</button>              
-        
-      <b>X</b>
-      <select v-model="x" @change="plot">
-        <option value="time">Time</option>
-        <option value="__system">System ({{systems.length-1}})</option>
-        <option value="__environment">Environment ({{environments.length-1}})</option>
-        <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
-      </select>
-           
-      <b>Y</b>              
-      <div>        
-        <input type="checkbox" v-model="y_logscale" @change="plot">
-        <label>Log scale</label>
-      </div>
+    <div class="p-0 h-5">
+        <header>        
+          <button v-if="fetching_data" style="width:120px; background-color:red">Fetching data...</button>              
+          <button v-else style="width:120px; background-color:lightgreen" @click="plot">Re-plot</button>              
+            
+          <b>X</b>
+          <select v-model="x" @change="plot">
+            <option value="time">Time</option>
+            <option value="__system">System ({{systems.length-1}})</option>
+            <option value="__environment">Environment ({{environments.length-1}})</option>
+            <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
+          </select>
+               
+          <b>Y</b>              
+          <div>        
+            <input type="checkbox" v-model="y_logscale" @change="plot">
+            <label>Log scale</label>
+          </div>
 
-      <div>
-        <input type="checkbox" v-model="y_q1_median_q3" :disabled="x == 'time'" @change="plot">
-        <label>Q1-Median-Q3</label>
-      </div>                
-        
-      <b>Color</b>
-      <select v-model="color" @change="plot">
-        <option value="">(unspecified)</option>
-        <option value="__system">System ({{systems.length-1}})</option>
-        <option value="__environment">Environment ({{environments.length-1}})</option>
-        <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
-      </select>
+          <div>
+            <input type="checkbox" v-model="y_q1_median_q3" :disabled="x == 'time'" @change="plot">
+            <label>Q1-Median-Q3</label>
+          </div>                
+            
+          <b>Color</b>
+          <select v-model="color" @change="plot">
+            <option value="">(unspecified)</option>
+            <option value="__system">System ({{systems.length-1}})</option>
+            <option value="__environment">Environment ({{environments.length-1}})</option>
+            <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
+          </select>
 
-      <b>Shape</b>
-      <select v-model="shape" @change="plot">
-        <option value="">(unspecified)</option>
-        <option value="__system">System ({{systems.length-1}})</option>
-        <option value="__environment">Environment ({{environments.length-1}})</option>
-        <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
-      </select>
-                
-    </header>
-
-    <div class="hor">
-      <div id="viz"></div>
-      <div class="edit">
-        <textarea v-model="visible_def"></textarea>
-      </div>
+          <b>Shape</b>
+          <select v-model="shape" @change="plot">
+            <option value="">(unspecified)</option>
+            <option value="__system">System ({{systems.length-1}})</option>
+            <option value="__environment">Environment ({{environments.length-1}})</option>
+            <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
+          </select>
+                    
+        </header>
+    </div>
+            
+    <div class="p-2 d-flex w-100 flex-row">
+        <div class="h-100 w-100 d-flex flex-column flex-grow-1 col-7 px-0">
+          <div id="viz"></div>
+        </div>
+        <div class="h-100 w-100 d-flex flex-column flex-grow-1 col-3 px-0">
+          <textarea v-model="visible_def"></textarea>
+        </div>
     </div>
 
   </div>
@@ -587,9 +594,6 @@ header{
   width: 100%;
   height: 100%;
 }
-#app .hor > div{
-  flex:1;
-}
 textarea{
   width: 100%;
   height: 600px;
@@ -603,10 +607,6 @@ input{
 }
 #viz{
   overflow: hidden;
-}
-
-#app .hor > #viz{
-  flex:1;
 }
 
 input[type="checkbox"]
