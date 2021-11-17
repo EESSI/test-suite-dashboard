@@ -532,7 +532,7 @@ export default defineComponent({
       this.visible_def = JSON.stringify(plot_spec, null, 2);
       
       // Actually use the (already loaded) data
-      data_spec.values = this.$options.current_records
+      (plot_spec.data[0] as ValuesData).values = this.$options.current_records;
       
       this.$options.plot_spec = plot_spec;
       this.draw();
