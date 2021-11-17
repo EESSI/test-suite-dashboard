@@ -3,9 +3,9 @@
   <div class="d-flex w-100 h-100 flex-column flex-grow-1 justify-content-between">
   
     <div class="d-flex card shadow m-1 p-2 flex-row">
-      <form class="form-inline mr-2">
+      <div class="mr-2">
         <button class="btn h-100" style="width:120px;" :class="[fetching_data ? 'btn-danger' : 'btn-success']" @click="plot" :disabled="fetching_data">{{ fetching_data ? "Fetching data..." : "Re-plot" }}</button>
-      </form>
+      </div>
       <div class="d-flex flex-column">
         <form class="form-inline mb-2">
           <label class="mr-2">Group</label>
