@@ -1,8 +1,8 @@
 <template>
-  <div class="d-flex w-100 h-100 p-2 flex-row flex-grow-1 justify-content-between">
+  <div class="d-flex w-100 h-100 flex-row flex-grow-1 justify-content-between">
     <div class="h-100 d-flex flex-column col-7 px-0">
 
-      <div class="card m-2 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
+      <div class="card m-1 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
         <BarPlot v-if="jobData.length > 0" ylabel="GFLOPS/watt" xlabel="Job Id" :barData="barData"/>
         <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
           <div> No job data available to show! </div>
@@ -10,13 +10,13 @@
       </div>
 
       <div class="h-100 d-flex flex-row flex-grow-2">
-        <!-- <div class="card m-2 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
+        <!-- <div class="card m-1 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
           <ScatterPlot :scatter-data="energyRoofLineData" ylabel="Efficiency [GFLOP/J]" xlabel="Operational intensity [FLOPS/Byte]" :xrange="[0.0001,100]" :yrange="[0.00001, 1000]"/>
         </div> -->
 
         <!-- Roofline function is y=min(0.011999403410066596*1.6440630320406302^x,3000) -->
 
-        <div class="card m-2 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
+        <div class="card m-1 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
           <ScatterPlot :scatter-data="performanceRoofLineData" ylabel="Performance [GFLOP/s]" xlabel="Operational intensity [FLOPS/Byte]"  :xrange="[0.0001,100]" :yrange="[0.001, 10000]"  :limitline="true" :limitlinecurve="(x)=>120*x" :limitlinecurveinverse="(y)=>y/120"/><!-- :limitlinecurve="(x)=>Math.min(0.011999403410066596*1.6440630320406302**x,3000)" :limitlinecurveinverse="(y)=>Math.log(y/0.011999403410066596)/Math.log(1.6440630320406302)"/> -->
         </div>
       </div>
@@ -24,7 +24,7 @@
 
     <div class="h-100 d-flex flex-column col-3 px-0">
 
-      <div class="card m-2 p-3 shadow d-flex justify-content-start align-items-center flex-column">
+      <div class="card m-1 p-3 shadow d-flex justify-content-start align-items-center flex-column">
           <h6 clas="align-self-start">Job information</h6>
           <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
           <div v-if="!activeJob" class="d-flex justify-content-center align-items-center flex-column h-100">
@@ -44,7 +44,7 @@
           </div>
       </div>
 
-      <div class="card m-2 p-3 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
+      <div class="card m-1 p-3 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
           <h6 clas="align-self-start">Recommendations</h6>
           <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
           <div class="d-flex justify-content-center align-items-center flex-column h-100">
@@ -52,7 +52,7 @@
           </div>
       </div>
 
-      <div v-show="activeJob" class="card m-2 p-3 shadow d-flex justify-content-start align-items-center flex-column">
+      <div v-show="activeJob" class="card m-1 p-3 shadow d-flex justify-content-start align-items-center flex-column">
         <h6>Energy consumption</h6>
         <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
         <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
@@ -77,7 +77,7 @@
 
     <div class="h-100 d-flex flex-column col-2 px-0">
 
-      <div class="card m-2 p-3 shadow d-flex  align-items-center flex-column flex-shrink-1">
+      <div class="card m-1 p-3 shadow d-flex  align-items-center flex-column flex-shrink-1">
           <h6>Query job information</h6>
           <form class="mt-2 w-100" v-on:submit.prevent="submitQuery">
             <div class="d-flex form-group flex-row">
@@ -92,7 +92,7 @@
           </form>
       </div>
 
-      <div class="card m-2 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-shrink-1">
+      <div class="card m-1 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-shrink-1">
         <h6>Energy/Power distribution</h6>
         <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
         <div v-if="!percentageData" class="d-flex justify-content-center align-items-center flex-column h-100">
@@ -102,7 +102,7 @@
         <NormalizedPercentageBar :percentage-data="percentageData" v-if="percentageData"/>
       </div>
 
-      <div class="card m-2 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-grow-1">
+      <div class="card m-1 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-grow-1">
         <h6 class="mb-0">Application characteristics</h6>
         <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
         <div v-if="!horizontalBarData" class="d-flex justify-content-center align-items-center flex-column h-100">
