@@ -46,14 +46,14 @@
           </select>
                
           <label class="mr-2">Y</label>
-          <div class="custom-control custom-checkbox mr-2">        
-            <input type="checkbox" class="custom-control-input" v-model="y_logscale" @change="plot">
-            <label class="custom-control-label">Log scale</label>
+          <div class="form-checkbox form-check-inline mr-2">        
+            <input type="checkbox" class="form-check-input" v-model="y_logscale" @change="plot">
+            <label class="form-check-label">Log scale</label>
           </div>
 
-          <div class="custom-control custom-checkbox mr-2">
-            <input type="checkbox" class="custom-control-input" v-model="y_q1_median_q3" :disabled="x == 'time'" @change="plot">
-            <label class="custom-control-label">Q1-Median-Q3</label>
+          <div class=" form-checkbox form-check-inline mr-2">
+            <input type="checkbox" class="form-check-input" v-model="y_q1_median_q3" :disabled="x == 'time'" @change="plot">
+            <label class="form-check-label">Q1-Median-Q3</label>
           </div>                
             
           <label class="mr-2">Color</label>

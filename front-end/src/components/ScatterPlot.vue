@@ -466,7 +466,7 @@ export default defineComponent({
     cursor:pointer;
     position:absolute;
     border-radius: 4px;
-    border: 1px solid #111;
+    border: 1px solid rgba(0,0,0,.125);
     background: rgba(238, 238, 238, 0.7);
   }
 
