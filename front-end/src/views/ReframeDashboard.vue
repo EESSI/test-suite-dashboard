@@ -353,7 +353,7 @@ export default defineComponent({
           tooltip: {'signal': '{pv_value: datum.pv_value, timestamp: datum.date_as_string, url: datum.url}'}
         };
 
-        let shape_enter_spec = {
+        let shape_enter_update_spec = {
           x: {scale: 'x', field: '@timestamp'},
           y: {scale: 'y', field: 'pv_value'},
           strokeWidth: {'value': 2},
@@ -364,12 +364,12 @@ export default defineComponent({
         if (this.color != '')
         {
           line_enter_spec['stroke'] = color_spec;
-          shape_enter_spec['stroke'] = color_spec;
-          shape_enter_spec['fill'] = color_spec;
+          shape_enter_update_spec['stroke'] = color_spec;
+          shape_enter_update_spec['fill'] = color_spec;          
         }
 
         if (this.shape != '')
-          shape_enter_spec['shape'] = shape_spec;
+          shape_enter_update_spec['shape'] = shape_spec;
         
         marks_spec = [        
           {
@@ -390,10 +390,16 @@ export default defineComponent({
                 }
               },
               {
-                type: 'symbol',                    
+                type: 'symbol',  
                 from: {'data': 'grouped_series'},
                 encode: {
-                  enter: shape_enter_spec
+                  enter: shape_enter_update_spec,
+                  update: shape_enter_update_spec,
+                  hover: {
+                    stroke: {value: 'rgb(255,0,255)'},
+                    fill: {value: 'rgb(255,0,255)'},
+                    size: {value: 60}
+                  }
                 }
               }
             ]
@@ -428,40 +434,54 @@ export default defineComponent({
         })
         
         let enter_spec = {
-          'xfocus': {'scale': 'x', 'field': this.x, 'band': 0.5},
-          'fy': {'scale':'y', 'field':'fy'},
-          'tooltip': {'signal': '{pv_value: datum.pv_value, timestamp: datum.date_as_string, url: datum.url}'}
+          xfocus: {scale: 'x', field: this.x, band: 0.5},
+          fy: {scale:'y', field:'fy'},
+          tooltip: {signal: '{pv_value: datum.pv_value, timestamp: datum.date_as_string, url: datum.url}'},
+          size: {value: 60}
         };
+
+        let update_color;
         
         if (this.color)
-          enter_spec['fill'] = {'scale': 'color', 'field': this.color};
+        {
+          enter_spec['fill'] = {scale: 'color', field: this.color};
+          update_color = {scale: 'color', field: this.color};
+        }
         else
-          enter_spec['fill'] = {'value': 'black'}  // XXX
+        {
+          enter_spec['fill'] = {value: 'black'}  // XXX
+          update_color = { value: 'black'};
+        }
           
         if (this.shape)
-          enter_spec['shape'] = {'scale': 'shape', 'field': this.shape};
+          enter_spec['shape'] = {scale: 'shape', field: this.shape};
           
         let node_marks = {
-          'name': 'nodes',
-          'type': 'symbol',
-          'from': {'data': 'records'},
-          'encode': {
-            'enter': enter_spec,
-            'update': {
-              'stroke': {'value': 'white'},
-              'strokeWidth': {'value': 1},
-              'zindex': {'value': 0},
-              'fy': {'scale':'y', 'field':'fy'}
+          name: 'nodes',
+          type: 'symbol',
+          from: {'data': 'records'},
+          encode: {
+            enter: enter_spec,
+            hover: {
+                stroke: {value: 'rgb(255,0,255)'},
+                fill: {value: 'rgb(255,0,255)'},
+                size: {value: 100}
+            },
+            update: {
+              fy: {scale:'y', field:'fy'},
+              fill: update_color,
+              stroke: update_color,
+              size: {value: 60}
             }
           },            
-          'transform': [
+          transform: [
             {
-              'type': 'force',
-              'iterations': 40,
-              'static': false,
-              'forces': [
-                {'force': 'collide', 'iterations': 20, 'radius': 5},
-                {'force': 'x', 'x': 'xfocus', 'strength': 0.7}
+              type: 'force',
+              iterations: 40,
+              static: false,
+              forces: [
+                {force: 'collide', iterations: 20, radius: 5},
+                {force: 'x', x: 'xfocus', strength: 0.7}
               ]
             }
           ]
