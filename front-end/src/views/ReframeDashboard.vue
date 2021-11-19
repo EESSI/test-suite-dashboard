@@ -188,43 +188,43 @@ export default defineComponent({
 
       let plot_spec : Spec = {
         $schema: 'https://vega.github.io/schema/vega/v5.json',
-        "padding": 5,
-        "data": null,
+        padding: 5,
+        data: null,
       }      
       
       let signals : Array<Signal> = [
-        { "name": "plotHeight", "value": 60 }
+        { name: 'plotHeight', value: 60 }
       ]
 
       let transforms : Array<Transforms> = [
-        {'type': 'collect', 'sort': {'field': '@timestamp'}},
-        {'type': 'filter', 'expr': `datum.pv_name == "${this.variable}"`},
-        {'type': 'formula', 'expr': 'timeFormat(datum["@timestamp"], "%Y-%m-%d %H:%M:%S")', 'as': 'date_as_string'}
+        {type: 'collect', sort: {field: '@timestamp'}},
+        {type: 'filter', expr: `datum.pv_name == "${this.variable}"`},
+        {type: 'formula', expr: 'timeFormat(datum["@timestamp"], "%Y-%m-%d %H:%M:%S")', 'as': 'date_as_string'}
       ]
         
       if (this.system != '*')
-        transforms.push({'type': 'filter', 'expr': `datum.__system == "${this.system}"`})
+        transforms.push({type: 'filter', expr: `datum.__system == "${this.system}"`})
       if (this.environment != '*')
-        transforms.push({'type': 'filter', 'expr': `datum.__environment == "${this.environment}"`})
+        transforms.push({type: 'filter', expr: `datum.__environment == "${this.environment}"`})
       if (this.x != 'time')
       {
         // For fixing datapoints in Y with beeswarm plot
-        transforms.push({'type':'formula', 'as':'fy', 'expr':'datum.pv_value'})
+        transforms.push({type:'formula', as:'fy', expr:'datum.pv_value'})
       }
 
       let data_spec : Array<ValuesData> = [
         {
-          'name': 'records',
-          'format': {
-            'type': 'json',
+          name: 'records',
+          format: {
+            type: 'json',
             // "@timestamp": "2021-09-20T16:14:09+02:00" 
-            'parse': {'@timestamp': 'date'}
+            parse: {'@timestamp': 'date'}
             // XXX this doesn't work although the docs say so. it turns the date into
             // a string field instead of a Date value
             //'parse': {'@timestamp': "date:'%Y-%m-%dT%H:%M:%S%Z'"}
           },
-          'transform' : transforms,
-          'values': null,
+          transform : transforms,
+          values: null,
         }
       ]      
 
@@ -233,23 +233,23 @@ export default defineComponent({
       if (this.y_logscale)
       {
         yscale = {
-          'type': 'log', 
-          'zero': false,
-          'name': 'y',
-          'range': 'height',
-          'nice': true,                  
-          'domain': {'data': 'records', 'field': 'pv_value'}
+          type: 'log', 
+          zero: false,
+          name: 'y',
+          range: 'height',
+          nice: true,                  
+          domain: {data: 'records', field: 'pv_value'}
         }
       }
       else      
       {
         yscale = {
-          'type': 'linear', 
-          'zero': true,
-          'name': 'y',
-          'range': 'height',
-          'nice': true,                  
-          'domain': {'data': 'records', 'field': 'pv_value'}
+          type: 'linear', 
+          zero: true,
+          name: 'y',
+          range: 'height',
+          nice: true,                  
+          domain: {data: 'records', field: 'pv_value'}
         }
       }
 
@@ -259,9 +259,9 @@ export default defineComponent({
 
       let axes_spec : Array<Axis> = [
         {
-          'orient': 'left', 
-          'scale': 'y',
-          'title': `${this.value_name} (${this.value_unit})`
+          orient: 'left', 
+          scale: 'y',
+          title: `${this.value_name} (${this.value_unit})`
         }
       ]        
         
@@ -330,23 +330,23 @@ export default defineComponent({
         // Lines over time
         
         scales_spec.push({
-          'name': 'x',
-          'type': 'time',
-          'range': 'width',
-          'domain': {'data': 'records', 'field': '@timestamp'}
+          name: 'x',
+          type: 'time',
+          range: 'width',
+          domain: {'data': 'records', 'field': '@timestamp'}
         });
         
         axes_spec.push({
-          'orient': 'bottom', 
-          'scale': 'x',
-          'format': '%d/%m/%y'
+          orient: 'bottom',
+          scale: 'x',
+          format: '%d/%m/%y'
         });
         
         let groupby = Array.from(Object.keys(this.parameters));
         groupby.push('__system');
         groupby.push('__environment');                
         
-        let line_enter_spec = {
+        let line_enter_spec = {          
           x: {scale: 'x', field: '@timestamp'},
           y: {scale: 'y', field: 'pv_value'},
           strokeWidth: {'value': 2},
@@ -396,8 +396,7 @@ export default defineComponent({
                   enter: shape_enter_update_spec,
                   update: shape_enter_update_spec,
                   hover: {
-                    stroke: {value: 'rgb(255,0,255)'},
-                    fill: {value: 'rgb(255,0,255)'},
+                    stroke: {value: 'rgb(0,0,0)'},
                     size: {value: 60}
                   }
                 }
@@ -411,14 +410,14 @@ export default defineComponent({
         // Beeswarm plot
         
         scales_spec.push({
-          'name': 'x',
-          'type': 'band',
-          'domain': {
-            'data': 'records',
-            'field': this.x,
-            'sort': true
+          name: 'x',
+          type: 'band',
+          domain: {
+            data: 'records',
+            field: this.x,
+            sort: true
           },
-          'range': 'width'
+          range: 'width'
         })
         
         let title = this.x;
@@ -428,16 +427,17 @@ export default defineComponent({
           title = 'Environment';        
         
         axes_spec.push({ 
-          "orient": "bottom", 
-          "scale": "x", 
-          "title": title 
+          orient: 'bottom', 
+          scale: 'x', 
+          title: title 
         })
         
         let enter_spec = {
+          strokeWidth: {'value': 2},
           xfocus: {scale: 'x', field: this.x, band: 0.5},
           fy: {scale:'y', field:'fy'},
           tooltip: {signal: '{pv_value: datum.pv_value, timestamp: datum.date_as_string, url: datum.url}'},
-          size: {value: 60}
+          size: {value: 30}
         };
 
         let update_color;
@@ -463,15 +463,13 @@ export default defineComponent({
           encode: {
             enter: enter_spec,
             hover: {
-                stroke: {value: 'rgb(255,0,255)'},
-                fill: {value: 'rgb(255,0,255)'},
-                size: {value: 100}
+                stroke: {value: 'rgb(0,0,0)'},
+                size: {value: 60}
             },
             update: {
               fy: {scale:'y', field:'fy'},
-              fill: update_color,
               stroke: update_color,
-              size: {value: 60}
+              size: {value: 30}
             }
           },            
           transform: [
@@ -497,70 +495,70 @@ export default defineComponent({
             node_marks,
             
             {
-              'type': 'group',
+              type: 'group',
 
-              'from': {
-                'facet': {
-                  'name': 'grouped',
-                  'data': 'records',          
-                  'groupby': this.x
+              from: {
+                facet: {
+                  name: 'grouped',
+                  data: 'records',          
+                  groupby: this.x
                 }
               },
             
-              'data': {
-                'name': 'summary',
-                'source': 'grouped',
-                'transform': [
+              data: {
+                name: 'summary',
+                source: 'grouped',
+                transform: [
                   {
-                    'type': 'aggregate',
-                    'fields': ['pv_value', 'pv_value', 'pv_value', 'pv_value', 'pv_value'],
-                    'ops': ['min', 'q1', 'median', 'q3', 'max'],
-                    'as': ['min', 'q1', 'median', 'q3', 'max']
+                    type: 'aggregate',
+                    fields: ['pv_value', 'pv_value', 'pv_value', 'pv_value', 'pv_value'],
+                    ops: ['min', 'q1', 'median', 'q3', 'max'],
+                    as: ['min', 'q1', 'median', 'q3', 'max']
                   }
                 ]
               },
 
-              'encode': {
-                'enter': {
-                  'xc': {'scale': 'x', 'field': this.x, 'band': 0.5},
-                  'width': {'signal': 'plotHeight'},
-                  'height': {'signal': 'height'}
+              encode: {
+                enter: {
+                  xc: {scale: 'x', field: this.x, band: 0.5},
+                  width: {signal: 'plotHeight'},
+                  height: {signal: 'height'}
                 }
               },
               
-              'marks': [              
+              marks: [              
                 // Q1 - Q3 box
                 {
-                  'type': 'rect',
-                  'from': {'data': 'summary'},
-                  'encode': {
-                    'enter': {
-                      'stroke': {'value': 'black'},
-                      'strokeWidth': {'value': 1},
-                      'tooltip': {'signal': '{median: datum.median, q3: datum.q3, q1: datum.q1}'}
+                  type: 'rect',
+                  from: {data: 'summary'},
+                  encode: {
+                    enter: {
+                      stroke: {value: 'black'},
+                      strokeWidth: {value: 1},
+                      tooltip: {signal: '{median: datum.median, q3: datum.q3, q1: datum.q1}'}
                     },
-                    'update': {
-                      'xc': {'signal': 'plotHeight / 2'},
-                      'width': {'value': 100},
-                      'y': {'scale': 'y', 'field': 'q3'},
-                      'y2': {'scale': 'y', 'field': 'q1'}
+                    update: {
+                      xc: {signal: 'plotHeight / 2'},
+                      width: {value: 100},
+                      y: {scale: 'y', field: 'q3'},
+                      y2: {scale: 'y', field: 'q1'}
                     }
                   }
                 },
                 
                 // Median line (drawn as thin box)
                 {
-                  'type': 'rect',
-                  'from': {'data': 'summary'},
-                  'encode': {
-                    'enter': {
-                      'fill': {'value': 'black'},
-                      'height': {'value': 1}
+                  type: 'rect',
+                  from: {data: 'summary'},
+                  encode: {
+                    enter: {
+                      fill: {value: 'black'},
+                      height: {value: 1}
                     },
-                    'update': {
-                      'xc': {'signal': 'plotHeight / 2'},
-                      'width': {'value': 100},
-                      'y': {'scale': 'y', 'field': 'median'}
+                    update: {
+                      xc: {signal: 'plotHeight / 2'},
+                      width: {value: 100},
+                      y: {scale: 'y', field: 'median'}
                     }
                   }
                 }
