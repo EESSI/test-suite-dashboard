@@ -6,7 +6,7 @@ from flask_cors import CORS
 from flask_login import LoginManager, current_user, login_user, login_required, logout_user, UserMixin
 from flask_session import Session
 from jinja2 import evalcontextfilter, Markup, escape
-from reframe import query_reframe_parameters, gather_reframe_records, reframe_groups, reframe_tests
+from reframe import API_BASEURL, API_SERVER, API_BASEPATH, query_reframe_parameters, gather_reframe_records, reframe_groups, reframe_tests
 import mariadb
 import secrets
 import altair, pandas
@@ -856,7 +856,8 @@ def reframe_data():
         return jsonify({'success': False, 'reason': 'Exception: %s' % traceback.format_exc()})
 
     return jsonify(res)
-    
+
+
 @app.route('/reframe-groups')
 def list_reframe_groups():
     groups = sorted(reframe_groups(), key=lambda e: e['key'])
@@ -908,6 +909,8 @@ def reframe_records(group, test):
     if reframe_records_key != (group, test):   
         records, systems, environments, variables, parameters = gather_reframe_records(group, test)
         records = reframe_records = {
+            'api_server': API_SERVER,
+            'api_basepath': API_BASEPATH,
             'records': records,
             'systems': systems,
             'environments': environments,

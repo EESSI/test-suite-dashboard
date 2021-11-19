@@ -15,6 +15,10 @@ variable
 return: parameters, timeseries, 
 """    
 
+API_SERVER = 'https://reframe.irodspoc-sara.surf-hosted.nl:5443'
+API_BASEPATH = '/reframe_api'
+API_BASEURL = API_SERVER + API_BASEPATH
+
 def query_reframe_api(url):
     r = requests.get(url)
     if r.status_code != 200:
@@ -23,7 +27,7 @@ def query_reframe_api(url):
     
 def query_reframe_parameters(q_group, q_test):
     
-    TEST_BASEURL = 'https://reframe.irodspoc-sara.surf-hosted.nl:5443/reframe_api/tests/' + q_group + '/' + q_test
+    TEST_BASEURL = API_BASEURL + '/tests/' + q_group + '/' + q_test
 
     parameters = { k: [e['key'] for e in l] for (k,l) in query_reframe_api(TEST_BASEURL+'/_params')['params'].items()}
     
@@ -32,7 +36,7 @@ def query_reframe_parameters(q_group, q_test):
 # xxx return number of tests/records as well
 def reframe_groups():
     
-    TEST_BASEURL = 'https://reframe.irodspoc-sara.surf-hosted.nl:5443/reframe_api/tests'
+    TEST_BASEURL = API_BASEURL + '/tests'
     
     rr = query_reframe_api(TEST_BASEURL)
     groups = [{'key': e['key'], 'count': e['doc_count']} for e in rr['tests']['tests']]
@@ -41,7 +45,7 @@ def reframe_groups():
 
 def reframe_tests(q_group):
     
-    TEST_BASEURL = 'https://reframe.irodspoc-sara.surf-hosted.nl:5443/reframe_api/tests/' + q_group
+    TEST_BASEURL = API_BASEURL + '/tests/' + q_group
     
     rr = query_reframe_api(TEST_BASEURL)
     tests = [{'key': e['key'], 'count': e['doc_count']} for e in rr['tests']['tests']]
@@ -70,7 +74,7 @@ def gather_reframe_records(q_group, q_test, q_system=None, q_environment=None, q
     
     records = []
     
-    TEST_BASEURL = 'https://reframe.irodspoc-sara.surf-hosted.nl:5443/reframe_api/tests/' + q_group + '/' + q_test
+    TEST_BASEURL = API_BASEURL + '/tests/' + q_group + '/' + q_test
     
     if q_system is None:
         # Query available systems

@@ -46,6 +46,7 @@
           </select>
                
           <label class="mr-2">Y</label>
+
           <div class="form-checkbox form-check-inline mr-2">        
             <input type="checkbox" class="form-check-input" v-model="y_logscale" @change="plot">
             <label class="form-check-label">Log scale</label>
@@ -79,8 +80,13 @@
       <div class="d-flex card shadow m-1 p-2 col-7">
         <div id="viz"></div>
       </div>
-      <div class="d-flex card shadow m-1 p-2 flex-grow-1">
-        <textarea class="h-100" v-model="visible_def"></textarea>
+      <div class="d-flex flex-column flex-grow-1 w-100">
+          <div id="clipboard" class="d-flex card shadow m-1 p-2">
+            <a :href="$options.api_server + clipboard_path">{{clipboard_path}}</a>
+          </div>
+          <div class="d-flex card shadow m-1 p-2 flex-grow-1">
+            <textarea class="h-100" v-model="visible_def"></textarea>
+          </div>
       </div>
     </div>
 
@@ -98,6 +104,8 @@ const BASEURL = 'http://localhost:7777';
 export default defineComponent({
   name: 'ReframeDashboard',
   // Values that should not be reactive
+  api_server: null,
+  api_basepath: null,
   current_records: null,
   plot_spec: null,
 
@@ -123,10 +131,11 @@ export default defineComponent({
       color: '__system',
       shape: '__environment',
       //size: '',             // not implemented
-      visible_def: null
+      visible_def: null,
+      clipboard_path: '(clipboard)'
     }
   },
-  async mounted() {
+  async mounted() {      
       let src = await axios(`${BASEURL}/reframe-groups`)
       this.groups = src.data;    
   },
@@ -145,6 +154,9 @@ export default defineComponent({
       
       let data = src.data;          
       
+      this.$options.api_server = data.api_server;
+      this.$options.api_basepath = data.api_basepath;
+
       this.$options.current_records = data.records;
       this.value_name = data.records[0]['pv_name'];
       this.value_unit = data.records[0]['pv_unit'];
@@ -550,7 +562,14 @@ export default defineComponent({
       
       console.log('drawing', spec);
 
-      await embed('#viz', spec);
+      await embed('#viz', spec).then(result => {
+        // XXX listens to way too many events :-/
+        result.view.addEventListener('click', (event, item) => {
+          console.log('CLICK', event, item);
+          if (item && item.datum)
+            this.clipboard_path = item.datum.url; 
+        });
+      }).catch(console.warn);
     }
   }
 })
@@ -610,6 +629,7 @@ input[type="checkbox"]
 {
   display: inline-block;
   width: auto;
-}  
+}
+
 </style>
 
