@@ -346,17 +346,30 @@ export default defineComponent({
         groupby.push('__system');
         groupby.push('__environment');                
         
-        let enter_spec = {
+        let line_enter_spec = {
           x: {scale: 'x', field: '@timestamp'},
           y: {scale: 'y', field: 'pv_value'},
           strokeWidth: {'value': 2},
           tooltip: {'signal': '{pv_value: datum.pv_value, timestamp: datum.date_as_string, url: datum.url}'}
         };
+
+        let shape_enter_spec = {
+          x: {scale: 'x', field: '@timestamp'},
+          y: {scale: 'y', field: 'pv_value'},
+          strokeWidth: {'value': 2},
+          size: {'value': 30},
+          tooltip: {'signal': '{pv_value: datum.pv_value, timestamp: datum.date_as_string, url: datum.url}'}
+        };
         
         if (this.color != '')
-          enter_spec['stroke'] = color_spec;
+        {
+          line_enter_spec['stroke'] = color_spec;
+          shape_enter_spec['stroke'] = color_spec;
+          shape_enter_spec['fill'] = color_spec;
+        }
+
         if (this.shape != '')
-          enter_spec['shape'] = shape_spec;
+          shape_enter_spec['shape'] = shape_spec;
         
         marks_spec = [        
           {
@@ -373,14 +386,14 @@ export default defineComponent({
                 type: 'line',
                 from: {data: 'grouped_series'},
                 encode: {                            
-                  enter: enter_spec
+                  enter: line_enter_spec
                 }
               },
               {
                 type: 'symbol',                    
                 from: {'data': 'grouped_series'},
                 encode: {
-                  enter: enter_spec
+                  enter: shape_enter_spec
                 }
               }
             ]
