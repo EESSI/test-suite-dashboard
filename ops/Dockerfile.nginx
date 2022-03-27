@@ -1,0 +1,10 @@
+FROM node:16 as build-stage
+WORKDIR /app
+COPY ./front-end/package.json ./
+RUN npm install
+COPY ./front-end/ .
+RUN npm run build
+
+FROM nginx:alpine as production-stage
+WORKDIR /app
+COPY --from=build-stage /app/dist /app

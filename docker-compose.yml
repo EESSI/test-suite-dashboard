@@ -1,0 +1,28 @@
+version: '3'
+services:
+  backend:
+    image: ear-backend
+    build:
+        context: ./back-end
+        dockerfile: Dockerfile
+    restart: unless-stopped
+    container_name: ear-backend
+    environment:
+        HOSTNAME: ${BACKEND_HOST}
+        PORT: ${BACKEND_PORT}
+
+  nginx:
+    image: nginx
+    container_name: ear-server
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: ./ops/Dockerfile.nginx
+    depends_on:
+      - backend
+    volumes:
+      - ./ops/templates:/etc/nginx/templates
+    ports:
+      - 8080:80
+    environment:
+      BACKEND_PORT: ${BACKEND_PORT}

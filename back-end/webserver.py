@@ -12,9 +12,12 @@ import secrets
 import altair, pandas
 from altair import datum
 
-PORT = 7777
+PORT = int(os.environ.get("PORT", 7777))
 
-hostname = socket.gethostname()
+hostname = os.environ.get("HOSTNAME", socket.gethostname())
+
+print(f'Hosting on {hostname}:{PORT}')
+
 if hostname.endswith('.esc.surfsara.nl'):
     SYSTEM = 'esc'
 else:
@@ -111,7 +114,7 @@ else:
 
 # Load default config and override config from an environment variable
 app.config.update(dict(
-    SERVER='127.0.0.1:%d' % PORT,
+    SERVER='%s:%d' % (hostname, PORT),
     SECRET_KEY=secret_key
 ))
 app.config.update(TEMPLATES_AUTO_RELOAD=True)
@@ -1015,6 +1018,6 @@ if __name__ == '__main__':
     print('Listening on port %d' % port)
     
     app.debug = True
-    app.run(port=port)
+    app.run(port=port,host=hostname)
     
 
