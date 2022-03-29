@@ -1,4 +1,5 @@
 import requests
+import os
 
 class ReframeAPIError(Exception):
     pass
@@ -15,8 +16,8 @@ variable
 return: parameters, timeseries, 
 """    
 
-API_SERVER = 'https://reframe.irodspoc-sara.surf-hosted.nl:5443'
-API_BASEPATH = '/reframe_api'
+API_SERVER = os.environ.get('REFRAME_API_SERVER', 'http://reframeapi:5050')
+API_BASEPATH = os.environ.get('REFRAME_API_BASEPATH', '/reframe_api2')
 API_BASEURL = API_SERVER + API_BASEPATH
 
 def query_reframe_api(url):
