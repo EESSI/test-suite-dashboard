@@ -8,9 +8,13 @@ services:
         dockerfile: Dockerfile
     restart: unless-stopped
     container_name: ear-backend
+    ports:
+      - ${BACKEND_PORT}:${BACKEND_PORT}
     environment:
         HOSTNAME: ${BACKEND_HOST}
         PORT: ${BACKEND_PORT}
+        REFRAME_API_SERVER: ${REFRAME_API_SERVER}
+        REFRAME_API_BASEPATH: ${REFRAME_API_BASEPATH}
 
   nginx:
     image: nginx
@@ -27,5 +31,3 @@ services:
       - 8080:80
     environment:
       BACKEND_PORT: ${BACKEND_PORT}
-      REFRAME_API_SERVER: ${REFRAME_API_SERVER}
-      REFRAME_API_BASEPATH: ${REFRAME_API_BASEPATH}
