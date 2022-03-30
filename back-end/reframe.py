@@ -21,7 +21,10 @@ API_BASEPATH = os.environ.get('REFRAME_API_BASEPATH', '/reframe_api2')
 API_BASEURL = API_SERVER + API_BASEPATH
 
 def query_reframe_api(url):
-    r = requests.get(url)
+    # RUN apt-get update && apt-get install --yes ca-certificates
+    # ENV REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+    # https://git.ia.surfsara.nl/visalisation/ear-visualization/-/issues/57
+    r = requests.get(url, verify=False)
     if r.status_code != 200:
         raise ReframeAPIError('Request to Reframe API (%s) failed with code %d' % (url, r.status_code))
     return r.json()
