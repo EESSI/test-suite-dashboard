@@ -62,7 +62,7 @@
           <div class="align-self-center d-flex flex-column" :title="ce.tooltip">
             <!-- <h6 class="align-self-start"> {{ ce.type }}: </h6> -->
             <div class="d-flex flex-row align-items-center align-self-center">
-              <img class="icon mr-2" :src="`http://localhost:7777${ce.icon}`"/>
+              <img class="icon mr-2" :src="`${process.env.BACKEND_HOST}:${process.env.BACKEND_PORT}${ce.icon}`"/>
               <div class="d-flex flex-row align-items-center">
                 <strong class="mr-1"> {{ ce.value.toFixed(6) }} </strong>
                 <small> {{ ce.unit }} </small>

@@ -137,6 +137,8 @@ interface Query {
     ids: string[]
 }
 
+const BACKEND_URL = `${process.env.BACKEND_HOST}:${process.env.BACKEND_PORT}`; 
+
 export default createStore({
   state: {
       jobData: new Array<JobInfo>(),
@@ -173,7 +175,7 @@ export default createStore({
   },
   actions: {
       get_jobdata({commit, state}, {queryData}){
-          return fetch('http://localhost:7777/job-stats', { 
+          return fetch(`${BACKEND_URL}/job-stats`, { 
                 method: 'POST',
                 body: JSON.stringify(queryData),
                 headers: {
@@ -194,7 +196,7 @@ export default createStore({
             })
       },
       get_roofline_data({commit}){
-        return fetch('http://localhost:7777/roofline-data', { 
+        return fetch(`${BACKEND_URL}/roofline-data`, { 
                 method: 'POST',
                 headers: {
                     "Content-type": "application/json; charset=UTF-8"

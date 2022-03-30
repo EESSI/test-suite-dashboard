@@ -30,4 +30,7 @@ services:
     ports:
       - 8080:80
     environment:
+      BACKEND_HOST: ${BACKEND_HOST}
       BACKEND_PORT: ${BACKEND_PORT}
+      REFRAME_API_SERVER: ${REFRAME_API_SERVER}
+      REFRAME_API_BASEPATH: ${REFRAME_API_BASEPATH}

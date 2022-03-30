@@ -99,7 +99,7 @@ import { Spec, Axis, Scale, Signal, Transforms, ValuesData } from 'vega-typings'
 import embed from 'vega-embed';
 import axios from 'axios';
 
-const BASEURL = 'http://localhost:7777';
+const BACKEND_URL = `${process.env.BACKEND_HOST}:${process.env.BACKEND_PORT}`;
 
 export default defineComponent({
   name: 'ReframeDashboard',
@@ -136,20 +136,20 @@ export default defineComponent({
     }
   },
   async mounted() {      
-      let src = await axios(`${BASEURL}/reframe-groups`)
+      let src = await axios(`${BACKEND_URL}/reframe-groups`)
       this.groups = src.data;    
   },
   watch:{
   },
   methods:{
     async groupChanged() {
-      let src = await axios(`${BASEURL}/reframe-tests/${this.group}`)
+      let src = await axios(`${BACKEND_URL}/reframe-tests/${this.group}`)
       this.tests = src.data
     },
     async testChanged() {      
       // get updated records data
       this.fetching_data = true;
-      let src = await axios(`${BASEURL}/reframe-records/${this.group}/${this.test}`)  
+      let src = await axios(`${BACKEND_URL}/reframe-records/${this.group}/${this.test}`)  
       this.fetching_data = false;
       
       let data = src.data;          
