@@ -99,7 +99,7 @@ import { Spec, Axis, Scale, Signal, Transforms, ValuesData } from 'vega-typings'
 import embed from 'vega-embed';
 import axios from 'axios';
 
-const BACKEND_URL = `${process.env.BACKEND_HOST}:${process.env.BACKEND_PORT}`;
+const BACKEND_URL = `${process.env.VUE_APP_BACKEND_URL}`;
 
 export default defineComponent({
   name: 'ReframeDashboard',

@@ -137,7 +137,7 @@ interface Query {
     ids: string[]
 }
 
-const BACKEND_URL = `${process.env.BACKEND_HOST}:${process.env.BACKEND_PORT}`; 
+const BACKEND_URL = `${process.env.VUE_APP_BACKEND_URL}`; 
 
 export default createStore({
   state: {

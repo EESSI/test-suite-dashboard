@@ -1,9 +1,15 @@
 FROM node:16 as build-stage
+
+ARG BACKEND_HOST=0.0.0.0
+ARG BACKEND_PORT=7777
+ENV VUE_APP_BACKEND_URL=$BACKEND_HOST:$BACKEND_PORT
+
 WORKDIR /app
 COPY ./front-end/package.json ./
 RUN npm install
 COPY ./front-end/ .
 RUN npm run build
+
 FROM nginx:alpine as production-stage
 RUN rm /etc/nginx/conf.d/default.conf
 ADD ./ops/templates/default.conf.template /etc/nginx/templates/default.conf.template

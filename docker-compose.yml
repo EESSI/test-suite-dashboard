@@ -23,6 +23,9 @@ services:
     build:
       context: .
       dockerfile: ./ops/Dockerfile.nginx
+      args:
+        BACKEND_HOST: ${BACKEND_HOST}
+        BACKEND_PORT: ${BACKEND_PORT}
     depends_on:
       - backend
     volumes:
