@@ -2,14 +2,19 @@ version: '3'
 services:
   backend:
     image: ear-backend
+    hostname: ear-backend
     build:
         context: ./back-end
         dockerfile: Dockerfile
     restart: unless-stopped
     container_name: ear-backend
+    ports:
+      - ${BACKEND_PORT}:${BACKEND_PORT}
     environment:
         HOSTNAME: ${BACKEND_HOST}
         PORT: ${BACKEND_PORT}
+        REFRAME_API_SERVER: ${REFRAME_API_SERVER}
+        REFRAME_API_BASEPATH: ${REFRAME_API_BASEPATH}
 
   nginx:
     image: nginx

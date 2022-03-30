@@ -13,7 +13,6 @@ import altair, pandas
 from altair import datum
 
 PORT = int(os.environ.get("PORT", 7777))
-
 hostname = os.environ.get("HOSTNAME", socket.gethostname())
 
 print(f'Hosting on {hostname}:{PORT}')
@@ -452,14 +451,11 @@ def job_stats():
 @app.route('/reframe-data', methods=['POST'])
 def reframe_data():
 
-    REFRAME_URL = 'https://reframe.irodspoc-sara.surf-hosted.nl:5443/reframe_api/tests'
-
     R = request.json
     res = {}
 
     try:
-
-        url = REFRAME_URL
+        url = API_BASEURL + '/tests'
 
         if 'group' not in R:            
             rr = query_reframe_api(url)
