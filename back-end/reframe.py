@@ -104,7 +104,7 @@ def gather_reframe_records(q_group, q_test, q_system=None, q_environment=None, q
         #print('SYSTEM', system)
         
         URL = TEST_BASEURL+'/'+system
-        
+
         if q_environment is None:
             # Query available environments
             rr = query_reframe_api(URL)

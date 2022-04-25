@@ -197,9 +197,9 @@ export default defineComponent({
       ]
 
       let transforms : Array<Transforms> = [
-        {type: 'collect', sort: {field: '@timestamp'}},
+        {type: 'collect', sort: {field: 'timestamp'}},
         {type: 'filter', expr: `datum.pv_name == "${this.variable}"`},
-        {type: 'formula', expr: 'timeFormat(datum["@timestamp"], "%Y-%m-%d %H:%M:%S")', 'as': 'date_as_string'}
+        {type: 'formula', expr: 'timeFormat(datum["timestamp"], "%Y-%m-%d %H:%M:%S")', 'as': 'date_as_string'}
       ]
         
       if (this.system != '*')
@@ -217,11 +217,11 @@ export default defineComponent({
           name: 'records',
           format: {
             type: 'json',
-            // "@timestamp": "2021-09-20T16:14:09+02:00" 
-            parse: {'@timestamp': 'date'}
+            // "timestamp": "2021-09-20T16:14:09+02:00" 
+            parse: {'timestamp': 'date'}
             // XXX this doesn't work although the docs say so. it turns the date into
             // a string field instead of a Date value
-            //'parse': {'@timestamp': "date:'%Y-%m-%dT%H:%M:%S%Z'"}
+            //'parse': {'timestamp': "date:'%Y-%m-%dT%H:%M:%S%Z'"}
           },
           transform : transforms,
           values: null,
@@ -333,7 +333,7 @@ export default defineComponent({
           name: 'x',
           type: 'time',
           range: 'width',
-          domain: {'data': 'records', 'field': '@timestamp'}
+          domain: {'data': 'records', 'field': 'timestamp'}
         });
         
         axes_spec.push({
@@ -347,14 +347,14 @@ export default defineComponent({
         groupby.push('__environment');                
         
         let line_enter_spec = {          
-          x: {scale: 'x', field: '@timestamp'},
+          x: {scale: 'x', field: 'timestamp'},
           y: {scale: 'y', field: 'pv_value'},
           strokeWidth: {'value': 2},
           tooltip: {'signal': '{pv_value: datum.pv_value, timestamp: datum.date_as_string, url: datum.url}'}
         };
 
         let shape_enter_update_spec = {
-          x: {scale: 'x', field: '@timestamp'},
+          x: {scale: 'x', field: 'timestamp'},
           y: {scale: 'y', field: 'pv_value'},
           strokeWidth: {'value': 2},
           size: {'value': 30},

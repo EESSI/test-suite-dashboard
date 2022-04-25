@@ -16,6 +16,6 @@ server {
       root   /usr/share/nginx/html;
     }
     location /api {
-        proxy_pass http://api_upstream;
+        proxy_pass http://api_upstream/;
     }
 }
