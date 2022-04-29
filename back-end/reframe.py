@@ -33,7 +33,7 @@ def query_reframe_parameters(q_group, q_test):
     
     TEST_BASEURL = API_BASEURL + '/tests/' + q_group + '/' + q_test
 
-    parameters = { k: [e['key'] for e in l] for (k,l) in query_reframe_api(TEST_BASEURL+'/_params')['params'].items()}
+    parameters = { 'tp_'+k: [l['key']] for (k,l) in query_reframe_api(TEST_BASEURL+'/_params')['params'].items()}
     
     return parameters
     
@@ -144,7 +144,7 @@ def gather_reframe_records(q_group, q_test, q_system=None, q_environment=None, q
                 #print('VARIABLE', variable)
                 
                 URL = TEST_BASEURL+'/'+system+'/'+environment+'/'+variable
-                
+
                 timeseries_data = query_reframe_api(URL+'/_timeseries')
                 
                 for record in timeseries_data['timeseries']:
