@@ -14,3 +14,21 @@ Both back and front-end can be run with the following command in the root direct
 
 
 **Disclaimer**: This is still in development and how both the back and front-end will be deployed might change, for instance the environment variables needed to connect to the databases are not properly implemented yet.
+
+## Build and deploy containers on the ResearchCloud instance
+Building and pushing the containers to the registry
+ ```
+ cd back-end/
+ docker build -t registry.gitlab.com/stefan.wolfsheimer/ear-visualization-registry/back-end .
+ docker build -t  registry.gitlab.com/stefan.wolfsheimer/ear-visualization-registry/ear-server ops/ -f ./ops/Dockerfile.nginx
+ docker push registry.gitlab.com/stefan.wolfsheimer/ear-visualization-registry/ear-server
+ docker push registry.gitlab.com/stefan.wolfsheimer/ear-visualization-registry/back-end
+ ```
+
+ Live deployement on the RC VM:
+ ```
+ cd reframe-api/
+ docker-compose pull
+ docker-compose up -d --no-deps backend
+ docker-compose up -d --no-deps ngnix
+ ```
