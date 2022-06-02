@@ -15,6 +15,12 @@ from altair import datum
 PORT = int(os.environ.get("PORT", 7777))
 hostname = os.environ.get("HOSTNAME", socket.gethostname())
 
+EARDB_USER = os.environ.get("EARDB_USER", "earcmd")
+EARDB_PASSWD = os.environ.get("EARDB_PASSWD", open('passwd','rt').read().strip())
+EARDB_HOST = os.environ.get("EARDB_HOST", "127.0.0.1")
+EARDB_PORT = int(os.environ.get("EARDB_PORT", 3306))
+EARDB_NAME = os.environ.get("EARDB_NAME", "EAR")
+
 print(f'Hosting on {hostname}:{PORT}')
 
 if hostname.endswith('.esc.surfsara.nl'):
@@ -31,11 +37,11 @@ def get_db():
 
         try:
             g.db = mariadb.connect(
-                    user="earcmd",
-                    password=open('passwd','rt').read().strip(),
-                    host="127.0.0.1",
-                    port=3306,
-                    database="EAR")
+                    user=EARDB_USER,
+                    password=EARDB_PASSWD,
+                    host=EARDB_HOST,
+                    port=EARDB_PORT,
+                    database=EARDB_NAME)
         except mariadb.Error as e:
             print(f"Error connecting to MariaDB: {e}")
             sys.exit(1)
