@@ -16,10 +16,17 @@ PORT = int(os.environ.get("PORT", 7777))
 hostname = os.environ.get("HOSTNAME", socket.gethostname())
 
 EARDB_USER = os.environ.get("EARDB_USER", "earcmd")
-EARDB_PASSWD = os.environ.get("EARDB_PASSWD", open('passwd','rt').read().strip())
+EARDB_PASSWD = os.environ.get("EARDB_PASSWD", "PASSWORD_MISSING")
 EARDB_HOST = os.environ.get("EARDB_HOST", "127.0.0.1")
 EARDB_PORT = int(os.environ.get("EARDB_PORT", 3306))
 EARDB_NAME = os.environ.get("EARDB_NAME", "EAR")
+
+print(f'''EAR DB config:
+    - User: {EARDB_USER}
+    - Host: {EARDB_HOST}
+    - port: {EARDB_PORT}
+    - db name: {EARDB_NAME}
+    ''')
 
 print(f'Hosting on {hostname}:{PORT}')
 
@@ -199,7 +206,7 @@ def protected():
 def index():
     return render_template('index.html')
             
-@app.route('/roofline-data', methods=['POST'])
+@app.route('/roofline-data')
 def roofline_data():
     
     db = get_db()
@@ -217,17 +224,19 @@ def roofline_data():
     
     res = []
     for job_id, num_nodes, gflops_sum, gbs_sum, intensity_sum, glops_per_joule_sum in cur:
-        if glops_per_joule_sum is None:
-            # Seems DC_power can sometimes be 0, e.g. job 1933, signature 6433
-            glops_per_joule_sum = 0
-        res.append(dict(
-            job_id=job_id, 
-            nodes=num_nodes,             
-            avg_gbs=gbs_sum/num_nodes, 
-            avg_intensity=intensity_sum/num_nodes,
-            avg_gflops_per_second=gflops_sum/num_nodes,             
-            avg_gflops_per_joule=glops_per_joule_sum/num_nodes
-        ))
+        if intensity_sum is not None and num_nodes is not None:
+            # Some data had either intensity_sum or num_nodes none
+            if glops_per_joule_sum is None:
+                # Seems DC_power can sometimes be 0, e.g. job 1933, signature 6433
+                glops_per_joule_sum = 0
+            res.append(dict(
+                job_id=job_id, 
+                nodes=num_nodes,             
+                avg_gbs=gbs_sum/num_nodes, 
+                avg_intensity=intensity_sum/num_nodes,
+                avg_gflops_per_second=gflops_sum/num_nodes,             
+                avg_gflops_per_joule=glops_per_joule_sum/num_nodes
+            ))
     
     return jsonify(res)
 

@@ -2,8 +2,10 @@
   <!-- This should be styled better without 2 divs but somehow h-100 only works when the outer div doesn't have a margin -->
   <div class="d-flex h-100 flex-column">
     <div class="d-flex card shadow p-2 m-1 h-100">
-      <router-link to="/" class="mb-1"><img src="@/assets/energy.png" class="nav-button"/></router-link>
-      <router-link to="/reframe"><img src="@/assets/reframe.png" class="nav-button"/></router-link>
+      <router-link to="/" class="mb-1 nav-button"><img src="@/assets/energy.png" class="w-100"/></router-link>
+      <router-link to="/reframe" class="nav-button"><img src="@/assets/reframe.png" class="w-100"/></router-link>
+      <router-link to="/xalt" class="nav-button"><img src="@/assets/XALT_Sticker.png" class="w-100" /></router-link>
+      <router-link to="/about" class="nav-button"><img src="@/assets/about.png"  class="w-100"/></router-link>
     </div>
   </div>
   <router-view/>
@@ -31,6 +33,9 @@
 }
 
 .nav-button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
   width:40px;
   height:40px;
   border-radius: 4px;

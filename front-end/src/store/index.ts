@@ -197,7 +197,7 @@ export default createStore({
       },
       get_roofline_data({commit}){
         return fetch(`${BACKEND_URL}/roofline-data`, { 
-                method: 'POST',
+                method: 'GET',
                 headers: {
                     "Content-type": "application/json; charset=UTF-8"
                 },
