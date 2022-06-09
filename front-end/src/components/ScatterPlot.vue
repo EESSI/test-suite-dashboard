@@ -87,7 +87,7 @@ export default defineComponent({
     const pointSize =4
 
     const zoom : d3.ZoomBehavior<SVGSVGElement, unknown> = d3.zoom<SVGSVGElement, unknown>()
-      .scaleExtent([0.5, 32])
+      .scaleExtent([0.1, 32])
       .on("zoom", zoomed);
 
     const xAxis = (g, x) => g

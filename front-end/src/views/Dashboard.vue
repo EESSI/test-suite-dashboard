@@ -62,7 +62,7 @@
           <div class="align-self-center d-flex flex-column" :title="ce.tooltip">
             <!-- <h6 class="align-self-start"> {{ ce.type }}: </h6> -->
             <div class="d-flex flex-row align-items-center align-self-center">
-              <img class="icon mr-2" :src="`${process.env.VUE_APP_BACKEND_URL}${ce.icon}`"/>
+              <img class="icon mr-2" :src="`${backendurl}${ce.icon}`"/>
               <div class="d-flex flex-row align-items-center">
                 <strong class="mr-1"> {{ ce.value.toFixed(6) }} </strong>
                 <small> {{ ce.unit }} </small>
@@ -144,6 +144,8 @@ import { useStore } from 'vuex'
 import { JobInfo, StepInfo, NodeInfo, JobRoofData } from '../store'
 import numeral from 'numeral'
 
+const BACKEND_URL = `${process.env.VUE_APP_BACKEND_URL}`;
+
 interface TableJobInfo extends Omit<JobInfo, 'steps' | 'consumption_equivalents' | 'slurm_data'> {
   steps:any[],
 }
@@ -191,6 +193,8 @@ export default defineComponent({
 
     const ids = ref("");
     const username = ref("");
+
+    const backendurl = ref(BACKEND_URL);
 
     const activeTab = ref("job")
 
@@ -394,7 +398,8 @@ export default defineComponent({
         horizontalBarData,
         hoverJobInformation,
         activeJobInformation,
-        tooltipPos
+        tooltipPos,
+        backendurl
     }
   }
 });
