@@ -8,15 +8,17 @@ Requirements:
 
 - Docker compose: ^1.29
 
+Before building set copy the `.env.sample` file to `.env` and set the variables to your own situation.
+
 Both back and front-end can be run with the following command in the root directory of the project:
 
 `docker-compose up --build`
 
-
-**Disclaimer**: This is still in development and how both the back and front-end will be deployed might change, for instance the environment variables needed to connect to the databases are not properly implemented yet.
+Currently the EAR database is located on the ResearchCloud instance and only accessable from there. You can, however, run the database locally by copying the backup tar from the ResearchCloud: `/data/datasets/mariabackup.tar`. Then you can run the **Restoring the backup** step from this article: https://mariadb.com/kb/en/full-backup-and-restore-with-mariabackup/.
 
 ## Build and deploy containers on the ResearchCloud instance
-Building and pushing the containers to the registry
+
+Build locally and push the containers to the registry:
  ```
  cd back-end/
  docker build -t registry.gitlab.com/stefan.wolfsheimer/ear-visualization-registry/back-end .
@@ -25,10 +27,10 @@ Building and pushing the containers to the registry
  docker push registry.gitlab.com/stefan.wolfsheimer/ear-visualization-registry/back-end
  ```
 
- Live deployement on the RC VM:
+ Live deployement on the RC VM (as user `stefanwo`):
  ```
  cd reframe-api/
  docker-compose pull
  docker-compose up -d --no-deps backend
- docker-compose up -d --no-deps ngnix
+ docker-compose up -d --no-deps nginx
  ```
