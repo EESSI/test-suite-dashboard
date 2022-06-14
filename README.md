@@ -20,9 +20,9 @@ Currently the EAR database is located on the ResearchCloud instance and only acc
 
 Build locally and push the containers to the registry:
  ```
+ docker build -t  registry.gitlab.com/stefan.wolfsheimer/ear-visualization-registry/ear-server ops/ -f ./ops/Dockerfile.nginx
  cd back-end/
  docker build -t registry.gitlab.com/stefan.wolfsheimer/ear-visualization-registry/back-end .
- docker build -t  registry.gitlab.com/stefan.wolfsheimer/ear-visualization-registry/ear-server ops/ -f ./ops/Dockerfile.nginx
  docker push registry.gitlab.com/stefan.wolfsheimer/ear-visualization-registry/ear-server
  docker push registry.gitlab.com/stefan.wolfsheimer/ear-visualization-registry/back-end
  ```
