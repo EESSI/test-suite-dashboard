@@ -144,7 +144,7 @@ import { useStore } from 'vuex'
 import { JobInfo, StepInfo, NodeInfo, JobRoofData } from '../store'
 import numeral from 'numeral'
 
-const BACKEND_URL = `${process.env.VUE_APP_BACKEND_URL}`;
+const BACKEND_URL = `${process.env.VUE_APP_EAR_BACKEND_URL}`;
 
 interface TableJobInfo extends Omit<JobInfo, 'steps' | 'consumption_equivalents' | 'slurm_data'> {
   steps:any[],

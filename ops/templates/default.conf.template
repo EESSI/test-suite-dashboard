@@ -1,6 +1,11 @@
-upstream api_upstream {
+upstream api_upstream_ear {
     keepalive 300;
-    server backend:${BACKEND_PORT};
+    server ${EAR_BACKEND_HOST}:${EAR_BACKEND_PORT};
+}
+
+upstream api_upstream_reframe {
+    keepalive 300;
+    server ${REFRAME_BACKEND_HOST}:${REFRAME_BACKEND_PORT};
 }
 
 server {
@@ -15,7 +20,11 @@ server {
     location = /50x.html {
       root   /usr/share/nginx/html;
     }
-    location /api {
-        proxy_pass http://api_upstream/;
+    location /ear-backend {
+        proxy_pass http://api_upstream_ear/;
     }
+    location /reframe-backend {
+        proxy_pass http://api_upstream_reframe/;
+    }
+
 }

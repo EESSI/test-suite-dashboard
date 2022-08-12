@@ -1,6 +1,7 @@
 FROM node:16 as build-stage
 
-ENV VUE_APP_BACKEND_URL=/api
+ENV VUE_APP_REFRAME_BACKEND_URL=/reframe-backend
+ENV VUE_APP_EAR_BACKEND_URL=/ear-backend
 
 WORKDIR /app
 COPY ./front-end/package.json ./
@@ -9,6 +10,7 @@ COPY ./front-end/ .
 RUN npm run build
 
 FROM nginx:alpine as production-stage
+RUN apk add busybox-extras
 RUN rm /etc/nginx/conf.d/default.conf
 ADD ./ops/templates/default.conf.template /etc/nginx/templates/default.conf.template
 WORKDIR /app
