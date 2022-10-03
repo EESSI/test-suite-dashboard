@@ -4,9 +4,9 @@ ENV VUE_APP_REFRAME_BACKEND_URL=/reframe-backend
 ENV VUE_APP_EAR_BACKEND_URL=/ear-backend
 
 WORKDIR /app
-COPY ./front-end/package.json ./
+COPY ./package.json ./
 RUN npm install
-COPY ./front-end/ .
+COPY ./ .
 RUN npm run build
 
 FROM nginx:alpine as production-stage
