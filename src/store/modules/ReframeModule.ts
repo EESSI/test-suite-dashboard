@@ -1,0 +1,248 @@
+interface ReframeItem {
+  doc_count: number,
+  key: string,
+  name: string,
+  url: string
+}
+
+interface ReframeItems {
+  current_url: string,
+  parent_url: string,
+  size: number,
+  tests: ReframeItem[]
+}
+
+interface ParamConfig {
+  query: string
+}
+
+interface ReframeParamConfigs{
+  current_url: string,
+  doc_count: number,
+  parameter_config: ParamConfig[],
+  parent_url: string,
+}
+
+interface Record{
+  __system: string,
+  __toolchain: string,
+  __variable: string,
+  id: number,
+  pv_name: string,
+  pv_reference: number,
+  pv_thres_lower: string,
+  pv_thres_upper: string,
+  pv_unit: string,
+  pv_value: string,
+  timestamp: string,
+}
+
+interface ReframeState {
+  groups: ReframeItem[],
+  tests: ReframeItem[],
+  systems: ReframeItem[],
+  toolchains: ReframeItem[],
+  variables: ReframeItem[],
+  parameters: string[], 
+  paramConfigs: ReframeParamConfigs,
+  fetchingData: boolean,
+  currentQuery: string,
+  currentRecords: Record[],
+}
+
+const REFRAME_API_URL = `${process.env.VUE_APP_REFRAME_API_URL}`;
+
+export default {
+    namespaced: true,
+    state: (): ReframeState => ({
+      groups: [],
+      tests: [],
+      systems: [],
+      toolchains: [],
+      variables: [],
+      parameters: [],
+      paramConfigs: null,
+      fetchingData: false,
+      currentQuery: '',
+      currentRecords: [],
+    }),
+    mutations: {
+      SET_GROUPS(state, payload: ReframeItem[]){
+        state.groups = payload;
+      },
+      SET_TESTS(state, payload: ReframeItem[]){
+        state.tests = payload;
+      },
+      SET_SYSTEMS(state, payload: ReframeItem[]){
+        state.systems = payload;
+      },
+      SET_TOOLCHAINS(state, payload: ReframeItem[]){
+        state.toolchains = payload;
+      },
+      SET_VARIABLES(state, payload: ReframeItem[]){
+        state.variables = payload;
+      },
+      SET_PARAMETERS(state, payload: string[]){
+        state.parameters = payload;
+      },
+      SET_PARAMCONFIGS(state, payload: ReframeParamConfigs){
+        state.parameterConfigs = payload;
+      },
+      SET_FETCHING_DATA(state, payload: boolean){
+        state.fetchingData = payload;
+      },
+      SET_CURRENT_QUERY(state, payload: string){
+        state.currentQuery = payload;
+      },
+      SET_CURRENT_RECORDS(state, payload: Record[]){
+        state.currentRecords = payload;
+      },
+    },
+    actions: {
+      apiGetQuery({commit},{url}){
+        return fetch(url, { 
+                  method: 'GET',
+                  headers: {
+                      "Content-type": "application/json; charset=UTF-8"
+                  },
+              })
+              .then((response) => {
+                if(response.ok){
+                  return response.json();
+                }
+                else{
+                  throw new Error(`API responded with ${response.statusText}..`)
+                }
+              })
+              
+      },
+      get_groups({commit, dispatch}){
+        commit('SET_FETCHING_DATA', true)
+        return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests`})
+          .then((responseData: any)=>{
+              commit('SET_GROUPS', responseData.tests.tests)
+          })
+          .finally(()=>{
+            commit('SET_FETCHING_DATA', false)
+          })
+      },
+      get_tests({commit, dispatch},{group}){
+        commit('SET_FETCHING_DATA', true)
+        return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}`})
+          .then((responseData: any)=>{
+              commit('SET_TESTS', responseData.tests.tests)
+          })
+          .finally(()=>{
+            commit('SET_FETCHING_DATA', false)
+          })
+      },
+      get_systems({commit, dispatch},{group,test}){
+        commit('SET_FETCHING_DATA', true)
+        return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}`})
+          .then((responseData: any)=>{
+              commit('SET_SYSTEMS', responseData.tests.tests)
+          })
+          .finally(()=>{
+            commit('SET_FETCHING_DATA', false)
+          })
+      },
+      get_toolchains({commit, dispatch},{group,test,system}){
+        commit('SET_FETCHING_DATA', true)
+        return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}/${system}`})
+          .then((responseData: any)=>{
+              commit('SET_TOOLCHAINS', responseData.tests.tests)
+          })
+          .finally(()=>{
+            commit('SET_FETCHING_DATA', false)
+          })
+      },
+      get_variables({commit, dispatch},{group,test,system,toolchain}){
+        commit('SET_FETCHING_DATA', true)
+        return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}/${system}/${toolchain}`})
+          .then((responseData: any)=>{
+              commit('SET_VARIABLES', responseData.tests.tests)
+          })
+          .finally(()=>{
+            commit('SET_FETCHING_DATA', false)
+          })
+      },
+      get_parameters({commit, dispatch},{group,test}){
+        commit('SET_FETCHING_DATA', true)
+        return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}/_params`})
+          .then((responseData: any)=>{
+              commit('SET_PARAMCONFIGS', responseData)
+              const occuringParams = {}
+              responseData.parameter_config.forEach((paramConfig)=>{
+                Object.keys(paramConfig).forEach((key : string)=>{
+                  if(key!='query'){
+                    if(!(key in occuringParams)){
+                      occuringParams[key] = new Set()
+                    }
+                    occuringParams[key].add(paramConfig[key])
+                  }
+                })
+              })
+              const params = []
+              Object.keys(occuringParams).forEach((key)=>{
+                const param = {"key":key, "values":Array.from(occuringParams[key].values())}
+                params.push(param)
+              })
+              commit('SET_PARAMETERS', params)
+          })
+          .finally(()=>{
+            commit('SET_FETCHING_DATA', false)
+          })
+      },
+      get_record_aggregation({commit, dispatch},{group, test}){
+        commit('SET_FETCHING_DATA', true)
+        return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}`})
+          .then((systemResponseData: any)=>{
+            const systems = systemResponseData.tests.tests
+            commit('SET_SYSTEMS', systems)
+            return Promise.all(systems.map((system)=>{
+                return new Promise((res)=>{ // Small time out promise to solve api backend problems 
+                  setTimeout(()=>res(dispatch('apiGetQuery', {'url':`${system.url}`})),200)
+                })
+              }))
+          })
+          .then((toolchainResponseData: any)=>{
+            return Promise.all(toolchainResponseData.reduce((acc, d, i)=>{
+                const toolchains = d.tests.tests
+                const occuringToolchains = new Set()
+                toolchains.forEach((toolchain)=>occuringToolchains.add(toolchain.key))
+                commit('SET_TOOLCHAINS', Array.from(occuringToolchains.values()))
+                const variablePromises = toolchains.map((toolchain)=>{
+                  return dispatch('apiGetQuery', {'url':`${toolchain.url}`})
+                })
+                return acc.concat(variablePromises)
+              },[]))
+          })
+          .then((variableResponseData: any)=>{
+            return Promise.all(variableResponseData.reduce((acc, d, i)=>{
+                const variables = d.tests.tests
+                const occuringVariables = new Set()
+                variables.forEach((variable)=>occuringVariables.add(variable.key))
+                commit('SET_VARIABLES', Array.from(occuringVariables.values()))
+                const recordPromises = variables.map((variable)=>{
+                  return dispatch('apiGetQuery', {'url':`${variable.url}/_timeseries`})
+                })
+                return acc.concat(recordPromises)
+              },[]))
+          })
+          .then((recordResponseData: any)=>{
+            const records = []
+            recordResponseData.forEach((timeseries)=>{
+              records.push(timeseries.timeseries.map((record)=>{
+                return {...record, ...{'__system':encodeURIComponent(timeseries.system), '__toolchain':encodeURIComponent(timeseries.environment), '__variable':encodeURIComponent(timeseries.prefvar)}}
+              }))
+            })
+            commit('SET_CURRENT_RECORDS', records.flat(1))
+          })
+          .finally(()=>{
+            commit('SET_FETCHING_DATA', false)
+          })
+      }
+    },
+}
+
+export {ReframeState, ReframeItem, Record}

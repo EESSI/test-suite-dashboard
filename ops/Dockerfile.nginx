@@ -1,6 +1,6 @@
 FROM node:16 as build-stage
 
-ENV VUE_APP_REFRAME_BACKEND_URL=/reframe-backend
+ENV VUE_APP_REFRAME_API_URL=/reframe-api
 ENV VUE_APP_EAR_BACKEND_URL=/ear-backend
 
 WORKDIR /app
