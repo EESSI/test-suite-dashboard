@@ -195,17 +195,17 @@ export default defineComponent({
           .attr("width", x.bandwidth())
           .attr('fill', (d,i)=>d.name==activeJob.value?colors.active:colors.owned)
           .style('cursor', "pointer")
-          .on("click", (e,d)=>{store.commit("SET_ACTIVE_JOB", d.name)})
+          .on("click", (e,d)=>{store.commit("ear/SET_ACTIVE_JOB", d.name)})
           .on("mouseover", (e,d)=>{
-            store.commit("SET_TOOLTIP_POS", [e.pageX, e.pageY])
-            store.commit("SET_HOVER_JOB", d.name)
+            store.commit("ear/SET_TOOLTIP_POS", [e.pageX, e.pageY])
+            store.commit("ear/SET_HOVER_JOB", d.name)
           })
           .on("mousemove", (e)=>{
-            store.commit("SET_TOOLTIP_POS", [e.pageX, e.pageY])
+            store.commit("ear/SET_TOOLTIP_POS", [e.pageX, e.pageY])
           })
           .on("mouseout", ()=>{
-            store.commit("SET_TOOLTIP_POS", [Number.MAX_VALUE, Number.MAX_VALUE])
-            store.commit("SET_HOVER_JOB", undefined)
+            store.commit("ear/SET_TOOLTIP_POS", [Number.MAX_VALUE, Number.MAX_VALUE])
+            store.commit("ear/SET_HOVER_JOB", undefined)
           });
 
       svg.append("g")   

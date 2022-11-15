@@ -141,7 +141,7 @@ import ScatterPlot from '@/components/ScatterPlot.vue';
 import HorizontalBarPlot from '@/components/HorizontalBarPlot.vue';
 import Tooltip from '@/components/Tooltip.vue';
 import { useStore } from 'vuex'
-import { JobInfo, StepInfo, NodeInfo, JobRoofData } from '../store'
+import { JobInfo, StepInfo, NodeInfo, JobRoofData } from '../store/modules/EarModule'
 import numeral from 'numeral'
 
 const BACKEND_URL = `${process.env.VUE_APP_EAR_BACKEND_URL}`;
@@ -199,7 +199,7 @@ export default defineComponent({
     const activeTab = ref("job")
 
     const activeJob = computed(()=> {
-      return store.state.activeJob      
+      return store.state.ear.activeJob      
     })
 
     const availableJobs : ComputedRef<Array<number>> = computed(()=>jobData.value.map((job: JobInfo)=>job.job_id))
@@ -209,7 +209,7 @@ export default defineComponent({
     const excludePlotColumns = ['consumption_equivalents', 'slurm_data', 'app_name', 'policy', 'steps', 'node_data', 'node']
 
     const jobData = computed(() => {
-      return store.state.jobData
+      return store.state.ear.jobData
     })
 
     const consumptionEquivalents = computed(()=> {
@@ -223,7 +223,7 @@ export default defineComponent({
 
     // When new job data comes in change active job to first job in the list
     watch(jobData, ()=>{
-      store.commit('SET_ACTIVE_JOB', undefined)
+      store.commit('ear/SET_ACTIVE_JOB', undefined)
     })
 
     const tableData = computed(() => {
@@ -290,13 +290,13 @@ export default defineComponent({
     })
 
     const performanceRoofLineData = computed(() => {
-      return store.state.roofLineData.map((d : JobRoofData)=>{
+      return store.state.ear.roofLineData.map((d : JobRoofData)=>{
         return {'name':d.job_id, 'x':d.avg_intensity, 'y':d.avg_gflops_per_second, 'owned':d.owned}
       });
     })
 
     const energyRoofLineData = computed(() => {
-      return store.state.roofLineData.map((d : JobRoofData)=>{
+      return store.state.ear.roofLineData.map((d : JobRoofData)=>{
         return {'name':d.job_id, 'x':d.avg_intensity, 'y':d.avg_gflops_per_joule, 'owned':d.owned}
       });
     })
@@ -317,16 +317,16 @@ export default defineComponent({
     })
 
     const tooltipPos = computed(() => {
-      return store.state.tooltipPos
+      return store.state.ear.tooltipPos
     })
 
     function submitQuery(){
       let idsArr : string[] = ids.value.split(',')
       if(username.value.length != 0){
-        store.dispatch('get_jobdata', {'queryData':{'user':username.value}})
+        store.dispatch('ear/get_jobdata', {'queryData':{'user':username.value}})
       }
       else{
-        store.dispatch('get_jobdata', {'queryData':{'ids':idsArr}})
+        store.dispatch('ear/get_jobdata', {'queryData':{'ids':idsArr}})
       }
     }
 
@@ -335,15 +335,15 @@ export default defineComponent({
     }
 
     onMounted(() => {
-      store.dispatch('get_roofline_data')
+      store.dispatch('ear/get_roofline_data')
     })    
 
     const hoverJobInformation = computed(()=> {
-      return formatJobInformation(store.state.hoverJob)
+      return formatJobInformation(store.state.ear.hoverJob)
     })
 
     const activeJobInformation = computed(()=> {
-      return formatJobInformation(store.state.activeJob)
+      return formatJobInformation(store.state.ear.activeJob)
     })
 
     function formatJobInformation(job){
@@ -351,7 +351,7 @@ export default defineComponent({
       if(job){
         fjd = {}
         let jd = jobData.value.find((d:JobInfo)=>d.job_id==job)
-        let rld = store.state.roofLineData.find((d:JobRoofData)=>d.job_id==job)
+        let rld = store.state.ear.roofLineData.find((d:JobRoofData)=>d.job_id==job)
         let sd = jd?jd.steps[0]:null
 
         Object.entries(userFaceValueUnitMapping).forEach(([key, mapping])=>{

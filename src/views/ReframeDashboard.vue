@@ -4,28 +4,32 @@
   
     <div class="d-flex card shadow m-1 p-2 flex-row">
       <div class="mr-2">
-        <button class="btn h-100" style="width:120px;" :class="[fetching_data ? 'btn-danger' : 'btn-success']" @click="plot" :disabled="fetching_data">{{ fetching_data ? "Fetching data..." : "Re-plot" }}</button>
+        <button class="btn h-100" style="width:120px;" :class="[fetchingData ? 'btn-danger' : 'btn-success']" @click="plot" :disabled="fetchingData">{{ fetchingData ? "Fetching data..." : "Re-plot" }}</button>
       </div>
       <div class="d-flex flex-column">
         <form class="form-inline mb-2">
           <label class="mr-2">Group</label>
           <select class="custom-select custom-select-sm mr-2 mr-2" v-model="group" @change="groupChanged">
-            <option v-for="item in groups" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.count}})</option>
+            <option :value="null" disabled>Please select a test group...</option>
+            <option v-for="item in groups" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
           </select>
         
           <label class="mr-2">Test</label>
           <select class="custom-select custom-select-sm mr-2" v-model="test" @change="testChanged">
-            <option v-for="item in tests" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.count}})</option>
+            <option :value="null" disabled>Please select a test...</option>
+            <option v-for="item in tests" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
           </select>
         
-          <label class="mr-2">System ({{systems.length > 0 ? systems.length-1 : 0}})</label>
+          <label class="mr-2">System ({{systems.length}})</label>
           <select class="custom-select custom-select-sm mr-2" v-model="system" @change="plot">
-            <option v-for="item in systems" :key="item">{{item}}</option>
+            <option :value="null">*</option>
+            <option v-for="item in systems" :key="item.key">{{item.key}}</option>
           </select>
 
-          <label class="mr-2">Environment ({{environments.length > 0 ? environments.length-1 : 0}})</label>
-          <select class="custom-select custom-select-sm mr-2" v-model="environment" @change="plot">
-            <option v-for="item in environments" :key="item">{{item}}</option>
+          <label class="mr-2">Toolchain ({{toolchains.length}})</label>
+          <select class="custom-select custom-select-sm mr-2" v-model="toolchain" @change="plot">
+            <option :value="null">*</option>
+            <option v-for="item in toolchains" :key="item">{{item}}</option>
           </select>
 
           <label class="mr-2">Variables ({{variables.length}})</label>
@@ -40,8 +44,8 @@
           <label class="mr-2">X</label>
           <select class="custom-select custom-select-sm mr-2" v-model="x" @change="plot">
             <option value="time">Time</option>
-            <option value="__system">System ({{systems.length-1}})</option>
-            <option value="__environment">Environment ({{environments.length-1}})</option>
+            <option value="__system">System ({{systems.length}})</option>
+            <option value="__toolchain">Toolchain ({{toolchains.length}})</option>
             <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
           </select>
                
@@ -59,17 +63,17 @@
             
           <label class="mr-2">Color</label>
           <select class="custom-select custom-select-sm mr-2" v-model="color" @change="plot">
-            <option value="">(unspecified)</option>
-            <option value="__system">System ({{systems.length-1}})</option>
-            <option value="__environment">Environment ({{environments.length-1}})</option>
+            <option :value="null">(unspecified)</option>
+            <option value="__system">System ({{systems.length}})</option>
+            <option value="__toolchain">Toolchain ({{toolchains.length}})</option>
             <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
           </select>
 
           <label class="mr-2">Shape</label>
           <select class="custom-select custom-select-sm mr-2" v-model="shape" @change="plot">
-            <option value="">(unspecified)</option>
-            <option value="__system">System ({{systems.length-1}})</option>
-            <option value="__environment">Environment ({{environments.length-1}})</option>
+            <option :value="null">(unspecified)</option>
+            <option value="__system">System ({{systems.length}})</option>
+            <option value="__toolchain">Toolchain ({{toolchains.length}})</option>
             <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
           </select>
         </form>
@@ -94,97 +98,62 @@
 </template>
 
 <script lang="ts">
-import { defineComponent } from 'vue';
+import { defineComponent, computed, ref, ComputedRef, watch, onMounted } from 'vue';
 import { Spec, Axis, Scale, Signal, Transforms, ValuesData } from 'vega-typings';
 import embed from 'vega-embed';
-import axios from 'axios';
-
-const BACKEND_URL = `${process.env.VUE_APP_REFRAME_BACKEND_URL}`;
+import { useStore } from 'vuex'
+import { ReframeItem, Record } from '../store/modules/ReframeModule'
 
 export default defineComponent({
   name: 'ReframeDashboard',
-  // Values that should not be reactive
-  api_server: null,
-  api_basepath: null,
-  current_records: null,
-  plot_spec: null,
 
-  data(){
-    return{        
-      fetching_data: false,
-      groups: [],
-      tests: [],      
-      systems: [],
-      environments: [],
-      variables: [],
-      parameters: [],
-      group: null,
-      test: null,
-      system: null,
-      environment: null,
-      variable: null,
-      value_name: '',
-      value_unit: '',
-      x: 'time',
-      y_logscale: false,
-      y_q1_median_q3: false,
-      color: '__system',
-      shape: '__environment',
-      //size: '',             // not implemented
-      visible_def: null,
-      clipboard_path: '(clipboard)'
+  setup(){
+    const store = useStore()
+    const fetchingData = computed(()=>store.state.reframe.fetchingData)
+    const groups : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.groups)
+    const tests : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.tests)
+    const systems : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.systems)
+    const toolchains : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.toolchains)
+    const variables : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.variables)
+    const parameters : ComputedRef<Array<string>> = computed(()=>store.state.reframe.parameters)
+    const currentQuery = computed(()=>store.state.reframe.currentQuery)
+    const currentRecords : ComputedRef<Array<Record>> = computed(()=>store.state.reframe.currentRecords)
+    const group = ref(null)
+    const test = ref(null)
+    const system = ref(null)
+    const toolchain = ref(null)
+    const variable = ref(null)
+    const value_name = ref('')
+    const value_unit = ref('')
+    const x = ref('time')
+    const y_logscale = ref(false)
+    const y_q1_median_q3 = ref(false)
+    const color = ref('__system')
+    const shape = ref('__toolchain')
+    const visible_def = ref(null)
+    const clipboard_path = ref('(clipboard)')
+    let currentPlotSpec = null;
+
+    function groupChanged() {
+      store.dispatch(`reframe/get_tests`,{'group':group.value})
     }
-  },
-  async mounted() {      
-      let src = await axios(`${BACKEND_URL}/reframe-groups`)
-      this.groups = src.data;    
-  },
-  watch:{
-  },
-  methods:{
-    async groupChanged() {
-      let src = await axios(`${BACKEND_URL}/reframe-tests/${this.group}`)
-      this.tests = src.data
-    },
-    async testChanged() {      
-      // get updated records data
-      this.fetching_data = true;
-      let src = await axios(`${BACKEND_URL}/reframe-records/${this.group}/${this.test}`)  
-      this.fetching_data = false;
-      
-      let data = src.data;          
-      
-      this.$options.api_server = data.api_server;
-      this.$options.api_basepath = data.api_basepath;
 
-      this.$options.current_records = data.records;
-      this.value_name = data.records[0]['pv_name'];
-      this.value_unit = data.records[0]['pv_unit'];
-      
-      this.systems = data.systems;
-      this.systems.unshift('*');
-      this.environments = data.environments;
-      this.environments.unshift('*');
-      console.log(data.variables);
-      if (data.variables[0] == 'avg' && data.variables[1] == 'max' && data.variables[2] == 'min')
-      {
-        this.variables = ['min', 'avg', 'max'];   // ;-)
-        this.variable = 'avg';
-      }
-      else
-      {
-        this.variables = data.variables;      
-        this.variable = data.variables[0];
-      }
-      
-      this.system = '*';
-      this.environment = '*';
-      
-      this.parameters = data.parameters;
-      
-      this.plot();
-    },
-    async plot(){
+    function testChanged() {      
+      // get updated records data
+      store.dispatch(`reframe/get_parameters`,{'group':group.value, 'test': test.value})
+      .then(()=>{
+        store.dispatch(`reframe/get_record_aggregation`,{'group':group.value, 'test': test.value}) 
+          .then(()=>{
+            system.value = null;
+            toolchain.value = null;
+            variable.value = variables.value[0];
+            value_name.value = variable.value;
+            plot();
+          })
+      })
+    }
+    
+    function plot(){
 
       let plot_spec : Spec = {
         $schema: 'https://vega.github.io/schema/vega/v5.json',
@@ -198,15 +167,15 @@ export default defineComponent({
 
       let transforms : Array<Transforms> = [
         {type: 'collect', sort: {field: 'timestamp'}},
-        {type: 'filter', expr: `datum.pv_name == "${this.variable}"`},
+        {type: 'filter', expr: `datum.pv_name == "${variable.value}"`},
         {type: 'formula', expr: 'timeFormat(datum["timestamp"], "%Y-%m-%d %H:%M:%S")', 'as': 'date_as_string'}
       ]
         
-      if (this.system != '*')
-        transforms.push({type: 'filter', expr: `datum.__system == "${this.system}"`})
-      if (this.environment != '*')
-        transforms.push({type: 'filter', expr: `datum.__environment == "${this.environment}"`})
-      if (this.x != 'time')
+      if (system.value)
+        transforms.push({type: 'filter', expr: `datum.__system == "${system.value}"`})
+      if (toolchain.value)
+        transforms.push({type: 'filter', expr: `datum.__toolchain == "${toolchain.value}"`})
+      if (x.value != 'time')
       {
         // For fixing datapoints in Y with beeswarm plot
         transforms.push({type:'formula', as:'fy', expr:'datum.pv_value'})
@@ -230,7 +199,7 @@ export default defineComponent({
 
       let yscale : Scale = null;
 
-      if (this.y_logscale)
+      if (y_logscale.value)
       {
         yscale = {
           type: 'log', 
@@ -261,7 +230,7 @@ export default defineComponent({
         {
           orient: 'left', 
           scale: 'y',
-          title: `${this.value_name} (${this.value_unit})`
+          title: `${value_name.value} (${value_unit.value})`
         }
       ]        
         
@@ -272,15 +241,15 @@ export default defineComponent({
       let color_spec = {}        
       let shape_spec = {}
       
-      if (this.color != '')
+      if (color.value)
       {        
-        color_spec = {scale: 'color', field: this.color};
+        color_spec = {scale: 'color', field: color.value};
         
-        let title = this.color;
-        if (this.color == '__system')
+        let title = color.value;
+        if (color.value == '__system')
           title = 'System';
-        else if (this.color == '__environment')
-          title = 'Environment';
+        else if (color.value == '__toolchain')
+          title = 'Toolchain';
         
         legends_spec.push({     
             // stroke (line) color
@@ -292,20 +261,20 @@ export default defineComponent({
         scales_spec.push({
             name: 'color',
             type: 'ordinal',          
-            domain: {data: 'records', field: this.color},
+            domain: {data: 'records', field: color.value},
             range: 'category'                    
         })                   
       }
         
-      if (this.shape != '')
+      if (shape.value)
       {
-        shape_spec = {scale: 'shape', field: this.shape};
+        shape_spec = {scale: 'shape', field: shape.value};
         
-        let title = this.shape;
-        if (this.shape == '__system')
+        let title = shape.value;
+        if (shape.value == '__system')
           title = 'System';
-        else if (this.shape == '__environment')
-          title = 'Environment';        
+        else if (shape.value == '__toolchain')
+          title = 'Toolchain';        
         
         legends_spec.push({
             shape: 'shape',
@@ -316,7 +285,7 @@ export default defineComponent({
         scales_spec.push({
             name: 'shape',
             type: 'ordinal',
-            domain: {'data': 'records', 'field': this.shape},
+            domain: {'data': 'records', 'field': shape.value},
             // Use custom range, as otherwise we always get circles and squares,
             // which look too much alike
             range: ['circle', 'triangle', 'cross', 'diamond', 'square']
@@ -325,7 +294,7 @@ export default defineComponent({
       
       // Marks
         
-      if (this.x == 'time')
+      if (x.value == 'time')
       {
         // Lines over time
         
@@ -342,9 +311,9 @@ export default defineComponent({
           format: '%d/%m/%y'
         });
         
-        let groupby = Array.from(Object.keys(this.parameters));
+        let groupby = parameters.value.map((param:any)=>param.key);
         groupby.push('__system');
-        groupby.push('__environment');                
+        groupby.push('__toolchain');                
         
         let line_enter_spec = {          
           x: {scale: 'x', field: 'timestamp'},
@@ -358,17 +327,24 @@ export default defineComponent({
           y: {scale: 'y', field: 'pv_value'},
           strokeWidth: {'value': 2},
           size: {'value': 30},
-          tooltip: {'signal': '{pv_value: datum.pv_value, timestamp: datum.date_as_string, url: datum.url}'}
+          tooltip: {'signal': `{pv_value: datum.pv_value, 
+                                timestamp: datum.date_as_string, 
+                                System: datum.__system, 
+                                Toolchain: datum.__toolchain, 
+                                tp_constraint: datum.tp_constraint, 
+                                tp_launcher: datum.tp_launcher, 
+                                tp_messagesize: datum.tp_messagesize, 
+                                url: datum.url}`}
         };
         
-        if (this.color != '')
+        if (color.value)
         {
           line_enter_spec['stroke'] = color_spec;
           shape_enter_update_spec['stroke'] = color_spec;
           shape_enter_update_spec['fill'] = color_spec;          
         }
 
-        if (this.shape != '')
+        if (shape.value)
           shape_enter_update_spec['shape'] = shape_spec;
         
         marks_spec = [        
@@ -414,17 +390,17 @@ export default defineComponent({
           type: 'band',
           domain: {
             data: 'records',
-            field: this.x,
+            field: x.value,
             sort: true
           },
           range: 'width'
         })
         
-        let title = this.x;
-        if (this.x == '__system')
+        let title = x.value;
+        if (x.value == '__system')
           title = 'System';
-        else if (this.x == '__environment')
-          title = 'Environment';        
+        else if (x.value == '__toolchain')
+          title = 'Toolchain';        
         
         axes_spec.push({ 
           orient: 'bottom', 
@@ -434,18 +410,25 @@ export default defineComponent({
         
         let enter_spec = {
           strokeWidth: {'value': 2},
-          xfocus: {scale: 'x', field: this.x, band: 0.5},
+          xfocus: {scale: 'x', field: x.value, band: 0.5},
           fy: {scale:'y', field:'fy'},
-          tooltip: {signal: '{pv_value: datum.pv_value, timestamp: datum.date_as_string, url: datum.url}'},
+          tooltip: {signal: `{pv_value: datum.pv_value,
+                              timestamp: datum.date_as_string, 
+                              System: datum.__system, 
+                              Toolchain: datum.__toolchain, 
+                              tp_constraint: datum.tp_constraint, 
+                              tp_launcher: datum.tp_launcher, 
+                              tp_messagesize: datum.tp_messagesize,
+                              url: datum.url}`},
           size: {value: 30}
         };
 
         let update_color;
         
-        if (this.color)
+        if (color.value)
         {
-          enter_spec['fill'] = {scale: 'color', field: this.color};
-          update_color = {scale: 'color', field: this.color};
+          enter_spec['fill'] = {scale: 'color', field: color.value};
+          update_color = {scale: 'color', field: color.value};
         }
         else
         {
@@ -453,8 +436,8 @@ export default defineComponent({
           update_color = { value: 'black'};
         }
           
-        if (this.shape)
-          enter_spec['shape'] = {scale: 'shape', field: this.shape};
+        if (shape.value)
+          enter_spec['shape'] = {scale: 'shape', field: shape.value};
           
         let node_marks = {
           name: 'nodes',
@@ -487,7 +470,7 @@ export default defineComponent({
         
         marks_spec = [node_marks];
           
-        if (this.y_q1_median_q3)
+        if (y_q1_median_q3.value)
         {
           marks_spec = [
 
@@ -501,7 +484,7 @@ export default defineComponent({
                 facet: {
                   name: 'grouped',
                   data: 'records',          
-                  groupby: this.x
+                  groupby: x
                 }
               },
             
@@ -520,7 +503,7 @@ export default defineComponent({
 
               encode: {
                 enter: {
-                  xc: {scale: 'x', field: this.x, band: 0.5},
+                  xc: {scale: 'x', field: x.value, band: 0.5},
                   width: {signal: 'plotHeight'},
                   height: {signal: 'height'}
                 }
@@ -576,16 +559,17 @@ export default defineComponent({
       plot_spec.legends = legends_spec      
                
       // Set text area version of the spec (which is slightly different from what we really use)
-      this.visible_def = JSON.stringify(plot_spec, null, 2);
+      visible_def.value = JSON.stringify(plot_spec, null, 2);
       
       // Actually use the (already loaded) data
-      (plot_spec.data[0] as ValuesData).values = this.$options.current_records;
+      (plot_spec.data[0] as ValuesData).values = currentRecords.value;
       
-      this.$options.plot_spec = plot_spec;
-      this.draw();
-    },
-    async draw(){
-      let spec = this.$options.plot_spec
+      currentPlotSpec = plot_spec;
+      draw();
+    }
+
+    function draw(){
+      let spec = currentPlotSpec
       spec.width = 750
       spec.height = 600
       spec.autosize = 'none'
@@ -593,16 +577,48 @@ export default defineComponent({
       
       console.log('drawing', spec);
 
-      await embed('#viz', spec).then(result => {
+      embed('#viz', spec).then(result => {
         // XXX listens to way too many events :-/
         result.view.addEventListener('click', (event, item) => {
           console.log('CLICK', event, item);
           if (item && item.datum)
-            this.clipboard_path = item.datum.url; 
+            clipboard_path.value = item.datum.url; 
         });
       }).catch(console.warn);
     }
-  }
+
+    onMounted(() => {
+      store.dispatch(`reframe/get_groups`)
+    })  
+
+    return {
+      store,
+      fetchingData,
+      groups,
+      tests,
+      systems,
+      toolchains,
+      variables,
+      parameters,
+      group,
+      test,
+      system,
+      toolchain,
+      variable,
+      value_name,
+      value_unit,
+      x,
+      y_logscale,
+      y_q1_median_q3,
+      color,
+      shape,
+      visible_def,
+      clipboard_path,
+      groupChanged,
+      testChanged,
+      plot
+    }
+  },
 })
 </script>
 

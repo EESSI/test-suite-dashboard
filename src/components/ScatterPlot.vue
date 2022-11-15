@@ -61,11 +61,11 @@ export default defineComponent({
     const store = useStore()
 
     const activeJob = computed(()=> {
-      return store.state.activeJob      
+      return store.state.ear.activeJob      
     })
 
     const hoverJob = computed(()=> {
-      return store.state.hoverJob      
+      return store.state.ear.hoverJob      
     })
 
     const pointOpacityTransparent = 0.7
@@ -422,19 +422,19 @@ export default defineComponent({
             .attr("cy", d => d.y != 0 ? y(d.y) : y(Number.MIN_VALUE))
             .on("click", (e,d)=>{
               if(d.owned){
-                store.commit("SET_ACTIVE_JOB", d.name)
+                store.commit("ear/SET_ACTIVE_JOB", d.name)
               }
             })
             .on("mouseover", (e,d)=>{
-              store.commit("SET_TOOLTIP_POS", [e.pageX, e.pageY])
-              store.commit("SET_HOVER_JOB", d.name)
+              store.commit("ear/SET_TOOLTIP_POS", [e.pageX, e.pageY])
+              store.commit("ear/SET_HOVER_JOB", d.name)
             })
             .on("mousemove", (e)=>{
-              store.commit("SET_TOOLTIP_POS", [e.pageX, e.pageY])
+              store.commit("ear/SET_TOOLTIP_POS", [e.pageX, e.pageY])
             })
             .on("mouseout", ()=>{
-              store.commit("SET_TOOLTIP_POS", [Number.MAX_VALUE, Number.MAX_VALUE])
-              store.commit("SET_HOVER_JOB", undefined)
+              store.commit("ear/SET_TOOLTIP_POS", [Number.MAX_VALUE, Number.MAX_VALUE])
+              store.commit("ear/SET_HOVER_JOB", undefined)
             });
 
         colorScatterPoints()
