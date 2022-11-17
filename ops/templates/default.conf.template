@@ -3,11 +3,6 @@ upstream api_upstream_ear {
     server ${EAR_BACKEND_HOST}:${EAR_BACKEND_PORT};
 }
 
-upstream api_upstream_reframe {
-    keepalive 300;
-    server ${REFRAME_BACKEND_HOST}:${REFRAME_BACKEND_PORT};
-}
-
 server {
     listen       80;
     server_name  localhost;
@@ -23,8 +18,4 @@ server {
     location /ear-backend {
         proxy_pass http://api_upstream_ear/;
     }
-    location /reframe-backend {
-        proxy_pass http://api_upstream_reframe/;
-    }
-
 }
