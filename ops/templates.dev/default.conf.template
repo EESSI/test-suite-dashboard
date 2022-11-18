@@ -1,0 +1,30 @@
+upstream api_upstream_ear {
+    keepalive 300;
+    server ${EAR_BACKEND_HOST}:${EAR_BACKEND_PORT};
+}
+
+upstream api_upstream_reframe {
+    keepalive 300;
+    server ${REFRAME_UPSTREAM_SERVER};
+}
+
+server {
+    listen       80;
+    server_name  localhost;
+    location / {
+      root   /app;
+      index  index.html;
+      try_files $uri $uri/ /index.html;
+    }
+    error_page   500 502 503 504  /50x.html;
+    location = /50x.html {
+      root   /usr/share/nginx/html;
+    }
+    location /ear-backend {
+        proxy_pass http://api_upstream_ear/;
+    }
+    location /reframe-api {
+        proxy_pass http://api_upstream_reframe/reframe_api2;
+    }
+
+}
