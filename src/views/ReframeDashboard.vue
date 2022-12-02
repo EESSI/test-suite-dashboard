@@ -148,6 +148,7 @@ export default defineComponent({
             toolchain.value = null;
             variable.value = variables.value[0];
             value_name.value = variable.value;
+            value_unit.value = currentRecords.value[0].pv_unit;
             plot();
           })
       })
@@ -168,7 +169,7 @@ export default defineComponent({
       let transforms : Array<Transforms> = [
         {type: 'collect', sort: {field: 'timestamp'}},
         {type: 'filter', expr: `datum.pv_name == "${variable.value}"`},
-        {type: 'formula', expr: 'timeFormat(datum["timestamp"], "%Y-%m-%d %H:%M:%S")', 'as': 'date_as_string'}
+        {type: 'formula', expr: 'timeFormat(datum["timestamp"], "%d-%m-%Y %H:%M:%S")', 'as': 'date_as_string'}
       ]
         
       if (system.value)
@@ -177,7 +178,7 @@ export default defineComponent({
         transforms.push({type: 'filter', expr: `datum.__toolchain == "${toolchain.value}"`})
       if (x.value != 'time')
       {
-        // For fixing datapoints in Y with beeswarm plot
+        // For fixing in-place datapoints in Y with beeswarm plot
         transforms.push({type:'formula', as:'fy', expr:'datum.pv_value'})
       }
 
@@ -230,7 +231,10 @@ export default defineComponent({
         {
           orient: 'left', 
           scale: 'y',
-          title: `${value_name.value} (${value_unit.value})`
+          title: `${value_name.value} (${value_unit.value})`,
+          titleFontSize: 16,
+          labelFontSize: 16,
+          grid: true,
         }
       ]        
         
@@ -255,14 +259,16 @@ export default defineComponent({
             // stroke (line) color
             stroke: 'color',  
             symbolType: 'stroke',                    
-            title: title
+            title: title,
+            titleFontSize: 13,
+            labelFontSize: 13,
         })
         
         scales_spec.push({
             name: 'color',
             type: 'ordinal',          
             domain: {data: 'records', field: color.value},
-            range: 'category'                    
+            range: 'category'
         })                   
       }
         
@@ -279,7 +285,9 @@ export default defineComponent({
         legends_spec.push({
             shape: 'shape',
             symbolType: 'circle',
-            title: title
+            title: title,
+            titleFontSize: 13,
+            labelFontSize: 13,            
         })
         
         scales_spec.push({
@@ -308,7 +316,9 @@ export default defineComponent({
         axes_spec.push({
           orient: 'bottom',
           scale: 'x',
-          format: '%d/%m/%y'
+          format: '%d/%m/%y',
+          titleFontSize: 13,
+          labelFontSize: 13,
         });
         
         let groupby = parameters.value.map((param:any)=>param.key);
@@ -327,7 +337,8 @@ export default defineComponent({
           y: {scale: 'y', field: 'pv_value'},
           strokeWidth: {'value': 2},
           size: {'value': 30},
-          tooltip: {'signal': `{pv_value: datum.pv_value, 
+          tooltip: {'signal': `{pv_value: datum.pv_value,
+                                pv_unit: datum.pv_unit,
                                 timestamp: datum.date_as_string, 
                                 System: datum.__system, 
                                 Toolchain: datum.__toolchain, 
@@ -405,7 +416,9 @@ export default defineComponent({
         axes_spec.push({ 
           orient: 'bottom', 
           scale: 'x', 
-          title: title 
+          title: title,
+          titleFontSize: 13,
+          labelFontSize: 13,
         })
         
         let enter_spec = {
@@ -573,7 +586,7 @@ export default defineComponent({
       spec.width = 750
       spec.height = 600
       spec.autosize = 'none'
-      spec.padding = {"left": 100, "right": 120, "top": 60, "bottom": 100}
+      spec.padding = {"left": 100, "right": 150, "top": 60, "bottom": 100}
       
       console.log('drawing', spec);
 
