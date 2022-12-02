@@ -141,6 +141,13 @@
             <a :href="$options.api_server + clipboard_path">{{clipboard_path}}</a>
           </div>
 
+          <div class="d-flex card shadow flex-grow-0 m-1 p-1">
+            <div class="mr-1">                
+                <button class="btn w-100 h-75 m-1" style="width:170px;" @click="copy_vega_spec_to_clipboard">Copy Vega spec</button>
+            </div>
+          </div>      
+
+
       </div>
 
       <div class="d-flex card shadow col-9 m-1 p-1">
@@ -247,7 +254,8 @@ export default defineComponent({
       let padding = {"left": 20, "right": 20, "top": 20, "bottom": 20};        
 
       let signals_spec : Array<Signal> = [
-        //{ name: 'plotHeight', value: 60 },
+        // Used in beeswarm plot
+        { name: 'plotHeight', value: 60 },
         // https://github.com/vega/react-vega/issues/85#issuecomment-1246000772
         {
             name: "width",
@@ -584,12 +592,13 @@ export default defineComponent({
         marks_spec = [node_marks];
           
         if (y_q1_median_q3.value)
-        {
+        {            
           marks_spec = [
 
             // Original beeswarm points
             node_marks,
             
+            // Quartile markers
             {
               type: 'group',
 
@@ -661,7 +670,8 @@ export default defineComponent({
               ]
             }
           ]
-        }
+        } // if (y_q1_median_q3
+
       }
 
       let title = [`${group.value} • ${test.value}`, `${variable.value} (${current_unit})`];
@@ -708,6 +718,10 @@ export default defineComponent({
       }).catch(console.warn);
     }
 
+    function copy_vega_spec_to_clipboard() {
+        navigator.clipboard.writeText(JSON.stringify(currentPlotSpec, null, 2));        
+    }
+
     onMounted(() => {
       store.dispatch(`reframe/get_groups`)
     })  
@@ -737,7 +751,8 @@ export default defineComponent({
       clipboard_path,
       groupChanged,
       testChanged,
-      plot
+      plot,
+      copy_vega_spec_to_clipboard
     }
   },
 })
