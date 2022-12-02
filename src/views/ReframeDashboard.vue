@@ -312,9 +312,9 @@ export default defineComponent({
       if (y_logscale.value)
       {
         yscale = {
+          name: 'yscale',
           type: 'log', 
           zero: false,
-          name: 'y',
           range: 'height',
           nice: true,
           domain: {data: 'records', field: 'pv_value'}
@@ -323,9 +323,9 @@ export default defineComponent({
       else      
       {
         yscale = {
+          name: 'yscale',
           type: 'linear', 
           zero: true,
-          name: 'y',
           range: 'height',
           nice: true,                  
           domain: {data: 'records', field: 'pv_value'}
@@ -339,7 +339,7 @@ export default defineComponent({
       let axes_spec : Array<Axis> = [
         {
           orient: 'left', 
-          scale: 'y',
+          scale: 'yscale',
           labelFontSize: 16,
           grid: true,
         }
@@ -415,7 +415,7 @@ export default defineComponent({
         // Lines over time
         
         scales_spec.push({
-          name: 'x',
+          name: 'xscale',
           type: 'time',
           range: 'width',
           domain: {'data': 'records', 'field': 'timestamp'}
@@ -423,7 +423,7 @@ export default defineComponent({
         
         axes_spec.push({
           orient: 'bottom',
-          scale: 'x',
+          scale: 'xscale',
           format: '%d/%m/%y',
           titleFontSize: 13,
           labelFontSize: 13,
@@ -434,15 +434,15 @@ export default defineComponent({
         groupby.push('__toolchain');                
         
         let line_enter_spec = {          
-          x: {scale: 'x', field: 'timestamp'},
-          y: {scale: 'y', field: 'pv_value'},
+          x: {scale: 'xscale', field: 'timestamp'},
+          y: {scale: 'yscale', field: 'pv_value'},
           strokeWidth: {'value': 2},
           tooltip: {'signal': '{pv_value: datum.pv_value, timestamp: datum.date_as_string, url: datum.url}'}
         };
 
         let shape_enter_update_spec = {
-          x: {scale: 'x', field: 'timestamp'},
-          y: {scale: 'y', field: 'pv_value'},
+          x: {scale: 'xscale', field: 'timestamp'},
+          y: {scale: 'yscale', field: 'pv_value'},
           strokeWidth: {'value': 3},
           size: {'value': 30},
           tooltip: {'signal': `{pv_value: datum.pv_value,
@@ -505,7 +505,7 @@ export default defineComponent({
         // Beeswarm plot
         
         scales_spec.push({
-          name: 'x',
+          name: 'xscale',
           type: 'band',
           domain: {
             data: 'records',
@@ -523,7 +523,7 @@ export default defineComponent({
         
         axes_spec.push({ 
           orient: 'bottom', 
-          scale: 'x', 
+          scale: 'xscale', 
           title: title,
           titleFontSize: 13,
           labelFontSize: 13,
@@ -531,8 +531,8 @@ export default defineComponent({
         
         let enter_spec = {
           strokeWidth: {'value': 2},
-          xfocus: {scale: 'x', field: x.value, band: 0.5},
-          fy: {scale:'y', field:'fy'},
+          xfocus: {scale: 'xscale', field: x.value, band: 0.5},
+          fy: {scale:'yscale', field:'fy'},
           tooltip: {signal: `{pv_value: datum.pv_value,
                               timestamp: datum.date_as_string, 
                               System: datum.__system, 
@@ -571,7 +571,7 @@ export default defineComponent({
                 size: {value: 60}
             },
             update: {
-              fy: {scale:'y', field:'fy'},
+              fy: {scale:'yscale', field:'fy'},
               stroke: update_color,
               size: {value: 30}
             }
@@ -625,7 +625,7 @@ export default defineComponent({
 
               encode: {
                 enter: {
-                  xc: {scale: 'x', field: x.value, band: 0.5},
+                  xc: {scale: 'xscale', field: x.value, band: 0.5},
                   width: {signal: 'plotHeight'},
                   height: {signal: 'height'}
                 }
@@ -645,8 +645,8 @@ export default defineComponent({
                     update: {
                       xc: {signal: 'plotHeight / 2'},
                       width: {value: 100},
-                      y: {scale: 'y', field: 'q3'},
-                      y2: {scale: 'y', field: 'q1'}
+                      y: {scale: 'yscale', field: 'q3'},
+                      y2: {scale: 'yscale', field: 'q1'}
                     }
                   }
                 },
@@ -663,7 +663,7 @@ export default defineComponent({
                     update: {
                       xc: {signal: 'plotHeight / 2'},
                       width: {value: 100},
-                      y: {scale: 'y', field: 'median'}
+                      y: {scale: 'yscale', field: 'median'}
                     }
                   }
                 }
