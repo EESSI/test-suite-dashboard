@@ -34,7 +34,7 @@
                 </td>
               </tr>
             </table>            
-            <label class="mr-1 p-2">XXX incorrect: {{store.state.reframe.currentRecords.length}} records</label>
+            <label class="mr-1 p-2">{{store.state.reframe.currentRecords.length}} records (XXX incorrect?)</label>
           </div>
 
           <div class="d-flex card shadow flex-grow-0 m-1 p-1">
@@ -178,7 +178,7 @@ export default defineComponent({
     const system = ref(null)
     const toolchain = ref(null)
     const variable = ref(null)
-    const value_name = ref('')
+    const value_name = ref('')          // XXX get rid of value_name and use variable instead?
     const value_unit = ref('')
     const x = ref('time')
     const y_logscale = ref(false)
@@ -201,8 +201,24 @@ export default defineComponent({
           .then(()=>{
             system.value = null;
             toolchain.value = null;
+
             variable.value = variables.value[0];
+
+            /*
+            XXX bloody hell, what do I have to do to check if time_run is an item in variables?
+            
+            for (let i = 0; i < variables.value.length; i++)
+            {
+                if (variables.value[i].value == "time_run")
+                {
+                    variable.value = "time_run";
+                    break;
+                }                
+            }
+            */
+
             value_name.value = variable.value;            
+
             plot();
           })
       })
@@ -226,19 +242,11 @@ export default defineComponent({
       })
       const current_unit = toRaw(unit_element).pv_unit;
       
-      // Set up plot spec        
+      // Build up plot spec
 
       let padding = {"left": 20, "right": 20, "top": 20, "bottom": 20};        
 
-      let plot_spec : Spec = {
-        $schema: 'https://vega.github.io/schema/vega/v5.json',
-        data: null,
-        //background: 'green',  // For debugging
-        padding: padding,
-        title: {text: [`${group.value} • ${test.value}`, `${variable.value} (${current_unit})`]}        
-      }      
-      
-      let signals : Array<Signal> = [
+      let signals_spec : Array<Signal> = [
         //{ name: 'plotHeight', value: 60 },
         // https://github.com/vega/react-vega/issues/85#issuecomment-1246000772
         {
@@ -349,7 +357,8 @@ export default defineComponent({
         legends_spec.push({     
             // stroke (line) color
             stroke: 'color',  
-            symbolType: 'stroke',                    
+            symbolType: 'stroke',
+            symbolStrokeWidth: 5,
             title: title,
             titleFontSize: 14,
             labelFontSize: 14,
@@ -359,7 +368,7 @@ export default defineComponent({
             name: 'color',
             type: 'ordinal',          
             domain: {data: 'records', field: color.value},
-            range: 'category'
+            range: {scheme: 'set1'},
         })                   
       }
         
@@ -653,15 +662,27 @@ export default defineComponent({
             }
           ]
         }
-      }    
+      }
 
-      plot_spec.signals = signals;
-      plot_spec.data = data_spec;
-      plot_spec.scales = scales_spec;
-      plot_spec.axes = axes_spec; 
-      plot_spec.marks = marks_spec;
-      plot_spec.legends = legends_spec;
-               
+      let title = [`${group.value} • ${test.value}`, `${variable.value} (${current_unit})`];
+      if (system.value)
+        title[0] += ` • ${system.value}`;
+      if (toolchain.value)
+        title[0] += ` • ${toolchain.value}`;
+
+      let plot_spec : Spec = {
+        $schema: 'https://vega.github.io/schema/vega/v5.json',
+        //background: 'green',  // For debugging
+        padding: padding,
+        title: {text: title},
+        signals: signals_spec,
+        data: data_spec,
+        axes: axes_spec,
+        scales: scales_spec,
+        marks: marks_spec,
+        legends: legends_spec  
+      };
+      
       // Actually use the (already loaded) data
       (plot_spec.data[0] as ValuesData).values = currentRecords.value;
       
