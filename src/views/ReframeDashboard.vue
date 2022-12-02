@@ -2,99 +2,151 @@
 
   <div class="d-flex w-100 h-100 flex-column flex-grow-1 justify-content-between">
   
-    <div class="d-flex card shadow m-1 p-2 flex-row">
-      <div class="mr-2">
-        <button class="btn h-100" style="width:120px;" :class="[fetchingData ? 'btn-danger' : 'btn-success']" @click="plot" :disabled="fetchingData">{{ fetchingData ? "Fetching data..." : "Re-plot" }}</button>
-      </div>
-      <div class="d-flex flex-column">
-        <form class="form-inline mb-2">
-          <label class="mr-2">Group</label>
-          <select class="custom-select custom-select-sm mr-2 mr-2" v-model="group" @change="groupChanged">
-            <option :value="null" disabled>Please select a test group...</option>
-            <option v-for="item in groups" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
-          </select>
-        
-          <label class="mr-2">Test</label>
-          <select class="custom-select custom-select-sm mr-2" v-model="test" @change="testChanged">
-            <option :value="null" disabled>Please select a test...</option>
-            <option v-for="item in tests" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
-          </select>
-        
-          <label class="mr-2">System ({{systems.length}})</label>
-          <select class="custom-select custom-select-sm mr-2" v-model="system" @change="plot">
-            <option :value="null">*</option>
-            <option v-for="item in systems" :key="item.key">{{item.key}}</option>
-          </select>
+    <div class="d-flex flex-row flex-grow-1 h-100">
 
-          <label class="mr-2">Toolchain ({{toolchains.length}})</label>
-          <select class="custom-select custom-select-sm mr-2" v-model="toolchain" @change="plot">
-            <option :value="null">*</option>
-            <option v-for="item in toolchains" :key="item">{{item}}</option>
-          </select>
+      <div class="d-flex flex-column justify-content-start flex-grow-1 w-100 col-3 m-0 p-0">
 
-          <label class="mr-2">Variables ({{variables.length}})</label>
-          <select class="custom-select custom-select-sm mr-2" v-model="variable" @change="plot">
-            <option v-for="item in variables" :key="item">{{item}}</option>
-          </select>                    
-        
-          <label>Parameters ({{parameters.length}})</label>
-        </form>
-            
-        <form class="form-inline">            
-          <label class="mr-2">X</label>
-          <select class="custom-select custom-select-sm mr-2" v-model="x" @change="plot">
-            <option value="time">Time</option>
-            <option value="__system">System ({{systems.length}})</option>
-            <option value="__toolchain">Toolchain ({{toolchains.length}})</option>
-            <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
-          </select>
-               
-          <label class="mr-2">Y</label>
+          <div class="d-flex card shadow flex-grow-0 m-1 p-1">
+            <div class="mr-1">
+              <button class="btn w-100 h-75 m-1" style="width:170px;" :class="[fetchingData ? 'btn-danger' : 'btn-success']" @click="plot" :disabled="fetchingData">{{ fetchingData ? "Fetching data..." : "Re-plot" }}</button>
+            </div>
+          </div>      
 
-          <div class="form-checkbox form-check-inline mr-2">        
-            <input type="checkbox" class="form-check-input" v-model="y_logscale" @change="plot">
-            <label class="form-check-label">Log scale</label>
+          <div class="d-flex card shadow flex-grow-0 m-1 p-1">
+            <label class="mr-1"><b>Test selection</b></label>
+            <table>
+              <tr>
+                <td><label class="mr-1">Group</label></td>
+                <td>
+                  <select class="custom-select custom-select-sm mr-2 mr-2" v-model="group" @change="groupChanged">
+                    <option :value="null" disabled>Select a group...</option>
+                    <option v-for="item in groups" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
+                  </select>
+                </td>
+              </tr>
+              <tr>
+                <td><label class="mr-1">Test</label></td>
+                <td>
+                  <select class="custom-select custom-select-sm mr-2" v-model="test" @change="testChanged">
+                    <option :value="null" disabled>Select a test...</option>
+                    <option v-for="item in tests" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
+                  </select>
+                </td>
+              </tr>
+            </table>            
+            <label class="mr-1 p-2">XXX incorrect: {{store.state.reframe.currentRecords.length}} records</label>
           </div>
 
-          <div class=" form-checkbox form-check-inline mr-2">
-            <input type="checkbox" class="form-check-input" v-model="y_q1_median_q3" :disabled="x == 'time'" @change="plot">
-            <label class="form-check-label">Q1-Median-Q3</label>
-          </div>                
-            
-          <label class="mr-2">Color</label>
-          <select class="custom-select custom-select-sm mr-2" v-model="color" @change="plot">
-            <option :value="null">(unspecified)</option>
-            <option value="__system">System ({{systems.length}})</option>
-            <option value="__toolchain">Toolchain ({{toolchains.length}})</option>
-            <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
-          </select>
+          <div class="d-flex card shadow flex-grow-0 m-1 p-1">
+            <label class="mr-1"><b>Filtering</b></label>
+            <table>
+              <tr>
+                <td><label class="mr-1">System</label></td>
+                <td>
+                  <select class="custom-select custom-select-sm mr-2" v-model="system" @change="plot">
+                    <option :value="null">*</option>
+                    <option v-for="item in systems" :key="item.key">{{item.key}}</option>
+                  </select>
+                </td>
+                <td><label class="mr-1">({{systems.length}})</label></td>
+              </tr>
+              <tr>
+                <td><label class="mr-1">Toolchain</label></td>
+                <td>
+                  <select class="custom-select custom-select-sm mr-2" v-model="toolchain" @change="plot">
+                    <option :value="null">*</option>
+                    <option v-for="item in toolchains" :key="item">{{item}}</option>
+                  </select>
+                </td>
+                <td><label class="mr-1">({{toolchains.length}})</label></td>
+              </tr>
+            </table>
+          </div>
 
-          <label class="mr-2">Shape</label>
-          <select class="custom-select custom-select-sm mr-2" v-model="shape" @change="plot">
-            <option :value="null">(unspecified)</option>
-            <option value="__system">System ({{systems.length}})</option>
-            <option value="__toolchain">Toolchain ({{toolchains.length}})</option>
-            <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
-          </select>
-        </form>
-      </div>
-    </div>
-            
-    <div class="d-flex flex-row flex-grow-1 h-100">
-      <div class="d-flex card shadow m-1 p-2 col-8">
-        <div id="viz"></div>
-      </div>
-      <div class="d-flex flex-column flex-grow-1 w-100">
-          <div id="clipboard" class="d-flex card shadow m-1 p-2">
+          <div class="d-flex card shadow flex-grow-0 m-1 p-1">
+            <label class="mr-1"><b>Plotting</b></label>
+            <table>
+              <tr>
+                <td><label class="mr-1">X</label></td>
+                <td>
+                  <select class="custom-select custom-select-sm mr-2" v-model="x" @change="plot">
+                    <option value="time">Time</option>
+                    <option value="__system">System ({{systems.length}})</option>
+                    <option value="__toolchain">Toolchain ({{toolchains.length}})</option>
+                    <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
+                  </select>
+                </td>
+              </tr>                
+
+              <tr>
+                <td><label class="mr-1">Y</label></td>
+                <td>
+                  <select class="custom-select custom-select-sm mr-2" v-model="variable" @change="plot">
+                    <option v-for="item in variables" :key="item">{{item}}</option>
+                  </select>
+                </td>
+                <td><label class="mr-1">({{variables.length}})</label></td>
+              </tr>
+
+              <tr>
+                <td>&nbsp;</td>
+                <td>
+                  <div class="form-checkbox form-check-inline mr-2">        
+                    <input type="checkbox" class="form-check-input" v-model="y_logscale" @change="plot">
+                    <label class="form-check-label">Log scale</label>
+                  </div>
+                  <div class=" form-checkbox form-check-inline mr-2">
+                    <input type="checkbox" class="form-check-input" v-model="y_q1_median_q3" :disabled="x == 'time'" @change="plot">
+                    <label class="form-check-label">Q1-Median-Q3</label>
+                  </div>                   
+                </td>
+              </tr>
+
+              <tr>
+                <td><label class="mr-1">Color</label></td>
+                <td>
+                  <select class="custom-select custom-select-sm mr-2" v-model="color" @change="plot">
+                    <option :value="null">(unspecified)</option>
+                    <option value="__system">System ({{systems.length}})</option>
+                    <option value="__toolchain">Toolchain ({{toolchains.length}})</option>
+                    <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
+                  </select>
+                </td>
+              </tr>
+
+              <tr>
+                <td><label class="mr-2">Shape</label></td>
+                <td>
+                  <select class="custom-select custom-select-sm mr-2" v-model="shape" @change="plot">
+                    <option :value="null">(unspecified)</option>
+                    <option value="__system">System ({{systems.length}})</option>
+                    <option value="__toolchain">Toolchain ({{toolchains.length}})</option>
+                    <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
+                  </select>
+                </td>
+              </tr>
+
+              <tr><td>&nbsp;</td></tr>
+
+              <tr>
+                <td><label>Parameter</label></td>
+                <td>&nbsp;</td>
+                <td><label class="mr-1">({{parameters.length}})</label></td>
+              </tr>
+            </table>
+
+          </div>
+
+          <div id="clipboard" class="d-flex card shadow m-1 p-0">
             <a :href="$options.api_server + clipboard_path">{{clipboard_path}}</a>
           </div>
-          <div class="d-flex card shadow m-1 p-2 flex-grow-1">
-            
 
-
-
-          </div>
       </div>
+
+      <div class="d-flex card shadow col-9 m-1 p-1">
+        <div id="viz"></div>
+      </div>
+
     </div>
 
   </div>
@@ -158,6 +210,24 @@ export default defineComponent({
     
     function plot() {
 
+      // Need to find first record that matches current system, toolchain, variable setting,
+      // to determine value unit
+      // XXX the unit for each variable should really be provided by the API
+
+      const unit_element = currentRecords.value.find(e => {        
+        if ((system.value === null || e.__system == system.value)
+            && (toolchain.value === null || e.__toolchain == toolchain.value)
+            && e.pv_name == variable.value)
+        {
+            // XXX For some reason, even when returning a string we still get
+            // a proxy back from find()
+            return e.pv_unit;
+        }
+      })
+      const current_unit = toRaw(unit_element).pv_unit;
+      
+      // Set up plot spec        
+
       let padding = {"left": 20, "right": 20, "top": 20, "bottom": 20};        
 
       let plot_spec : Spec = {
@@ -165,7 +235,7 @@ export default defineComponent({
         data: null,
         //background: 'green',  // For debugging
         padding: padding,
-        title: `${group.value} - ${test.value}`
+        title: {text: [`${group.value} • ${test.value}`, `${variable.value} (${current_unit})`]}        
       }      
       
       let signals : Array<Signal> = [
@@ -197,22 +267,6 @@ export default defineComponent({
       if (toolchain.value)
         transforms.push({type: 'filter', expr: `datum.__toolchain == "${toolchain.value}"`})
 
-      // Need to find first record that matches current system, toolchain, variable setting,
-      // to determine value unit
-      // XXX the unit for each variable should really be provided by the API
-
-      const unit_element = currentRecords.value.find(e => {        
-        if ((system.value === null || e.__system == system.value)
-            && (toolchain.value === null || e.__toolchain == toolchain.value)
-            && e.pv_name == variable.value)
-        {
-            // XXX For some reason, even when returning a string we still get
-            // a proxy back from find()
-            return e.pv_unit;
-        }
-      })
-      const current_unit = toRaw(unit_element).pv_unit;
-      
       // Set up rest of the plot
 
       if (x.value != 'time')
@@ -270,8 +324,6 @@ export default defineComponent({
         {
           orient: 'left', 
           scale: 'y',
-          title: `${variable.value} (${current_unit})`,
-          titleFontSize: 16,
           labelFontSize: 16,
           grid: true,
         }
@@ -299,8 +351,8 @@ export default defineComponent({
             stroke: 'color',  
             symbolType: 'stroke',                    
             title: title,
-            titleFontSize: 13,
-            labelFontSize: 13,
+            titleFontSize: 14,
+            labelFontSize: 14,
         })
         
         scales_spec.push({
