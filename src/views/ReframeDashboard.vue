@@ -436,24 +436,30 @@ export default defineComponent({
         let line_enter_spec = {          
           x: {scale: 'xscale', field: 'timestamp'},
           y: {scale: 'yscale', field: 'pv_value'},
-          strokeWidth: {'value': 2},
-          tooltip: {'signal': '{pv_value: datum.pv_value, timestamp: datum.date_as_string, url: datum.url}'}
+          strokeWidth: {value: 2},
+          // XXX is this used at all?
+          tooltip: {signal: '{pv_value: datum.pv_value, timestamp: datum.date_as_string, url: datum.url}'}
         };
+
+        // The evaluated object is passed to the custom tooltip function, see embed() call below
+        let tooltip_data = `{
+            pv_value: datum.pv_value,
+            pv_unit: datum.pv_unit,
+            timestamp: datum.date_as_string, 
+            System: datum.__system, 
+            Toolchain: datum.__toolchain, 
+            tp_constraint: datum.tp_constraint, 
+            tp_launcher: datum.tp_launcher, 
+            tp_messagesize: datum.tp_messagesize, 
+            url: datum.url
+        }`;
 
         let shape_enter_update_spec = {
           x: {scale: 'xscale', field: 'timestamp'},
           y: {scale: 'yscale', field: 'pv_value'},
-          strokeWidth: {'value': 3},
-          size: {'value': 30},
-          tooltip: {'signal': `{pv_value: datum.pv_value,
-                                pv_unit: datum.pv_unit,
-                                timestamp: datum.date_as_string, 
-                                System: datum.__system, 
-                                Toolchain: datum.__toolchain, 
-                                tp_constraint: datum.tp_constraint, 
-                                tp_launcher: datum.tp_launcher, 
-                                tp_messagesize: datum.tp_messagesize, 
-                                url: datum.url}`}
+          strokeWidth: {value: 3},
+          size: {value: 30},
+          tooltip: {signal: tooltip_data}
         };
         
         if (color.value)
@@ -477,6 +483,7 @@ export default defineComponent({
               }
             },
             marks: [
+              // Line
               {
                 type: 'line',
                 from: {data: 'grouped_series'},
@@ -484,6 +491,7 @@ export default defineComponent({
                   enter: line_enter_spec
                 }
               },
+              // Point makers
               {
                 type: 'symbol',  
                 from: {'data': 'grouped_series'},
@@ -704,11 +712,30 @@ export default defineComponent({
       let spec = currentPlotSpec
       spec.width = 'container';
       spec.height = 'container';
-      spec.autosize = {type: 'fit', resize: true}
+      spec.autosize = {type: 'fit', resize: true};  
 
-      console.log('drawing', spec);
+      function format_tooltip(value, sanitize) {        
+        let s = `
+            <table>
+            <tr><td><b>Timestamp</b><td>${value.timestamp}</tr>
+            <tr><td><b>Value</b><td>${value.pv_value} ${value.pv_unit}</tr>
+            <tr><td><b>System</b><td>${value.System}</tr>
+            <tr><td><b>Toolchain</b><td>${value.Toolchain}</tr>`;
+        if (value.tp_constraint)            
+            s += `<tr><td><b>Toolchain</b><td>${value.tp_constraint}</tr>`;
+        if (value.tp_launcher)            
+            s += `<tr><td><b>Toolchain</b><td>${value.tp_launcher}</tr>`;
+        if (value.tp_messagesize)            
+            s += `<tr><td><b>Toolchain</b><td>${value.tp_messagesize}</tr>`;        
+        s += '</table>';
+        return s;
+      } 
 
-      embed('#viz', spec).then(result => {
+      var options = {
+        tooltip: {formatTooltip: format_tooltip}
+      };
+
+      embed('#viz', spec, options).then(result => {
         // XXX listens to way too many events :-/
         result.view.addEventListener('click', (event, item) => {
           console.log('CLICK', event, item);
