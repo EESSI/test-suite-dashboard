@@ -89,7 +89,10 @@
             <a :href="$options.api_server + clipboard_path">{{clipboard_path}}</a>
           </div>
           <div class="d-flex card shadow m-1 p-2 flex-grow-1">
-            <textarea class="h-100" v-model="visible_def"></textarea>
+            
+
+
+
           </div>
       </div>
     </div>
@@ -153,7 +156,7 @@ export default defineComponent({
       })
     }
     
-    function plot(){
+    function plot() {
 
       let padding = {"left": 20, "right": 20, "top": 20, "bottom": 20};        
 
@@ -600,16 +603,13 @@ export default defineComponent({
         }
       }    
 
-      plot_spec.signals = signals
-      plot_spec.data = data_spec
-      plot_spec.scales = scales_spec
-      plot_spec.axes = axes_spec            
-      plot_spec.marks = marks_spec            
-      plot_spec.legends = legends_spec      
+      plot_spec.signals = signals;
+      plot_spec.data = data_spec;
+      plot_spec.scales = scales_spec;
+      plot_spec.axes = axes_spec; 
+      plot_spec.marks = marks_spec;
+      plot_spec.legends = legends_spec;
                
-      // Set text area version of the spec (which is slightly different from what we really use)
-      visible_def.value = JSON.stringify(plot_spec, null, 2);
-      
       // Actually use the (already loaded) data
       (plot_spec.data[0] as ValuesData).values = currentRecords.value;
       
@@ -704,14 +704,6 @@ header{
   flex-direction: column;
   width: 100%;
   height: 100%;
-}
-textarea{
-  width: 100%;
-  height: 600px;
-  padding: .5rem;
-  border:none;
-  border-left:1px solid #ddd;
-  color:#000;
 }
 input{
   width: 100%;
