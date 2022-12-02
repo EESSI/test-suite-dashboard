@@ -81,7 +81,7 @@
     </div>
             
     <div class="d-flex flex-row flex-grow-1 h-100">
-      <div class="d-flex card shadow m-1 p-2 col-7">
+      <div class="d-flex card shadow m-1 p-2 col-8">
         <div id="viz"></div>
       </div>
       <div class="d-flex flex-column flex-grow-1 w-100">
@@ -155,15 +155,28 @@ export default defineComponent({
     
     function plot(){
 
+      let padding = {"left": 20, "right": 20, "top": 20, "bottom": 20};        
+
       let plot_spec : Spec = {
         $schema: 'https://vega.github.io/schema/vega/v5.json',
-        padding: 5,
         data: null,
-        background: 'white',
+        //background: 'green',  // For debugging
+        padding: padding   
       }      
       
       let signals : Array<Signal> = [
-        { name: 'plotHeight', value: 60 }
+        //{ name: 'plotHeight', value: 60 },
+        // https://github.com/vega/react-vega/issues/85#issuecomment-1246000772
+        {
+            name: "width",
+            init: "containerSize()[0] - padding['left'] - padding['right']",
+            on: [{ events: "window:resize", update: "containerSize()[0] - padding['left'] - padding['right']" }]
+        },        
+        {
+            name: "height",
+            init: "containerSize()[1] - padding['top'] - padding['bottom']",
+            on: [{ events: "window:resize", update: "containerSize()[1] - padding['top'] - padding['bottom']" }]
+        },        
       ]
 
       let transforms : Array<Transforms> = [
@@ -605,11 +618,10 @@ export default defineComponent({
 
     function draw(){
       let spec = currentPlotSpec
-      spec.width = 750
-      spec.height = 600
-      spec.autosize = 'none'
-      spec.padding = {"left": 100, "right": 150, "top": 60, "bottom": 100}
-      
+      spec.width = 'container';
+      spec.height = 'container';
+      spec.autosize = {type: 'fit', resize: true}
+
       console.log('drawing', spec);
 
       embed('#viz', spec).then(result => {
@@ -705,6 +717,9 @@ input{
 }
 #viz{
   overflow: hidden;
+  //background-color: red;  /* For debugging */
+  padding: 0;
+  height: 700px;
 }
 
 input[type="checkbox"]
