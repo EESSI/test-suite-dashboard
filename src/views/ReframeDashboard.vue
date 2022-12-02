@@ -161,7 +161,8 @@ export default defineComponent({
         $schema: 'https://vega.github.io/schema/vega/v5.json',
         data: null,
         //background: 'green',  // For debugging
-        padding: padding   
+        padding: padding,
+        title: `${group.value} - ${test.value}`
       }      
       
       let signals : Array<Signal> = [
@@ -242,7 +243,7 @@ export default defineComponent({
           zero: false,
           name: 'y',
           range: 'height',
-          nice: true,                  
+          nice: true,
           domain: {data: 'records', field: 'pv_value'}
         }
       }
