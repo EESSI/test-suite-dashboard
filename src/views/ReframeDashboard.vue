@@ -98,7 +98,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, computed, ref, ComputedRef, watch, onMounted } from 'vue';
+import { defineComponent, computed, ref, ComputedRef, watch, onMounted, isProxy, toRaw } from 'vue';
 import { Spec, Axis, Scale, Signal, Transforms, ValuesData } from 'vega-typings';
 import embed from 'vega-embed';
 import { useStore } from 'vuex'
@@ -147,8 +147,7 @@ export default defineComponent({
             system.value = null;
             toolchain.value = null;
             variable.value = variables.value[0];
-            value_name.value = variable.value;
-            value_unit.value = currentRecords.value[0].pv_unit;
+            value_name.value = variable.value;            
             plot();
           })
       })
@@ -171,11 +170,33 @@ export default defineComponent({
         {type: 'filter', expr: `datum.pv_name == "${variable.value}"`},
         {type: 'formula', expr: 'timeFormat(datum["timestamp"], "%d-%m-%Y %H:%M:%S")', 'as': 'date_as_string'}
       ]
+
+      // Filter the test records based on the system and toolchain values set (if any)
         
       if (system.value)
         transforms.push({type: 'filter', expr: `datum.__system == "${system.value}"`})
+
       if (toolchain.value)
         transforms.push({type: 'filter', expr: `datum.__toolchain == "${toolchain.value}"`})
+
+      // Need to find first record that matches current system, toolchain, variable setting,
+      // to determine value unit
+      // XXX the unit for each variable should really be provided by the API
+
+      const unit_element = currentRecords.value.find(e => {        
+        if ((system.value === null || e.__system == system.value)
+            && (toolchain.value === null || e.__toolchain == toolchain.value)
+            && e.pv_name == variable.value)
+        {
+            // XXX For some reason, even when returning a string we still get
+            // a proxy back from find()
+            return e.pv_unit;
+        }
+      })
+      const current_unit = toRaw(unit_element).pv_unit;
+      
+      // Set up rest of the plot
+
       if (x.value != 'time')
       {
         // For fixing in-place datapoints in Y with beeswarm plot
@@ -225,19 +246,19 @@ export default defineComponent({
 
       let scales_spec : Array<Scale> = [
         yscale
-      ]     
+      ]
 
       let axes_spec : Array<Axis> = [
         {
           orient: 'left', 
           scale: 'y',
-          title: `${value_name.value} (${value_unit.value})`,
+          title: `${variable.value} (${current_unit})`,
           titleFontSize: 16,
           labelFontSize: 16,
           grid: true,
         }
-      ]        
-        
+      ]  
+    
       // Marks and legends depend on the values plotted  
         
       let marks_spec = []
