@@ -14,7 +14,7 @@ Both back and front-end can be run with the following command in the root direct
 
 `docker-compose up --build`
 
-Currently the EAR database is located on the ResearchCloud instance and only accessable from there. You can, however, run the database locally by copying the backup tar from the ResearchCloud: `/data/datasets/mariabackup.tar`. Then you can run the **Restoring the backup** step from this article: https://mariadb.com/kb/en/full-backup-and-restore-with-mariabackup/.
+Currently the EAR database is located on the ResearchCloud instance and only accessible from there. You can, however, run the database locally by copying the backup tar from the ResearchCloud node itself. After logging in with SSH, copy `/data/datasets/mariabackup.tar`. Then you can run the **Restoring the backup** step from this article: https://mariadb.com/kb/en/full-backup-and-restore-with-mariabackup/.
 
 ## Build and deploy containers on the ResearchCloud instance
 
