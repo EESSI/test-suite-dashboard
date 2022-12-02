@@ -159,6 +159,7 @@ export default defineComponent({
         $schema: 'https://vega.github.io/schema/vega/v5.json',
         padding: 5,
         data: null,
+        background: 'white',
       }      
       
       let signals : Array<Signal> = [
@@ -356,7 +357,7 @@ export default defineComponent({
         let shape_enter_update_spec = {
           x: {scale: 'x', field: 'timestamp'},
           y: {scale: 'y', field: 'pv_value'},
-          strokeWidth: {'value': 2},
+          strokeWidth: {'value': 3},
           size: {'value': 30},
           tooltip: {'signal': `{pv_value: datum.pv_value,
                                 pv_unit: datum.pv_unit,
