@@ -176,7 +176,7 @@ export default defineComponent({
     const tests : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.tests)
     const systems : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.systems)
     const toolchains : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.toolchains)
-    const variables : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.variables)
+    const variables : ComputedRef<Array<string>> = computed(()=>store.state.reframe.variables)
     const parameters : ComputedRef<Array<string>> = computed(()=>store.state.reframe.parameters)
     const currentQuery = computed(()=>store.state.reframe.currentQuery)
     const currentRecords : ComputedRef<Array<Record>> = computed(()=>store.state.reframe.currentRecords)
@@ -210,19 +210,8 @@ export default defineComponent({
             toolchain.value = null;
 
             variable.value = variables.value[0];
-
-            /*
-            XXX bloody hell, what do I have to do to check if time_run is an item in variables?
-            
-            for (let i = 0; i < variables.value.length; i++)
-            {
-                if (variables.value[i].value == "time_run")
-                {
-                    variable.value = "time_run";
-                    break;
-                }                
-            }
-            */
+            if (variables.value.find((e) => e == "time_run"))
+                variable.value = "time_run";
 
             value_name.value = variable.value;            
 

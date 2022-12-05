@@ -5,12 +5,14 @@ interface ReframeItem {
   url: string
 }
 
+/*
 interface ReframeItems {
   current_url: string,
   parent_url: string,
   size: number,
   tests: ReframeItem[]
 }
+*/
 
 interface ParamConfig {
   query: string
@@ -41,8 +43,8 @@ interface ReframeState {
   groups: ReframeItem[],
   tests: ReframeItem[],
   systems: ReframeItem[],
-  toolchains: ReframeItem[],
-  variables: ReframeItem[],
+  toolchains: string[],
+  variables: string[],
   parameters: string[], 
   paramConfigs: ReframeParamConfigs,
   fetchingData: boolean,
@@ -136,6 +138,7 @@ export default {
             commit('SET_FETCHING_DATA', false)
           })
       },
+      /*
       get_systems({commit, dispatch},{group,test}){
         commit('SET_FETCHING_DATA', true)
         return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}`})
@@ -146,6 +149,8 @@ export default {
             commit('SET_FETCHING_DATA', false)
           })
       },
+      */
+      /*
       get_toolchains({commit, dispatch},{group,test,system}){
         commit('SET_FETCHING_DATA', true)
         return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}/${system}`})
@@ -156,6 +161,8 @@ export default {
             commit('SET_FETCHING_DATA', false)
           })
       },
+      */
+      /*
       get_variables({commit, dispatch},{group,test,system,toolchain}){
         commit('SET_FETCHING_DATA', true)
         return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}/${system}/${toolchain}`})
@@ -166,6 +173,7 @@ export default {
             commit('SET_FETCHING_DATA', false)
           })
       },
+      */
       get_parameters({commit, dispatch},{group,test}){
         commit('SET_FETCHING_DATA', true)
         return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}/_params`})
