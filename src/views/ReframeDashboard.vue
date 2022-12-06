@@ -60,6 +60,16 @@
                 </td>
                 <td><label class="mr-1">({{toolchains.length}})</label></td>
               </tr>
+              <!-- parameters are dynamic per test -->
+              <tr v-for="parameter in parameters" :key=parameter.key>
+                <td><label class="mr-1">{{parameter.key}}</label></td>
+                <!-- xxx set v-model -->
+                <select class="custom-select custom-select-sm mr-2" v-model="doh" @change="plot">
+                    <option :value="null">*</option>
+                    <option v-for="item in parameter.values" :key="item">{{item}}</option>
+                </select>
+                <td><label class="mr-1">({{parameter.values.length}})</label></td>
+              </tr>
             </table>
           </div>
 
@@ -195,6 +205,8 @@ export default defineComponent({
     const visible_def = ref(null)
     const clipboard_path = ref('(clipboard)')
     let currentPlotSpec = null;
+
+    const doh = ref(null);
 
     const PLOT_WIDTH = 1000;
     const PLOT_HEIGHT = 700;
