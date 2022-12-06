@@ -163,8 +163,8 @@
 import { defineComponent, computed, ref, ComputedRef, watch, onMounted, isProxy, toRaw } from 'vue';
 import { Spec, Axis, Scale, Signal, Transforms, ValuesData } from 'vega-typings';
 import embed from 'vega-embed';
-import { useStore } from 'vuex'
-import { ReframeItem, Record } from '../store/modules/ReframeModule'
+import { useStore } from 'vuex';
+import { ReframeItem, Record } from '../store/modules/ReframeModule';
 
 export default defineComponent({
   name: 'ReframeDashboard',
@@ -195,6 +195,9 @@ export default defineComponent({
     const visible_def = ref(null)
     const clipboard_path = ref('(clipboard)')
     let currentPlotSpec = null;
+
+    const PLOT_WIDTH = 1000;
+    const PLOT_HEIGHT = 700;
 
     function groupChanged() {
       store.dispatch(`reframe/get_tests`,{'group':group.value})
@@ -240,12 +243,13 @@ export default defineComponent({
       
       // Build up plot spec
 
-      let padding = {"left": 20, "right": 20, "top": 20, "bottom": 20};        
+      let padding = {"left": 20, "right": 20, "top": 20, "bottom": 20};
 
       let signals_spec : Array<Signal> = [
         // Used in beeswarm plot
         { name: 'plotHeight', value: 60 },
         // https://github.com/vega/react-vega/issues/85#issuecomment-1246000772
+        /*
         {
             name: "width",
             init: "containerSize()[0] - padding['left'] - padding['right']",
@@ -255,7 +259,8 @@ export default defineComponent({
             name: "height",
             init: "containerSize()[1] - padding['top'] - padding['bottom']",
             on: [{ events: "window:resize", update: "containerSize()[1] - padding['top'] - padding['bottom']" }]
-        },        
+        },
+        */
       ]
 
       let transforms : Array<Transforms> = [
@@ -296,6 +301,7 @@ export default defineComponent({
         }
       ]      
 
+      let xscale : Scale = null;
       let yscale : Scale = null;
 
       if (y_logscale.value)
@@ -306,7 +312,8 @@ export default defineComponent({
           zero: false,
           range: 'height',
           nice: true,
-          domain: {data: 'records', field: 'pv_value'}
+          domain: {data: 'records', field: 'pv_value'},
+          domainRaw: {signal: 'v_zoom_domain'}
         }
       }
       else      
@@ -317,7 +324,8 @@ export default defineComponent({
           zero: true,
           range: 'height',
           nice: true,                  
-          domain: {data: 'records', field: 'pv_value'}
+          domain: {data: 'records', field: 'pv_value'},
+          domainRaw: {signal: 'v_zoom_domain'}
         }
       }
 
@@ -401,14 +409,17 @@ export default defineComponent({
         
       if (x.value == 'time')
       {
-        // Lines over time
-        
-        scales_spec.push({
+        // Lines over time, with points to mark data points
+
+        xscale = {
           name: 'xscale',
           type: 'time',
           range: 'width',
-          domain: {'data': 'records', 'field': 'timestamp'}
-        });
+          domain: {'data': 'records', 'field': 'timestamp'},
+          domainRaw: {signal: 'h_zoom_domain'}
+        };
+        
+        scales_spec.push(xscale);
         
         axes_spec.push({
           orient: 'bottom',
@@ -422,12 +433,18 @@ export default defineComponent({
         groupby.push('__system');
         groupby.push('__toolchain');                
         
-        let line_enter_spec = {          
+        let line_enter_update_spec = {          
           x: {scale: 'xscale', field: 'timestamp'},
           y: {scale: 'yscale', field: 'pv_value'},
           strokeWidth: {value: 2},
           // XXX is this used at all?
-          tooltip: {signal: '{pv_value: datum.pv_value, timestamp: datum.date_as_string, url: datum.url}'}
+          tooltip: {signal: '{pv_value: datum.pv_value, timestamp: datum.date_as_string, url: datum.url}'},
+          /*
+          // Clipping does not seem to work
+          height: {"field": {"group": "height"}},
+          width: {"field": {"group": "width"}},
+          clip: {value: true}
+          */
         };
 
         // The evaluated object is passed to the custom tooltip function, see embed() call below
@@ -453,7 +470,7 @@ export default defineComponent({
         
         if (color.value)
         {
-          line_enter_spec['stroke'] = color_spec;
+          line_enter_update_spec['stroke'] = color_spec;
           shape_enter_update_spec['stroke'] = color_spec;
           shape_enter_update_spec['fill'] = color_spec;          
         }
@@ -477,7 +494,8 @@ export default defineComponent({
                 type: 'line',
                 from: {data: 'grouped_series'},
                 encode: {                            
-                  enter: line_enter_spec
+                  enter: line_enter_update_spec,
+                  update: line_enter_update_spec
                 }
               },
               // Point makers
@@ -500,8 +518,9 @@ export default defineComponent({
       else
       {
         // Beeswarm plot
-        
-        scales_spec.push({
+
+        // XXX no easy H axes zoom
+        xscale = {
           name: 'xscale',
           type: 'band',
           domain: {
@@ -510,7 +529,9 @@ export default defineComponent({
             sort: true
           },
           range: 'width'
-        })
+        };
+        
+        scales_spec.push(xscale);
         
         let title = x.value;
         if (x.value == '__system')
@@ -671,6 +692,187 @@ export default defineComponent({
 
       }
 
+      // Add interactive axis zoom
+
+      signals_spec.push({"name": "h_zoom_domain"});
+      signals_spec.push({"name": "v_zoom_domain"});
+
+      let xscale_h_zoom = JSON.parse(JSON.stringify(xscale));
+      xscale_h_zoom.name = 'xscale_h_zoom';
+      delete xscale_h_zoom.domainRaw;
+      let yscale_v_zoom = JSON.parse(JSON.stringify(yscale));
+      yscale_v_zoom.name = 'yscale_v_zoom';
+      delete yscale_v_zoom.domainRaw;
+
+      const INTERACTIVE_AXES = [
+        {
+          "type": "group",
+          "name": "h_zoom",
+          "encode": {
+            "enter": {
+              "x": {"value": 0},
+              "y": {"value": PLOT_HEIGHT+2},
+              "height": {"value": 20},
+              "width": {"value": PLOT_WIDTH},
+              "fill": {"value": "transparent"}
+            }
+          },
+          "signals": [
+            {
+              "name": "h_brush", "value": 0,
+              "on": [
+                {
+                  "events": "@h_zoom:mousedown",
+                  "update": "[x(), x()]"
+                },
+                {
+                  "events": "[@h_zoom:mousedown, window:mouseup] > window:mousemove!",
+                  "update": "[h_brush[0], clamp(x(), 0, width)]"
+                },
+                {
+                  "events": {"signal": "delta"},
+                  "update": "clampRange([anchor[0] + delta, anchor[1] + delta], 0, width)"
+                }
+              ]
+            },
+            {
+              "name": "anchor", "value": null,
+              "on": [{"events": "@h_brush:mousedown", "update": "slice(h_brush)"}]
+            },
+            {
+              "name": "xdown", "value": 0,
+              "on": [{"events": "@h_brush:mousedown", "update": "x()"}]
+            },
+            {
+              "name": "delta", "value": 0,
+              "on": [
+                {
+                  "events": "[@h_brush:mousedown, window:mouseup] > window:mousemove!",
+                  "update": "x() - xdown"
+                }
+              ]
+            },
+            {
+              "name": "h_zoom_domain",
+              "push": "outer",
+              "on": [
+                {
+                  "events": {"signal": "h_brush"},
+                  "update": "span(h_brush) ? invert('xscale_h_zoom', h_brush) : null"
+                }
+              ]
+            }
+          ],
+          "scales": [
+            xscale_h_zoom
+          ],
+          "marks": [
+            {
+              "type": "rect",
+              "name": "h_brush",
+              "encode": {
+                "enter": {
+                  "y": {"value": 0},
+                  "height": {"value": 20},
+                  "fill": {"value": "#333"},
+                  "fillOpacity": {"value": 0.3}
+                },
+                "update": {
+                  "x": {"signal": "h_brush[0]"},
+                  "x2": {"signal": "h_brush[1]"}
+                }
+              }
+            }
+          ]
+        },
+
+        {
+          "type": "group",
+          "name": "v_zoom",
+          "encode": {
+            "enter": {
+              "x": {"value": -42},
+              "y": {"value": 0},
+              "height": {"value": PLOT_HEIGHT},
+              "width": {"value": 40},
+              "fill": {"value": "transparent"}
+            }
+          },
+          "signals": [
+            {
+              "name": "v_brush", "value": 0,
+              "on": [
+                {
+                  "events": "@v_zoom:mousedown",
+                  "update": "[y(), y()]"
+                },
+                {
+                  "events": "[@v_zoom:mousedown, window:mouseup] > window:mousemove!",
+                  "update": "[v_brush[0], clamp(y(), 0, height)]"
+                },
+                {
+                  "events": {"signal": "delta"},
+                  "update": "clampRange([anchor[0] + delta, anchor[1] + delta], 0, height)"
+                }
+              ]
+            },
+            {
+              "name": "anchor", "value": null,
+              "on": [{"events": "@v_brush:mousedown", "update": "slice(v_brush)"}]
+            },
+            {
+              "name": "ydown", "value": 0,
+              "on": [{"events": "@v_brush:mousedown", "update": "y()"}]
+            },
+            {
+              "name": "delta", "value": 0,
+              "on": [
+                {
+                  "events": "[@v_brush:mousedown, window:mouseup] > window:mousemove!",
+                  "update": "y() - ydown"
+                }
+              ]
+            },
+            {
+              "name": "v_zoom_domain",
+              "push": "outer",
+              "on": [
+                {
+                  "events": {"signal": "v_brush"},
+                  "update": "span(v_brush) ? reverse(invert('yscale_v_zoom', v_brush)) : null"
+                }
+              ]
+            }
+          ],
+          "scales": [
+            yscale_v_zoom
+          ],
+          "marks": [
+            {
+              "type": "rect",
+              "name": "v_brush",
+              "encode": {
+                "enter": {
+                  "x": {"value": 0},
+                  "width": {"value": 40},
+                  "fill": {"value": "#333"},
+                  "fillOpacity": {"value": 0.3}
+                },
+                "update": {
+                  "y": {"signal": "v_brush[0]"},
+                  "y2": {"signal": "v_brush[1]"}
+                }
+              }
+            }
+          ]
+        }
+      ];
+
+      marks_spec.push(INTERACTIVE_AXES[0]);
+      marks_spec.push(INTERACTIVE_AXES[1]);
+
+      // Put together plot specification 
+
       let title = [`${group.value} • ${test.value}`, `${variable.value} (${current_unit})`];
       if (system.value)
         title[0] += ` • ${system.value}`;
@@ -698,10 +900,14 @@ export default defineComponent({
     }
 
     function draw(){
-      let spec = currentPlotSpec
-      spec.width = 'container';
-      spec.height = 'container';
-      spec.autosize = {type: 'fit', resize: true};  
+      let spec = currentPlotSpec;
+
+      //spec.width = 'container';
+      //spec.height = 'container';
+      //spec.autosize = {type: 'fit', resize: true};  
+
+      spec.width = PLOT_WIDTH;
+      spec.height = PLOT_HEIGHT;
 
       function format_tooltip(value, sanitize) {        
         let s = `
@@ -726,11 +932,14 @@ export default defineComponent({
 
       embed('#viz', spec, options).then(result => {
         // XXX listens to way too many events :-/
+        // disable until we fix axes interaction
+        /*
         result.view.addEventListener('click', (event, item) => {
           console.log('CLICK', event, item);
           if (item && item.datum)
             clipboard_path.value = item.datum.url; 
         });
+        */
       }).catch(console.warn);
     }
 
@@ -816,7 +1025,7 @@ input{
   overflow: hidden;
   //background-color: red;  /* For debugging */
   padding: 0;
-  height: 700px;
+  height: 800px;
 }
 
 input[type="checkbox"]
