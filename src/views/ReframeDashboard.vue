@@ -60,13 +60,13 @@
                 </td>
                 <td><label class="mr-1">({{toolchains.length}})</label></td>
               </tr>
-              <!-- parameters are dynamic per test -->
+              <!-- available parameters are dynamic per test -->
               <tr v-for="parameter in parameters" :key=parameter.key>
                 <td><label class="mr-1">{{parameter.key}}</label></td>
                 <!-- xxx set v-model -->
-                <select class="custom-select custom-select-sm mr-2" v-model="doh" @change="plot">
+                <select class="custom-select custom-select-sm mr-2" v-model="parameterValues[parameter.key]" @change="plot">
                     <option :value="null">*</option>
-                    <option v-for="item in parameter.values" :key="item">{{item}}</option>
+                    <option v-for="paramvalue in parameter.values" :key="paramvalue">{{paramvalue}}</option>
                 </select>
                 <td><label class="mr-1">({{parameter.values.length}})</label></td>
               </tr>
@@ -135,14 +135,6 @@
                   </select>
                 </td>
               </tr>
-
-              <tr><td>&nbsp;</td></tr>
-
-              <tr>
-                <td><label>Parameter</label></td>
-                <td>&nbsp;</td>
-                <td><label class="mr-1">({{parameters.length}})</label></td>
-              </tr>
             </table>
 
           </div>
@@ -174,7 +166,7 @@ import { defineComponent, computed, ref, ComputedRef, watch, onMounted, isProxy,
 import { Spec, Axis, Scale, Signal, Transforms, ValuesData } from 'vega-typings';
 import embed from 'vega-embed';
 import { useStore } from 'vuex';
-import { ReframeItem, Record } from '../store/modules/ReframeModule';
+import { ReframeItem, Record, Parameter } from '../store/modules/ReframeModule'
 
 export default defineComponent({
   name: 'ReframeDashboard',
@@ -187,7 +179,7 @@ export default defineComponent({
     const systems : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.systems)
     const toolchains : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.toolchains)
     const variables : ComputedRef<Array<string>> = computed(()=>store.state.reframe.variables)
-    const parameters : ComputedRef<Array<string>> = computed(()=>store.state.reframe.parameters)
+    const parameters : ComputedRef<Array<Parameter>> = computed(()=>store.state.reframe.parameters)
     const currentQuery = computed(()=>store.state.reframe.currentQuery)
     const currentRecords : ComputedRef<Array<Record>> = computed(()=>store.state.reframe.currentRecords)
     const group = ref(null)
@@ -196,17 +188,16 @@ export default defineComponent({
     const toolchain = ref(null)
     const variable = ref(null)
     const value_name = ref('')          // XXX get rid of value_name and use variable instead?
-    const value_unit = ref('')
+    const value_unit = ref('');
     const x = ref('time')
     const y_logscale = ref(false)
     const y_q1_median_q3 = ref(false)
     const color = ref('__system')
     const shape = ref('__toolchain')
-    const visible_def = ref(null)
+    const visible_def = ref(null);
     const clipboard_path = ref('(clipboard)')
     let currentPlotSpec = null;
-
-    const doh = ref(null);
+    const parameterValues = ref(new Map<string,string[]>());
 
     const PLOT_WIDTH = 1000;
     const PLOT_HEIGHT = 700;
@@ -226,13 +217,19 @@ export default defineComponent({
 
             variable.value = variables.value[0];
             if (variables.value.find((e) => e == "time_run"))
-                variable.value = "time_run";
+              variable.value = "time_run";
+
+            let params = new Map<string,string[]>();
+            parameters.value.forEach(item => {
+              params.set(item.key, toRaw(item.values));
+            });
+            parameterValues.value = params;
 
             value_name.value = variable.value;            
 
             plot();
           })
-      })
+      });
     }
     
     function plot() {
@@ -288,6 +285,18 @@ export default defineComponent({
 
       if (toolchain.value)
         transforms.push({type: 'filter', expr: `datum.__toolchain == "${toolchain.value}"`})
+
+      if (parameterValues.value)
+      {
+        console.log(parameterValues.value);
+        Object.keys(parameterValues.value).forEach(param_name => {
+          const param_value = parameterValues.value[param_name];
+          console.log(toRaw(param_name), toRaw(param_value));
+          if (param_value) {
+            transforms.push({type: 'filter', expr: `datum["${toRaw(param_name)}"] == "${toRaw(param_value)}"`});
+          }
+        });
+      }
 
       // Set up rest of the plot
 
@@ -441,7 +450,7 @@ export default defineComponent({
           labelFontSize: 13,
         });
         
-        let groupby = parameters.value.map((param:any)=>param.key);
+        let groupby = Array.from(parameters.value.map(e => e.key));
         groupby.push('__system');
         groupby.push('__toolchain');                
         
@@ -989,7 +998,8 @@ export default defineComponent({
       groupChanged,
       testChanged,
       plot,
-      copy_vega_spec_to_clipboard
+      copy_vega_spec_to_clipboard,
+      parameterValues
     }
   },
 })

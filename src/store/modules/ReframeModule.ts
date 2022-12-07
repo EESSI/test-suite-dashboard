@@ -39,13 +39,18 @@ interface Record{
   timestamp: string,
 }
 
+interface Parameter {
+  key: string,
+  values: string[]
+}
+
 interface ReframeState {
   groups: ReframeItem[],
   tests: ReframeItem[],
   systems: ReframeItem[],
   toolchains: string[],
   variables: string[],
-  parameters: string[], 
+  parameters: Parameter[], 
   paramConfigs: ReframeParamConfigs,
   fetchingData: boolean,
   currentQuery: string,
@@ -84,7 +89,7 @@ export default {
       SET_VARIABLES(state, payload: ReframeItem[]){
         state.variables = payload;
       },
-      SET_PARAMETERS(state, payload: string[]){
+      SET_PARAMETERS(state, payload: Parameter[]){
         state.parameters = payload;
       },
       SET_PARAMCONFIGS(state, payload: ReframeParamConfigs){
@@ -253,4 +258,4 @@ export default {
     },
 }
 
-export {ReframeState, ReframeItem, Record}
+export {ReframeState, ReframeItem, Record, Parameter}
