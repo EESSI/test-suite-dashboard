@@ -387,6 +387,7 @@ export default defineComponent({
             title: title,
             titleFontSize: 14,
             labelFontSize: 14,
+            labelLimit: 180       // Width in pixels, to make sure label names don't get cut off
         })
         
         if (color.value == '__system')
@@ -443,7 +444,8 @@ export default defineComponent({
             symbolType: 'circle',
             title: title,
             titleFontSize: 13,
-            labelFontSize: 13,            
+            labelFontSize: 13,
+            labelLimit: 180       // Width in pixels, to make sure label names don't get cut off   
         })
         
         scales_spec.push({
