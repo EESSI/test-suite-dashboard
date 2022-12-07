@@ -393,13 +393,28 @@ export default defineComponent({
         {
           // Use a consistent color scheme for systems, so selecting a subset
           // (e.g. fat nodes) does not suddenly show the same data plot in a different color 
+          const system_domain = [ 'snellius%3Athin', 'snellius%3Afat', 'snellius%3Agpu', 'snellius%3Ahimem_4tb', 'snellius%3Ahimem_8tb'];
+          const system_range = ['#377eb8', '#984ea3', '#4daf4a', '#ff7f00', '#e41a1c'];
+
+          // If the user filters on a specific system then only use that value in
+          // the color scale, as otherwise you still get all legend entries, which is confusing
+
+          let concrete_domain = system_domain;
+          let concrete_range = system_range;
+
+          if (system.value) {
+              concrete_domain = [system.value];
+              let idx = system_domain.findIndex(e => e == system.value);
+              concrete_range = [ system_range[idx] ];
+          }
+
           scales_spec.push({
               name: 'color',
               type: 'ordinal',          
               // Map first 5 colors of the set1 color scheme (red, blue, green, purple, orange)
               // to something meaningful for the type of node, e.g. gpu is green
-              domain: [ 'snellius%3Athin', 'snellius%3Afat', 'snellius%3Agpu', 'snellius%3Ahimem_4tb', 'snellius%3Ahimem_8tb'],
-              range: ['#377eb8', '#984ea3', '#4daf4a', '#ff7f00', '#e41a1c']
+              domain: concrete_domain,
+              range: concrete_range
           });
         }
         else
