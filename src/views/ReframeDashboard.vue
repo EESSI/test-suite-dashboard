@@ -278,7 +278,7 @@ export default defineComponent({
         {type: 'formula', expr: 'timeFormat(datum["timestamp"], "%d-%m-%Y %H:%M:%S")', 'as': 'date_as_string'}
       ]
 
-      // Filter the test records based on the system and toolchain values set (if any)
+      // Filter the test records based on system, toolchain and parameter values chosen by the user (if any)
         
       if (system.value)
         transforms.push({type: 'filter', expr: `datum.__system == "${system.value}"`})
@@ -288,7 +288,6 @@ export default defineComponent({
 
       if (parameterValues.value)
       {
-        console.log(parameterValues.value);
         Object.keys(parameterValues.value).forEach(param_name => {
           const param_value = parameterValues.value[param_name];
           console.log(toRaw(param_name), toRaw(param_value));
@@ -390,12 +389,28 @@ export default defineComponent({
             labelFontSize: 14,
         })
         
-        scales_spec.push({
-            name: 'color',
-            type: 'ordinal',          
-            domain: {data: 'records', field: color.value},
-            range: {scheme: 'set1'},
-        })                   
+        if (color.value == '__system')
+        {
+          // Use a consistent color scheme for systems, so selecting a subset
+          // (e.g. fat nodes) does not suddenly show the same data plot in a different color 
+          scales_spec.push({
+              name: 'color',
+              type: 'ordinal',          
+              // Map first 5 colors of the set1 color scheme (red, blue, green, purple, orange)
+              // to something meaningful for the type of node, e.g. gpu is green
+              domain: [ 'snellius%3Athin', 'snellius%3Afat', 'snellius%3Agpu', 'snellius%3Ahimem_4tb', 'snellius%3Ahimem_8tb'],
+              range: ['#377eb8', '#984ea3', '#4daf4a', '#ff7f00', '#e41a1c']
+          });
+        }
+        else
+        {
+          scales_spec.push({
+              name: 'color',
+              type: 'ordinal',  
+              domain: {data: 'records', field: color.value},
+              range: {scheme: 'set1'},
+          });
+        }                 
       }
         
       if (shape.value)
