@@ -83,7 +83,7 @@ export default {
       SET_SYSTEMS(state, payload: ReframeItem[]){
         state.systems = payload;
       },
-      SET_TOOLCHAINS(state, payload: ReframeItem[]){
+      SET_TOOLCHAINS(state, payload: string[]){
         state.toolchains = payload;
       },
       SET_VARIABLES(state, payload: ReframeItem[]){

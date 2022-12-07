@@ -44,7 +44,7 @@
                 <td><label class="mr-1">System</label></td>
                 <td>
                   <select class="custom-select custom-select-sm mr-2" v-model="system" @change="plot">
-                    <option :value="null">*</option>
+                    <option :value="null" v-if="systems.length > 1">*</option>
                     <option v-for="item in systems" :key="item.key">{{item.key}}</option>
                   </select>
                 </td>
@@ -54,7 +54,7 @@
                 <td><label class="mr-1">Toolchain</label></td>
                 <td>
                   <select class="custom-select custom-select-sm mr-2" v-model="toolchain" @change="plot">
-                    <option :value="null">*</option>
+                    <option :value="null" v-if="toolchains.length > 1">*</option>
                     <option v-for="item in toolchains" :key="item">{{item}}</option>
                   </select>
                 </td>
@@ -65,7 +65,7 @@
                 <td><label class="mr-1">{{parameter.key}}</label></td>
                 <!-- xxx set v-model -->
                 <select class="custom-select custom-select-sm mr-2" v-model="parameterValues[parameter.key]" @change="plot">
-                    <option :value="null">*</option>
+                    <option :value="null" v-if="parameter.values.length > 1">*</option>
                     <option v-for="paramvalue in parameter.values" :key="paramvalue">{{paramvalue}}</option>
                 </select>
                 <td><label class="mr-1">({{parameter.values.length}})</label></td>
@@ -177,7 +177,8 @@ export default defineComponent({
     const groups : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.groups)
     const tests : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.tests)
     const systems : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.systems)
-    const toolchains : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.toolchains)
+    // XXX why are systems and toolchains of different type?
+    const toolchains : ComputedRef<Array<string>> = computed(()=>store.state.reframe.toolchains)
     const variables : ComputedRef<Array<string>> = computed(()=>store.state.reframe.variables)
     const parameters : ComputedRef<Array<Parameter>> = computed(()=>store.state.reframe.parameters)
     const currentQuery = computed(()=>store.state.reframe.currentQuery)
@@ -212,8 +213,14 @@ export default defineComponent({
       .then(()=>{
         store.dispatch(`reframe/get_record_aggregation`,{'group':group.value, 'test': test.value}) 
           .then(()=>{
+            
             system.value = null;
+            if (systems.value.length == 1)
+              system.value = systems.value[0].key;
+
             toolchain.value = null;
+            if (toolchains.value.length == 1)
+              toolchain.value = toolchains.value[0];
 
             variable.value = variables.value[0];
             if (variables.value.find((e) => e == "time_run"))
@@ -399,6 +406,9 @@ export default defineComponent({
 
           // If the user filters on a specific system then only use that value in
           // the color scale, as otherwise you still get all legend entries, which is confusing
+          // XXX argh, this still shows all the labels in case the selected system filter is '*',
+          // even if the data only contains has a subset of the system types  
+          // https://github.com/vega/vega/issues/2535 gives some hints, but it introduces more complexity
 
           let concrete_domain = system_domain;
           let concrete_range = system_range;
