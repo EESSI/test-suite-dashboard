@@ -210,7 +210,10 @@ export default {
         commit('SET_FETCHING_DATA', true)
         return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}`})
           .then((systemResponseData: any)=>{
-            const systems = systemResponseData.tests.tests
+            const systems = systemResponseData.tests.tests;
+            systems.forEach(e => {
+              e.key = decodeURIComponent(e.key);
+            });
             commit('SET_SYSTEMS', systems)
             return Promise.all(systems.map((system)=>{
                 return new Promise((res)=>{ // Small time out promise to solve api backend problems 
@@ -246,7 +249,7 @@ export default {
             const records = []
             recordResponseData.forEach((timeseries)=>{
               records.push(timeseries.timeseries.map((record)=>{
-                return {...record, ...{'__system':encodeURIComponent(timeseries.system), '__toolchain':encodeURIComponent(timeseries.environment), '__variable':encodeURIComponent(timeseries.prefvar)}}
+                return {...record, ...{'__system':timeseries.system, '__toolchain':timeseries.environment, '__variable':timeseries.prefvar}}
               }))
             })
             commit('SET_CURRENT_RECORDS', records.flat(1))

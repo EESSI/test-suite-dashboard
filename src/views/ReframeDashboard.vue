@@ -401,7 +401,7 @@ export default defineComponent({
         {
           // Use a consistent color scheme for systems, so selecting a subset
           // (e.g. fat nodes) does not suddenly show the same data plot in a different color 
-          const system_domain = [ 'snellius%3Athin', 'snellius%3Afat', 'snellius%3Agpu', 'snellius%3Ahimem_4tb', 'snellius%3Ahimem_8tb'];
+          const system_domain = [ 'snellius:thin', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
           const system_range = ['#377eb8', '#984ea3', '#4daf4a', '#ff7f00', '#e41a1c'];
 
           // If the user filters on a specific system then only use that value in
@@ -502,12 +502,8 @@ export default defineComponent({
           strokeWidth: {value: 2},
           // XXX is this used at all?
           tooltip: {signal: '{pv_value: datum.pv_value, timestamp: datum.date_as_string, url: datum.url}'},
-          /*
-          // Clipping does not seem to work
-          height: {"field": {"group": "height"}},
-          width: {"field": {"group": "width"}},
-          clip: {value: true}
-          */
+          // XXX clipping does not seem to work
+          //clip: true,
         };
 
         // The evaluated object is passed to the custom tooltip function, see embed() call below
