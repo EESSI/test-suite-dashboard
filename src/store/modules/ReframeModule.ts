@@ -5,12 +5,14 @@ interface ReframeItem {
   url: string
 }
 
+/*
 interface ReframeItems {
   current_url: string,
   parent_url: string,
   size: number,
   tests: ReframeItem[]
 }
+*/
 
 interface ParamConfig {
   query: string
@@ -37,13 +39,18 @@ interface Record{
   timestamp: string,
 }
 
+interface Parameter {
+  key: string,
+  values: string[]
+}
+
 interface ReframeState {
   groups: ReframeItem[],
   tests: ReframeItem[],
   systems: ReframeItem[],
-  toolchains: ReframeItem[],
-  variables: ReframeItem[],
-  parameters: string[], 
+  toolchains: string[],
+  variables: string[],
+  parameters: Parameter[], 
   paramConfigs: ReframeParamConfigs,
   fetchingData: boolean,
   currentQuery: string,
@@ -76,13 +83,13 @@ export default {
       SET_SYSTEMS(state, payload: ReframeItem[]){
         state.systems = payload;
       },
-      SET_TOOLCHAINS(state, payload: ReframeItem[]){
+      SET_TOOLCHAINS(state, payload: string[]){
         state.toolchains = payload;
       },
       SET_VARIABLES(state, payload: ReframeItem[]){
         state.variables = payload;
       },
-      SET_PARAMETERS(state, payload: string[]){
+      SET_PARAMETERS(state, payload: Parameter[]){
         state.parameters = payload;
       },
       SET_PARAMCONFIGS(state, payload: ReframeParamConfigs){
@@ -136,6 +143,7 @@ export default {
             commit('SET_FETCHING_DATA', false)
           })
       },
+      /*
       get_systems({commit, dispatch},{group,test}){
         commit('SET_FETCHING_DATA', true)
         return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}`})
@@ -146,6 +154,8 @@ export default {
             commit('SET_FETCHING_DATA', false)
           })
       },
+      */
+      /*
       get_toolchains({commit, dispatch},{group,test,system}){
         commit('SET_FETCHING_DATA', true)
         return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}/${system}`})
@@ -156,6 +166,8 @@ export default {
             commit('SET_FETCHING_DATA', false)
           })
       },
+      */
+      /*
       get_variables({commit, dispatch},{group,test,system,toolchain}){
         commit('SET_FETCHING_DATA', true)
         return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}/${system}/${toolchain}`})
@@ -166,6 +178,7 @@ export default {
             commit('SET_FETCHING_DATA', false)
           })
       },
+      */
       get_parameters({commit, dispatch},{group,test}){
         commit('SET_FETCHING_DATA', true)
         return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}/_params`})
@@ -197,7 +210,10 @@ export default {
         commit('SET_FETCHING_DATA', true)
         return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}`})
           .then((systemResponseData: any)=>{
-            const systems = systemResponseData.tests.tests
+            const systems = systemResponseData.tests.tests;
+            systems.forEach(e => {
+              e.key = decodeURIComponent(e.key);
+            });
             commit('SET_SYSTEMS', systems)
             return Promise.all(systems.map((system)=>{
                 return new Promise((res)=>{ // Small time out promise to solve api backend problems 
@@ -233,7 +249,7 @@ export default {
             const records = []
             recordResponseData.forEach((timeseries)=>{
               records.push(timeseries.timeseries.map((record)=>{
-                return {...record, ...{'__system':encodeURIComponent(timeseries.system), '__toolchain':encodeURIComponent(timeseries.environment), '__variable':encodeURIComponent(timeseries.prefvar)}}
+                return {...record, ...{'__system':timeseries.system, '__toolchain':timeseries.environment, '__variable':timeseries.prefvar}}
               }))
             })
             commit('SET_CURRENT_RECORDS', records.flat(1))
@@ -245,4 +261,4 @@ export default {
     },
 }
 
-export {ReframeState, ReframeItem, Record}
+export {ReframeState, ReframeItem, Record, Parameter}
