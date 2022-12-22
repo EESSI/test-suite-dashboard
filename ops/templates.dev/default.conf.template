@@ -5,7 +5,7 @@ upstream api_upstream_ear {
 
 upstream api_upstream_reframe {
     keepalive 300;
-    server ${REFRAME_UPSTREAM_SERVER};
+    server ${REFRAME_API};
 }
 
 server {
@@ -24,7 +24,7 @@ server {
         proxy_pass http://api_upstream_ear/;
     }
     location /reframe-api {
-        proxy_pass http://api_upstream_reframe/reframe_api2;
+        proxy_pass http://api_upstream_reframe/reframe_api;
     }
 
 }
