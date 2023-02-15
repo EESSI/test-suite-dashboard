@@ -201,7 +201,7 @@ export default defineComponent({
     const parameterValues = ref(new Map<string,string[]>());
 
     const PLOT_WIDTH = 1000;
-    const PLOT_HEIGHT = 700;
+    const PLOT_HEIGHT = 620;
 
     function groupChanged() {
       store.dispatch(`reframe/get_tests`,{'group':group.value})
@@ -758,7 +758,7 @@ export default defineComponent({
               ]
             }
           ]
-        } // if (y_q1_median_q3
+        } // if (y_q1_median_q3)
 
       }
 
@@ -951,7 +951,8 @@ export default defineComponent({
 
       let plot_spec : Spec = {
         $schema: 'https://vega.github.io/schema/vega/v5.json',
-        background: 'white',        
+        // Needed, as otherwise Save as PNG file becomes transparent
+        background: 'white',
         padding: padding,
         title: {text: title},
         signals: signals_spec,
@@ -976,6 +977,7 @@ export default defineComponent({
       //spec.height = 'container';
       //spec.autosize = {type: 'fit', resize: true};  
 
+      spec.autosize = {type: 'pad', 'contains': 'padding'};
       spec.width = PLOT_WIDTH;
       spec.height = PLOT_HEIGHT;
 
