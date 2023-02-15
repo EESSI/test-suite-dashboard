@@ -940,8 +940,7 @@ export default defineComponent({
 
       let plot_spec : Spec = {
         $schema: 'https://vega.github.io/schema/vega/v5.json',
-        //background: 'green',  // For debugging
-        padding: padding,
+        background: 'white',        padding: padding,
         title: {text: title},
         signals: signals_spec,
         data: data_spec,
