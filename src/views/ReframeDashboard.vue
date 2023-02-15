@@ -318,7 +318,18 @@ export default defineComponent({
           format: {
             type: 'json',
             // "timestamp": "2021-09-20T16:14:09+02:00" 
-            parse: {'timestamp': 'date'}
+            parse: {
+                'timestamp': 'date',
+                // Special-case parsing of a number of parameters to enforce correct numerical sorting. 
+                // This is a workaround until we get information from the API about the type of data
+                // stored for a parameter, or the API returns numerical values no longer as strings.
+                'tp_array_size': 'number',
+                'tp_messagesize': 'number',
+                'tp_N': 'number',
+                'tp_nnnodes': 'number',
+                'tp_num_subdomains': 'number',
+                'tp_omp_threads': 'number',
+            }
             // XXX this doesn't work although the docs say so. it turns the date into
             // a string field instead of a Date value
             //'parse': {'timestamp': "date:'%Y-%m-%dT%H:%M:%S%Z'"}
@@ -589,7 +600,7 @@ export default defineComponent({
           },
           range: 'width'
         };
-        
+
         scales_spec.push(xscale);
         
         let title = x.value;
