@@ -989,11 +989,11 @@ export default defineComponent({
             <tr><td><b>System</b><td>${value.System}</tr>
             <tr><td><b>Toolchain</b><td>${value.Toolchain}</tr>`;
         if (value.tp_constraint)            
-            s += `<tr><td><b>Toolchain</b><td>${value.tp_constraint}</tr>`;
+            s += `<tr><td><b>tp_constraint</b><td>${value.tp_constraint}</tr>`;
         if (value.tp_launcher)            
-            s += `<tr><td><b>Toolchain</b><td>${value.tp_launcher}</tr>`;
+            s += `<tr><td><b>tp_launcher</b><td>${value.tp_launcher}</tr>`;
         if (value.tp_messagesize)            
-            s += `<tr><td><b>Toolchain</b><td>${value.tp_messagesize}</tr>`;        
+            s += `<tr><td><b>tp_messagesize</b><td>${value.tp_messagesize}</tr>`;
         s += '</table>';
         return s;
       } 
