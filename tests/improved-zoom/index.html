@@ -55,7 +55,8 @@ h1, h2 {
 
 .chart {
   display: inline-block;
-  height: 151px;
+  width: 1200px;
+  height: 650px;
   margin-bottom: 20px;
 }
 
@@ -104,7 +105,8 @@ h1, h2 {
 }
 
 #main-chart {
-  width: 920px;
+  width: 1200px;
+  height: 620px;
 }
 
 .tooltip {
@@ -197,7 +199,7 @@ function setup_plot(records)
     const marginRight = 30; // right margin, in pixels
     const marginBottom = 30; // bottom margin, in pixels
     const marginLeft = 100; // left margin, in pixels
-    const width = 1000; // outer width, in pixels
+    const width = 1200; // outer width, in pixels
     const height = 620; // outer height, in pixels    
     let y_format;
 
@@ -273,7 +275,7 @@ function setup_plot(records)
           .attr("width", width)
           .attr("height", height)
           .attr("viewBox", [0, 0, width, height])
-          .attr("style", "max-width: 100%; height: auto; height: intrinsic;")
+          .attr("style", "width: 100%; height: 100%")
           .style("-webkit-tap-highlight-color", "transparent")
           //.on("pointerenter", pointerentered)
           //.on("pointermove", pointermoved)
@@ -353,10 +355,13 @@ function setup_plot(records)
           ;        
       };
 
+    const tooltip_format_time = d3.timeFormat("%d %B %Y %H:%M:%S (tz?)");
+
     const marker_mousemove = (event, d) => {
         const [x, y] = d3.pointer(event, svg);
         const text = d3.select('.tooltip-text');
-        text.html(`<table>                        
+        text.html(`<table>
+            <tr><td><b>timestamp</b>    <td>${tooltip_format_time(d.timestamp)}</tr>
             <tr><td><b>system</b>       <td>${d.__system}</tr>
             <tr><td><b>toolchain</b>    <td>${d.__toolchain}</tr>
             <tr><td><b>pv_value</b>     <td>${d.pv_value}</tr>
