@@ -122,9 +122,10 @@ aside {
 
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/3.5.17/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/3.4.6/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/vega@5.22.1"></script>
 <script src="https://cdn.jsdelivr.net/npm/vega-embed@6.21.2"></script>
+
 <script>
 
 d3.json("fortran-openmp-time-performance.json", function(error, plot_spec) {
@@ -136,41 +137,43 @@ d3.json("fortran-openmp-time-performance.json", function(error, plot_spec) {
 fix
 - date format to DD Mon YY
 - reset to full zoom domain by clicking outside rect
+- get rid of font load
+- no need to load d3 separately, as is used by vega as well?
 */
 
 function setup_plot(result)
 {
-    let x_scale = result.view.scale("xscale");
-    let y_scale = result.view.scale("yscale");
+    let view = result.view;
+    let x_scale = view.scale("xscale");
+    let y_scale = view.scale("yscale");
+
+    let records = view.data("records");
+    console.log(records);
+
+    // Get data domain from raw data, then update Vega scales
+    // XXX as domainRaw doesn't work as we want, need to go this route...
+    let time_extent = d3.extent(records.map(r => r.timestamp));
+    console.log(time_extent);
+    view.signal('h_domain', time_extent);
+    view.run();
     
     let x_domain = x_scale.domain();
     let y_domain = y_scale.domain();
     console.log('x_domain', x_domain);
     console.log('y_domain', y_domain);
 
-    let records = result.view.data("records");
-    console.log(records);
-
-    //record.timestamp
-
   // Various formatters.
   var formatNumber = d3.format(",d"),
       formatChange = d3.format("+,d"),
-      formatDate = d3.time.format("%d %B %Y"),
-      formatTime = d3.time.format("%I:%M %p");
-
-  // Create the crossfilter for the relevant dimensions and groups.
-  /*var flight = crossfilter(flights),
-      all = flight.groupAll(),
-      date = flight.dimension(function(d) { return d.date; }),
-      dates = date.group(d3.time.day);*/
+      formatDate = d3.time.format("%d %B %Y");
 
   var charts = [
 
+    // Horizontal
     barChart()
         //.dimension(date)
         //.group(dates)
-        .round(d3.time.day.round)
+        //.round(d3.time.day.round)
       .x(d3.time.scale()
         .domain(x_domain)
         .rangeRound([0, 10 * 90]))
@@ -196,7 +199,7 @@ function setup_plot(result)
 
   // Whenever the brush moves, re-rendering everything.
   function renderAll() {
-    chart.each(render);    
+    chart.each(render);
     // XXX all?
     //d3.select("#active").text(formatNumber(all.value()));
   }
@@ -333,6 +336,11 @@ function setup_plot(result)
       g.select("#clip-" + id + " rect")
           .attr("x", x(extent[0]))
           .attr("width", x(extent[1]) - x(extent[0]));
+      console.log('extent updated', extent);
+
+      view.signal('h_domain', extent);
+      view.run();
+
       // XXX needed?
       //dimension.filterRange(extent);
     });
