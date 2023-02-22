@@ -298,6 +298,8 @@ function setup_plot(records)
     // Markers and tooltip
     //
 
+    const tooltip_format_time = d3.timeFormat("%d %B %Y %H:%M:%S (tz?)");
+
     var tooltip = d3.select("#main-plot")
         .append("div")
         .attr("class", "tooltip")
@@ -326,8 +328,6 @@ function setup_plot(records)
           ;        
       };
 
-    const tooltip_format_time = d3.timeFormat("%d %B %Y %H:%M:%S (tz?)");
-
     const marker_mousemove = (event, d) => {
         const [x, y] = d3.pointer(event, svg);
         const text = d3.select('.tooltip-text');
@@ -346,6 +346,7 @@ function setup_plot(records)
 
         d3.select(event.currentTarget)
           .style("stroke", "black")
+          .style("stroke-width", 3)
           .style("opacity", 1)
           ;
       };
