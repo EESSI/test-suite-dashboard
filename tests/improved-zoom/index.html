@@ -8,7 +8,7 @@
 @import url(http://fonts.googleapis.com/css?family=Yanone+Kaffeesatz:400,700);
 
 body {
-  font-family: "Helvetica Neue";
+  font-family: sans-serif;
   margin: 40px auto;
   width: 960px;
   min-height: 2000px;
@@ -39,7 +39,7 @@ h2 {
 }
 
 h1, h2 {
-  font-family: "Yanone Kaffeesatz";
+  font-family: sans-serif;
   text-rendering: optimizeLegibility;
 }
 
@@ -105,6 +105,17 @@ h1, h2 {
 
 #main-chart {
   width: 920px;
+}
+
+.tooltip {
+    background-color: white;
+    border: 1px solid black;
+    padding: 5px;
+}
+
+.tooltip-text table {
+    font-family: sans-serif;
+    font-size: 14px;
 }
 
 </style>
@@ -180,11 +191,12 @@ function setup_plot(records)
 
     const x_type = d3.scaleTime;        // XXX local or UTC?
     const y_type = d3.scaleLinear;
+    //const y_type = d3.scaleLog;
 
     const marginTop = 50; // top margin, in pixels
     const marginRight = 30; // right margin, in pixels
     const marginBottom = 30; // bottom margin, in pixels
-    const marginLeft = 40; // left margin, in pixels
+    const marginLeft = 100; // left margin, in pixels
     const width = 1000; // outer width, in pixels
     const height = 620; // outer height, in pixels    
     let y_format;
@@ -200,14 +212,26 @@ function setup_plot(records)
         .tickSizeOuter(0)
         .tickFormat(d3.timeFormat('%d %b %y'))
         ;
+    // Linear
     const y_axis = d3.axisLeft(y_scale)        
         .tickValues(
             y_scale
                 .ticks(height / 60, y_format)
                 // Make sure domain extents are included on the axis
                 .concat(y_domain)               
-        )
+        )        
         ;
+    /*
+    // Log
+    const y_axis = d3.axisLeft(y_scale)        
+        .tickValues(
+            y_scale
+                .ticks(3)
+                .concat(y_domain)
+        )
+        .tickFormat(d3.format('.3~g'))
+        ;
+    */
 
     const y_label = "Y label";
 
@@ -219,7 +243,7 @@ function setup_plot(records)
         node_color_map[node_order[i]] = node_colors[i];
     });
 
-    const symbol_size = 40;
+    const symbol_size = 50;
     const symbol_order = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolDiamond, d3.symbolSquare];
     const symbol_generator_map = {
         'eb-foss': d3.symbol().type(symbol_order[0]).size(symbol_size),
@@ -301,6 +325,54 @@ function setup_plot(records)
     });
 
     // Markers
+    var tooltip = d3.select("#main-plot")
+        .append("div")
+        .attr("class", "tooltip")
+        // We use stroke to highlight the current marker and set it to none here, so we don't
+        // have to restore to what it would have been in the tooltip leave handler
+        .style("stroke", "none")
+        .style("opacity", 0)        
+        .style("position", "fixed")
+        .style("display", "block")
+        ;
+
+    tooltip
+        .append("text")        
+        .attr("class", "tooltip-text")
+        ;   
+
+    const marker_mouseover = (event, d) => {
+        tooltip.style("opacity", 1);
+    };
+
+    const marker_mouseleave = (event, d) => {
+        tooltip.style('opacity', 0);
+
+        d3.select(event.currentTarget)
+          .style("stroke", "none")
+          ;        
+      };
+
+    const marker_mousemove = (event, d) => {
+        const [x, y] = d3.pointer(event, svg);
+        const text = d3.select('.tooltip-text');
+        text.html(`<table>                        
+            <tr><td><b>system</b>       <td>${d.__system}</tr>
+            <tr><td><b>toolchain</b>    <td>${d.__toolchain}</tr>
+            <tr><td><b>pv_value</b>     <td>${d.pv_value}</tr>
+        </table>`);
+        
+        tooltip
+          .style('left', `${x+30}px`)
+          .style('top', `${y+30}px`)
+          ;
+
+        d3.select(event.currentTarget)
+          .style("stroke", "black")
+          .style("opacity", 1)
+          ;
+      };
+
     line_groups.forEach(function(line_group, i) {
         svg.append("g")
             .selectAll("path")
@@ -310,7 +382,10 @@ function setup_plot(records)
                 .attr("stroke", d => node_color_map[d.__system])
                 .attr("fill", d => node_color_map[d.__system])
                 .attr("d", d => symbol_generator_map[d.__toolchain]())
-                .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`);
+                .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)
+                .on("mouseover", marker_mouseover)
+                .on("mousemove", marker_mousemove)
+                .on("mouseleave", marker_mouseleave)                
             ;
     });
 }
