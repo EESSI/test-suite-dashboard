@@ -1,5 +1,7 @@
 <!DOCTYPE html>
 <meta charset="utf-8">
+<link rel="icon" href="data:;base64,=">
+
 <title>Vega zoom testing</title>
 <style>
 
@@ -77,9 +79,14 @@ h1, h2 {
   shape-rendering: crispEdges;
 }
 
-.axis text {
-  font: 10px sans-serif;
+.tick text {
+  font: 16px sans-serif;
 }
+
+.x_axis .tick text {
+  font: 13px sans-serif;
+}
+
 
 .brush rect.extent {
   fill: steelblue;
@@ -100,13 +107,6 @@ h1, h2 {
   width: 920px;
 }
 
-aside {
-  position: absolute;
-  left: 740px;
-  font-size: smaller;
-  width: 220px;
-}
-
 </style>
 
 <div id="body">
@@ -122,26 +122,200 @@ aside {
 
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/3.4.6/d3.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/vega@5.22.1"></script>
-<script src="https://cdn.jsdelivr.net/npm/vega-embed@6.21.2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/6.3.0/d3.min.js"></script>
 
 <script>
 
-d3.json("fortran-openmp-time-performance.json", function(error, plot_spec) {
-    vegaEmbed('#main-plot', plot_spec)
-        .then((value) => setup_plot(value));
+console.log('fetching data');
+d3.json("http://localhost:8000/fortran-openmp-time-performance.json").then(function(data) {
+    console.log('got data');
+    setup_plot(data);
 });
 
 /*
 fix
-- date format to DD Mon YY
+- Y value position seems off compared to Vega plot
 - reset to full zoom domain by clicking outside rect
 - get rid of font load
 - no need to load d3 separately, as is used by vega as well?
 */
 
-function setup_plot(result)
+function setup_plot(records)
+{
+    // Based on https://observablehq.com/@d3/multi-line-chart
+    // Original copyright:
+    //
+    // Copyright 2021 Observable, Inc.
+    // Released under the ISC license.
+    
+    console.log(records);
+
+    // Filter on value to plot on Y axis
+    let filtered_records = records.filter(r => r.pv_name == "time_performance");    
+
+    // XXX UTC?
+    const parse_timestamp = d3.timeParse("%Q");
+    let overall_time_extent = d3.extent(filtered_records.map(r => parse_timestamp(r.timestamp)));
+    console.log('overall time extent', overall_time_extent);
+
+    let overall_value_extent = d3.extent(filtered_records.map(r => +r.pv_value));
+    console.log('overall value extent', overall_value_extent);
+
+    // Each set of points for a specific (__system, __toolchain) pair will become a line.
+    // Group records by __system and __toolchain, sort by timestamp
+    let line_groups = [];
+    d3.group(filtered_records, r => r.__system).forEach(function(groups, __system) { 
+            d3.group(groups, r => r.__toolchain).forEach(function(subgroups, k) {
+                line_groups.push(subgroups);
+            });
+        }
+    );    
+    console.log('line groups', line_groups);
+
+    let x_domain = overall_time_extent;    
+    let y_domain = overall_value_extent;
+
+    let X = d3.map(line_groups, r => r.timestamp);
+    let Y = d3.map(line_groups, r => +r.pv_value);
+
+    const x_type = d3.scaleTime;        // XXX local or UTC?
+    const y_type = d3.scaleLinear;
+
+    const marginTop = 50; // top margin, in pixels
+    const marginRight = 30; // right margin, in pixels
+    const marginBottom = 30; // bottom margin, in pixels
+    const marginLeft = 40; // left margin, in pixels
+    const width = 1000; // outer width, in pixels
+    const height = 620; // outer height, in pixels    
+    let y_format;
+
+    const x_range = [marginLeft, width - marginRight];  // [left, right]    
+    const y_range = [height - marginBottom, marginTop]; // [bottom, top]    
+
+    const x_scale = x_type(x_domain, x_range);
+    const y_scale = y_type(y_domain, y_range);
+
+    const x_axis = d3.axisBottom(x_scale)
+        .ticks(width / 80)
+        .tickSizeOuter(0)
+        .tickFormat(d3.timeFormat('%d %b %y'))
+        ;
+    const y_axis = d3.axisLeft(y_scale)        
+        .tickValues(
+            y_scale
+                .ticks(height / 60, y_format)
+                // Make sure domain extents are included on the axis
+                .concat(y_domain)               
+        )
+        ;
+
+    const y_label = "Y label";
+
+    // Well-defined (and fixed) colors per node type
+    const node_order = ['snellius:thin', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
+    const node_colors = ['#377eb8', '#984ea3', '#4daf4a', '#ff7f00', '#e41a1c'];
+    let node_color_map = {};
+    node_order.map(function(e,i) {
+        node_color_map[node_order[i]] = node_colors[i];
+    });
+
+    const symbol_size = 40;
+    const symbol_order = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolDiamond, d3.symbolSquare];
+    const symbol_generator_map = {
+        'eb-foss': d3.symbol().type(symbol_order[0]).size(symbol_size),
+        'eb-intel': d3.symbol().type(symbol_order[1]).size(symbol_size)
+    };
+
+    function symbol_generator(d)
+    {
+        return d3.symbol()
+    }
+
+    const color = "currentColor"; // stroke color of line, as a constant or a function of *z*
+    const strokeLinecap = null; // stroke line cap of line
+    const strokeLinejoin = null; // stroke line join of line
+    const strokeWidth = 2; // stroke width of line
+    const strokeOpacity = null; // stroke opacity of line
+    const mixBlendMode = "multiply"; // blend mode of lines
+
+    // Construct a line generator.
+    const line = d3.line()
+          //.defined(i => D[i])
+          //.curve(curve)
+          .x(d => x_scale(d.timestamp))
+          .y(d => y_scale(+d.pv_value));
+
+    const svg = d3.select("#main-plot").append("svg")
+          .attr("width", width)
+          .attr("height", height)
+          .attr("viewBox", [0, 0, width, height])
+          .attr("style", "max-width: 100%; height: auto; height: intrinsic;")
+          .style("-webkit-tap-highlight-color", "transparent")
+          //.on("pointerenter", pointerentered)
+          //.on("pointermove", pointermoved)
+          //.on("pointerleave", pointerleft)
+          //.on("touchstart", event => event.preventDefault())
+          ;
+
+    // X axis
+    svg.append("g")
+      .attr("class", "axis")
+      .attr("class", "x_axis")
+      .attr("transform", `translate(0,${height - marginBottom})`)      
+      .call(x_axis);
+
+    // Y axis, label, grid lines
+    svg.append("g")
+      .attr("class", "axis")
+      .attr("class", "y_axis")
+      .attr("transform", `translate(${marginLeft},0)`)
+      .call(y_axis)
+      .call(g => g.select(".domain").remove())
+      .call(g => g.selectAll(".tick line").clone()          // Y grid lines
+          .attr("x2", width - marginLeft - marginRight)
+          .attr("stroke-width", 0.5)
+          .attr("stroke-opacity", 0.5))
+      .call(g => g.append("text")
+          .attr("x", -marginLeft)
+          .attr("y", 10)
+          .attr("fill", "currentColor")
+          .attr("text-anchor", "start")
+          .text(y_label))
+          ;
+
+    // Main lines
+    line_groups.forEach(function(line_group, i) {
+        svg.append("path")
+          .attr("stroke", node_color_map[line_group[0].__system])            
+          .attr("fill", "none")          
+          .attr("stroke-linecap", strokeLinecap)
+          .attr("stroke-linejoin", strokeLinejoin)
+          .attr("stroke-width", strokeWidth)
+          .attr("stroke-opacity", strokeOpacity)
+          .datum(line_group)             
+          .attr("d", d3.line()
+            .x(d => x_scale(d.timestamp))
+            .y(d => y_scale(+d.pv_value))
+          )
+        ;
+    });
+
+    // Markers
+    line_groups.forEach(function(line_group, i) {
+        svg.append("g")
+            .selectAll("path")
+            .data(line_group)
+            .enter()
+                .append("path")
+                .attr("stroke", d => node_color_map[d.__system])
+                .attr("fill", d => node_color_map[d.__system])
+                .attr("d", d => symbol_generator_map[d.__toolchain]())
+                .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`);
+            ;
+    });
+}
+
+function doh()
 {
     let view = result.view;
     let x_scale = view.scale("xscale");
