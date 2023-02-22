@@ -18,37 +18,6 @@ body {
   position: relative;
 }
 
-footer {
-  padding: 2em 0 1em 0;
-  font-size: 12px;
-}
-
-h1 {
-  font-size: 96px;
-  margin-top: .3em;
-  margin-bottom: 0;
-}
-
-h1 + h2 {
-  margin-top: 0;
-}
-
-h2 {
-  font-weight: 400;
-  font-size: 28px;
-}
-
-h1, h2 {
-  font-family: sans-serif;
-  text-rendering: optimizeLegibility;
-}
-
-#body > p {
-  line-height: 1.5em;
-  width: 640px;
-  text-rendering: optimizeLegibility;
-}
-
 #charts {
   padding: 10px 0;
 }
@@ -198,16 +167,16 @@ function setup_plot(records)
     const marginTop = 50; // top margin, in pixels
     const marginRight = 30; // right margin, in pixels
     const marginBottom = 30; // bottom margin, in pixels
-    const marginLeft = 100; // left margin, in pixels
+    const marginLeft = 80; // left margin, in pixels
     const width = 1200; // outer width, in pixels
     const height = 620; // outer height, in pixels    
     let y_format;
 
     const x_range = [marginLeft, width - marginRight];  // [left, right]    
-    const y_range = [height - marginBottom, marginTop]; // [bottom, top]    
+    const y_range = [height - marginBottom, marginTop]; // [bottom, top]
 
-    const x_scale = x_type(x_domain, x_range);
-    const y_scale = y_type(y_domain, y_range);
+    const x_scale = x_type(x_domain, x_range).nice();  //console.log('x: domain ', x_domain, 'range ', x_range);
+    const y_scale = y_type(y_domain, y_range).nice();  //console.log('y: domain ', y_domain, 'range ', y_range);
 
     const x_axis = d3.axisBottom(x_scale)
         .ticks(width / 80)
@@ -219,8 +188,6 @@ function setup_plot(records)
         .tickValues(
             y_scale
                 .ticks(height / 60, y_format)
-                // Make sure domain extents are included on the axis
-                .concat(y_domain)               
         )        
         ;
     /*
@@ -276,6 +243,7 @@ function setup_plot(records)
           .attr("height", height)
           .attr("viewBox", [0, 0, width, height])
           .attr("style", "width: 100%; height: 100%")
+          //.style("background-color", "yellow")
           .style("-webkit-tap-highlight-color", "transparent")
           //.on("pointerenter", pointerentered)
           //.on("pointermove", pointermoved)
@@ -326,7 +294,10 @@ function setup_plot(records)
         ;
     });
 
-    // Markers
+    //
+    // Markers and tooltip
+    //
+
     var tooltip = d3.select("#main-plot")
         .append("div")
         .attr("class", "tooltip")
@@ -360,11 +331,12 @@ function setup_plot(records)
     const marker_mousemove = (event, d) => {
         const [x, y] = d3.pointer(event, svg);
         const text = d3.select('.tooltip-text');
+        // XXX show parameter value?
         text.html(`<table>
             <tr><td><b>timestamp</b>    <td>${tooltip_format_time(d.timestamp)}</tr>
-            <tr><td><b>system</b>       <td>${d.__system}</tr>
-            <tr><td><b>toolchain</b>    <td>${d.__toolchain}</tr>
             <tr><td><b>pv_value</b>     <td>${d.pv_value}</tr>
+            <tr><td><b>system</b>       <td>${d.__system}</tr>
+            <tr><td><b>toolchain</b>    <td>${d.__toolchain}</tr>            
         </table>`);
         
         tooltip
@@ -378,6 +350,7 @@ function setup_plot(records)
           ;
       };
 
+    // Markers themselves
     line_groups.forEach(function(line_group, i) {
         svg.append("g")
             .selectAll("path")
