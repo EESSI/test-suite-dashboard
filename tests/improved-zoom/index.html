@@ -89,6 +89,19 @@ body {
     font-size: 14px;
 }
 
+.legend-caption {
+  color: black;
+  font-weight: bold;
+}
+
+.legend-color-text {
+  color: black;
+}
+
+.legend-shape-text {
+  color: black;
+}
+
 </style>
 
 <div id="body">
@@ -124,15 +137,14 @@ fix
 
 function setup_plot(records)
 {
-    // Based on https://observablehq.com/@d3/multi-line-chart
+    // Partially based on https://observablehq.com/@d3/multi-line-chart
     // Original copyright:
-    //
     // Copyright 2021 Observable, Inc.
     // Released under the ISC license.
     
     console.log(records);
 
-    // Filter on value to plot on Y axis
+    // Keep only records with the selected Y value
     let filtered_records = records.filter(r => r.pv_name == "time_performance");    
 
     // XXX UTC?
@@ -144,33 +156,33 @@ function setup_plot(records)
     console.log('overall value extent', overall_value_extent);
 
     // Each set of points for a specific (__system, __toolchain) pair will become a line.
-    // Group records by __system and __toolchain, sort by timestamp
+    // Group records by __system and __toolchain, sort by timestamp.
     let line_groups = [];
     d3.group(filtered_records, r => r.__system).forEach(function(groups, __system) { 
-            d3.group(groups, r => r.__toolchain).forEach(function(subgroups, k) {
-                line_groups.push(subgroups);
+            d3.group(groups, r => r.__toolchain).forEach(function(subgroup, k) {
+                subgroup.sort(function(x,y) {
+                  return d3.ascending(x.timestamp, y.timestamp);
+                });
+                line_groups.push(subgroup);
             });
         }
     );    
     console.log('line groups', line_groups);
 
+    // Plot setup
+    const width = 1200; // outer width, in pixels
+    const height = 620; // outer height, in pixels    
+    const marginTop = 50; // top margin, in pixels
+    const marginRight = 200; // right margin, in pixels
+    const marginBottom = 30; // bottom margin, in pixels
+    const marginLeft = 80; // left margin, in pixels
+
     let x_domain = overall_time_extent;    
     let y_domain = overall_value_extent;
-
-    let X = d3.map(line_groups, r => r.timestamp);
-    let Y = d3.map(line_groups, r => +r.pv_value);
 
     const x_type = d3.scaleTime;        // XXX local or UTC?
     const y_type = d3.scaleLinear;
     //const y_type = d3.scaleLog;
-
-    const marginTop = 50; // top margin, in pixels
-    const marginRight = 30; // right margin, in pixels
-    const marginBottom = 30; // bottom margin, in pixels
-    const marginLeft = 80; // left margin, in pixels
-    const width = 1200; // outer width, in pixels
-    const height = 620; // outer height, in pixels    
-    let y_format;
 
     const x_range = [marginLeft, width - marginRight];  // [left, right]    
     const y_range = [height - marginBottom, marginTop]; // [bottom, top]
@@ -187,7 +199,7 @@ function setup_plot(records)
     const y_axis = d3.axisLeft(y_scale)        
         .tickValues(
             y_scale
-                .ticks(height / 60, y_format)
+                .ticks(height / 60)
         )        
         ;
     /*
@@ -202,34 +214,35 @@ function setup_plot(records)
         ;
     */
 
+    const title = "Title";    // XXX unused atm
     const y_label = "Y label";
 
-    // Well-defined (and fixed) colors per node type
-    const node_order = ['snellius:thin', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
-    const node_colors = ['#377eb8', '#984ea3', '#4daf4a', '#ff7f00', '#e41a1c'];
-    let node_color_map = {};
-    node_order.map(function(e,i) {
-        node_color_map[node_order[i]] = node_colors[i];
+    // XXX make dynamic
+    let color_variable = "system";
+    let shape_variable = "toolchain";
+
+    // Actually occurring values in the filtered records!
+    let color_categories = ['snellius:thin', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
+    let shape_categories = ['eb-foss', 'eb-intel'];
+    
+    // Well-defined (and fixed) colors per node type, for easy interpretation
+    const node_type_order = ['snellius:thin', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
+    const node_type_colors = ['#377eb8', '#984ea3', '#4daf4a', '#ff7f00', '#e41a1c'];
+
+    let color_map = {};
+    color_categories.map(function(e,i) {
+        let index = node_type_order.indexOf(e);
+        color_map[node_type_order[index]] = node_type_colors[index];
     });
 
-    const symbol_size = 50;
+    // Symbols
+    const symbol_size = 75;
     const symbol_order = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolDiamond, d3.symbolSquare];
-    const symbol_generator_map = {
-        'eb-foss': d3.symbol().type(symbol_order[0]).size(symbol_size),
-        'eb-intel': d3.symbol().type(symbol_order[1]).size(symbol_size)
-    };
-
-    function symbol_generator(d)
-    {
-        return d3.symbol()
-    }
-
-    const color = "currentColor"; // stroke color of line, as a constant or a function of *z*
-    const strokeLinecap = null; // stroke line cap of line
-    const strokeLinejoin = null; // stroke line join of line
-    const strokeWidth = 2; // stroke width of line
-    const strokeOpacity = null; // stroke opacity of line
-    const mixBlendMode = "multiply"; // blend mode of lines
+    // XXX asserts len(shape_occurring_values) <= len(symbol_order)
+    let symbol_generator_map = {};
+    shape_categories.map(function(e,i) {
+        symbol_generator_map[e] = d3.symbol().type(symbol_order[i]).size(symbol_size)
+    });
 
     // Construct a line generator.
     const line = d3.line()
@@ -280,33 +293,28 @@ function setup_plot(records)
     // Main lines
     line_groups.forEach(function(line_group, i) {
         svg.append("path")
-          .attr("stroke", node_color_map[line_group[0].__system])            
+          .attr("stroke", color_map[line_group[0].__system])            
           .attr("fill", "none")          
-          .attr("stroke-linecap", strokeLinecap)
-          .attr("stroke-linejoin", strokeLinejoin)
-          .attr("stroke-width", strokeWidth)
-          .attr("stroke-opacity", strokeOpacity)
+          .attr("stroke-width", 2)
           .datum(line_group)             
           .attr("d", d3.line()
             .x(d => x_scale(d.timestamp))
             .y(d => y_scale(+d.pv_value))
           )
-        ;
+          ;
     });
 
     //
     // Markers and tooltip
     //
 
-    const tooltip_format_time = d3.timeFormat("%d %B %Y %H:%M:%S (tz?)");
+    const tooltip_format_time = d3.timeFormat("%d %b %Y &bull; %H:%M:%S (tz?)");
 
     var tooltip = d3.select("#main-plot")
         .append("div")
-        .attr("class", "tooltip")
-        // We use stroke to highlight the current marker and set it to none here, so we don't
-        // have to restore to what it would have been in the tooltip leave handler
+        .attr("class", "tooltip")        
+        .style("opacity", 0)
         .style("stroke", "none")
-        .style("opacity", 0)        
         .style("position", "fixed")
         .style("display", "block")
         ;
@@ -358,8 +366,10 @@ function setup_plot(records)
             .data(line_group)
             .enter()
                 .append("path")
-                .attr("stroke", d => node_color_map[d.__system])
-                .attr("fill", d => node_color_map[d.__system])
+                // We use stroke to highlight the current marker in the tooltip handler, but set it to none here.
+                // In this way we don't have to restore to what it would have been (and thus keep the value somewhere).
+                .attr("stroke", "none")
+                .attr("fill", d => color_map[d.__system])
                 .attr("d", d => symbol_generator_map[d.__toolchain]())
                 .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)
                 .on("mouseover", marker_mouseover)
@@ -367,6 +377,94 @@ function setup_plot(records)
                 .on("mouseleave", marker_mouseleave)                
             ;
     });
+
+    //
+    // Legend
+    //
+    
+    let legend_item_height = 24;
+    let legend_color_block_width = 16;
+    let legend_color_block_height = 5;
+    let legend_symbol_size = 16;
+
+    let color_indices = Array.from(Array(color_categories.length).keys());
+    let shape_indices = Array.from(Array(shape_categories.length).keys());
+    
+    let legend_group = svg.append("g")
+      .attr("transform", `translate(${width-marginRight+10},${marginTop})`)
+      ;
+
+    // Color blocks
+    legend_group
+      .append("text")
+        .attr("class", "legend-caption")
+        .attr("x", 0)
+        .attr("y", 0)
+        .text(color_variable)
+      ;
+    
+    legend_group
+      .selectAll(".legend-color-block")      
+      .data(color_indices)
+      .enter()
+        .append("rect")
+          .attr("class", "legend-color-block")
+          .attr("x", 0)
+          .attr("y", i => legend_item_height*(i+1) - 0.5*legend_color_block_height)
+          .attr("width", legend_color_block_width)
+          .attr("height", legend_color_block_height)
+          .attr("fill", i => node_type_colors[i])
+      ;
+
+    legend_group
+      .selectAll(".legend-color-text")
+      .data(color_indices)
+      .enter()
+        .append("text")
+          .attr("class", "legend-color-text")
+          .attr("dominant-baseline", "middle")
+          .attr("x", legend_color_block_width+4)
+          .attr("y", i => legend_item_height*(i+1))
+          .text(i => node_type_order[i])
+      ;
+
+    // Shape blocks
+    const shape_y = (color_indices.length+2)*legend_item_height;
+
+    legend_group
+      .append("text")
+        .attr("class", "legend-caption")
+        .attr("x", 0)
+        .attr("y", shape_y)
+        .text(shape_variable)
+      ;
+
+    legend_group
+      .selectAll(".legend-shape-block")      
+      .data(shape_indices)
+      .enter()
+        .append("path")
+          .attr("class", "legend-shape-block")
+          .attr("transform", i => `translate(10, ${shape_y + (i+1)*legend_item_height})`)
+          .attr("d", i => symbol_generator_map[shape_categories[i]]())
+          .attr("stroke", "#ccc")
+          .attr("stroke-width", 2)
+          .attr("fill", "none")
+      ;
+
+    legend_group
+      .selectAll(".legend-shape-text")
+      .data(shape_indices)
+      .enter()
+        .append("text")
+          .attr("class", "legend-shape-text")
+          .attr("dominant-baseline", "middle")
+          .attr("x", legend_color_block_width+4)
+          .attr("y", i => shape_y + legend_item_height*(i+1))
+          .text(i => shape_categories[i])
+      ;
+
+
 }
 
 function doh()
