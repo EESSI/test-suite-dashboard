@@ -58,6 +58,9 @@ body {
   font: 13px sans-serif;
 }
 
+.x-zoom-axis .tick text {
+  font: 13px sans-serif;
+}
 
 .brush rect.extent {
   fill: steelblue;
@@ -533,34 +536,42 @@ function setup_plot()
 
 function x_zoom_area()
 {
-    const height = 100;
-    const margin_top = 10;
+    const height = 60;
+    const margin_top = 5;
     const margin_bottom = 20;
 
     const svg = d3.select("#x-zoom").append("svg")
           .attr("width", plot_width)
           .attr("height", height)
           .attr("viewBox", [0, 0, plot_width, height])
-          .attr("style", "width: 100%; height: 100%")
+          //.attr("style", "width: 100%; height: 100%")
+          //.attr("style", "background-color: red")
           .style("-webkit-tap-highlight-color", "transparent")
           ;
 
-      let x_domain = overall_time_extent;    
-      const x_type = d3.scaleTime;          // XXX local or UTC?
-      const x_range = [plot_margin_left, plot_width - plot_margin_right];  // [left, right]    
-      const x_scale = x_type(x_domain, x_range).nice();  //console.log('x: domain ', x_domain, 'range ', x_range);
+    let x_domain = overall_time_extent;    
+    const x_type = d3.scaleTime;          // XXX local or UTC?
+    const x_range = [plot_margin_left, plot_width - plot_margin_right];  // [left, right]    
+    const x_scale = x_type(x_domain, x_range).nice();  //console.log('x: domain ', x_domain, 'range ', x_range);
 
-      const x_axis = d3.axisBottom(x_scale)
-          .ticks(plot_width / 80)
-          //.tickSize(-100) // grid lines, in another way
-          .tickSizeOuter(0)
-          .tickFormat(d3.timeFormat('%d/%m/%y'))
-          ;
+    const x_axis = d3.axisBottom(x_scale)
+        .ticks(plot_width / 80)
+        //.tickSize(-100) // grid lines, in another way
+        .tickSizeOuter(0)
+        .tickFormat(d3.timeFormat('%d/%m/%y'))
+        ;
 
-    // X axis
+    svg.append("rect")    
+        .attr("width", plot_width-plot_margin_left-plot_margin_right)
+        .attr("height", height-margin_top-margin_bottom)
+        .attr("x", plot_margin_left)
+        .attr("y", margin_top)
+        .attr("fill", "lightgrey")
+        ;
+
     svg.append("g")
         .attr("class", "axis")
-        .attr("class", "x_axis")
+        .attr("class", "x-zoom-axis")
         .attr("transform", `translate(0,${height - margin_bottom})`)      
         .call(x_axis);
 
@@ -576,7 +587,7 @@ function x_zoom_area()
         .on("start brush end", brushed);
 
     svg.append("g")
-        .call(brush)
+        .call(brush)        
         /*.call(brush.move, [3, 5].map(x_scale))
         .call(g => g.select(".overlay")
             .datum({type: "selection"})
