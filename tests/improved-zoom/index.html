@@ -216,9 +216,9 @@ function update_plot_time_range(t0, t1)
     // Update X axis
     svg.selectAll(".x-axis").call(x_axis);
 
-    // Update data
+    // Update data markers and lines
     svg.selectAll(".plot-marker")
-        .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)
+        .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)        
         ;
 
     svg.selectAll(".plot-line")
@@ -227,6 +227,16 @@ function update_plot_time_range(t0, t1)
           .y(d => y_scale(+d.pv_value))
         )
         ;
+
+    d3.select("#markers")
+        .attr("clip-path", "url(#clip)")
+        ;
+
+    d3.select("#lines")
+        .attr("clip-path", "url(#clip)")
+        ;
+
+
 }
 
 function setup_plot()
@@ -351,9 +361,22 @@ function setup_plot()
           .text(y_label))
           ;
 
+    // Clip path to clip away markers/lines outside of the plot when using zooming
+    svg.append("clipPath")
+          .attr("id", "clip")
+      .append("rect")
+          .attr("x", plot_margin_left)
+          .attr("y", plot_margin_bottom)
+          .attr("width", plot_width - plot_margin_left - plot_margin_right)
+          .attr("height", plot_height - plot_margin_bottom - plot_margin_top)
+          ;
+
     // Main lines
+    let lines_group = svg.append("g")
+        .attr("id", "lines");
+
     line_groups.forEach(function(line_group, i) {
-        svg.append("path")
+        lines_group.append("path")
           .attr("class", "plot-line")
           .attr("stroke", color_map[line_group[0].__system])            
           .attr("fill", "none")          
@@ -422,8 +445,11 @@ function setup_plot()
       };
 
     // Markers themselves
+    let markers_group = svg.append("g")
+        .attr("id", "markers");
+
     line_groups.forEach(function(line_group, i) {
-        svg.append("g")
+        markers_group.append("g")
             .selectAll("path")
             .data(line_group)
             .enter()            
@@ -454,6 +480,7 @@ function setup_plot()
     let shape_indices = Array.from(Array(shape_categories.length).keys());
     
     let legend_group = svg.append("g")
+      .attr("id", "legend")
       .attr("transform", `translate(${plot_width-plot_margin_right+10},${plot_margin_top})`)
       ;
 
