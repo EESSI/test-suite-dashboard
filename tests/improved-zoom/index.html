@@ -169,6 +169,11 @@ function setup_plot(records)
     );    
     console.log('line groups', line_groups);
 
+    // XXX make dynamic
+    let color_variable = "system";
+    let shape_variable = "toolchain";
+    let log_scale_y = false;
+
     // Plot setup
     const width = 1200; // outer width, in pixels
     const height = 620; // outer height, in pixels    
@@ -181,8 +186,7 @@ function setup_plot(records)
     let y_domain = overall_value_extent;
 
     const x_type = d3.scaleTime;        // XXX local or UTC?
-    const y_type = d3.scaleLinear;
-    //const y_type = d3.scaleLog;
+    const y_type = log_scale_y ? d3.scaleLog : d3.scaleLinear;    
 
     const x_range = [marginLeft, width - marginRight];  // [left, right]    
     const y_range = [height - marginBottom, marginTop]; // [bottom, top]
@@ -192,34 +196,32 @@ function setup_plot(records)
 
     const x_axis = d3.axisBottom(x_scale)
         .ticks(width / 80)
+        //.tickSize(-100) // grid lines, in another way
         .tickSizeOuter(0)
         .tickFormat(d3.timeFormat('%d %b %y'))
         ;
-    // Linear
-    const y_axis = d3.axisLeft(y_scale)        
-        .tickValues(
-            y_scale
-                .ticks(height / 60)
-        )        
+    
+    let y_axis;
+
+    if (log_scale_y)
+    {
+      // Log
+      y_axis = d3.axisLeft(y_scale)        
+        .ticks(10, "~g")
         ;
-    /*
-    // Log
-    const y_axis = d3.axisLeft(y_scale)        
-        .tickValues(
+    }
+    else {
+      // Linear
+      y_axis = d3.axisLeft(y_scale)
+        /*.tickValues(
             y_scale
-                .ticks(3)
-                .concat(y_domain)
-        )
-        .tickFormat(d3.format('.3~g'))
+              .ticks(height / 60)
+        ) */       
         ;
-    */
+    }
 
     const title = "Title";    // XXX unused atm
     const y_label = "Y label";
-
-    // XXX make dynamic
-    let color_variable = "system";
-    let shape_variable = "toolchain";
 
     // Actually occurring values in the filtered records!
     let color_categories = ['snellius:thin', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
@@ -243,6 +245,10 @@ function setup_plot(records)
     shape_categories.map(function(e,i) {
         symbol_generator_map[e] = d3.symbol().type(symbol_order[i]).size(symbol_size)
     });
+
+    //
+    // Lines
+    //
 
     // Construct a line generator.
     const line = d3.line()
@@ -423,7 +429,7 @@ function setup_plot(records)
         .append("text")
           .attr("class", "legend-color-text")
           .attr("dominant-baseline", "middle")
-          .attr("x", legend_color_block_width+4)
+          .attr("x", legend_color_block_width+8)
           .attr("y", i => legend_item_height*(i+1))
           .text(i => node_type_order[i])
       ;
@@ -447,7 +453,7 @@ function setup_plot(records)
           .attr("class", "legend-shape-block")
           .attr("transform", i => `translate(10, ${shape_y + (i+1)*legend_item_height})`)
           .attr("d", i => symbol_generator_map[shape_categories[i]]())
-          .attr("stroke", "#ccc")
+          .attr("stroke", "#999")
           .attr("stroke-width", 2)
           .attr("fill", "none")
       ;
@@ -459,7 +465,7 @@ function setup_plot(records)
         .append("text")
           .attr("class", "legend-shape-text")
           .attr("dominant-baseline", "middle")
-          .attr("x", legend_color_block_width+4)
+          .attr("x", legend_color_block_width+8)
           .attr("y", i => shape_y + legend_item_height*(i+1))
           .text(i => shape_categories[i])
       ;
@@ -469,25 +475,6 @@ function setup_plot(records)
 
 function doh()
 {
-    let view = result.view;
-    let x_scale = view.scale("xscale");
-    let y_scale = view.scale("yscale");
-
-    let records = view.data("records");
-    console.log(records);
-
-    // Get data domain from raw data, then update Vega scales
-    // XXX as domainRaw doesn't work as we want, need to go this route...
-    let time_extent = d3.extent(records.map(r => r.timestamp));
-    console.log(time_extent);
-    view.signal('h_domain', time_extent);
-    view.run();
-    
-    let x_domain = x_scale.domain();
-    let y_domain = y_scale.domain();
-    console.log('x_domain', x_domain);
-    console.log('y_domain', y_domain);
-
   // Various formatters.
   var formatNumber = d3.format(",d"),
       formatChange = d3.format("+,d"),
