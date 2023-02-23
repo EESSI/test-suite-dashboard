@@ -27,6 +27,7 @@ body {
   width: 1200px;
   height: 650px;
   margin-bottom: 20px;
+  background-color: #eee;
 }
 
 .reset {
@@ -53,7 +54,7 @@ body {
   font: 16px sans-serif;
 }
 
-.x_axis .tick text {
+.x-axis .tick text {
   font: 13px sans-serif;
 }
 
@@ -73,9 +74,10 @@ body {
   stroke: #666;
 }
 
-#main-chart {
+#x-zoom {
   width: 1200px;
-  height: 620px;
+  height: 200px;
+  background-color: #eee;
 }
 
 .tooltip {
@@ -108,10 +110,9 @@ body {
 
 <div id="charts">
   <div id="main-plot" class="chart">
-    <div class="title">Main plot</div>
+    <!-- <div class="title">Main plot</div> -->
   </div>
-  <div id="main-chart" class="chart">
-    <div class="title">Date</div>
+  <div id="x-zoom" class="x-zoom">    
   </div>
 </div>
 
@@ -124,37 +125,114 @@ body {
 console.log('fetching data');
 d3.json("http://localhost:8000/fortran-openmp-time-performance.json").then(function(data) {
     console.log('got data');
-    setup_plot(data);
+    update_data(data);
+    setup_plot();
 });
 
 /*
 fix
-- Y value position seems off compared to Vega plot
 - reset to full zoom domain by clicking outside rect
 - get rid of font load
-- no need to load d3 separately, as is used by vega as well?
+- add left axis line
+- put bottom axis slightly below the data bottom
+- consistent axis font for zoom bar
 */
 
-function setup_plot(records)
+const plot_width = 1200;      // outer width (plot+margins)
+const plot_height = 620;      // outer height (idem) 
+
+const plot_margin_top = 50; 
+const plot_margin_right = 200;
+const plot_margin_bottom = 30;
+const plot_margin_left = 80;
+
+let plot_value = "time_performance";
+// XXX make dynamic
+let color_variable = "system";
+let shape_variable = "toolchain";
+let log_scale_y = false;
+
+let all_records = [];
+let filtered_records = [];
+let overall_time_extent = [0,0];
+let overall_value_extent = [0,0];
+
+let x_domain = overall_time_extent;
+let y_domain = overall_value_extent;
+
+const x_range = [plot_margin_left, plot_width - plot_margin_right];  // [left, right]    
+const y_range = [plot_height - plot_margin_bottom, plot_margin_top]; // [bottom, top]
+
+let x_type = d3.scaleTime;          // XXX local or UTC?
+let y_type = log_scale_y ? d3.scaleLog : d3.scaleLinear;    
+
+let x_scale = x_type(x_domain, x_range).nice();  //console.log('x: domain ', x_domain, 'range ', x_range);
+let y_scale = y_type(y_domain, y_range).nice();  //console.log('y: domain ', y_domain, 'range ', y_range);
+
+let svg = null;
+let x_axis = null;
+let y_axis = null;
+
+function update_data(records)
+{
+    all_records = records;
+    console.log(`${records.length} records`);
+    console.log(records);
+
+    filter_data(records);
+
+    x_domain = overall_time_extent;
+    y_domain = overall_value_extent;
+
+    x_scale = x_type(x_domain, x_range).nice();  //console.log('x: domain ', x_domain, 'range ', x_range);
+    y_scale = y_type(y_domain, y_range).nice();  //console.log('y: domain ', y_domain, 'range ', y_range);
+}
+
+function filter_data(records)
+{
+    // Keep only records for the selected Y value
+    filtered_records = records.filter(r => r.pv_name == plot_value);
+    console.log(`${filtered_records.length} filtered records (${plot_value})`);
+
+    // XXX UTC?
+    const parse_timestamp = d3.timeParse("%Q");
+
+    overall_time_extent = d3.extent(filtered_records.map(r => parse_timestamp(r.timestamp)));
+    console.log('overall time extent', overall_time_extent);
+
+    overall_value_extent = d3.extent(filtered_records.map(r => +r.pv_value));
+    console.log('overall value extent', overall_value_extent);    
+}
+
+function update_plot_time_range(t0, t1)
+{
+    x_domain = [t0, t1];
+    x_scale.domain(x_domain);
+    //x_scale.nice();
+
+    // Update X axis
+    svg.selectAll(".x-axis").call(x_axis);
+
+    // Update data
+    svg.selectAll(".plot-marker")
+        .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)
+        ;
+
+    svg.selectAll(".plot-line")
+        .attr("d", d3.line()
+          .x(d => x_scale(d.timestamp))
+          .y(d => y_scale(+d.pv_value))
+        )
+        ;
+}
+
+function setup_plot()
 {
     // Partially based on https://observablehq.com/@d3/multi-line-chart
     // Original copyright:
     // Copyright 2021 Observable, Inc.
     // Released under the ISC license.
     
-    console.log(records);
-
-    // Keep only records with the selected Y value
-    let filtered_records = records.filter(r => r.pv_name == "time_performance");    
-
-    // XXX UTC?
-    const parse_timestamp = d3.timeParse("%Q");
-    let overall_time_extent = d3.extent(filtered_records.map(r => parse_timestamp(r.timestamp)));
-    console.log('overall time extent', overall_time_extent);
-
-    let overall_value_extent = d3.extent(filtered_records.map(r => +r.pv_value));
-    console.log('overall value extent', overall_value_extent);
-
     // Each set of points for a specific (__system, __toolchain) pair will become a line.
     // Group records by __system and __toolchain, sort by timestamp.
     let line_groups = [];
@@ -169,39 +247,13 @@ function setup_plot(records)
     );    
     console.log('line groups', line_groups);
 
-    // XXX make dynamic
-    let color_variable = "system";
-    let shape_variable = "toolchain";
-    let log_scale_y = false;
-
     // Plot setup
-    const width = 1200; // outer width, in pixels
-    const height = 620; // outer height, in pixels    
-    const marginTop = 50; // top margin, in pixels
-    const marginRight = 200; // right margin, in pixels
-    const marginBottom = 30; // bottom margin, in pixels
-    const marginLeft = 80; // left margin, in pixels
-
-    let x_domain = overall_time_extent;    
-    let y_domain = overall_value_extent;
-
-    const x_type = d3.scaleTime;        // XXX local or UTC?
-    const y_type = log_scale_y ? d3.scaleLog : d3.scaleLinear;    
-
-    const x_range = [marginLeft, width - marginRight];  // [left, right]    
-    const y_range = [height - marginBottom, marginTop]; // [bottom, top]
-
-    const x_scale = x_type(x_domain, x_range).nice();  //console.log('x: domain ', x_domain, 'range ', x_range);
-    const y_scale = y_type(y_domain, y_range).nice();  //console.log('y: domain ', y_domain, 'range ', y_range);
-
-    const x_axis = d3.axisBottom(x_scale)
-        .ticks(width / 80)
+    x_axis = d3.axisBottom(x_scale)
+        .ticks(plot_width / 80)
         //.tickSize(-100) // grid lines, in another way
         .tickSizeOuter(0)
-        .tickFormat(d3.timeFormat('%d %b %y'))
-        ;
-    
-    let y_axis;
+        .tickFormat(d3.timeFormat('%d/%m/%y'))
+        ;      
 
     if (log_scale_y)
     {
@@ -215,7 +267,7 @@ function setup_plot(records)
       y_axis = d3.axisLeft(y_scale)
         /*.tickValues(
             y_scale
-              .ticks(height / 60)
+              .ticks(plot_height / 60)
         ) */       
         ;
     }
@@ -257,10 +309,10 @@ function setup_plot(records)
           .x(d => x_scale(d.timestamp))
           .y(d => y_scale(+d.pv_value));
 
-    const svg = d3.select("#main-plot").append("svg")
-          .attr("width", width)
-          .attr("height", height)
-          .attr("viewBox", [0, 0, width, height])
+    svg = d3.select("#main-plot").append("svg")
+          .attr("width", plot_width)
+          .attr("height", plot_height)
+          .attr("viewBox", [0, 0, plot_width, plot_height])
           .attr("style", "width: 100%; height: 100%")
           //.style("background-color", "yellow")
           .style("-webkit-tap-highlight-color", "transparent")
@@ -273,23 +325,23 @@ function setup_plot(records)
     // X axis
     svg.append("g")
       .attr("class", "axis")
-      .attr("class", "x_axis")
-      .attr("transform", `translate(0,${height - marginBottom})`)      
+      .attr("class", "x-axis")
+      .attr("transform", `translate(0,${plot_height - plot_margin_bottom})`)      
       .call(x_axis);
 
     // Y axis, label, grid lines
     svg.append("g")
       .attr("class", "axis")
-      .attr("class", "y_axis")
-      .attr("transform", `translate(${marginLeft},0)`)
+      .attr("class", "y-axis")
+      .attr("transform", `translate(${plot_margin_left},0)`)
       .call(y_axis)
       .call(g => g.select(".domain").remove())
       .call(g => g.selectAll(".tick line").clone()          // Y grid lines
-          .attr("x2", width - marginLeft - marginRight)
+          .attr("x2", plot_width - plot_margin_left - plot_margin_right)
           .attr("stroke-width", 0.5)
-          .attr("stroke-opacity", 0.5))
+          .attr("stroke", "#ccc"))
       .call(g => g.append("text")
-          .attr("x", -marginLeft)
+          .attr("x", -plot_margin_left)
           .attr("y", 10)
           .attr("fill", "currentColor")
           .attr("text-anchor", "start")
@@ -299,6 +351,7 @@ function setup_plot(records)
     // Main lines
     line_groups.forEach(function(line_group, i) {
         svg.append("path")
+          .attr("class", "plot-line")
           .attr("stroke", color_map[line_group[0].__system])            
           .attr("fill", "none")          
           .attr("stroke-width", 2)
@@ -370,8 +423,9 @@ function setup_plot(records)
         svg.append("g")
             .selectAll("path")
             .data(line_group)
-            .enter()
+            .enter()            
                 .append("path")
+                .attr("class", "plot-marker")
                 // We use stroke to highlight the current marker in the tooltip handler, but set it to none here.
                 // In this way we don't have to restore to what it would have been (and thus keep the value somewhere).
                 .attr("stroke", "none")
@@ -397,7 +451,7 @@ function setup_plot(records)
     let shape_indices = Array.from(Array(shape_categories.length).keys());
     
     let legend_group = svg.append("g")
-      .attr("transform", `translate(${width-marginRight+10},${marginTop})`)
+      .attr("transform", `translate(${plot_width-plot_margin_right+10},${plot_margin_top})`)
       ;
 
     // Color blocks
@@ -470,7 +524,65 @@ function setup_plot(records)
           .text(i => shape_categories[i])
       ;
 
+    // 
+    // X zoom (separate interactive "plot")
+    //
 
+    x_zoom_area();
+}
+
+function x_zoom_area()
+{
+    const height = 100;
+    const margin_top = 10;
+    const margin_bottom = 20;
+
+    const svg = d3.select("#x-zoom").append("svg")
+          .attr("width", plot_width)
+          .attr("height", height)
+          .attr("viewBox", [0, 0, plot_width, height])
+          .attr("style", "width: 100%; height: 100%")
+          .style("-webkit-tap-highlight-color", "transparent")
+          ;
+
+      let x_domain = overall_time_extent;    
+      const x_type = d3.scaleTime;          // XXX local or UTC?
+      const x_range = [plot_margin_left, plot_width - plot_margin_right];  // [left, right]    
+      const x_scale = x_type(x_domain, x_range).nice();  //console.log('x: domain ', x_domain, 'range ', x_range);
+
+      const x_axis = d3.axisBottom(x_scale)
+          .ticks(plot_width / 80)
+          //.tickSize(-100) // grid lines, in another way
+          .tickSizeOuter(0)
+          .tickFormat(d3.timeFormat('%d/%m/%y'))
+          ;
+
+    // X axis
+    svg.append("g")
+        .attr("class", "axis")
+        .attr("class", "x_axis")
+        .attr("transform", `translate(0,${height - margin_bottom})`)      
+        .call(x_axis);
+
+    function brushed(event) {
+        const selection = event.selection;
+        const [t0, t1] = selection.map(x_scale.invert);
+        console.log(selection, t0, t1);
+        update_plot_time_range(t0, t1);
+    }
+
+    const brush = d3.brushX()
+        .extent([[plot_margin_left, margin_top], [plot_width - plot_margin_right, height - margin_bottom]])
+        .on("start brush end", brushed);
+
+    svg.append("g")
+        .call(brush)
+        /*.call(brush.move, [3, 5].map(x_scale))
+        .call(g => g.select(".overlay")
+            .datum({type: "selection"})
+            //.on("mousedown touchstart", beforebrushstarted)
+        )*/
+        ;
 }
 
 function doh()
