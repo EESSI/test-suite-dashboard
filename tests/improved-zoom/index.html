@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <link rel="icon" href="data:;base64,=">
 
-<title>Vega zoom testing</title>
+<title>D3 zoom testing</title>
 <style>
 
 @import url(http://fonts.googleapis.com/css?family=Yanone+Kaffeesatz:400,700);
@@ -13,6 +13,8 @@ body {
   width: 1200px;
   min-height: 2000px;
 }
+
+/* main areas */
 
 .grid-wrapper {
     display: grid;
@@ -38,6 +40,19 @@ body {
     grid-column: 1;
 }
 
+#x-zoom {
+  width: 1200px;
+  height: 70px;
+  background-color: #fff;
+}
+
+#y-zoom {
+  width: 80px;
+  height: 620px;
+  background-color: #fff;
+}
+
+
 
 .axis path, .axis line {
   fill: none;
@@ -55,18 +70,6 @@ body {
 
 .x-axis .tick text {
   font: 13px sans-serif;
-}
-
-#x-zoom {
-  width: 1200px;
-  height: 70px;
-  background-color: #fff;
-}
-
-#y-zoom {
-  width: 70px;
-  height: 620px;
-  background-color: #fff;
 }
 
 .tooltip {
@@ -151,7 +154,7 @@ const plot_width = 1200;      // outer width (plot+margins)
 const plot_height = 620;      // outer height (idem) 
 
 const plot_margin_top = 50; 
-const plot_margin_bottom = 20;
+const plot_margin_bottom = 40;
 const plot_margin_left = 80;
 const plot_margin_right = 200;
 
@@ -602,7 +605,7 @@ function setup_plot()
       .enter()
         .append("text")
           .attr("class", "legend-shape-text")
-          .attr("dominant-baseline", "middle")
+          .attr("dominant-baseline", "top")
           .attr("x", legend_color_block_width+8)
           .attr("y", i => shape_y + legend_item_height*(i+1))
           .text(i => shape_categories[i])
@@ -734,10 +737,10 @@ function setup_x_brush()
 
 function setup_y_brush()
 {
-    const brush_plot_width = 60;
-    const margin_left = 10;
+    const brush_plot_width = 80;
+    const margin_left = 50;
     const bar_width = 25;
-    const handle_height = 9;    
+    const handle_height = 10;    
 
     const svg = d3.select("#y-zoom").append("svg")
           .attr("width", brush_plot_width)
@@ -758,13 +761,12 @@ function setup_y_brush()
             console.log('Y selection', selection, y0, y1);
             update_plot_value_range(y0, y1);
 
-            /*
             // Update and move labels
-            low_label.attr('y', selection[0])
-                .text(y0);
-            high_label.attr('y', selection[1])
-                .text(y1);
-            */
+            // XXX logscale
+            low_label.attr('y', selection[1])
+                .text(y0.toFixed(5));
+            high_label.attr('y', selection[0])
+                .text(y1.toFixed(5));
 
             // Move brush handles
             handle.attr("display", null).attr("transform", function(d, i) { return `translate(0,${selection[i]})`; });            
@@ -781,14 +783,13 @@ function setup_y_brush()
         .call(brush)
         ;
 
-    /*
     // labels
     var low_label = g_brush.append('text')
         .attr('id', 'low_label')
         .attr('x', 0)
-        .attr('y', plot_margin_top)
+        .attr('y', plot_margin_bottom)
         .attr("fill", "black")
-        .attr("text-anchor", "middle")
+        .attr("text-anchor", "right")        
         ;
 
     var high_label = g_brush.append('text')
@@ -796,9 +797,9 @@ function setup_y_brush()
         .attr('x', 0)
         .attr('y', plot_height-plot_margin_top)
         .attr("fill", "black")
-        .attr("text-anchor", "middle")
+        .attr("text-anchor", "right")
+        .attr("dominant-baseline", "hanging")
         ;
-    */
 
     // Background outlining full brush area, drawn *after* the brush selection,
     // to make sure stroke outline is visible
