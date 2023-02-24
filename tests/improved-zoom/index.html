@@ -226,6 +226,7 @@ function update_plot_time_range(t0, t1)
 {
     x_domain = [t0, t1];
     x_scale.domain(x_domain);
+    //x_scale.ticks((t1-t0) / 80);
 
     // Update X axis
     svg.selectAll(".x-axis").call(x_axis);
@@ -242,15 +243,14 @@ function update_plot_time_range(t0, t1)
         )
         ;
 
+    // Clip anything outside the main plot area, so lines/markers don't
+    // clutter everything there
     d3.select("#markers")
         .attr("clip-path", "url(#clip)")
         ;
-
     d3.select("#lines")
         .attr("clip-path", "url(#clip)")
         ;
-
-
 }
 
 function setup_plot()
@@ -276,7 +276,7 @@ function setup_plot()
 
     // Plot setup
     x_axis = d3.axisBottom(x_scale)
-        .ticks(plot_width / 80)
+        //.ticks(plot_width / 80)
         //.tickSize(-100) // grid lines, in another way
         .tickSizeOuter(0)
         .tickFormat(d3.timeFormat('%d/%m/%y'))
