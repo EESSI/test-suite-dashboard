@@ -421,7 +421,7 @@ function setup_plot()
           .attr("x", plot_margin_left)
           .attr("y", plot_margin_top)
           .attr("width", plot_width - plot_margin_left - plot_margin_right)
-          .attr("height", plot_height - plot_margin_bottom - plot_margin_top + 16)      // +16 to not clip away markers spanning the bottom axis
+          .attr("height", plot_height - plot_margin_bottom - plot_margin_top + 8)      // +n to not clip away markers spanning the bottom axis
           ;
 
     // Main lines
@@ -616,7 +616,7 @@ function setup_x_brush()
     const brush_plot_height = 60;
     const margin_top = 10;
     const bar_height = 25;
-    const handle_width = 9;    
+    const handle_width = 10;    
 
     const svg = d3.select("#x-zoom").append("svg")
           .attr("width", plot_width)
@@ -691,17 +691,20 @@ function setup_x_brush()
     let brushResizePath = function(d) {
         var f = +(d.type == "e") ? 1 : -1;
         // move to: M x y
+        // line to: L x y
         // horizontal line: H y, h dy
         // close path: Z
         return `
-            M${f*3.5},${margin_top+4}
-            h${f*(handle_width+0.5)}
-            v${bar_height-8}
-            h${-f*(handle_width+0.5)}
+            M${0},${margin_top+0.5}
+            L${-f*(handle_width+0.5)},${margin_top+4}
+            L${-f*(handle_width+0.5)},${margin_top+bar_height-4}
+            L${0},${margin_top+bar_height-0.5}
             Z
-            M${f*7},${margin_top+8}        
+            M${-f*3},${margin_top+8}        
             v${bar_height-16}
-            M${f*9},${margin_top+8}
+            M${-f*5},${margin_top+8}
+            v${bar_height-16}
+            M${-f*7},${margin_top+8}
             v${bar_height-16}
             `;
     }
@@ -816,14 +819,16 @@ function setup_y_brush()
         // horizontal line: H y, h dy
         // close path: Z
         return `
-            M${margin_left+4},${f*3.5}
-            v${f*(handle_height+0.5)}
-            h${bar_width-8}
-            v${-f*(handle_height+0.5)}
+            M${margin_left+0.5},${0}
+            L${margin_left+4},${-f*(handle_height+0.5)}
+            L${margin_left+bar_width-4},${-f*(handle_height+0.5)}
+            L${margin_left+bar_width-0.5},${0}
             Z
-            M${margin_left+8},${f*7}
+            M${margin_left+8},${-f*3}
             h${bar_width-16}
-            M${margin_left+8},${f*9}
+            M${margin_left+8},${-f*5}
+            h${bar_width-16}
+            M${margin_left+8},${-f*7}
             h${bar_width-16}
             `;
     }
