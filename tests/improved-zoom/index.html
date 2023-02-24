@@ -10,25 +10,34 @@
 body {
   font-family: sans-serif;
   margin: 40px auto;
-  width: 960px;
+  width: 1200px;
   min-height: 2000px;
 }
 
-#body {
-  position: relative;
-}
-
-#charts {
-  padding: 10px 0;
+.grid-wrapper {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
 }
 
 .chart {
-  display: inline-block;
+  grid-row: 1;
+  grid-column: 2;
   width: 1200px;
   height: 650px;
   margin-bottom: 0px;
   //background-color: #eee;
 }
+
+.x-zoom {
+    grid-row: 2;
+    grid-column: 2;
+}
+
+.y-zoom {
+    grid-row: 1;
+    grid-column: 1;
+}
+
 
 .axis path, .axis line {
   fill: none;
@@ -55,7 +64,14 @@ body {
 #x-zoom {
   width: 1200px;
   height: 70px;
-  background-color: #fff;
+  background-color: white;
+}
+
+#y-zoom {
+  float: left;
+  width: 70px;
+  height: 650px;
+  background-color: white;
 }
 
 .tooltip {
@@ -107,16 +123,10 @@ rect.selection {
 
 </style>
 
-<div id="body">
-
-<div id="charts">
-  <div id="main-plot" class="chart">
-    <!-- <div class="title">Main plot</div> -->
-  </div>
-  <div id="x-zoom" class="x-zoom">    
-  </div>
-</div>
-
+<div class="grid-wrapper">    
+  <div id="x-zoom" class="x-zoom"></div>
+  <div id="y-zoom" class="y-zoom"></div>  
+  <div id="main-plot" class="chart"></div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/6.3.0/d3.min.js"></script>
@@ -130,6 +140,7 @@ d3.json("fortran-openmp-time-performance.json").then(function(data) {
 
     setup_plot();
     setup_x_brush();
+    setup_y_brush();
 });
 
 /*
@@ -179,6 +190,7 @@ let x_scale = x_type(x_domain, x_range).nice();  //console.log('x: domain ', x_d
 let y_scale = y_type(y_domain, y_range).nice();  //console.log('y: domain ', y_domain, 'range ', y_range);
 
 let brush_x_scale = x_type(full_x_domain, x_range).nice();
+let brush_y_scale = y_type(full_y_domain, y_range).nice();
 
 let svg = null;
 let x_axis = null;
@@ -197,9 +209,11 @@ function update_data(records)
     full_y_domain = y_domain = overall_value_extent;
 
     x_scale = x_type(x_domain, x_range).nice();
-    // Needs to be a separate instance, as we update x_scale in response to brushing
-    brush_x_scale = x_type(x_domain, x_range).nice();   
     y_scale = y_type(y_domain, y_range).nice();  
+
+    // Need to be a separate instances, as we update x_scale/y_scale in response to brushing
+    brush_x_scale = x_type(x_domain, x_range).nice();
+    brush_y_scale = y_type(y_domain, y_range).nice();
 
     console.log('update_data');
     console.log('x: domain ', x_domain, 'range ', x_range);
@@ -230,6 +244,36 @@ function update_plot_time_range(t0, t1)
 
     // Update X axis
     svg.selectAll(".x-axis").call(x_axis);
+
+    // Update data markers and lines
+    svg.selectAll(".plot-marker")
+        .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)        
+        ;
+
+    svg.selectAll(".plot-line")
+        .attr("d", d3.line()
+          .x(d => x_scale(d.timestamp))
+          .y(d => y_scale(+d.pv_value))
+        )
+        ;
+
+    // Clip anything outside the main plot area, so lines/markers don't
+    // clutter everything there
+    d3.select("#markers")
+        .attr("clip-path", "url(#clip)")
+        ;
+    d3.select("#lines")
+        .attr("clip-path", "url(#clip)")
+        ;
+}
+
+function update_plot_value_range(y0, y1)
+{
+    y_domain = [y0, y1];
+    y_scale.domain(y_domain);    
+
+    // Update Y axis
+    svg.selectAll(".y-axis").call(y_axis);
 
     // Update data markers and lines
     svg.selectAll(".plot-marker")
@@ -597,7 +641,7 @@ function setup_x_brush()
 
             //console.log(brush_x_scale.domain(), brush_x_scale.range());
             const [t0, t1] = selection.map(brush_x_scale.invert);            
-            //console.log('selection', selection, t0, t1);
+            //console.log('X selection', selection, t0, t1);
             update_plot_time_range(t0, t1);
 
             // Update and move labels
@@ -688,6 +732,123 @@ function setup_x_brush()
 
     // Select the entire range initially        
     g_brush.call(brush.move, [plot_margin_left,plot_width-plot_margin_right]);
+}
+
+function setup_y_brush()
+{
+    const brush_plot_width = 60;
+    const margin_left = 10;
+    const bar_width = 25;
+    const handle_height = 9;    
+
+    const svg = d3.select("#y-zoom").append("svg")
+          .attr("width", brush_plot_width)
+          .attr("height", plot_height)
+          .attr("viewBox", [0, 0, brush_plot_width, plot_height])
+          //.attr("style", "width: 100%; height: 100%")
+          //.attr("style", "background-color: red")
+          .style("-webkit-tap-highlight-color", "transparent")
+          ;
+
+    const brush = d3.brushY()
+        .extent([[margin_left, plot_margin_top], [margin_left+bar_width, plot_height-plot_margin_top]])        
+        .on("start brush end", function(event) {
+            const selection = event.selection;
+
+            //console.log(brush_x_scale.domain(), brush_x_scale.range());
+            const [y1, y0] = selection.map(brush_y_scale.invert);            
+            console.log('Y selection', selection, y0, y1);
+            update_plot_value_range(y0, y1);
+/*
+            // Update and move labels
+            left_label.attr('x', selection[0])
+                .text(time_format(t0));
+            right_label.attr('x', selection[1])
+                .text(time_format(t1));
+*/
+            // Move brush handles
+            handle.attr("display", null).attr("transform", function(d, i) { return `translate(0,${selection[i]})`; });            
+
+            // Update view
+            svg.node().value = selection.map(d => brush_y_scale.invert(d));
+            svg.node().dispatchEvent(new CustomEvent("input"));            
+        });
+
+    const g_brush = svg.append("g")
+        .attr("class", "brush")
+        .call(brush)
+        ;
+
+/*
+    // labels
+    var left_label = g_brush.append('text')
+        .attr('id', 'left_label')
+        .attr('x', 0)
+        .attr('y', margin_top+bar_height + 15)
+        .attr("fill", "black")
+        .attr("text-anchor", "middle")
+        ;
+
+    var right_label = g_brush.append('text')
+        .attr('id', 'right_label')
+        .attr('x', margin_left+bar_width + 15)
+        .attr('y', 0)
+        .attr("fill", "black")
+        .attr("text-anchor", "middle")
+        ;
+*/
+    // Background outlining full brush area, drawn *after* the brush selection,
+    // to make sure stroke outline is visible
+    svg.append("rect")    
+        .attr("width", bar_width)
+        .attr("height", plot_height-plot_margin_bottom-plot_margin_top)
+        .attr("x", margin_left)
+        .attr("y", plot_margin_top)
+        .attr("stroke", "black")
+        .attr("fill", "none")
+        .attr("shape-rendering", "crispEdges")        
+        ;
+
+    // Add brush handles    
+    let brushResizePath = function(d) {
+        var f = +(d.type == "e") ? 1 : -1;
+        // move to: M x y
+        // horizontal line: H y, h dy
+        // close path: Z
+        return `
+            M${margin_left+4},${f*3.5}
+            v${f*(handle_height+0.5)}
+            h${bar_width-8}
+            v${-f*(handle_height+0.5)}
+            Z
+            M${margin_left+8},${f*7}
+            h${bar_width-16}
+            M${margin_left+8},${f*9}
+            h${bar_width-16}
+            `;
+    }
+
+    let handle = g_brush.selectAll(".handle--custom")
+        .data([{type: "w"}, {type: "e"}])
+        .enter()
+        .append("path")
+            .attr("class", "handle--custom")
+            .attr("stroke", "black")
+            .attr("fill", "lightgrey")
+            .attr("cursor", "ew-resize")
+            .attr("shape-rendering", "crispEdges")
+            .attr("d", brushResizePath);        
+    
+    g_brush.selectAll(".overlay")
+        .each(function(d) { d.type = "selection"; })
+        .on("mousedown touchstart", function (event) {
+            // Clicking outside current selection will select the full range
+            d3.select(this.parentNode).call(brush.move, [plot_margin_top, plot_height-plot_margin_bottom]);
+        })        
+        ;
+
+    // Select the entire range initially        
+    g_brush.call(brush.move, [plot_margin_top, plot_height-plot_margin_bottom]);
 }
 
 </script>
