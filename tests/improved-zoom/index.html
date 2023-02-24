@@ -588,22 +588,6 @@ function setup_x_brush()
           .style("-webkit-tap-highlight-color", "transparent")
           ;
 
-    /*
-    brush_x_axis = d3.axisBottom(brush_x_scale)
-        .ticks(plot_width / 80)
-        //.tickSize(-100) // grid lines, in another way
-        .tickSizeOuter(0)
-        .tickFormat(d3.timeFormat('%d/%m/%y'))
-        ;
-
-    // Duplicate the axis, for easier selection
-    svg.append("g")
-        .attr("class", "axis")
-        .attr("class", "x-zoom-axis")
-        .attr("transform", `translate(0,${margin_top + bar_height + 10})`)      
-        .call(brush_x_axis);
-    */
-
     const time_format = d3.timeFormat('%d/%m/%y %H:%M');
 
     const brush = d3.brushX()        
@@ -616,25 +600,22 @@ function setup_x_brush()
             //console.log('selection', selection, t0, t1);
             update_plot_time_range(t0, t1);
 
-            // update and move labels
+            // Update and move labels
             left_label.attr('x', selection[0])
                 .text(time_format(t0));
             right_label.attr('x', selection[1])
                 .text(time_format(t1));
 
-            // move brush handles      
+            // Move brush handles
             handle.attr("display", null).attr("transform", function(d, i) { return `translate(${selection[i]},0)`; });
 
-            // update view
-            // if the view should only be updated after brushing is over, 
-            // move these two lines into the on('end') part below
+            // Update view
             svg.node().value = selection.map(d => brush_x_scale.invert(d));
             svg.node().dispatchEvent(new CustomEvent("input"));            
         });
 
     const g_brush = svg.append("g")
         .attr("class", "brush")
-        //.attr("transform", "translate(0,0)")
         .call(brush)
         ;
 
@@ -655,48 +636,35 @@ function setup_x_brush()
         .attr("text-anchor", "middle")
         ;
 
-    // Background outlining full brush area, drawn *after* the brush selection
+    // Background outlining full brush area, drawn *after* the brush selection,
+    // to make sure stroke outline is visible
     svg.append("rect")    
         .attr("width", plot_width-plot_margin_left-plot_margin_right)
         .attr("height", bar_height)
         .attr("x", plot_margin_left)
         .attr("y", margin_top)
         .attr("stroke", "black")
-        .attr("shape-rendering", "crispEdges")
         .attr("fill", "none")
+        .attr("shape-rendering", "crispEdges")        
         ;
 
     // Add brush handles    
     let brushResizePath = function(d) {
-        var e = +(d.type == "e"),
-            x = e ? 1 : -1,
-            y = bar_height;
-
+        var f = +(d.type == "e") ? 1 : -1;
         // move to: M x y
-        // vertical line: V y
-        // arc: A rx ry x-axis-rotation large-arc-flag sweep-flag x y
+        // horizontal line: H y, h dy
         // close path: Z
         return `
-            M${x*3.5},${margin_top+4}
-            h${x*(handle_width+0.5)}
+            M${f*3.5},${margin_top+4}
+            h${f*(handle_width+0.5)}
             v${bar_height-8}
-            h${-x*(handle_width+0.5)}
+            h${-f*(handle_width+0.5)}
             Z
-            M${x*7},${margin_top+8}        
+            M${f*7},${margin_top+8}        
             v${bar_height-16}
-            M${x*9},${margin_top+8}
+            M${f*9},${margin_top+8}
             v${bar_height-16}
             `;
-        /*
-        return `
-            M${.5*x},${y} 
-            A6,6 0 0 ${e} ${6.5*x},${y} 
-            V${2*y} 
-            A6,6 0 0 ${e} ${.5*x},${2*y}
-            Z 
-            M${2.5*x},${y+8} V${2*y-8} 
-            M${4.5*x},${y+8} V${2*y-8}`;
-        */
     }
 
     let handle = g_brush.selectAll(".handle--custom")
@@ -709,22 +677,16 @@ function setup_x_brush()
             .attr("cursor", "ew-resize")
             .attr("shape-rendering", "crispEdges")
             .attr("d", brushResizePath);        
-
-    // Clicking outside current selection will select the full range
-    function brush_reset(event)
-    {
-        console.log('reset');
-        // select entire brush range
-        d3.select(this.parentNode).call(brush.move, [plot_margin_left,plot_width-plot_margin_right]);
-    }
-
+    
     g_brush.selectAll(".overlay")
         .each(function(d) { d.type = "selection"; })
-        .on("mousedown touchstart", brush_reset)        
+        .on("mousedown touchstart", function (event) {
+            // Clicking outside current selection will select the full range
+            d3.select(this.parentNode).call(brush.move, [plot_margin_left,plot_width-plot_margin_right]);
+        })        
         ;
 
     // Select the entire range initially        
-    console.log('selecting full brush range');
     g_brush.call(brush.move, [plot_margin_left,plot_width-plot_margin_right]);
 }
 
