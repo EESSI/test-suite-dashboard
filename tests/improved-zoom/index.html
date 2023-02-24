@@ -92,13 +92,17 @@ body {
 /* Brush */
 
 rect.selection {
-    stroke: none;
+    stroke: black;
     fill: #ccc;
     fill-opacity: 1.0;
 }
 
 .brush text {
     font: 13px sans-serif;
+    -webkit-user-select: none; /* Safari */        
+    -moz-user-select: none; /* Firefox */
+    -ms-user-select: none; /* IE10+/Edge */
+    user-select: none; /* Standard */
 }
 
 </style>
@@ -673,14 +677,14 @@ function setup_x_brush()
         // arc: A rx ry x-axis-rotation large-arc-flag sweep-flag x y
         // close path: Z
         return `
-            M${x*0.5},${margin_top+4}
+            M${x*3.5},${margin_top+4}
             h${x*(handle_width+0.5)}
             v${bar_height-8}
             h${-x*(handle_width+0.5)}
             Z
-            M${x*3},${margin_top+8}        
+            M${x*7},${margin_top+8}        
             v${bar_height-16}
-            M${x*7},${margin_top+8}
+            M${x*9},${margin_top+8}
             v${bar_height-16}
             `;
         /*
