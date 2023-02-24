@@ -57,10 +57,6 @@ body {
   font: 13px sans-serif;
 }
 
-.x-zoom-axis .tick text {
-  font: 13px sans-serif;
-}
-
 #x-zoom {
   width: 1200px;
   height: 70px;
@@ -68,7 +64,6 @@ body {
 }
 
 #y-zoom {
-  float: left;
   width: 70px;
   height: 650px;
   background-color: white;
@@ -759,15 +754,19 @@ function setup_y_brush()
             const [y1, y0] = selection.map(brush_y_scale.invert);            
             console.log('Y selection', selection, y0, y1);
             update_plot_value_range(y0, y1);
-/*
+
+            /*
             // Update and move labels
-            left_label.attr('x', selection[0])
-                .text(time_format(t0));
-            right_label.attr('x', selection[1])
-                .text(time_format(t1));
-*/
+            low_label.attr('y', selection[0])
+                .text(y0);
+            high_label.attr('y', selection[1])
+                .text(y1);
+            */
+
             // Move brush handles
             handle.attr("display", null).attr("transform", function(d, i) { return `translate(0,${selection[i]})`; });            
+
+            // XXX fix grid lines
 
             // Update view
             svg.node().value = selection.map(d => brush_y_scale.invert(d));
@@ -779,24 +778,25 @@ function setup_y_brush()
         .call(brush)
         ;
 
-/*
+    /*
     // labels
-    var left_label = g_brush.append('text')
-        .attr('id', 'left_label')
+    var low_label = g_brush.append('text')
+        .attr('id', 'low_label')
         .attr('x', 0)
-        .attr('y', margin_top+bar_height + 15)
+        .attr('y', plot_margin_top)
         .attr("fill", "black")
         .attr("text-anchor", "middle")
         ;
 
-    var right_label = g_brush.append('text')
-        .attr('id', 'right_label')
-        .attr('x', margin_left+bar_width + 15)
-        .attr('y', 0)
+    var high_label = g_brush.append('text')
+        .attr('id', 'high_label')
+        .attr('x', 0)
+        .attr('y', plot_height-plot_margin_top)
         .attr("fill", "black")
         .attr("text-anchor", "middle")
         ;
-*/
+    */
+
     // Background outlining full brush area, drawn *after* the brush selection,
     // to make sure stroke outline is visible
     svg.append("rect")    
