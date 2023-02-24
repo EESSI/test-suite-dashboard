@@ -104,7 +104,7 @@ body {
 
 rect.selection {
     stroke: black;
-    fill: #ccc;
+    fill: #ddd;
     fill-opacity: 1.0;
 }
 
@@ -814,33 +814,33 @@ function setup_y_brush()
 
     // Add brush handles    
     let brushResizePath = function(d) {
-        var f = +(d.type == "e") ? 1 : -1;
+        var f = +(d.type == "n") ? 1 : -1;
         // move to: M x y
         // horizontal line: H y, h dy
         // close path: Z
         return `
             M${margin_left+0.5},${0}
-            L${margin_left+4},${-f*(handle_height+0.5)}
-            L${margin_left+bar_width-4},${-f*(handle_height+0.5)}
+            L${margin_left+4},${f*(handle_height+0.5)}
+            L${margin_left+bar_width-4},${f*(handle_height+0.5)}
             L${margin_left+bar_width-0.5},${0}
             Z
-            M${margin_left+8},${-f*3}
+            M${margin_left+8},${f*3}
             h${bar_width-16}
-            M${margin_left+8},${-f*5}
+            M${margin_left+8},${f*5}
             h${bar_width-16}
-            M${margin_left+8},${-f*7}
+            M${margin_left+8},${f*7}
             h${bar_width-16}
             `;
     }
 
     let handle = g_brush.selectAll(".handle--custom")
-        .data([{type: "w"}, {type: "e"}])
+        .data([{type: "n"}, {type: "s"}])
         .enter()
         .append("path")
             .attr("class", "handle--custom")
             .attr("stroke", "black")
             .attr("fill", "lightgrey")
-            .attr("cursor", "ew-resize")
+            .attr("cursor", "ns-resize")
             .attr("shape-rendering", "crispEdges")
             .attr("d", brushResizePath);        
     
