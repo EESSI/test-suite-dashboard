@@ -26,8 +26,8 @@ body {
   display: inline-block;
   width: 1200px;
   height: 650px;
-  margin-bottom: 20px;
-  background-color: #eee;
+  margin-bottom: 0px;
+  //background-color: #eee;
 }
 
 .axis path, .axis line {
@@ -362,7 +362,7 @@ function setup_plot()
       .attr("class", "y-axis")
       .attr("transform", `translate(${plot_margin_left},0)`)      
       .call(y_axis)
-      .call(g => g.select(".domain").remove())
+      //.call(g => g.select(".domain").remove())            // Remove the vertical line
       .call(g => g.selectAll(".tick line").clone()          // Y grid lines
           .attr("x2", plot_width - plot_margin_left - plot_margin_right)
           .attr("stroke-width", 0.5)
@@ -574,9 +574,9 @@ function setup_plot()
 // https://observablehq.com/@sarah37/snapping-range-slider-with-d3-brush
 function setup_x_brush()
 {
-    const brush_plot_height = 70;
+    const brush_plot_height = 60;
     const margin_top = 10;
-    const bar_height = 30;
+    const bar_height = 25;
     const handle_width = 9;    
 
     const svg = d3.select("#x-zoom").append("svg")
