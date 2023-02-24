@@ -52,6 +52,10 @@ body {
 
 .tick text {
   font: 16px sans-serif;
+  -webkit-user-select: none; /* Safari */        
+  -moz-user-select: none; /* Firefox */
+  -ms-user-select: none; /* IE10+/Edge */
+  user-select: none; /* Standard */
 }
 
 .x-axis .tick text {
@@ -94,6 +98,13 @@ body {
     font-size: 14px;
 }
 
+.legend text {
+  -webkit-user-select: none; /* Safari */        
+  -moz-user-select: none; /* Firefox */
+  -ms-user-select: none; /* IE10+/Edge */
+  user-select: none; /* Standard */
+}
+
 .legend-caption {
   color: black;
   font-weight: bold;
@@ -105,6 +116,13 @@ body {
 
 .legend-shape-text {
   color: black;
+}
+
+/* Brush */
+
+rect.selection {
+    fill: steelblue;
+    fill-opacity: 1.0;
 }
 
 </style>
@@ -126,7 +144,7 @@ body {
 <script>
 
 console.log('fetching data');
-d3.json("http://localhost:8000/fortran-openmp-time-performance.json").then(function(data) {
+d3.json("fortran-openmp-time-performance.json").then(function(data) {
     console.log('got data');
     update_data(data);
     setup_plot();
@@ -145,9 +163,9 @@ const plot_width = 1200;      // outer width (plot+margins)
 const plot_height = 620;      // outer height (idem) 
 
 const plot_margin_top = 50; 
-const plot_margin_right = 200;
 const plot_margin_bottom = 30;
 const plot_margin_left = 80;
+const plot_margin_right = 200;
 
 let plot_value = "time_performance";
 // XXX make dynamic
@@ -346,7 +364,7 @@ function setup_plot()
     svg.append("g")
       .attr("class", "axis")
       .attr("class", "y-axis")
-      .attr("transform", `translate(${plot_margin_left},0)`)
+      .attr("transform", `translate(${plot_margin_left},0)`)      
       .call(y_axis)
       .call(g => g.select(".domain").remove())
       .call(g => g.selectAll(".tick line").clone()          // Y grid lines
@@ -356,7 +374,7 @@ function setup_plot()
       .call(g => g.append("text")
           .attr("x", -plot_margin_left)
           .attr("y", 10)
-          .attr("fill", "currentColor")
+          .attr("fill", "black")
           .attr("text-anchor", "start")
           .text(y_label))
           ;
@@ -366,9 +384,9 @@ function setup_plot()
           .attr("id", "clip")
       .append("rect")
           .attr("x", plot_margin_left)
-          .attr("y", plot_margin_bottom)
+          .attr("y", plot_margin_top)
           .attr("width", plot_width - plot_margin_left - plot_margin_right)
-          .attr("height", plot_height - plot_margin_bottom - plot_margin_top)
+          .attr("height", plot_height - plot_margin_bottom - plot_margin_top + 16)      // +16 to not clip away markers spanning the bottom axis
           ;
 
     // Main lines
@@ -481,6 +499,7 @@ function setup_plot()
     
     let legend_group = svg.append("g")
       .attr("id", "legend")
+      .attr("class", "legend")
       .attr("transform", `translate(${plot_width-plot_margin_right+10},${plot_margin_top})`)
       ;
 
@@ -561,6 +580,8 @@ function setup_plot()
     x_zoom_area();
 }
 
+// https://observablehq.com/@d3/click-to-recenter-brush?collection=@d3/d3-brush
+// https://observablehq.com/@sarah37/snapping-range-slider-with-d3-brush
 function x_zoom_area()
 {
     const height = 60;
@@ -588,6 +609,7 @@ function x_zoom_area()
         .tickFormat(d3.timeFormat('%d/%m/%y'))
         ;
 
+    // Background outlining full brush area
     svg.append("rect")    
         .attr("width", plot_width-plot_margin_left-plot_margin_right)
         .attr("height", height-margin_top-margin_bottom)
@@ -596,31 +618,77 @@ function x_zoom_area()
         .attr("fill", "lightgrey")
         ;
 
+    // Duplicate the axis, for easier selection
     svg.append("g")
         .attr("class", "axis")
         .attr("class", "x-zoom-axis")
         .attr("transform", `translate(0,${height - margin_bottom})`)      
         .call(x_axis);
 
-    function brushed(event) {
-        const selection = event.selection;
-        const [t0, t1] = selection.map(x_scale.invert);
-        console.log(selection, t0, t1);
-        update_plot_time_range(t0, t1);
+    const brush = d3.brushX()        
+        .extent([[plot_margin_left, margin_top], [plot_width - plot_margin_right, height - margin_bottom]])        
+        .on("start brush end", function(event) {
+            const selection = event.selection;
+
+            const [t0, t1] = selection.map(x_scale.invert);            
+            console.log(selection, t0, t1);
+            update_plot_time_range(t0, t1);
+
+            // update and move labels
+            //labelL.attr('x', s[0])
+            //  .text((x.invert(s[0]).toFixed(2)))
+            //labelR.attr('x', s[1])
+                //.text((x.invert(s[1]).toFixed(2)))
+
+            // move brush handles      
+            handle.attr("display", null).attr("transform", function(d, i) { return `translate(${selection[i]},${-23})`; });
+
+            // update view
+            // if the view should only be updated after brushing is over, 
+            // move these two lines into the on('end') part below
+            svg.node().value = selection.map(d => x_scale.invert(d));
+            svg.node().dispatchEvent(new CustomEvent("input"));            
+        });
+
+    const g_brush = svg.append("g")
+        .attr("class", "brush")
+        .call(brush)
+        ;
+
+    // Add brush handles
+    let brushResizePath = function(d) {
+          var e = +(d.type == "e"),
+              x = e ? 1 : -1,
+              y = height / 2;
+          return "M" + (.5 * x) + "," + y + "A6,6 0 0 " + e + " " + (6.5 * x) + "," + (y + 6) + "V" + (2 * y - 6) +
+            "A6,6 0 0 " + e + " " + (.5 * x) + "," + (2 * y) + "Z" + "M" + (2.5 * x) + "," + (y + 8) + "V" + (2 * y - 8) +
+            "M" + (4.5 * x) + "," + (y + 8) + "V" + (2 * y - 8);
+      }
+
+    let handle = g_brush.selectAll(".handle--custom")
+        .data([{type: "w"}, {type: "e"}])
+        .enter().append("path")
+        .attr("class", "handle--custom")
+        .attr("stroke", "#000")
+        .attr("fill", '#eee')
+        .attr("cursor", "ew-resize")
+        .attr("d", brushResizePath);        
+
+    // Clicking outside current selection will select the full range
+    function brush_reset(event)
+    {
+        console.log('reset');
+        // select entire starting range
+        d3.select(this.parentNode).call(brush.move, x_range.map(x_scale));        
     }
 
-    const brush = d3.brushX()
-        .extent([[plot_margin_left, margin_top], [plot_width - plot_margin_right, height - margin_bottom]])
-        .on("start brush end", brushed);
-
-    svg.append("g")
-        .call(brush)        
-        /*.call(brush.move, [3, 5].map(x_scale))
-        .call(g => g.select(".overlay")
-            .datum({type: "selection"})
-            //.on("mousedown touchstart", beforebrushstarted)
-        )*/
+    g_brush.selectAll(".overlay")
+        .each(function(d) { d.type = "selection"; })
+        .on("mousedown touchstart", brush_reset)        
         ;
+
+    // select entire range
+    g_brush.call(brush.move, x_range.map(x_scale));
 }
 
 function doh()
