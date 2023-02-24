@@ -66,25 +66,16 @@ body {
   font: 13px sans-serif;
 }
 
-.brush rect.extent {
-  fill: steelblue;
-  fill-opacity: 1;
-}
-
-.brush rect.background {
-  visibility: visible !important;  /* why is this thing hidden by default? */
-  fill: #ccc;
-}
-
+/*
 .brush .resize path {
   fill: #eee;
   stroke: #666;
-}
+}*/
 
 #x-zoom {
   width: 1200px;
-  height: 200px;
-  background-color: #eee;
+  height: 70px;
+  background-color: #fff;
 }
 
 .tooltip {
@@ -121,8 +112,13 @@ body {
 /* Brush */
 
 rect.selection {
-    fill: steelblue;
+    stroke: none;
+    fill: #ccc;
     fill-opacity: 1.0;
+}
+
+.brush text {
+    font: 13px sans-serif;
 }
 
 </style>
@@ -147,7 +143,9 @@ console.log('fetching data');
 d3.json("fortran-openmp-time-performance.json").then(function(data) {
     console.log('got data');
     update_data(data);
+
     setup_plot();
+    setup_x_brush();
 });
 
 /*
@@ -163,7 +161,7 @@ const plot_width = 1200;      // outer width (plot+margins)
 const plot_height = 620;      // outer height (idem) 
 
 const plot_margin_top = 50; 
-const plot_margin_bottom = 30;
+const plot_margin_bottom = 20;
 const plot_margin_left = 80;
 const plot_margin_right = 200;
 
@@ -178,21 +176,30 @@ let filtered_records = [];
 let overall_time_extent = [0,0];
 let overall_value_extent = [0,0];
 
+// Current plot domain (might be zoomed)
 let x_domain = overall_time_extent;
 let y_domain = overall_value_extent;
+
+// Unzoomed
+let full_x_domain = x_domain;
+let full_y_domain = x_domain;
 
 const x_range = [plot_margin_left, plot_width - plot_margin_right];  // [left, right]    
 const y_range = [plot_height - plot_margin_bottom, plot_margin_top]; // [bottom, top]
 
+// X and Y scales
 let x_type = d3.scaleTime;          // XXX local or UTC?
 let y_type = log_scale_y ? d3.scaleLog : d3.scaleLinear;    
 
 let x_scale = x_type(x_domain, x_range).nice();  //console.log('x: domain ', x_domain, 'range ', x_range);
 let y_scale = y_type(y_domain, y_range).nice();  //console.log('y: domain ', y_domain, 'range ', y_range);
 
+let brush_x_scale = x_type(full_x_domain, x_range).nice();
+
 let svg = null;
 let x_axis = null;
 let y_axis = null;
+let brush_x_axis = null;
 
 function update_data(records)
 {
@@ -202,11 +209,17 @@ function update_data(records)
 
     filter_data(records);
 
-    x_domain = overall_time_extent;
-    y_domain = overall_value_extent;
+    full_x_domain = x_domain = overall_time_extent;
+    full_y_domain = y_domain = overall_value_extent;
 
-    x_scale = x_type(x_domain, x_range).nice();  //console.log('x: domain ', x_domain, 'range ', x_range);
-    y_scale = y_type(y_domain, y_range).nice();  //console.log('y: domain ', y_domain, 'range ', y_range);
+    x_scale = x_type(x_domain, x_range).nice();
+    // Needs to be a separate instance, as we update x_scale in response to brushing
+    brush_x_scale = x_type(x_domain, x_range).nice();   
+    y_scale = y_type(y_domain, y_range).nice();  
+
+    console.log('update_data');
+    console.log('x: domain ', x_domain, 'range ', x_range);
+    console.log('y: domain ', y_domain, 'range ', y_range);
 }
 
 function filter_data(records)
@@ -229,7 +242,6 @@ function update_plot_time_range(t0, t1)
 {
     x_domain = [t0, t1];
     x_scale.domain(x_domain);
-    //x_scale.nice();
 
     // Update X axis
     svg.selectAll(".x-axis").call(x_axis);
@@ -411,7 +423,7 @@ function setup_plot()
     // Markers and tooltip
     //
 
-    const tooltip_format_time = d3.timeFormat("%d %b %Y &bull; %H:%M:%S (tz?)");
+    const tooltip_format_time = d3.timeFormat("%d/%m/%Y &bull; %H:%M:%S (tz?)");
 
     var tooltip = d3.select("#main-plot")
         .append("div")
@@ -572,114 +584,154 @@ function setup_plot()
           .attr("y", i => shape_y + legend_item_height*(i+1))
           .text(i => shape_categories[i])
       ;
-
-    // 
-    // X zoom (separate interactive "plot")
-    //
-
-    x_zoom_area();
 }
 
 // https://observablehq.com/@d3/click-to-recenter-brush?collection=@d3/d3-brush
 // https://observablehq.com/@sarah37/snapping-range-slider-with-d3-brush
-function x_zoom_area()
+function setup_x_brush()
 {
-    const height = 60;
-    const margin_top = 5;
-    const margin_bottom = 20;
+    const brush_plot_height = 70;
+    const margin_top = 10;
+    const bar_height = 30;
+    const handle_width = 9;    
 
     const svg = d3.select("#x-zoom").append("svg")
           .attr("width", plot_width)
-          .attr("height", height)
-          .attr("viewBox", [0, 0, plot_width, height])
+          .attr("height", brush_plot_height)
+          .attr("viewBox", [0, 0, plot_width, brush_plot_height])
           //.attr("style", "width: 100%; height: 100%")
           //.attr("style", "background-color: red")
           .style("-webkit-tap-highlight-color", "transparent")
           ;
 
-    let x_domain = overall_time_extent;    
-    const x_type = d3.scaleTime;          // XXX local or UTC?
-    const x_range = [plot_margin_left, plot_width - plot_margin_right];  // [left, right]    
-    const x_scale = x_type(x_domain, x_range).nice();  //console.log('x: domain ', x_domain, 'range ', x_range);
-
-    const x_axis = d3.axisBottom(x_scale)
+    /*
+    brush_x_axis = d3.axisBottom(brush_x_scale)
         .ticks(plot_width / 80)
         //.tickSize(-100) // grid lines, in another way
         .tickSizeOuter(0)
         .tickFormat(d3.timeFormat('%d/%m/%y'))
         ;
 
-    // Background outlining full brush area
-    svg.append("rect")    
-        .attr("width", plot_width-plot_margin_left-plot_margin_right)
-        .attr("height", height-margin_top-margin_bottom)
-        .attr("x", plot_margin_left)
-        .attr("y", margin_top)
-        .attr("fill", "lightgrey")
-        ;
-
     // Duplicate the axis, for easier selection
     svg.append("g")
         .attr("class", "axis")
         .attr("class", "x-zoom-axis")
-        .attr("transform", `translate(0,${height - margin_bottom})`)      
-        .call(x_axis);
+        .attr("transform", `translate(0,${margin_top + bar_height + 10})`)      
+        .call(brush_x_axis);
+    */
+
+    const time_format = d3.timeFormat('%d/%m/%y %H:%M');
 
     const brush = d3.brushX()        
-        .extent([[plot_margin_left, margin_top], [plot_width - plot_margin_right, height - margin_bottom]])        
+        .extent([[plot_margin_left, margin_top], [plot_width - plot_margin_right, margin_top+bar_height]])        
         .on("start brush end", function(event) {
             const selection = event.selection;
 
-            const [t0, t1] = selection.map(x_scale.invert);            
-            console.log(selection, t0, t1);
+            //console.log(brush_x_scale.domain(), brush_x_scale.range());
+            const [t0, t1] = selection.map(brush_x_scale.invert);            
+            //console.log('selection', selection, t0, t1);
             update_plot_time_range(t0, t1);
 
             // update and move labels
-            //labelL.attr('x', s[0])
-            //  .text((x.invert(s[0]).toFixed(2)))
-            //labelR.attr('x', s[1])
-                //.text((x.invert(s[1]).toFixed(2)))
+            left_label.attr('x', selection[0])
+                .text(time_format(t0));
+            right_label.attr('x', selection[1])
+                .text(time_format(t1));
 
             // move brush handles      
-            handle.attr("display", null).attr("transform", function(d, i) { return `translate(${selection[i]},${-23})`; });
+            handle.attr("display", null).attr("transform", function(d, i) { return `translate(${selection[i]},0)`; });
 
             // update view
             // if the view should only be updated after brushing is over, 
             // move these two lines into the on('end') part below
-            svg.node().value = selection.map(d => x_scale.invert(d));
+            svg.node().value = selection.map(d => brush_x_scale.invert(d));
             svg.node().dispatchEvent(new CustomEvent("input"));            
         });
 
     const g_brush = svg.append("g")
         .attr("class", "brush")
+        //.attr("transform", "translate(0,0)")
         .call(brush)
         ;
 
-    // Add brush handles
+    // labels
+    var left_label = g_brush.append('text')
+        .attr('id', 'left_label')
+        .attr('x', 0)
+        .attr('y', margin_top+bar_height + 15)
+        .attr("fill", "black")
+        .attr("text-anchor", "middle")
+        ;
+
+    var right_label = g_brush.append('text')
+        .attr('id', 'right_label')
+        .attr('x', 0)
+        .attr('y', margin_top+bar_height + 15)
+        .attr("fill", "black")
+        .attr("text-anchor", "middle")
+        ;
+
+    // Background outlining full brush area, drawn *after* the brush selection
+    svg.append("rect")    
+        .attr("width", plot_width-plot_margin_left-plot_margin_right)
+        .attr("height", bar_height)
+        .attr("x", plot_margin_left)
+        .attr("y", margin_top)
+        .attr("stroke", "black")
+        .attr("shape-rendering", "crispEdges")
+        .attr("fill", "none")
+        ;
+
+    // Add brush handles    
     let brushResizePath = function(d) {
-          var e = +(d.type == "e"),
-              x = e ? 1 : -1,
-              y = height / 2;
-          return "M" + (.5 * x) + "," + y + "A6,6 0 0 " + e + " " + (6.5 * x) + "," + (y + 6) + "V" + (2 * y - 6) +
-            "A6,6 0 0 " + e + " " + (.5 * x) + "," + (2 * y) + "Z" + "M" + (2.5 * x) + "," + (y + 8) + "V" + (2 * y - 8) +
-            "M" + (4.5 * x) + "," + (y + 8) + "V" + (2 * y - 8);
-      }
+        var e = +(d.type == "e"),
+            x = e ? 1 : -1,
+            y = bar_height;
+
+        // move to: M x y
+        // vertical line: V y
+        // arc: A rx ry x-axis-rotation large-arc-flag sweep-flag x y
+        // close path: Z
+        return `
+            M${x*0.5},${margin_top+4}
+            h${x*(handle_width+0.5)}
+            v${bar_height-8}
+            h${-x*(handle_width+0.5)}
+            Z
+            M${x*3},${margin_top+8}        
+            v${bar_height-16}
+            M${x*7},${margin_top+8}
+            v${bar_height-16}
+            `;
+        /*
+        return `
+            M${.5*x},${y} 
+            A6,6 0 0 ${e} ${6.5*x},${y} 
+            V${2*y} 
+            A6,6 0 0 ${e} ${.5*x},${2*y}
+            Z 
+            M${2.5*x},${y+8} V${2*y-8} 
+            M${4.5*x},${y+8} V${2*y-8}`;
+        */
+    }
 
     let handle = g_brush.selectAll(".handle--custom")
         .data([{type: "w"}, {type: "e"}])
-        .enter().append("path")
-        .attr("class", "handle--custom")
-        .attr("stroke", "#000")
-        .attr("fill", '#eee')
-        .attr("cursor", "ew-resize")
-        .attr("d", brushResizePath);        
+        .enter()
+        .append("path")
+            .attr("class", "handle--custom")
+            .attr("stroke", "black")
+            .attr("fill", "lightgrey")
+            .attr("cursor", "ew-resize")
+            .attr("shape-rendering", "crispEdges")
+            .attr("d", brushResizePath);        
 
     // Clicking outside current selection will select the full range
     function brush_reset(event)
     {
         console.log('reset');
-        // select entire starting range
-        d3.select(this.parentNode).call(brush.move, x_range.map(x_scale));        
+        // select entire brush range
+        d3.select(this.parentNode).call(brush.move, [plot_margin_left,plot_width-plot_margin_right]);
     }
 
     g_brush.selectAll(".overlay")
@@ -687,259 +739,9 @@ function x_zoom_area()
         .on("mousedown touchstart", brush_reset)        
         ;
 
-    // select entire range
-    g_brush.call(brush.move, x_range.map(x_scale));
-}
-
-function doh()
-{
-  // Various formatters.
-  var formatNumber = d3.format(",d"),
-      formatChange = d3.format("+,d"),
-      formatDate = d3.time.format("%d %B %Y");
-
-  var charts = [
-
-    // Horizontal
-    barChart()
-        //.dimension(date)
-        //.group(dates)
-        //.round(d3.time.day.round)
-      .x(d3.time.scale()
-        .domain(x_domain)
-        .rangeRound([0, 10 * 90]))
-        .filter(x_domain)
-
-  ];
-
-  // Given our array of charts, which we assume are in the same order as the
-  // .chart elements in the DOM, bind the charts to the DOM and render them.
-  // We also listen to the chart's brush events to update the display.
-  var chart = d3.selectAll(".chart")
-      .data(charts)
-      .each(function(chart) { 
-         chart.on("brush", renderAll).on("brushend", renderAll); 
-       });
-
-  renderAll();
-
-  // Renders the specified chart or list.
-  function render(method) {
-    d3.select(this).call(method);
-  }
-
-  // Whenever the brush moves, re-rendering everything.
-  function renderAll() {
-    chart.each(render);
-    // XXX all?
-    //d3.select("#active").text(formatNumber(all.value()));
-  }
-
-  // XXX why are these needed?
-  window.filter = function(filters) {
-    filters.forEach(function(d, i) { charts[i].filter(d); });
-    renderAll();
-  };
-
-  window.reset = function(i) {
-    charts[i].filter(null);
-    renderAll();
-  };
-
-  function barChart() {
-    if (!barChart.id) barChart.id = 0;
-
-    var margin = {top: 10, right: 10, bottom: 20, left: 10},
-        x,
-        y = d3.scale.linear().range([100, 0]),
-        id = barChart.id++,
-        axis = d3.svg.axis().orient("bottom"),
-        brush = d3.svg.brush(),
-        brushDirty,
-        dimension,
-        //group,
-        round;
-
-    function chart(div) {
-      var width = x.range()[1],
-          height = y.range()[0];
-
-      y.domain(y_domain);
-
-      div.each(function() {
-        var div = d3.select(this),
-            g = div.select("g");
-
-        // Create the skeletal chart.
-        if (g.empty()) {
-          div.select(".title").append("a")
-              .attr("href", "javascript:reset(" + id + ")")
-              .attr("class", "reset")
-              .text("reset")
-              .style("display", "none");
-
-          g = div.append("svg")
-              .attr("width", width + margin.left + margin.right)
-              .attr("height", height + margin.top + margin.bottom)
-            .append("g")
-              .attr("transform", "translate(" + margin.left + "," + margin.top + ")");
-
-          g.append("clipPath")
-              .attr("id", "clip-" + id)
-            .append("rect")
-              .attr("width", width)
-              .attr("height", height);
-
-          g.selectAll(".foreground.bar")
-              .attr("clip-path", "url(#clip-" + id + ")");
-
-          g.append("g")
-              .attr("class", "axis")
-              .attr("transform", "translate(0," + height + ")")
-              .call(axis);
-
-          // Initialize the brush component with pretty resize handles.
-          var gBrush = g.append("g").attr("class", "brush").call(brush);
-          gBrush.selectAll("rect").attr("height", height);
-          gBrush.selectAll(".resize").append("path").attr("d", resizePath);
-        }
-
-        // Only redraw the brush if set externally.
-        if (brushDirty) {
-          brushDirty = false;
-          g.selectAll(".brush").call(brush);
-          div.select(".title a").style("display", brush.empty() ? "none" : null);
-          if (brush.empty()) {
-            g.selectAll("#clip-" + id + " rect")
-                .attr("x", 0)
-                .attr("width", width);
-          } else {
-            var extent = brush.extent();
-            g.selectAll("#clip-" + id + " rect")
-                .attr("x", x(extent[0]))
-                .attr("width", x(extent[1]) - x(extent[0]));
-          }
-        }
-
-        //g.selectAll(".bar").attr("d", barPath);
-      });
-
-      function barPath(groups) {
-        var path = [],
-            i = -1,
-            n = groups.length,
-            d;
-        while (++i < n) {
-          d = groups[i];
-          path.push("M", x(d.key), ",", height, "V", y(d.value), "h9V", height);
-        }
-        return path.join("");
-      }
-
-      function resizePath(d) {
-        var e = +(d == "e"),
-            x = e ? 1 : -1,
-            y = height / 3;
-        return "M" + (.5 * x) + "," + y
-            + "A6,6 0 0 " + e + " " + (6.5 * x) + "," + (y + 6)
-            + "V" + (2 * y - 6)
-            + "A6,6 0 0 " + e + " " + (.5 * x) + "," + (2 * y)
-            + "Z"
-            + "M" + (2.5 * x) + "," + (y + 8)
-            + "V" + (2 * y - 8)
-            + "M" + (4.5 * x) + "," + (y + 8)
-            + "V" + (2 * y - 8);
-      }
-    }
-
-    brush.on("brushstart.chart", function() {
-      var div = d3.select(this.parentNode.parentNode.parentNode);
-      div.select(".title a").style("display", null);
-    });
-
-    brush.on("brush.chart", function() {
-      var g = d3.select(this.parentNode),
-          extent = brush.extent();
-      if (round) g.select(".brush")
-          .call(brush.extent(extent = extent.map(round)))
-        .selectAll(".resize")
-          .style("display", null);
-      g.select("#clip-" + id + " rect")
-          .attr("x", x(extent[0]))
-          .attr("width", x(extent[1]) - x(extent[0]));
-      console.log('extent updated', extent);
-
-      view.signal('h_domain', extent);
-      view.run();
-
-      // XXX needed?
-      //dimension.filterRange(extent);
-    });
-
-    brush.on("brushend.chart", function() {
-      if (brush.empty()) {
-        var div = d3.select(this.parentNode.parentNode.parentNode);
-        div.select(".title a").style("display", "none");
-        div.select("#clip-" + id + " rect").attr("x", null).attr("width", "100%");
-        // XXX needed?
-        //dimension.filterAll();
-      }
-    });
-
-    chart.margin = function(_) {
-      if (!arguments.length) return margin;
-      margin = _;
-      return chart;
-    };
-
-    chart.x = function(_) {
-      if (!arguments.length) return x;
-      x = _;
-      axis.scale(x);
-      brush.x(x);
-      return chart;
-    };
-
-    chart.y = function(_) {
-      if (!arguments.length) return y;
-      y = _;
-      return chart;
-    };
-
-    chart.dimension = function(_) {
-      if (!arguments.length) return dimension;
-      dimension = _;
-      return chart;
-    };
-
-    chart.filter = function(_) {
-      if (_) {
-        brush.extent(_);
-        // XXX needed?
-        //dimension.filterRange(_);
-      } else {
-        brush.clear();
-        // XXX needed?
-        //dimension.filterAll();
-      }
-      brushDirty = true;
-      return chart;
-    };
-
-    chart.group = function(_) {
-      if (!arguments.length) return group;
-      group = _;
-      return chart;
-    };
-
-    chart.round = function(_) {
-      if (!arguments.length) return round;
-      round = _;
-      return chart;
-    };
-
-    return d3.rebind(chart, brush, "on");
-  }
+    // Select the entire range initially        
+    console.log('selecting full brush range');
+    g_brush.call(brush.move, [plot_margin_left,plot_width-plot_margin_right]);
 }
 
 </script>
