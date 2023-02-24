@@ -23,9 +23,9 @@ body {
   grid-row: 1;
   grid-column: 2;
   width: 1200px;
-  height: 650px;
+  height: 620px;
   margin-bottom: 0px;
-  //background-color: #eee;
+  background-color: #fff;
 }
 
 .x-zoom {
@@ -60,13 +60,13 @@ body {
 #x-zoom {
   width: 1200px;
   height: 70px;
-  background-color: white;
+  background-color: #fff;
 }
 
 #y-zoom {
   width: 70px;
-  height: 650px;
-  background-color: white;
+  height: 620px;
+  background-color: #fff;
 }
 
 .tooltip {
@@ -749,7 +749,7 @@ function setup_y_brush()
           ;
 
     const brush = d3.brushY()
-        .extent([[margin_left, plot_margin_top], [margin_left+bar_width, plot_height-plot_margin_top]])        
+        .extent([[margin_left, plot_margin_top], [margin_left+bar_width, plot_height-plot_margin_bottom]])        
         .on("start brush end", function(event) {
             const selection = event.selection;
 
