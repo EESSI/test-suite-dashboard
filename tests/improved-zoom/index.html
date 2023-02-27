@@ -95,6 +95,18 @@ g.y-axis g.tick line {
     font-size: 14px;
 }
 
+/* Title */
+
+text.title, text.subtitle {
+    font-family: sans-serif;
+    font-size: 14px;
+    font-weight: bold;
+    -webkit-user-select: none; /* Safari */        
+    -moz-user-select: none; /* Firefox */
+    -ms-user-select: none; /* IE10+/Edge */
+    user-select: none; /* Standard */
+}
+
 /* Legend */
 
 .legend text {
@@ -173,6 +185,9 @@ const plot_margin_bottom = 40;
 const plot_margin_left = 80;
 const plot_margin_right = 200;
 
+const graph_width = plot_width - plot_margin_left - plot_margin_right;
+const graph_height = plot_height - plot_margin_bottom - plot_margin_top;
+
 // Well-defined (and fixed) colors per node type, for consistency and easy interpretation
 const node_type_order = ['snellius:thin', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
 const node_type_colors = ['#377eb8', '#984ea3', '#4daf4a', '#ff7f00', '#e41a1c'];
@@ -183,7 +198,7 @@ let plot_unit = "sec";
 let color_variable = "system";
 let shape_variable = "toolchain";
 
-let title = "C &dot; CPU_lpthread"
+let title = "C &bull; CPU_lpthread"
 let subtitle = `${plot_value} (${plot_unit})`;
 let x_label = "Time";
 let y_label = "time_compile";
@@ -330,7 +345,7 @@ function setup_plot()
     // Plot setup
     x_axis = d3.axisBottom(x_scale)
         //.ticks(plot_width / 80)
-        .tickSize(-(plot_height-plot_margin_bottom-plot_margin_top))    // Grid lines
+        .tickSize(-graph_height)    // Grid lines
         .tickSizeOuter(0)
         .tickFormat(d3.timeFormat('%d/%m/%y'))
         ;      
@@ -339,14 +354,14 @@ function setup_plot()
     {
         // Log
         y_axis = d3.axisLeft(y_scale)
-            .tickSize(-(plot_width-plot_margin_right-plot_margin_left))     // Grid lines
+            .tickSize(-graph_width)     // Grid lines
             .ticks(10, "~g")
             ;
     }
     else {
         // Linear
         y_axis = d3.axisLeft(y_scale)
-            .tickSize(-(plot_width-plot_margin_right-plot_margin_left))     // Grid lines
+            .tickSize(-graph_width)     // Grid lines
     }
 
     // Actually occurring values in the filtered records!
@@ -414,8 +429,8 @@ function setup_plot()
       .append("rect")
           .attr("x", plot_margin_left)
           .attr("y", plot_margin_top)
-          .attr("width", plot_width - plot_margin_left - plot_margin_right)
-          .attr("height", plot_height - plot_margin_bottom - plot_margin_top + 8)      // +n to not clip away markers spanning the bottom axis
+          .attr("width", graph_width)
+          .attr("height", graph_height + 8)      // +n to not clip away markers spanning the bottom axis
           ;
 
     // Main lines
@@ -601,6 +616,27 @@ function setup_plot()
           .attr("y", i => shape_y + legend_item_height*(i+1))
           .text(i => shape_categories[i])
       ;
+
+    // Title
+
+    let title_group = svg.append("g")
+        .attr("id", "title");
+
+    title_group.append("text")
+        .attr("class", "title")
+        .attr("text-anchor", "middle")
+        .attr("x", plot_margin_left+graph_width/2)
+        .attr("y", 20)
+        .html(title)
+        ;
+
+    title_group.append("text")
+        .attr("class", "subtitle")
+        .attr("text-anchor", "middle")
+        .attr("x", plot_margin_left+graph_width/2)
+        .attr("y", 40)
+        .html(subtitle)
+        ;
 }
 
 // https://observablehq.com/@d3/click-to-recenter-brush?collection=@d3/d3-brush
@@ -624,7 +660,7 @@ function setup_x_brush()
     // Background outlining full brush area, drawn *after* the brush selection,
     // to make sure stroke outline is visible
     svg.append("rect")    
-        .attr("width", plot_width-plot_margin_left-plot_margin_right)
+        .attr("width", graph_width)
         .attr("height", bar_height)
         .attr("x", plot_margin_left)
         .attr("y", margin_top)
@@ -745,7 +781,7 @@ function setup_y_brush()
     // Background outlining full brush area
     svg.append("rect")    
         .attr("width", bar_width)
-        .attr("height", plot_height-plot_margin_bottom-plot_margin_top)
+        .attr("height", graph_height)
         .attr("x", margin_left)
         .attr("y", plot_margin_top)
         .attr("stroke", "#eee")
