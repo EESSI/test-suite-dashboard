@@ -146,7 +146,8 @@ rect.selection {
 <script>
 
 console.log('fetching data');
-d3.json("fortran-openmp-time-performance.json").then(function(data) {
+//"fortran-openmp-time-performance.json"
+d3.json("c-cpu_lpthread.json").then(function(data) {
     console.log('got data');
     update_data(data);
 
@@ -176,10 +177,16 @@ const plot_margin_right = 200;
 const node_type_order = ['snellius:thin', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
 const node_type_colors = ['#377eb8', '#984ea3', '#4daf4a', '#ff7f00', '#e41a1c'];
 
-let plot_value = "time_performance";
 // XXX make dynamic
+let plot_value = "time_compile";
+let plot_unit = "sec";
 let color_variable = "system";
 let shape_variable = "toolchain";
+
+let title = "C &dot; CPU_lpthread"
+let subtitle = `${plot_value} (${plot_unit})`;
+let x_label = "Time";
+let y_label = "time_compile";
 let log_scale_y = false;
 
 let all_records = [];
@@ -342,9 +349,6 @@ function setup_plot()
             .tickSize(-(plot_width-plot_margin_right-plot_margin_left))     // Grid lines
     }
 
-    const title = "Title";    // XXX unused atm
-    const y_label = "Y label";
-
     // Actually occurring values in the filtered records!
     let color_categories = ['snellius:thin', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
     let shape_categories = ['eb-foss', 'eb-intel'];
@@ -469,10 +473,10 @@ function setup_plot()
         const text = d3.select('.tooltip-text');
         // XXX show parameter value?
         text.html(`<table>
-            <tr><td><b>timestamp</b>    <td>${tooltip_format_time(d.timestamp)}</tr>
-            <tr><td><b>pv_value</b>     <td>${d.pv_value}</tr>
-            <tr><td><b>system</b>       <td>${d.__system}</tr>
-            <tr><td><b>toolchain</b>    <td>${d.__toolchain}</tr>            
+            <tr><td><b>timestamp</b>        <td>${tooltip_format_time(d.timestamp)}</tr>
+            <tr><td><b>${plot_value}</b>    <td>${d.pv_value}</tr>
+            <tr><td><b>system</b>           <td>${d.__system}</tr>
+            <tr><td><b>toolchain</b>        <td>${d.__toolchain}</tr>            
         </table>`);
         
         tooltip
@@ -617,6 +621,18 @@ function setup_x_brush()
           .style("-webkit-tap-highlight-color", "transparent")
           ;
 
+    // Background outlining full brush area, drawn *after* the brush selection,
+    // to make sure stroke outline is visible
+    svg.append("rect")    
+        .attr("width", plot_width-plot_margin_left-plot_margin_right)
+        .attr("height", bar_height)
+        .attr("x", plot_margin_left)
+        .attr("y", margin_top)
+        .attr("stroke", "#eee")
+        .attr("fill", "#eee")
+        .attr("shape-rendering", "crispEdges")        
+        ;
+
     const time_format = d3.timeFormat('%d/%m/%y %H:%M');
 
     const brush = d3.brushX()        
@@ -663,18 +679,6 @@ function setup_x_brush()
         .attr('y', margin_top+bar_height + 15)
         .attr("fill", "black")
         .attr("text-anchor", "middle")
-        ;
-
-    // Background outlining full brush area, drawn *after* the brush selection,
-    // to make sure stroke outline is visible
-    svg.append("rect")    
-        .attr("width", plot_width-plot_margin_left-plot_margin_right)
-        .attr("height", bar_height)
-        .attr("x", plot_margin_left)
-        .attr("y", margin_top)
-        .attr("stroke", "black")
-        .attr("fill", "none")
-        .attr("shape-rendering", "crispEdges")        
         ;
 
     // Add brush handles    
@@ -738,6 +742,17 @@ function setup_y_brush()
           .style("-webkit-tap-highlight-color", "transparent")
           ;
 
+    // Background outlining full brush area
+    svg.append("rect")    
+        .attr("width", bar_width)
+        .attr("height", plot_height-plot_margin_bottom-plot_margin_top)
+        .attr("x", margin_left)
+        .attr("y", plot_margin_top)
+        .attr("stroke", "#eee")
+        .attr("fill", "#eee")
+        .attr("shape-rendering", "crispEdges")        
+        ;
+
     const brush = d3.brushY()
         .extent([[margin_left, plot_margin_top], [margin_left+bar_width, plot_height-plot_margin_bottom]])        
         .on("start brush end", function(event) {
@@ -749,11 +764,10 @@ function setup_y_brush()
             update_plot_value_range(y0, y1);
 
             // Update and move labels
-            // XXX logscale
-            low_label.attr('y', selection[1])
-                .text(y0.toFixed(5));
-            high_label.attr('y', selection[0])
+            high_label.attr('y', selection[0]-16)
                 .text(y1.toFixed(5));
+            low_label.attr('y', selection[1]+16)
+                .text(y0.toFixed(5));
 
             // Move brush handles
             handle.attr("display", null).attr("transform", function(d, i) { return `translate(0,${selection[i]})`; });            
@@ -769,33 +783,21 @@ function setup_y_brush()
         ;
 
     // labels
-    var low_label = g_brush.append('text')
-        .attr('id', 'low_label')
-        .attr('x', 0)
-        .attr('y', plot_margin_bottom)
-        .attr("fill", "black")
-        .attr("text-anchor", "right")        
-        ;
-
     var high_label = g_brush.append('text')
         .attr('id', 'high_label')
-        .attr('x', 0)
-        .attr('y', plot_height-plot_margin_top)
+        .attr('x', brush_plot_width/2)
+        .attr('y', plot_height-plot_margin_top-2*handle_height)
         .attr("fill", "black")
         .attr("text-anchor", "right")
         .attr("dominant-baseline", "hanging")
         ;
 
-    // Background outlining full brush area, drawn *after* the brush selection,
-    // to make sure stroke outline is visible
-    svg.append("rect")    
-        .attr("width", bar_width)
-        .attr("height", plot_height-plot_margin_bottom-plot_margin_top)
-        .attr("x", margin_left)
-        .attr("y", plot_margin_top)
-        .attr("stroke", "black")
-        .attr("fill", "none")
-        .attr("shape-rendering", "crispEdges")        
+    var low_label = g_brush.append('text')
+        .attr('id', 'low_label')
+        .attr('x', brush_plot_width/2)
+        .attr('y', plot_margin_bottom-2*handle_height)
+        .attr("fill", "black")
+        .attr("text-anchor", "right")        
         ;
 
     // Add brush handles    
