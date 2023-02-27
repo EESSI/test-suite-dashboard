@@ -16,7 +16,7 @@ body {
 
 /* main areas */
 
-.grid-wrapper {
+.gridlayout-wrapper {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
 }
@@ -52,7 +52,7 @@ body {
   background-color: #fff;
 }
 
-
+/* Axis, ticks and grid */
 
 .axis path, .axis line {
   fill: none;
@@ -69,8 +69,20 @@ body {
 }
 
 .x-axis .tick text {
-  font: 13px sans-serif;
+    font: 13px sans-serif;
 }
+
+g.x-axis g.tick line {
+    stroke: #888;
+    stroke-width: 0.5;
+}
+
+g.y-axis g.tick line {
+    stroke: #888;
+    stroke-width: 0.5;
+}
+
+/* Tooltip */
 
 .tooltip {
     background-color: white;
@@ -82,6 +94,8 @@ body {
     font-family: sans-serif;
     font-size: 14px;
 }
+
+/* Legend */
 
 .legend text {
   -webkit-user-select: none; /* Safari */        
@@ -121,7 +135,7 @@ rect.selection {
 
 </style>
 
-<div class="grid-wrapper">    
+<div class="gridlayout-wrapper">    
   <div id="x-zoom" class="x-zoom"></div>
   <div id="y-zoom" class="y-zoom"></div>  
   <div id="main-plot" class="chart"></div>
@@ -157,6 +171,10 @@ const plot_margin_top = 50;
 const plot_margin_bottom = 40;
 const plot_margin_left = 80;
 const plot_margin_right = 200;
+
+// Well-defined (and fixed) colors per node type, for consistency and easy interpretation
+const node_type_order = ['snellius:thin', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
+const node_type_colors = ['#377eb8', '#984ea3', '#4daf4a', '#ff7f00', '#e41a1c'];
 
 let plot_value = "time_performance";
 // XXX make dynamic
@@ -198,8 +216,8 @@ let brush_x_axis = null;
 function update_data(records)
 {
     all_records = records;
-    console.log(`${records.length} records`);
-    console.log(records);
+    //console.log(`${records.length} records`);
+    //console.log(records);
 
     filter_data(records);
 
@@ -213,25 +231,25 @@ function update_data(records)
     brush_x_scale = x_type(x_domain, x_range).nice();
     brush_y_scale = y_type(y_domain, y_range).nice();
 
-    console.log('update_data');
-    console.log('x: domain ', x_domain, 'range ', x_range);
-    console.log('y: domain ', y_domain, 'range ', y_range);
+    //console.log('update_data');
+    //console.log('x: domain ', x_domain, 'range ', x_range);
+    //console.log('y: domain ', y_domain, 'range ', y_range);
 }
 
 function filter_data(records)
 {
     // Keep only records for the selected Y value
     filtered_records = records.filter(r => r.pv_name == plot_value);
-    console.log(`${filtered_records.length} filtered records (${plot_value})`);
+    //console.log(`${filtered_records.length} filtered records (${plot_value})`);
 
     // XXX UTC?
     const parse_timestamp = d3.timeParse("%Q");
 
     overall_time_extent = d3.extent(filtered_records.map(r => parse_timestamp(r.timestamp)));
-    console.log('overall time extent', overall_time_extent);
+    //console.log('overall time extent', overall_time_extent);
 
     overall_value_extent = d3.extent(filtered_records.map(r => +r.pv_value));
-    console.log('overall value extent', overall_value_extent);    
+    //console.log('overall value extent', overall_value_extent);    
 }
 
 function update_plot_time_range(t0, t1)
@@ -243,26 +261,7 @@ function update_plot_time_range(t0, t1)
     // Update X axis
     svg.selectAll(".x-axis").call(x_axis);
 
-    // Update data markers and lines
-    svg.selectAll(".plot-marker")
-        .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)        
-        ;
-
-    svg.selectAll(".plot-line")
-        .attr("d", d3.line()
-          .x(d => x_scale(d.timestamp))
-          .y(d => y_scale(+d.pv_value))
-        )
-        ;
-
-    // Clip anything outside the main plot area, so lines/markers don't
-    // clutter everything there
-    d3.select("#markers")
-        .attr("clip-path", "url(#clip)")
-        ;
-    d3.select("#lines")
-        .attr("clip-path", "url(#clip)")
-        ;
+    update_plot();
 }
 
 function update_plot_value_range(y0, y1)
@@ -273,6 +272,11 @@ function update_plot_value_range(y0, y1)
     // Update Y axis
     svg.selectAll(".y-axis").call(y_axis);
 
+    update_plot();
+}
+
+function update_plot()
+{
     // Update data markers and lines
     svg.selectAll(".plot-marker")
         .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)        
@@ -314,31 +318,28 @@ function setup_plot()
             });
         }
     );    
-    console.log('line groups', line_groups);
+    //console.log('line groups', line_groups);
 
     // Plot setup
     x_axis = d3.axisBottom(x_scale)
         //.ticks(plot_width / 80)
-        //.tickSize(-100) // grid lines, in another way
+        .tickSize(-(plot_height-plot_margin_bottom-plot_margin_top))    // Grid lines
         .tickSizeOuter(0)
         .tickFormat(d3.timeFormat('%d/%m/%y'))
         ;      
 
     if (log_scale_y)
     {
-      // Log
-      y_axis = d3.axisLeft(y_scale)        
-        .ticks(10, "~g")
-        ;
+        // Log
+        y_axis = d3.axisLeft(y_scale)
+            .tickSize(-(plot_width-plot_margin_right-plot_margin_left))     // Grid lines
+            .ticks(10, "~g")
+            ;
     }
     else {
-      // Linear
-      y_axis = d3.axisLeft(y_scale)
-        /*.tickValues(
-            y_scale
-              .ticks(plot_height / 60)
-        ) */       
-        ;
+        // Linear
+        y_axis = d3.axisLeft(y_scale)
+            .tickSize(-(plot_width-plot_margin_right-plot_margin_left))     // Grid lines
     }
 
     const title = "Title";    // XXX unused atm
@@ -348,10 +349,6 @@ function setup_plot()
     let color_categories = ['snellius:thin', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
     let shape_categories = ['eb-foss', 'eb-intel'];
     
-    // Well-defined (and fixed) colors per node type, for easy interpretation
-    const node_type_order = ['snellius:thin', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
-    const node_type_colors = ['#377eb8', '#984ea3', '#4daf4a', '#ff7f00', '#e41a1c'];
-
     let color_map = {};
     color_categories.map(function(e,i) {
         let index = node_type_order.indexOf(e);
@@ -392,30 +389,20 @@ function setup_plot()
           ;
 
     // X axis
-    svg.append("g")
+    let g_xaxis = svg.append("g")
       .attr("class", "axis")
       .attr("class", "x-axis")
       .attr("transform", `translate(0,${plot_height - plot_margin_bottom})`)      
       .call(x_axis);
 
     // Y axis, label, grid lines
-    svg.append("g")
+    g_yaxis = svg.append("g")
       .attr("class", "axis")
       .attr("class", "y-axis")
       .attr("transform", `translate(${plot_margin_left},0)`)      
       .call(y_axis)
       //.call(g => g.select(".domain").remove())            // Remove the vertical line
-      .call(g => g.selectAll(".tick line").clone()          // Y grid lines
-          .attr("x2", plot_width - plot_margin_left - plot_margin_right)
-          .attr("stroke-width", 0.5)
-          .attr("stroke", "#ccc"))
-      .call(g => g.append("text")
-          .attr("x", -plot_margin_left)
-          .attr("y", 10)
-          .attr("fill", "black")
-          .attr("text-anchor", "start")
-          .text(y_label))
-          ;
+      ;
 
     // Clip path to clip away markers/lines outside of the plot when using zooming
     svg.append("clipPath")
@@ -770,8 +757,6 @@ function setup_y_brush()
 
             // Move brush handles
             handle.attr("display", null).attr("transform", function(d, i) { return `translate(0,${selection[i]})`; });            
-
-            // XXX fix grid lines
 
             // Update view
             svg.node().value = selection.map(d => brush_y_scale.invert(d));
