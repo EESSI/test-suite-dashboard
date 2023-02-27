@@ -224,8 +224,8 @@ const y_range = [plot_height - plot_margin_bottom, plot_margin_top]; // [bottom,
 let x_type = d3.scaleTime;          // XXX local or UTC?
 let y_type = log_scale_y ? d3.scaleLog : d3.scaleLinear;    
 
-let x_scale = x_type(x_domain, x_range).nice();  //console.log('x: domain ', x_domain, 'range ', x_range);
-let y_scale = y_type(y_domain, y_range).nice();  //console.log('y: domain ', y_domain, 'range ', y_range);
+let x_scale = x_type(x_domain, x_range).nice();
+let y_scale = y_type(y_domain, y_range).nice();
 
 let brush_x_scale = x_type(full_x_domain, x_range).nice();
 let brush_y_scale = y_type(full_y_domain, y_range).nice();
@@ -247,7 +247,7 @@ function update_data(records)
     full_y_domain = y_domain = overall_value_extent;
 
     x_scale = x_type(x_domain, x_range).nice();
-    y_scale = y_type(y_domain, y_range).nice();  
+    y_scale = y_type(y_domain, y_range).nice();
 
     // Need to be a separate instances, as we update x_scale/y_scale in response to brushing
     brush_x_scale = x_type(x_domain, x_range).nice();
