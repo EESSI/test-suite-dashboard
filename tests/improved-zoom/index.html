@@ -157,17 +157,6 @@ rect.selection {
 
 <script>
 
-console.log('fetching data');
-//"fortran-openmp-time-performance.json"
-d3.json("c-cpu_lpthread.json").then(function(data) {
-    console.log('got data');
-    update_data(data);
-
-    setup_plot();
-    setup_x_brush();
-    setup_y_brush();
-});
-
 /*
 fix
 - reset to full zoom domain by clicking outside rect
@@ -189,24 +178,40 @@ const graph_width = plot_width - plot_margin_left - plot_margin_right;
 const graph_height = plot_height - plot_margin_bottom - plot_margin_top;
 
 // Well-defined (and fixed) colors per node type, for consistency and easy interpretation
+// XXX handle colors for other type of data
 const node_type_order = ['snellius:thin', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
 const node_type_colors = ['#377eb8', '#984ea3', '#4daf4a', '#ff7f00', '#e41a1c'];
 
+const symbol_size = 75;
+const symbol_order = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolDiamond, d3.symbolSquare];
+
+//const data_url = "test.json";
+//const data_url = "osu-mpialltoallv.json";
+
+const test_group = "OSU";
+const test_name = "MPIPt2PtLatency"; //"MPIAlltoAllv";
+
 // XXX make dynamic
-let plot_value = "time_compile";
-let plot_unit = "sec";
-let color_variable = "system";
-let shape_variable = "toolchain";
+let x_value = "timestamp";
+//let x_value = "tp_constraint";
+
+let y_value = "time_compile";
+let y_unit = "sec";
+
+let color_variable = "__system";
+let shape_variable = "__toolchain";
 
 let title = "C &bull; CPU_lpthread"
-let subtitle = `${plot_value} (${plot_unit})`;
+let subtitle = `${y_value} (${y_unit})`;
 let x_label = "Time";
 let y_label = "time_compile";
 let log_scale_y = false;
 
 let all_records = [];
 let filtered_records = [];
+
 let overall_time_extent = [0,0];
+let overall_x_categories = [];
 let overall_value_extent = [0,0];
 
 // Current plot domain (might be zoomed)
@@ -217,61 +222,100 @@ let y_domain = overall_value_extent;
 let full_x_domain = x_domain;
 let full_y_domain = x_domain;
 
-const x_range = [plot_margin_left, plot_width - plot_margin_right];  // [left, right]    
-const y_range = [plot_height - plot_margin_bottom, plot_margin_top]; // [bottom, top]
+const x_range_time = [plot_margin_left, plot_width - plot_margin_right];    // [left, right]    
+let x_range_category;   // Depends on number of categories
+const y_range = [plot_height - plot_margin_bottom, plot_margin_top];        // [bottom, top]
 
 // X and Y scales
-let x_type = d3.scaleTime;          // XXX local or UTC?
-let y_type = log_scale_y ? d3.scaleLog : d3.scaleLinear;    
-
-let x_scale = x_type(x_domain, x_range).nice();
-let y_scale = y_type(y_domain, y_range).nice();
-
-let brush_x_scale = x_type(full_x_domain, x_range).nice();
-let brush_y_scale = y_type(full_y_domain, y_range).nice();
+let x_type, x_scale, brush_x_scale;
+let y_type, y_scale, brush_y_scale;
 
 let svg = null;
 let x_axis = null;
 let y_axis = null;
 let brush_x_axis = null;
 
+let color_categories = [];
+let shape_categories = [];
+
 function update_data(records)
 {
+    console.log('update_data');
+
     all_records = records;
-    //console.log(`${records.length} records`);
-    //console.log(records);
+    console.log(`${records.length} records`);
+    console.log(records);
 
     filter_data(records);
 
-    full_x_domain = x_domain = overall_time_extent;
+    if (x_value == "timestamp")
+    {        
+        // XXX timestamp local or UTC?
+        full_x_domain = x_domain = overall_time_extent;
+        x_type = d3.scaleTime;
+        x_scale = x_type(x_domain, x_range_time);//.nice();
+        // Need to be a separate instance, as we update x_scale/y_scale in response to brushing
+        brush_x_scale = x_type(x_domain, x_range_time);//.nice();
+        console.log('x (time): domain ', x_domain, 'range ', x_range_time);
+    }
+    else
+    {
+        full_x_domain = x_domain = overall_x_categories;
+
+        const sep = graph_width / overall_x_categories.length;
+        x_range_category = [];
+        for (i = 0; i < overall_x_categories.length; i++)
+            x_range_category.push(plot_margin_left+(0.5+i)*sep);
+
+        x_type = d3.scaleOrdinal;
+        x_scale = x_type(x_domain, x_range_category);
+        
+        // Need to be a separate instance, as we update x_scale/y_scale in response to brushing
+        brush_x_scale = x_type(full_x_domain, x_range_category);
+        console.log('x (category): domain ', x_domain, 'range ', x_range_category);
+    }
+
     full_y_domain = y_domain = overall_value_extent;
-
-    x_scale = x_type(x_domain, x_range).nice();
+    y_type = log_scale_y ? d3.scaleLog : d3.scaleLinear;
     y_scale = y_type(y_domain, y_range).nice();
+    brush_y_scale = y_type(full_y_domain, y_range).nice();
+    console.log('y: domain ', y_domain, 'range ', y_range);
+}
 
-    // Need to be a separate instances, as we update x_scale/y_scale in response to brushing
-    brush_x_scale = x_type(x_domain, x_range).nice();
-    brush_y_scale = y_type(y_domain, y_range).nice();
-
-    //console.log('update_data');
-    //console.log('x: domain ', x_domain, 'range ', x_range);
-    //console.log('y: domain ', y_domain, 'range ', y_range);
+function sorted_unique_values(records, attribute)
+{
+    return [...new Set(records.map(r => r[attribute]))].sort();
 }
 
 function filter_data(records)
 {
     // Keep only records for the selected Y value
-    filtered_records = records.filter(r => r.pv_name == plot_value);
-    //console.log(`${filtered_records.length} filtered records (${plot_value})`);
+    filtered_records = records.filter(r => r.pv_name == y_value && r.__system == "snellius:gpu" && r.__toolchain == "eb-intel-mpi");
+    console.log(`${filtered_records.length} filtered records (${y_value})`);
+    console.log(filtered_records);
 
     // XXX UTC?
-    const parse_timestamp = d3.timeParse("%Q");
+    // %Q = milliseconds since unix epoch, %s = seconds since unix epoch
+    //const parse_timestamp = d3.timeParse("%Y-%m-%dT%H:%M:%S");
+    overall_time_extent = d3.extent(filtered_records.map(r => r.timestamp));
+    console.log('overall time extent', overall_time_extent);
 
-    overall_time_extent = d3.extent(filtered_records.map(r => parse_timestamp(r.timestamp)));
-    //console.log('overall time extent', overall_time_extent);
+    if (x_value != "timestamp")
+    {
+        overall_x_categories = sorted_unique_values(filtered_records, x_value);
+        console.log('overall_x_categories', overall_x_categories);
+    }
 
     overall_value_extent = d3.extent(filtered_records.map(r => +r.pv_value));
-    //console.log('overall value extent', overall_value_extent);    
+    console.log('overall value extent', overall_value_extent);
+
+    // XXX update to actually occurring values in the filtered records!
+    // XXX asserts len(shape_occurring_values) <= len(symbol_order), etc
+    color_categories = sorted_unique_values(filtered_records, color_variable);
+    console.log('color categories', color_categories);
+
+    shape_categories = sorted_unique_values(filtered_records, shape_variable);
+    console.log('shape categories', shape_categories);
 }
 
 function update_plot_time_range(t0, t1)
@@ -286,7 +330,7 @@ function update_plot_time_range(t0, t1)
     update_plot();
 }
 
-function update_plot_value_range(y0, y1)
+function update_y_value_range(y0, y1)
 {
     y_domain = [y0, y1];
     y_scale.domain(y_domain);    
@@ -300,19 +344,28 @@ function update_plot_value_range(y0, y1)
 function update_plot()
 {
     // Update data markers and lines
-    svg.selectAll(".plot-marker")
-        .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)        
-        ;
+    if (x_value == "timestamp")
+    {
+        svg.selectAll(".plot-marker")
+            .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)        
+            ;
 
-    svg.selectAll(".plot-line")
-        .attr("d", d3.line()
-          .x(d => x_scale(d.timestamp))
-          .y(d => y_scale(+d.pv_value))
-        )
-        ;
+        svg.selectAll(".plot-line")
+            .attr("d", d3.line()
+              .x(d => x_scale(d.timestamp))
+              .y(d => y_scale(+d.pv_value))
+            )
+            ;
+    }
+    else
+    {
+        svg.selectAll(".plot-marker")
+            .attr("transform", d => `translate(${x_scale(d[x_value])}, ${y_scale(+d.pv_value)})`)        
+            ;        
+    }
 
-    // Clip anything outside the main plot area, so lines/markers don't
-    // clutter everything there
+    // Clip anything outside the main graph area, so lines/markers don't
+    // clutter everything there when zooming
     d3.select("#markers")
         .attr("clip-path", "url(#clip)")
         ;
@@ -327,28 +380,39 @@ function setup_plot()
     // Original copyright:
     // Copyright 2021 Observable, Inc.
     // Released under the ISC license.
-    
-    // Each set of points for a specific (__system, __toolchain) pair will become a line.
-    // Group records by __system and __toolchain, sort by timestamp.
-    let line_groups = [];
-    d3.group(filtered_records, r => r.__system).forEach(function(groups, __system) { 
-            d3.group(groups, r => r.__toolchain).forEach(function(subgroup, k) {
-                subgroup.sort(function(x,y) {
-                  return d3.ascending(x.timestamp, y.timestamp);
-                });
-                line_groups.push(subgroup);
-            });
-        }
-    );    
-    //console.log('line groups', line_groups);
 
-    // Plot setup
-    x_axis = d3.axisBottom(x_scale)
-        //.ticks(plot_width / 80)
-        .tickSize(-graph_height)    // Grid lines
-        .tickSizeOuter(0)
-        .tickFormat(d3.timeFormat('%d/%m/%y'))
-        ;      
+    // Main svg holding the plot
+
+    svg = d3.select("#main-plot").append("svg")
+          .attr("width", plot_width)
+          .attr("height", plot_height)
+          .attr("viewBox", [0, 0, plot_width, plot_height])
+          .attr("style", "width: 100%; height: 100%")
+          //.style("background-color", "yellow")
+          .style("-webkit-tap-highlight-color", "transparent")
+          ;        
+
+    //
+    // Axes
+    //
+
+    if (x_value == "timestamp")
+    {
+        // Time
+        x_axis = d3.axisBottom(x_scale)
+            //.ticks(plot_width / 80)
+            .tickSize(-graph_height)    // Grid lines
+            .tickSizeOuter(0)
+            .tickFormat(d3.timeFormat('%d/%m/%y'))
+            ;      
+    }
+    else
+    {
+        // Categorical
+        x_axis = d3.axisBottom(x_scale)
+            .tickSizeOuter(0)            
+            ;      
+    }
 
     if (log_scale_y)
     {
@@ -364,98 +428,43 @@ function setup_plot()
             .tickSize(-graph_width)     // Grid lines
     }
 
-    // Actually occurring values in the filtered records!
-    let color_categories = ['snellius:thin', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
-    let shape_categories = ['eb-foss', 'eb-intel'];
-    
+    let g_xaxis = svg.append("g")
+      .attr("class", "axis")
+      .attr("class", "x-axis")
+      .attr("transform", `translate(0,${plot_height - plot_margin_bottom})`)      
+      .call(x_axis)
+      //.call(g => g.select(".domain").remove())            // Remove the horizontal line
+      ;
+
+    let g_yaxis = svg.append("g")
+      .attr("class", "axis")
+      .attr("class", "y-axis")
+      .attr("transform", `translate(${plot_margin_left},0)`)      
+      .call(y_axis)
+      //.call(g => g.select(".domain").remove())            // Remove the vertical line
+      ;    
+
+    // Color and shape mapping
+
     let color_map = {};
     color_categories.map(function(e,i) {
         let index = node_type_order.indexOf(e);
         color_map[node_type_order[index]] = node_type_colors[index];
     });
 
-    // Symbols
-    const symbol_size = 75;
-    const symbol_order = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolDiamond, d3.symbolSquare];
-    // XXX asserts len(shape_occurring_values) <= len(symbol_order)
+    // Symbols    
     let symbol_generator_map = {};
     shape_categories.map(function(e,i) {
         symbol_generator_map[e] = d3.symbol().type(symbol_order[i]).size(symbol_size)
     });
 
-    //
-    // Lines
-    //
-
-    // Construct a line generator.
-    const line = d3.line()
-          //.defined(i => D[i])
-          //.curve(curve)
-          .x(d => x_scale(d.timestamp))
-          .y(d => y_scale(+d.pv_value));
-
-    svg = d3.select("#main-plot").append("svg")
-          .attr("width", plot_width)
-          .attr("height", plot_height)
-          .attr("viewBox", [0, 0, plot_width, plot_height])
-          .attr("style", "width: 100%; height: 100%")
-          //.style("background-color", "yellow")
-          .style("-webkit-tap-highlight-color", "transparent")
-          //.on("pointerenter", pointerentered)
-          //.on("pointermove", pointermoved)
-          //.on("pointerleave", pointerleft)
-          //.on("touchstart", event => event.preventDefault())
-          ;
-
-    // X axis
-    let g_xaxis = svg.append("g")
-      .attr("class", "axis")
-      .attr("class", "x-axis")
-      .attr("transform", `translate(0,${plot_height - plot_margin_bottom})`)      
-      .call(x_axis);
-
-    // Y axis, label, grid lines
-    g_yaxis = svg.append("g")
-      .attr("class", "axis")
-      .attr("class", "y-axis")
-      .attr("transform", `translate(${plot_margin_left},0)`)      
-      .call(y_axis)
-      //.call(g => g.select(".domain").remove())            // Remove the vertical line
-      ;
-
-    // Clip path to clip away markers/lines outside of the plot when using zooming
-    svg.append("clipPath")
-          .attr("id", "clip")
-      .append("rect")
-          .attr("x", plot_margin_left)
-          .attr("y", plot_margin_top)
-          .attr("width", graph_width)
-          .attr("height", graph_height + 8)      // +n to not clip away markers spanning the bottom axis
-          ;
-
-    // Main lines
-    let lines_group = svg.append("g")
-        .attr("id", "lines");
-
-    line_groups.forEach(function(line_group, i) {
-        lines_group.append("path")
-          .attr("class", "plot-line")
-          .attr("stroke", color_map[line_group[0].__system])            
-          .attr("fill", "none")          
-          .attr("stroke-width", 2)
-          .datum(line_group)             
-          .attr("d", d3.line()
-            .x(d => x_scale(d.timestamp))
-            .y(d => y_scale(+d.pv_value))
-          )
-          ;
-    });
+    console.log(symbol_generator_map);
 
     //
-    // Markers and tooltip
+    // Tooltip for markers
     //
 
-    const tooltip_format_time = d3.timeFormat("%d/%m/%Y &bull; %H:%M:%S (tz?)");
+    const tooltip_format_time = d3.timeFormat("%d/%m/%Y &bull; %H:%M:%S.%L (tz?)");
 
     var tooltip = d3.select("#main-plot")
         .append("div")
@@ -486,13 +495,33 @@ function setup_plot()
     const marker_mousemove = (event, d) => {
         const [x, y] = d3.pointer(event, svg);
         const text = d3.select('.tooltip-text');
-        // XXX show parameter value?
-        text.html(`<table>
-            <tr><td><b>timestamp</b>        <td>${tooltip_format_time(d.timestamp)}</tr>
-            <tr><td><b>${plot_value}</b>    <td>${d.pv_value}</tr>
-            <tr><td><b>system</b>           <td>${d.__system}</tr>
-            <tr><td><b>toolchain</b>        <td>${d.__toolchain}</tr>            
-        </table>`);
+        let s = '<table>';        
+        s += `
+            <tr><td><b>timestamp</b>     <td>${tooltip_format_time(d.timestamp)}</tr>            
+            <tr><td><b>${y_value}</b>    <td>${d.pv_value.toFixed(9)} ${y_unit}</tr>
+            <tr><td><b>system</b>        <td>${d.__system}</tr>
+            <tr><td><b>toolchain</b>     <td>${d.__toolchain}</tr>`;
+        if (x_value != "timestamp")
+            s += `<tr><td><b>${x_value}</b>     <td>${d[x_value].toFixed(9)}</tr>`;
+        if (d.tp_launcher)
+            s += `<tr><td><b>tp_launcher</b>    <td>${d.tp_launcher}</tr>`;
+        if (d.tp_constraint)
+            s += `<tr><td><b>tp_constraint</b>  <td>${d.tp_constraint}</tr>`;
+        if (d.tp_nnnodes)
+            s += `<tr><td><b>tp_nnnodes</b>     <td>${d.tp_nnnodes}</tr>`;
+        if (d.tp_num_subdomains)
+            s += `<tr><td><b>tp_num_subdomains</b>  <td>${d.tp_num_subdomains}</tr>`;        
+        if (d.tp_N)
+            s += `<tr><td><b>tp_N</b>           <td>${d.tp_N}</tr>`;
+        if (d.tp_messagesize)
+            s += `<tr><td><b>tp_messagesize</b> <td>${d.tp_messagesize}</tr>`;
+        if (d.tp_array_size)
+            s += `<tr><td><b>tp_array_size</b>  <td>${d.tp_array_size}</tr>`;
+        if (d.tp_omp_threads)
+            s += `<tr><td><b>tp_num_subdomains</b>  <td>${d.tp_omp_threads}</tr>`;
+        s += `<tr><td><b>id</b>                 <td>${d.id}</tr>`;
+        s += '</table>';
+        text.html(s);
         
         tooltip
           .style('left', `${x+30}px`)
@@ -506,28 +535,139 @@ function setup_plot()
           ;
       };
 
-    // Markers themselves
+    //
+    // Main visual elements
+    //
+    
+    let lines_group = svg.append("g")
+        .attr("id", "lines");
+
     let markers_group = svg.append("g")
         .attr("id", "markers");
 
-    line_groups.forEach(function(line_group, i) {
-        markers_group.append("g")
+    let line_groups = [];
+
+    if (x_value == "timestamp")
+    {
+        // Line plot
+
+        // Each set of points for a specific (__system, __toolchain) pair will become a line.
+        // Group records by __system and __toolchain, sort by timestamp.
+        // XXX should also group on tp_constraint, tp_launcher, tp_messagesize
+        let keys = [r => r.__system, r => r.__toolchain];
+        console.log('GROUPS', d3.group(filtered_records, ...keys));
+        
+        d3.group(filtered_records, r => r.__system).forEach(function(groups, __system) { 
+                d3.group(groups, r => r.__toolchain).forEach(function(subgroup, k) {
+                    subgroup.sort(function(x,y) {
+                      return d3.ascending(x.timestamp, y.timestamp);
+                    });
+                    line_groups.push(subgroup);
+                });
+            }
+        );    
+        console.log('line groups', line_groups);
+
+        //
+        // Lines
+        //
+
+        // Lines themselves
+        line_groups.forEach(function(line_group, i) {               
+            lines_group.append("path")
+              .attr("class", "plot-line")
+              .attr("stroke", color_map[line_group[0][color_variable]])            
+              .attr("fill", "none")          
+              .attr("stroke-width", 2)
+              .datum(line_group)             
+              .attr("d", d3.line()
+                .x(d => x_scale(d.timestamp))
+                .y(d => y_scale(+d.pv_value))
+              )
+              ;
+        });
+
+        // Symbol markers for data points
+        /*
+        //line_groups.forEach(function(line_group, i) {
+          //  console.log(line_group, i);
+            markers_group
+                .selectAll('all-markers')
+                .data(line_groups)
+                .enter()
+                    .append('g')
+                .selectAll(".plot-marker")
+                //.data(line_group)
+                .enter()
+                    .append("path")
+                    .attr("class", "plot-marker")
+                    // We use stroke to highlight the current marker in the tooltip handler, but set it to none here.
+                    // In this way we don't have to restore to what it would have been (and thus keep the value somewhere).
+                    .attr("stroke", "none")
+                    .attr("fill", d => color_map[d[color_variable]])
+                    .attr("d", d => symbol_generator_map[d[shape_variable]]())                    
+                    .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)
+                    .on("mouseover", marker_mouseover)
+                    .on("mousemove", marker_mousemove)
+                    .on("mouseleave", marker_mouseleave)                
+                ;
+//        });
+                */
+
+        markers_group
             .selectAll("path")
-            .data(line_group)
-            .enter()            
+            .data(filtered_records)
+            .enter()
                 .append("path")
                 .attr("class", "plot-marker")
                 // We use stroke to highlight the current marker in the tooltip handler, but set it to none here.
                 // In this way we don't have to restore to what it would have been (and thus keep the value somewhere).
                 .attr("stroke", "none")
-                .attr("fill", d => color_map[d.__system])
-                .attr("d", d => symbol_generator_map[d.__toolchain]())
+                .attr("fill", d => color_map[d[color_variable]])
+                .attr("d", d => symbol_generator_map[d[shape_variable]]())                    
                 .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)
                 .on("mouseover", marker_mouseover)
                 .on("mousemove", marker_mousemove)
                 .on("mouseleave", marker_mouseleave)                
             ;
-    });
+    }
+    else
+    {
+        // Beeswarm plot
+
+        //overall_x_categories
+
+        markers_group
+            .selectAll(".plot-marker")
+            .data(filtered_records)
+            .enter()            
+                .append("path")
+                .attr("class", "plot-marker")
+                // We use stroke to highlight the current marker in the tooltip handler, and so set it to none here.
+                // In this way we don't have to restore to what it would have been (and thus store the value somewhere).
+                .attr("stroke", "none")
+                .attr("fill", d => color_map[d[color_variable]])
+                .attr("d", d => symbol_generator_map[d[shape_variable]]())
+                .attr("transform", d => `translate(${x_scale(d[x_value])}, ${y_scale(+d.pv_value)})`)
+                .on("mouseover", marker_mouseover)
+                .on("mousemove", marker_mousemove)
+                .on("mouseleave", marker_mouseleave)                
+            ;
+    }
+
+    //
+    // Clip path to clip away markers/lines outside of the plot when using zooming
+    // Slightly larger than graph area to not clip away markers spanning axes/sides
+    //
+
+    svg.append("clipPath")
+          .attr("id", "clip")
+      .append("rect")
+          .attr("x", plot_margin_left-8)
+          .attr("y", plot_margin_top-8)
+          .attr("width", graph_width+2*8)
+          .attr("height", graph_height+2*8)
+          ;        
 
     //
     // Legend
@@ -796,8 +936,8 @@ function setup_y_brush()
 
             //console.log(brush_x_scale.domain(), brush_x_scale.range());
             const [y1, y0] = selection.map(brush_y_scale.invert);            
-            console.log('Y selection', selection, y0, y1);
-            update_plot_value_range(y0, y1);
+            //console.log('Y selection', selection, y0, y1);
+            update_y_value_range(y0, y1);
 
             // Update and move labels
             high_label.attr('y', selection[0]-16)
@@ -879,5 +1019,100 @@ function setup_y_brush()
     // Select the entire range initially        
     g_brush.call(brush.move, [plot_margin_top, plot_height-plot_margin_bottom]);
 }
+
+console.log('fetching data');
+
+async function retrieve_records(group, test)
+{
+    const server = "/";
+    
+    let active_urls = new Set();
+    active_urls.add(`/reframe-api/tests/${group}/${test}`);
+
+    let all_records = [];
+
+    const parse_timestamp = d3.timeParse("%Y-%m-%dT%H:%M:%S");
+
+    d3.json(`/reframe-api/tests/${group}/${test}`).then(function(systems) 
+    {        
+        systems.tests.tests.forEach(function(system)
+        {
+            active_urls.add(system.url);
+
+            d3.json(system.url).then(function(toolchains) {
+                toolchains.tests.tests.forEach(function(toolchain) {
+
+                    active_urls.add(toolchain.url);
+
+                    d3.json(toolchain.url).then(function(variables) {
+                        variables.tests.tests.forEach(function(variable) {
+
+                            active_urls.add(`${variable.url}/_timeseries`);
+
+                            d3.json(`${variable.url}/_timeseries`).then(function(records)
+                            {
+                                //console.log(`${records.timeseries.length} records`);
+                                const pp = variable.url.split('/');
+                                const __system = pp[pp.length-3].replace('%3A',':');
+                                const __toolchain = pp[pp.length-2];
+
+                                records.timeseries.forEach(function (r) {
+                                    r.timestamp = parse_timestamp(r.timestamp);
+                                    r.pv_value = parseFloat(r.pv_value);
+                                    r.__system = __system;
+                                    r.__toolchain = __toolchain;
+                                    all_records.push(r);
+                                });
+
+                                active_urls.delete(`${variable.url}/_timeseries`);
+                            });
+                            
+                        }); // variables.tests.tests
+
+                        active_urls.delete(toolchain.url);
+
+                    }); // d3.json(toolchain.url)
+
+                }); // toolchains.tests.tests
+
+                active_urls.delete(system.url);
+
+            }); // d3.json(system.url)
+        }); // systems.tests.tests
+
+        active_urls.delete(`/reframe-api/tests/${group}/${test}`);
+
+    }); // d3.json(`
+
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    while (active_urls.size > 0)
+    {
+        await sleep(1);
+        //console.log(active_urls);
+    }
+
+    console.log('got data');
+    update_data(all_records);
+
+    setup_plot();
+    if (x_value == "timestamp")
+        setup_x_brush();
+    setup_y_brush();    
+}
+
+
+retrieve_records(test_group, test_name);
+
+/*
+d3.json(data_url).then(function(data) {
+    console.log('got data');
+    update_data(data);
+
+    setup_plot();
+    if (x_value == "timestamp")
+        setup_x_brush();
+    setup_y_brush();
+});
+*/
 
 </script>

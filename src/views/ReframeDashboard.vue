@@ -279,9 +279,9 @@ export default defineComponent({
         */
       ]
 
-      let transforms : Array<Transforms> = [
+      let transforms : Array<Transforms> = [        
         {type: 'collect', sort: {field: 'timestamp'}},
-        {type: 'filter', expr: `datum.pv_name == "${variable.value}"`},
+        {type: 'filter', expr: `datum.pv_name == "${variable.value}"`},            
         {type: 'formula', expr: 'timeFormat(datum["timestamp"], "%d-%m-%Y %H:%M:%S")', 'as': 'date_as_string'}
       ]
 
