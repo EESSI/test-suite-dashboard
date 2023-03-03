@@ -189,15 +189,15 @@ const symbol_order = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.sym
 //const data_url = "test.json";
 //const data_url = "osu-mpialltoallv.json";
 
-const test_group = "StreamTest";
-const test_name = "default"; //"MPIAlltoAllv";
+const test_group = "OSU";
+const test_name = "MPIPt2PtBandwidth"; //"MPIAlltoAllv";
 
 // XXX make dynamic
 let x_value = "timestamp";
 //let x_value = "tp_constraint";
 
-let y_value = "time_compile";
-let y_unit = "sec";
+let y_value = "bandwidth";
+let y_unit = "MB/s";
 
 let color_variable = "__system";
 let shape_variable = "__toolchain";
@@ -444,7 +444,7 @@ function setup_plot()
     else {
         // Linear
         y_axis = d3.axisLeft(y_scale)
-            .tickSize(-graph_width)     // Grid lines
+            .tickSize(-graph_width)     // Grid lines            
     }
 
     let g_xaxis = svg.append("g")
@@ -943,7 +943,7 @@ function setup_x_brush()
 function setup_y_brush()
 {
     const brush_plot_width = 80;
-    const margin_left = 50;
+    const margin_left = 30;
     const bar_width = 25;
     const handle_height = 10;    
 
@@ -979,9 +979,9 @@ function setup_y_brush()
 
             // Update and move labels
             high_label.attr('y', selection[0]-16)
-                .text(y1.toFixed(5));
+                .text(y1.toFixed(4));
             low_label.attr('y', selection[1]+16)
-                .text(y0.toFixed(5));
+                .text(y0.toFixed(4));
 
             // Move brush handles
             handle.attr("display", null).attr("transform", function(d, i) { return `translate(0,${selection[i]})`; });            
@@ -1002,7 +1002,7 @@ function setup_y_brush()
         .attr('x', brush_plot_width/2)
         .attr('y', plot_height-plot_margin_top-2*handle_height)
         .attr("fill", "black")
-        .attr("text-anchor", "right")
+        .attr("text-anchor", "middle")
         .attr("dominant-baseline", "hanging")
         ;
 
@@ -1011,7 +1011,7 @@ function setup_y_brush()
         .attr('x', brush_plot_width/2)
         .attr('y', plot_margin_bottom-2*handle_height)
         .attr("fill", "black")
-        .attr("text-anchor", "right")        
+        .attr("text-anchor", "middle")        
         ;
 
     // Add brush handles    
