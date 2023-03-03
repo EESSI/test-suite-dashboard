@@ -154,6 +154,7 @@ rect.selection {
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/6.3.0/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-array@3"></script>
 
 <script>
 
@@ -188,8 +189,8 @@ const symbol_order = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.sym
 //const data_url = "test.json";
 //const data_url = "osu-mpialltoallv.json";
 
-const test_group = "OSU";
-const test_name = "MPIPt2PtLatency"; //"MPIAlltoAllv";
+const test_group = "StreamTest";
+const test_name = "default"; //"MPIAlltoAllv";
 
 // XXX make dynamic
 let x_value = "timestamp";
@@ -201,14 +202,15 @@ let y_unit = "sec";
 let color_variable = "__system";
 let shape_variable = "__toolchain";
 
-let title = "C &bull; CPU_lpthread"
+let title = `${test_group} &bull; ${test_name}`;
 let subtitle = `${y_value} (${y_unit})`;
-let x_label = "Time";
-let y_label = "time_compile";
+let x_label = x_value == "timestamp" ? "Time" : x_value;
+let y_label = y_value;
 let log_scale_y = false;
 
 let all_records = [];
 let filtered_records = [];
+let filtered_parameters = [];
 
 let overall_time_extent = [0,0];
 let overall_x_categories = [];
@@ -290,9 +292,26 @@ function sorted_unique_values(records, attribute)
 function filter_data(records)
 {
     // Keep only records for the selected Y value
-    filtered_records = records.filter(r => r.pv_name == y_value && r.__system == "snellius:gpu" && r.__toolchain == "eb-intel-mpi");
+    filtered_records = records.filter(r => r.pv_name == y_value); // && r.__system == "snellius:gpu" && r.__toolchain == "eb-intel-mpi");
     console.log(`${filtered_records.length} filtered records (${y_value})`);
     console.log(filtered_records);
+
+    // Check which parameters are present and have a non-null value
+    // XXX is it enough to only check the first record? probably not
+    let params_present = new Set();
+    filtered_records.forEach(function(record) 
+    {
+        for (const key in record)
+        {
+            if (!key.startsWith("tp_"))
+                continue;
+            if (record[key])
+                params_present.add(key);
+        }
+    });
+
+    filtered_parameters = Array.from(params_present).sort();
+    console.log('filtered_parameters', filtered_parameters);
 
     // XXX UTC?
     // %Q = milliseconds since unix epoch, %s = seconds since unix epoch
@@ -485,7 +504,11 @@ function setup_plot()
     };
 
     const marker_mouseleave = (event, d) => {
-        tooltip.style('opacity', 0);
+        tooltip
+            .style('opacity', 0)
+            .style('left', `3000px`)
+            .style('top', `3000px`)
+            ;
 
         d3.select(event.currentTarget)
           .style("stroke", "none")
@@ -503,24 +526,14 @@ function setup_plot()
             <tr><td><b>toolchain</b>     <td>${d.__toolchain}</tr>`;
         if (x_value != "timestamp")
             s += `<tr><td><b>${x_value}</b>     <td>${d[x_value].toFixed(9)}</tr>`;
-        if (d.tp_launcher)
-            s += `<tr><td><b>tp_launcher</b>    <td>${d.tp_launcher}</tr>`;
-        if (d.tp_constraint)
-            s += `<tr><td><b>tp_constraint</b>  <td>${d.tp_constraint}</tr>`;
-        if (d.tp_nnnodes)
-            s += `<tr><td><b>tp_nnnodes</b>     <td>${d.tp_nnnodes}</tr>`;
-        if (d.tp_num_subdomains)
-            s += `<tr><td><b>tp_num_subdomains</b>  <td>${d.tp_num_subdomains}</tr>`;        
-        if (d.tp_N)
-            s += `<tr><td><b>tp_N</b>           <td>${d.tp_N}</tr>`;
-        if (d.tp_messagesize)
-            s += `<tr><td><b>tp_messagesize</b> <td>${d.tp_messagesize}</tr>`;
-        if (d.tp_array_size)
-            s += `<tr><td><b>tp_array_size</b>  <td>${d.tp_array_size}</tr>`;
-        if (d.tp_omp_threads)
-            s += `<tr><td><b>tp_num_subdomains</b>  <td>${d.tp_omp_threads}</tr>`;
+
+        filtered_parameters.forEach(function(pname) {
+            s += `<tr><td><b>${pname}</b>    <td>${d[pname]}</tr>`;
+        });
+
         s += `<tr><td><b>id</b>                 <td>${d.id}</tr>`;
         s += '</table>';
+
         text.html(s);
         
         tooltip
@@ -552,21 +565,28 @@ function setup_plot()
         // Line plot
 
         // Each set of points for a specific (__system, __toolchain) pair will become a line.
-        // Group records by __system and __toolchain, sort by timestamp.
-        // XXX should also group on tp_constraint, tp_launcher, tp_messagesize
+        // Group records by __system and __toolchain, plus any parameters.        
         let keys = [r => r.__system, r => r.__toolchain];
-        console.log('GROUPS', d3.group(filtered_records, ...keys));
-        
-        d3.group(filtered_records, r => r.__system).forEach(function(groups, __system) { 
-                d3.group(groups, r => r.__toolchain).forEach(function(subgroup, k) {
-                    subgroup.sort(function(x,y) {
-                      return d3.ascending(x.timestamp, y.timestamp);
-                    });
-                    line_groups.push(subgroup);
-                });
-            }
-        );    
-        console.log('line groups', line_groups);
+        filtered_parameters.forEach(function(pname) {
+            keys.push(r => r[pname]);
+        });
+
+        //console.log('GROUPS', d3.flatGroup(filtered_records, ...keys));
+
+        d3.flatGroup(filtered_records, ...keys).forEach(function(group) {
+
+            let line_records = group[group.length-1];
+
+            // Sort by timestamp
+            line_records.sort(function(a, b) {
+                return a.timestamp - b.timestamp;
+            })
+
+            line_groups.push(line_records);
+            
+        });
+
+        console.log(line_groups.length, 'line groups', line_groups);
 
         //
         // Lines
@@ -579,6 +599,7 @@ function setup_plot()
               .attr("stroke", color_map[line_group[0][color_variable]])            
               .attr("fill", "none")          
               .attr("stroke-width", 2)
+              .attr("stroke-opacity", 0.9)
               .datum(line_group)             
               .attr("d", d3.line()
                 .x(d => x_scale(d.timestamp))
@@ -677,28 +698,45 @@ function setup_plot()
     let legend_color_block_width = 16;
     let legend_color_block_height = 5;
     let legend_symbol_size = 16;
-
-    let color_indices = Array.from(Array(color_categories.length).keys());
-    let shape_indices = Array.from(Array(shape_categories.length).keys());
     
+    let color_legend_entries = [];
+    // XXX assumes color_variable == __system
+    node_type_order.forEach(function(node_type) {
+        if (color_categories.includes(node_type))
+        {
+            let index = node_type_order.indexOf(node_type);
+            let color = node_type_colors[index];
+            color_legend_entries.push([color, node_type]);
+        }
+    });
+
+    //console.log('color_legend_entries', color_legend_entries);
+
+    let color_legend_indices = Array.from(Array(color_legend_entries.length).keys());
+    let shape_indices = Array.from(Array(shape_categories.length).keys());
+
+    console.log('color_categories', color_categories, 'color_indices', color_legend_indices);
+
+    // XXX consistent shape order in legend and shape-node-type pairing?
+
     let legend_group = svg.append("g")
       .attr("id", "legend")
       .attr("class", "legend")
-      .attr("transform", `translate(${plot_width-plot_margin_right+10},${plot_margin_top})`)
+      .attr("transform", `translate(${plot_width-plot_margin_right+16},${plot_margin_top+16})`)
       ;
 
-    // Color blocks
+    // Color blocks and text
     legend_group
       .append("text")
         .attr("class", "legend-caption")
         .attr("x", 0)
         .attr("y", 0)
-        .text(color_variable)
+        .text(color_variable == "__system" ? "System" : color_variable)
       ;
     
     legend_group
       .selectAll(".legend-color-block")      
-      .data(color_indices)
+      .data(color_legend_indices)
       .enter()
         .append("rect")
           .attr("class", "legend-color-block")
@@ -706,30 +744,30 @@ function setup_plot()
           .attr("y", i => legend_item_height*(i+1) - 0.5*legend_color_block_height)
           .attr("width", legend_color_block_width)
           .attr("height", legend_color_block_height)
-          .attr("fill", i => node_type_colors[i])
+          .attr("fill", i => color_legend_entries[i][0])
       ;
 
     legend_group
       .selectAll(".legend-color-text")
-      .data(color_indices)
+      .data(color_legend_indices)
       .enter()
         .append("text")
           .attr("class", "legend-color-text")
           .attr("dominant-baseline", "middle")
           .attr("x", legend_color_block_width+8)
           .attr("y", i => legend_item_height*(i+1))
-          .text(i => node_type_order[i])
+          .text(i => color_legend_entries[i][1])
       ;
 
-    // Shape blocks
-    const shape_y = (color_indices.length+2)*legend_item_height;
+    // Shape blocks and text
+    const shape_y = (color_legend_indices.length+2)*legend_item_height;
 
     legend_group
       .append("text")
         .attr("class", "legend-caption")
         .attr("x", 0)
         .attr("y", shape_y)
-        .text(shape_variable)
+        .text(shape_variable == "__toolchain" ? "Toolchain" : shape_variable)
       ;
 
     legend_group
@@ -751,7 +789,7 @@ function setup_plot()
       .enter()
         .append("text")
           .attr("class", "legend-shape-text")
-          .attr("dominant-baseline", "top")
+          .attr("dominant-baseline", "middle")
           .attr("x", legend_color_block_width+8)
           .attr("y", i => shape_y + legend_item_height*(i+1))
           .text(i => shape_categories[i])
