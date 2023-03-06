@@ -483,7 +483,7 @@ function setup_plot()
     // Tooltip for markers
     //
 
-    const tooltip_format_time = d3.timeFormat("%d/%m/%Y &bull; %H:%M:%S.%L (tz?)");
+    const tooltip_format_time = d3.timeFormat("%a %d/%m/%Y &bull; %H:%M:%S.%L (tz?)");
 
     var tooltip = d3.select("#main-plot")
         .append("div")
@@ -979,9 +979,9 @@ function setup_y_brush()
 
             // Update and move labels
             high_label.attr('y', selection[0]-16)
-                .text(y1.toFixed(4));
+                .text(y1.toPrecision(5));
             low_label.attr('y', selection[1]+16)
-                .text(y0.toFixed(4));
+                .text(y0.toPrecision(5));
 
             // Move brush handles
             handle.attr("display", null).attr("transform", function(d, i) { return `translate(0,${selection[i]})`; });            
