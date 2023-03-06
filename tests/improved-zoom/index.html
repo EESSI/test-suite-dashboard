@@ -178,10 +178,13 @@ const plot_margin_right = 200;
 const graph_width = plot_width - plot_margin_left - plot_margin_right;
 const graph_height = plot_height - plot_margin_bottom - plot_margin_top;
 
-// Well-defined (and fixed) colors per node type, for consistency and easy interpretation
+// Well-defined (and fixed) colors per system node type and toolchain, for consistency and easy interpretation
 // XXX handle colors for other type of data
-const node_type_order = ['snellius:thin', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
-const node_type_colors = ['#377eb8', '#984ea3', '#4daf4a', '#ff7f00', '#e41a1c'];
+const system_type_order = ['snellius:thin', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
+const system_type_colors = ['#377eb8', '#984ea3', '#4daf4a', '#ff7f00', '#e41a1c'];
+
+const toolchain_type_order = ['eb-foss-mpi', 'eb-intel-mpi'];
+const toolchain_type_colors = ['#5cb200', '#0068b5'];
 
 const symbol_size = 75;
 const symbol_order = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolDiamond, d3.symbolSquare];
@@ -189,17 +192,17 @@ const symbol_order = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.sym
 //const data_url = "test.json";
 //const data_url = "osu-mpialltoallv.json";
 
-const test_group = "OSU";
-const test_name = "MPIPt2PtBandwidth"; //"MPIAlltoAllv";
+const test_group = "Ior";
+const test_name = "write"; //"MPIAlltoAllv";
 
 // XXX make dynamic
 let x_value = "timestamp";
 //let x_value = "tp_constraint";
 
-let y_value = "bandwidth";
-let y_unit = "MB/s";
+let y_value = "write_bw";
+let y_unit = "MiB/s";
 
-let color_variable = "__system";
+let color_variable = "tp_accesstype";
 let shape_variable = "__toolchain";
 
 let title = `${test_group} &bull; ${test_name}`;
@@ -464,12 +467,32 @@ function setup_plot()
       ;    
 
     // Color and shape mapping
-
+    
+    // We use a fixed color scheme for system and toolchain, for easier interpretation
     let color_map = {};
-    color_categories.map(function(e,i) {
-        let index = node_type_order.indexOf(e);
-        color_map[node_type_order[index]] = node_type_colors[index];
-    });
+    if (color_variable == "__system")
+    {
+        color_categories.map(function(e,i) {
+            let index = system_type_order.indexOf(e);
+            if (index == -1) { console.warn(`Unknown node type "${e}" in determining color map!`); }
+            color_map[system_type_order[index]] = system_type_colors[index];
+        });
+    }
+    else if (color_variable == "__toolchain")
+    {
+        color_categories.map(function(e,i) {
+            let index = toolchain_type_order.indexOf(e);
+            if (index == -1) { console.warn(`Unknown toolchain type "${e}" in determining color map!`); }
+            color_map[toolchain_type_order[index]] = toolchain_type_colors[index];
+        });
+    }
+    else
+    {
+        if (color_categories.length > 10) { console.warn(`More than 10 color categories, color map will not work correctly!`); }
+        color_categories.map(function(e,i) {
+            color_map[e] = d3.schemeCategory10[i];
+        });
+    }
 
     // Symbols    
     let symbol_generator_map = {};
@@ -700,18 +723,12 @@ function setup_plot()
     let legend_symbol_size = 16;
     
     let color_legend_entries = [];
-    // XXX assumes color_variable == __system
-    node_type_order.forEach(function(node_type) {
-        if (color_categories.includes(node_type))
-        {
-            let index = node_type_order.indexOf(node_type);
-            let color = node_type_colors[index];
-            color_legend_entries.push([color, node_type]);
-        }
+    color_categories.forEach(function(value) {
+        color_legend_entries.push([color_map[value], value]);
     });
-
     //console.log('color_legend_entries', color_legend_entries);
 
+    // Use an array of indices (0..n-1) as data in the d3 calls below, instead of the values directly
     let color_legend_indices = Array.from(Array(color_legend_entries.length).keys());
     let shape_indices = Array.from(Array(shape_categories.length).keys());
 
