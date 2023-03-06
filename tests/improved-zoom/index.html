@@ -397,44 +397,56 @@ function update_plot()
     {
         // Initialize marker positions
         filtered_records.forEach(function(d) {
-            // Initial X value
+            // Initial X value, will be altered by layout
             d.x = x_scale(d[x_value]);
-            // Fix Y values in place, based on pv_value 
-            d.fy = y_scale(+d.pv_value);
+            // Y value based on pv_value, will stay fixed
+            d.y = y_scale(+d.pv_value);
         });
 
-        // Run force simulation
+        // Add markers one by one, in a non-overlapping way, using
+        // a quadtree to speed up insertion checks
 
-        let f_x = d3.forceX(function(d) {
-                return x_scale(d[x_value]);
-            })
-            .strength(0.4)
-            ;
+        // Run layout
+        var qt = d3.quadtree(filtered_records, d => d.x, d => d.y);
+        var norm = d3.randomNormal(0, 4.0);
 
-        let f_coll = d3.forceCollide(function(d) {
-                return 5.5;
-            })
-            .iterations(20)
-            ;
+        function layout(marker) {
+            const r = 16, r2 = r*r;
+            let 
+              mx1 = marker.x - r,
+              mx2 = marker.x + r,
+              my1 = marker.y - r,
+              my2 = marker.y + r;
+              //console.log(mx1, mx2, my1, my2);
+          return function(qtnode, x1, y1, x2, y2) {            
+            if (!qtnode.length && qtnode.data !== marker) {
+                // XXX use qtnode.next
+              const other_marker = qtnode.data;
+              const x = marker.x - other_marker.x;
+              const y = marker.y - other_marker.y;
+              const l2 = x * x + y * y;
+              //console.log(qt, x, y, l, r)
+              if (l2 < r2)
+              {
+                let sx = marker.x;                
+                marker.x += norm()
+                //console.log(sx, '->', marker.x);
+              }
+            }
+            return x1 > mx2
+                || x2 < mx1
+                || y1 > my2
+                || y2 < my1 
+          }
+        }        
 
-        function tick() {
-            svg.selectAll(".plot-marker")
-                .attr("transform", d => `translate(${d.x}, ${d.fy})`)        
-                ;        
-        }
+        for(var i = 0; i < filtered_records.length; i++)
+            qt.visit(layout(filtered_records[i]))        
 
-        let simulation = d3.forceSimulation(filtered_records)
-            //.stop()
-            .force("x", f_x)
-            .force("collide", f_coll)
-            .tick(40)
-            .on("tick", tick)
-            ;
-
-        let init_decay = setTimeout(function () {
-            console.log("start alpha decay");
-            simulation.alphaDecay(0.1);
-        }, 2000);
+        // Update marker positions
+        svg.selectAll(".plot-marker")
+            .attr("transform", d => `translate(${d.x}, ${d.y})`)        
+            ;        
     }
 
     // Clip anything outside the main graph area, so lines/markers don't
