@@ -279,8 +279,9 @@ export default defineComponent({
         */
       ]
 
-      let transforms : Array<Transforms> = [
+      let transforms : Array<Transforms> = [        
         {type: 'collect', sort: {field: 'timestamp'}},
+        {type: 'filter', expr: "datum.pv_value != null"},
         {type: 'filter', expr: `datum.pv_name == "${variable.value}"`},
         {type: 'formula', expr: 'timeFormat(datum["timestamp"], "%d-%m-%Y %H:%M:%S")', 'as': 'date_as_string'}
       ]
@@ -296,8 +297,7 @@ export default defineComponent({
       if (parameterValues.value)
       {
         Object.keys(parameterValues.value).forEach(param_name => {
-          const param_value = parameterValues.value[param_name];
-          console.log(toRaw(param_name), toRaw(param_value));
+          const param_value = parameterValues.value[param_name];          
           if (param_value) {
             transforms.push({type: 'filter', expr: `datum["${toRaw(param_name)}"] == "${toRaw(param_value)}"`});
           }
@@ -518,15 +518,22 @@ export default defineComponent({
         };
 
         // The evaluated object is passed to the custom tooltip function, see embed() call below
+        // XXX this is a really unfortunate way of having to pass the data to the tooltip() function. this
+        // will get fixed with the D3-based plot replacing the Vega one.
         let tooltip_data = `{
             pv_value: datum.pv_value,
             pv_unit: datum.pv_unit,
             timestamp: datum.date_as_string, 
             System: datum.__system, 
             Toolchain: datum.__toolchain, 
+            tp_array_size: datum.tp_array_size,
             tp_constraint: datum.tp_constraint, 
             tp_launcher: datum.tp_launcher, 
-            tp_messagesize: datum.tp_messagesize, 
+            tp_messagesize: datum.tp_messagesize,
+            tp_N: datum.tp_N,
+            tp_nnodes: datum.tp_nnodes,
+            tp_num_subdomains: datum.tp_num_subdomains,
+            tp_omp_threads: datum.tp_omp_threads,
             url: datum.url
         }`;
 
@@ -625,9 +632,14 @@ export default defineComponent({
                               timestamp: datum.date_as_string, 
                               System: datum.__system, 
                               Toolchain: datum.__toolchain, 
+                              tp_array_size: datum.tp_array_size,
                               tp_constraint: datum.tp_constraint, 
                               tp_launcher: datum.tp_launcher, 
                               tp_messagesize: datum.tp_messagesize,
+                              tp_N: datum.tp_N,
+                              tp_nnodes: datum.tp_nnodes,
+                              tp_num_subdomains: datum.tp_num_subdomains,
+                              tp_omp_threads: datum.tp_omp_threads,                              
                               url: datum.url}`},
           size: {value: 30}
         };
@@ -991,6 +1003,8 @@ export default defineComponent({
       spec.width = PLOT_WIDTH;
       spec.height = PLOT_HEIGHT;
 
+      var options = {};
+
       function format_tooltip(value, sanitize) {        
         let s = `
             <table>
@@ -998,19 +1012,21 @@ export default defineComponent({
             <tr><td><b>Value</b><td>${value.pv_value} ${value.pv_unit}</tr>
             <tr><td><b>System</b><td>${value.System}</tr>
             <tr><td><b>Toolchain</b><td>${value.Toolchain}</tr>`;
-        if (value.tp_constraint)            
-            s += `<tr><td><b>tp_constraint</b><td>${value.tp_constraint}</tr>`;
-        if (value.tp_launcher)            
-            s += `<tr><td><b>tp_launcher</b><td>${value.tp_launcher}</tr>`;
-        if (value.tp_messagesize)            
-            s += `<tr><td><b>tp_messagesize</b><td>${value.tp_messagesize}</tr>`;
+            if (parameterValues.value)
+            {                            
+                for (let param_name of toRaw(parameterValues.value).keys()) {
+                    console.log('2', param_name, value, value[param_name]);
+                    if (value[param_name]) {
+                        s += `<tr><td><b>${param_name}</b><td>${value[param_name]}</tr>`;
+                    }
+                }
+            }
+
         s += '</table>';
         return s;
       } 
 
-      var options = {
-        tooltip: {formatTooltip: format_tooltip}
-      };
+      options['tooltip'] = {formatTooltip: format_tooltip};
 
       embed('#viz', spec, options).then(result => {
         // XXX listens to way too many events :-/
