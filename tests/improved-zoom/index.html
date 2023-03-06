@@ -78,7 +78,7 @@ g.x-axis g.tick line {
 }
 
 g.y-axis g.tick line {
-    stroke: #888;
+    stroke: #aaa;
     stroke-width: 0.5;
 }
 
@@ -187,19 +187,16 @@ const toolchain_type_order = ['eb-foss', 'eb-intel', 'eb-foss-mpi', 'eb-intel-mp
 // XXX assumes we won't plot eb-foss and eb-foss-mpi in the same graph!
 const toolchain_type_colors = ['#5cb200', '#0068b5', '#5cb200', '#0068b5'];
 
-const symbol_size = 75;
+const symbol_size = 60;
 const symbol_order = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolDiamond, d3.symbolSquare];
 
-//const data_url = "test.json";
-//const data_url = "osu-mpialltoallv.json";
-
-const test_group = "StreamTest";
-const test_name = "default"; //"MPIAlltoAllv";
+const test_group = "Fortran";
+const test_name = "CPU_openmp";
 
 // XXX make dynamic
-let x_value = "timestamp";
-//let x_value = "tp_constraint";
-let y_value = "triad";
+//let x_value = "timestamp";
+let x_value = "__system";
+let y_value = "time_run";
 
 let color_variable = "__system";
 let shape_variable = "__toolchain";
@@ -209,7 +206,7 @@ let subtitle = "";
 //let x_label = x_value == "timestamp" ? "Time" : x_value;
 //let y_label = y_value;
 let y_unit = "<unknown>";
-let log_scale_y = false;
+let log_scale_y = true;
 
 let all_records = [];
 let filtered_records = [];
@@ -295,12 +292,11 @@ function sorted_unique_values(records, attribute)
 function filter_data(records)
 {
     // Keep only records for the selected Y value
-    let matching_records = records.filter(r => r.pv_name == y_value); 
+    let matching_records = records.filter(r => r.pv_name == y_value); //&&  r.__toolchain == "eb-foss-mpi"); ///r.__system == "snellius:gpu" &&
     console.log(`${matching_records.length} records for variable ${y_value}`);
     console.log(matching_records);
 
-    // Throw out all records with null values
-    // && r.__system == "snellius:gpu" && r.__toolchain == "eb-intel-mpi");
+    // Throw out all records with null values    
     filtered_records = matching_records.filter(r => r.pv_value != null && !isNaN(r.pv_value));
     console.log(`${filtered_records.length} records left with non-null/non-NaN pv_value`);
     console.log(filtered_records);
@@ -399,9 +395,46 @@ function update_plot()
     }
     else
     {
-        svg.selectAll(".plot-marker")
-            .attr("transform", d => `translate(${x_scale(d[x_value])}, ${y_scale(+d.pv_value)})`)        
-            ;        
+        // Initialize marker positions
+        filtered_records.forEach(function(d) {
+            // Initial X value
+            d.x = x_scale(d[x_value]);
+            // Fix Y values in place, based on pv_value 
+            d.fy = y_scale(+d.pv_value);
+        });
+
+        // Run force simulation
+
+        let f_x = d3.forceX(function(d) {
+                return x_scale(d[x_value]);
+            })
+            .strength(0.4)
+            ;
+
+        let f_coll = d3.forceCollide(function(d) {
+                return 5.5;
+            })
+            .iterations(20)
+            ;
+
+        function tick() {
+            svg.selectAll(".plot-marker")
+                .attr("transform", d => `translate(${d.x}, ${d.fy})`)        
+                ;        
+        }
+
+        let simulation = d3.forceSimulation(filtered_records)
+            //.stop()
+            .force("x", f_x)
+            .force("collide", f_coll)
+            .tick(40)
+            .on("tick", tick)
+            ;
+
+        let init_decay = setTimeout(function () {
+            console.log("start alpha decay");
+            simulation.alphaDecay(0.1);
+        }, 2000);
     }
 
     // Clip anything outside the main graph area, so lines/markers don't
@@ -565,8 +598,9 @@ function setup_plot()
             <tr><td><b>${y_value}</b>    <td>${d.pv_value.toFixed(9)} ${y_unit}</tr>
             <tr><td><b>system</b>        <td>${d.__system}</tr>
             <tr><td><b>toolchain</b>     <td>${d.__toolchain}</tr>`;
-        if (x_value != "timestamp")
-            s += `<tr><td><b>${x_value}</b>     <td>${d[x_value].toFixed(9)}</tr>`;
+        // XXX double entry if x_value is pv_... parameter?
+        if (!["timestamp", "__system", "__toolchain"].includes(x_value))
+            s += `<tr><td><b>${x_value}</b>     <td>${d[x_value]}</tr>`;
 
         filtered_parameters.forEach(function(pname) {
             s += `<tr><td><b>${pname}</b>    <td>${d[pname]}</tr>`;
@@ -697,8 +731,6 @@ function setup_plot()
     {
         // Beeswarm plot
 
-        //overall_x_categories
-
         markers_group
             .selectAll(".plot-marker")
             .data(filtered_records)
@@ -714,7 +746,7 @@ function setup_plot()
                 .on("mouseover", marker_mouseover)
                 .on("mousemove", marker_mousemove)
                 .on("mouseleave", marker_mouseleave)                
-            ;
+            ;        
     }
 
     //
@@ -895,7 +927,7 @@ function setup_x_brush()
         .attr("y", margin_top)
         .attr("stroke", "#eee")
         .attr("fill", "#eee")
-        .attr("shape-rendering", "crispEdges")        
+        .attr("shape-rendering", "crispEdges")
         ;
 
     const time_format = d3.timeFormat('%d/%m/%y %H:%M');
