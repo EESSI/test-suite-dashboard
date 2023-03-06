@@ -202,8 +202,8 @@ let x_value = "timestamp";
 let y_value = "write_bw";
 let y_unit = "MiB/s";
 
-let color_variable = "tp_accesstype";
-let shape_variable = "__toolchain";
+let color_variable = "__toolchain";
+let shape_variable = "tp_accesstype";
 
 let title = `${test_group} &bull; ${test_name}`;
 let subtitle = `${y_value} (${y_unit})`;
@@ -748,7 +748,14 @@ function setup_plot()
         .attr("class", "legend-caption")
         .attr("x", 0)
         .attr("y", 0)
-        .text(color_variable == "__system" ? "System" : color_variable)
+        .text(function() {
+            if (color_variable == "__system")
+                return "System";
+            else if (color_variable == "__toolchain")
+                return "Toolchain";
+            else
+                return color_variable;
+        })
       ;
     
     legend_group
@@ -784,7 +791,14 @@ function setup_plot()
         .attr("class", "legend-caption")
         .attr("x", 0)
         .attr("y", shape_y)
-        .text(shape_variable == "__toolchain" ? "Toolchain" : shape_variable)
+        .text(function() {
+            if (shape_variable == "__system")
+                return "System";
+            else if (shape_variable == "__toolchain")
+                return "Toolchain";
+            else
+                return shape_variable;
+        })
       ;
 
     legend_group
