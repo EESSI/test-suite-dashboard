@@ -183,8 +183,9 @@ const graph_height = plot_height - plot_margin_bottom - plot_margin_top;
 const system_type_order = ['snellius:thin', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
 const system_type_colors = ['#377eb8', '#984ea3', '#4daf4a', '#ff7f00', '#e41a1c'];
 
-const toolchain_type_order = ['eb-foss-mpi', 'eb-intel-mpi'];
-const toolchain_type_colors = ['#5cb200', '#0068b5'];
+const toolchain_type_order = ['eb-foss', 'eb-intel', 'eb-foss-mpi', 'eb-intel-mpi'];
+// XXX assumes we won't plot eb-foss and eb-foss-mpi in the same graph!
+const toolchain_type_colors = ['#5cb200', '#0068b5', '#5cb200', '#0068b5'];
 
 const symbol_size = 75;
 const symbol_order = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolDiamond, d3.symbolSquare];
@@ -192,23 +193,22 @@ const symbol_order = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.sym
 //const data_url = "test.json";
 //const data_url = "osu-mpialltoallv.json";
 
-const test_group = "Ior";
-const test_name = "write"; //"MPIAlltoAllv";
+const test_group = "StreamTest";
+const test_name = "default"; //"MPIAlltoAllv";
 
 // XXX make dynamic
 let x_value = "timestamp";
 //let x_value = "tp_constraint";
+let y_value = "triad";
 
-let y_value = "write_bw";
-let y_unit = "MiB/s";
+let color_variable = "__system";
+let shape_variable = "__toolchain";
 
-let color_variable = "__toolchain";
-let shape_variable = "tp_accesstype";
-
-let title = `${test_group} &bull; ${test_name}`;
-let subtitle = `${y_value} (${y_unit})`;
-let x_label = x_value == "timestamp" ? "Time" : x_value;
-let y_label = y_value;
+let title = "";
+let subtitle = "";
+//let x_label = x_value == "timestamp" ? "Time" : x_value;
+//let y_label = y_value;
+let y_unit = "<unknown>";
 let log_scale_y = false;
 
 let all_records = [];
@@ -295,9 +295,17 @@ function sorted_unique_values(records, attribute)
 function filter_data(records)
 {
     // Keep only records for the selected Y value
-    filtered_records = records.filter(r => r.pv_name == y_value); // && r.__system == "snellius:gpu" && r.__toolchain == "eb-intel-mpi");
-    console.log(`${filtered_records.length} filtered records (${y_value})`);
+    let matching_records = records.filter(r => r.pv_name == y_value); 
+    console.log(`${matching_records.length} records for variable ${y_value}`);
+    console.log(matching_records);
+
+    // Throw out all records with null values
+    // && r.__system == "snellius:gpu" && r.__toolchain == "eb-intel-mpi");
+    filtered_records = matching_records.filter(r => r.pv_value != null && !isNaN(r.pv_value));
+    console.log(`${filtered_records.length} records left with non-null/non-NaN pv_value`);
     console.log(filtered_records);
+
+    y_unit = matching_records[0].pv_unit;
 
     // Check which parameters are present and have a non-null value
     // XXX is it enough to only check the first record? probably not
@@ -365,6 +373,16 @@ function update_y_value_range(y0, y1)
 
 function update_plot()
 {
+    title = `${test_group} &bull; ${test_name}`;
+    subtitle = `${y_value} (${y_unit})`;
+    //x_label = x_value == "timestamp" ? "Time" : x_value;
+    //y_label = y_value;
+
+    svg.select("#title")
+        .html(title);
+    svg.select("#subtitle")
+        .html(subtitle);
+
     // Update data markers and lines
     if (x_value == "timestamp")
     {
@@ -829,9 +847,10 @@ function setup_plot()
     // Title
 
     let title_group = svg.append("g")
-        .attr("id", "title");
+        .attr("id", "title-group");
 
     title_group.append("text")
+        .attr("id", "title")
         .attr("class", "title")
         .attr("text-anchor", "middle")
         .attr("x", plot_margin_left+graph_width/2)
@@ -840,6 +859,7 @@ function setup_plot()
         ;
 
     title_group.append("text")
+        .attr("id", "subtitle")
         .attr("class", "subtitle")
         .attr("text-anchor", "middle")
         .attr("x", plot_margin_left+graph_width/2)
