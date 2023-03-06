@@ -949,6 +949,16 @@ export default defineComponent({
       if (toolchain.value)
         title[0] += ` • ${toolchain.value}`;
 
+      if (parameterValues.value)
+      {
+        Object.keys(parameterValues.value).forEach(param_name => {
+          const param_value = parameterValues.value[param_name];
+          if (param_value) {
+            title[0] += ` • ${toRaw(param_name)}=${toRaw(param_value)}`;
+          }
+        });
+      }
+
       let plot_spec : Spec = {
         $schema: 'https://vega.github.io/schema/vega/v5.json',
         // Needed, as otherwise Save as PNG file becomes transparent
