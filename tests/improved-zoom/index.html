@@ -25,7 +25,7 @@ body {
   grid-row: 1;
   grid-column: 2;
   width: 1200px;
-  height: 620px;
+  height: 700px;
   margin-bottom: 0px;
   background-color: #fff;
 }
@@ -48,7 +48,7 @@ body {
 
 #y-zoom {
   width: 80px;
-  height: 620px;
+  height: 700px;
   background-color: #fff;
 }
 
@@ -168,7 +168,7 @@ fix
 */
 
 const plot_width = 1200;      // outer width (plot+margins)
-const plot_height = 620;      // outer height (idem) 
+const plot_height = 700;      // outer height (idem) 
 
 const plot_margin_top = 50; 
 const plot_margin_bottom = 40;
@@ -190,15 +190,15 @@ const toolchain_type_colors = ['#5cb200', '#0068b5', '#5cb200', '#0068b5'];
 const symbol_size = 60;
 const symbol_order = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolDiamond, d3.symbolSquare];
 
-const test_group = "Fortran";
-const test_name = "CPU_openmp";
+const test_group = "OSU";
+const test_name = "MPIPt2PtBandwidth";
 
 // XXX make dynamic
 //let x_value = "timestamp";
 let x_value = "__system";
-let y_value = "time_run";
+let y_value = "bandwidth";
 
-let color_variable = "__system";
+let color_variable = "tp_constraint";
 let shape_variable = "__toolchain";
 
 let title = "";
@@ -206,7 +206,7 @@ let subtitle = "";
 //let x_label = x_value == "timestamp" ? "Time" : x_value;
 //let y_label = y_value;
 let y_unit = "<unknown>";
-let log_scale_y = true;
+let log_scale_y = false;
 
 let all_records = [];
 let filtered_records = [];
@@ -292,7 +292,7 @@ function sorted_unique_values(records, attribute)
 function filter_data(records)
 {
     // Keep only records for the selected Y value
-    let matching_records = records.filter(r => r.pv_name == y_value); //&&  r.__toolchain == "eb-foss-mpi"); ///r.__system == "snellius:gpu" &&
+    let matching_records = records.filter(r => r.pv_name == y_value); // && r.__system == "snellius:thin"); // &&  r.__toolchain == "eb-foss-mpi"
     console.log(`${matching_records.length} records for variable ${y_value}`);
     console.log(matching_records);
 
@@ -369,6 +369,8 @@ function update_y_value_range(y0, y1)
 
 function update_plot()
 {
+    console.log('update_plot()');
+
     title = `${test_group} &bull; ${test_name}`;
     subtitle = `${y_value} (${y_unit})`;
     //x_label = x_value == "timestamp" ? "Time" : x_value;
@@ -379,9 +381,11 @@ function update_plot()
     svg.select("#subtitle")
         .html(subtitle);
 
-    // Update data markers and lines
+    // Update data markers (and lines)
     if (x_value == "timestamp")
     {
+        // Line plot
+
         svg.selectAll(".plot-marker")
             .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)        
             ;
@@ -395,55 +399,184 @@ function update_plot()
     }
     else
     {
-        // Initialize marker positions
+        // Beeswarm plot
+
+        // XXX make sure system time uses fixed sort other, and not alphabetical
+
+        // Initialize marker target positions
         filtered_records.forEach(function(d) {
-            // Initial X value, will be altered by layout
+            // Initial X value, will be altered by layout below in many cases
             d.x = x_scale(d[x_value]);
             // Y value based on pv_value, will stay fixed
             d.y = y_scale(+d.pv_value);
         });
 
-        // Add markers one by one, in a non-overlapping way, using
-        // a quadtree to speed up insertion checks
+        // For each X category value we create a separate beeswarm plot (group)
+        const num_groups = overall_x_categories.length;
 
-        // Run layout
-        var qt = d3.quadtree(filtered_records, d => d.x, d => d.y);
-        var norm = d3.randomNormal(0, 4.0);
+        // Maximum width (in pixels) of each group, to make sure markers of different
+        // groups don't overlap after layout
+        const max_group_width = 0.95 * graph_width / num_groups;
 
-        function layout(marker) {
-            const r = 16, r2 = r*r;
-            let 
-              mx1 = marker.x - r,
-              mx2 = marker.x + r,
-              my1 = marker.y - r,
-              my2 = marker.y + r;
-              //console.log(mx1, mx2, my1, my2);
-          return function(qtnode, x1, y1, x2, y2) {            
-            if (!qtnode.length && qtnode.data !== marker) {
-                // XXX use qtnode.next
-              const other_marker = qtnode.data;
-              const x = marker.x - other_marker.x;
-              const y = marker.y - other_marker.y;
-              const l2 = x * x + y * y;
-              //console.log(qt, x, y, l, r)
-              if (l2 < r2)
-              {
-                let sx = marker.x;                
-                marker.x += norm()
-                //console.log(sx, '->', marker.x);
-              }
+        // Marker radius in pixels
+        const R = 5, R2 = R*R;
+
+        // Layout each group separately
+        d3.flatGroup(filtered_records, r => r[x_value]).forEach(function(group) {
+
+            //console.log('group', group[0]);
+
+            let group_records = group[group.length-1];
+
+            // Sort by decreasing Y value, as we build up the beeswarm from
+            // bottom to top in the SVG.
+            // XXX if we end up supporting varying marker sizes this needs
+            // to change to y+radius, to sort by lowest point on the marker
+            group_records.sort(function(a,b) {
+                return b.y - a.y;
+            });
+
+            //console.log('group records', group_records);
+
+            // Add markers one by one, moving upwards in the plot, checking
+            // for overlap with already placed markers. We don't need to check
+            // against all placed markers, but only those that have overlap in Y. 
+            // We keep track of a small set of "active" markers: the ones placed
+            // last, and most likely to have an overlapping Y range (as we build up
+            // going upwards)
+
+            // Bootstrap with a single marker (stores index in group_records)
+            let active_markers = [0];
+
+            // Insert all the other markers one-by-one, going upwards
+            let placement_options = [];
+            let other_markers = [];
+            let make_inactive = new Set();
+            let overlap = false;
+
+            for (var i = 1; i < group_records.length; i++)
+            {
+                let n = group_records[i];
+                const target_x = n.x;
+                const target_y = n.y;
+
+                //console.log(`checking ${i}, ${n.pv_value} (${target_x},${target_y})`);
+                //console.log(`active markers`, active_markers);
+
+                // Determine potential overlap with active markers
+                placement_options = [];
+                other_markers = [];
+                make_inactive.clear();
+                overlap = false;
+
+                active_markers.forEach(function (a_idx)
+                {
+                    const a = group_records[a_idx];
+                    const a_y = a.y;
+                    const dy = a_y - target_y;
+                    //console.log(`target Y ${target_y}, active marker Y ${a_y}`);
+
+                    if (dy > 2*R)
+                    {
+                        // No overlap possible, Y too far apart, make inactive from now on
+                        //console.log(`no Y overlap, making ${a_idx} inactive`);
+                        make_inactive.add(a_idx);
+                        return;
+                    }
+
+                    const a_x = a.x;
+                    const dx = a_x - target_x;
+
+                    if (dx*dx + dy*dy < 4*R2)
+                    {
+                        // Found an overlapping active marker
+                        //console.log(`actual overlap with ${a_idx} (${a_x},${a_y})`);
+                        overlap = true;
+                    }
+
+                    // Generate two candidate positions based on this active marker's placement:
+                    // just left-of and right-of the active marker, at the target Y value
+                    const cdx = Math.sqrt(4*R2 + 16 - dy*dy);
+                    cx1 = a_x - cdx;
+                    cx2 = a_x + cdx;
+                    //console.log(`candidates from ${a_idx}: cx1 ${cx1}, cx2 ${cx2}`);
+
+                    placement_options.push(cx1);
+                    placement_options.push(cx2);
+                });
+
+                //console.log(`overlap ${overlap}, placement_options ${placement_options}`);
+
+                // Remove inactive markers from the active list
+                make_inactive.forEach(function(idx) {
+                    active_markers.splice(active_markers.indexOf(idx), 1);
+                });
+
+                if (overlap)
+                {
+                    // Check all placement options against leftover active markers,
+                    // take non-overlapping placement with lowest X difference from target X
+                    //console.log(`checking ${placement_options.length} options for overlap against active markers`, active_markers);
+
+                    let best_abs_dx = 1000*graph_width;
+                    let best_cx = 0.0;
+
+                    placement_options.forEach(function(cx)
+                    {
+                        //console.log(`testing cx ${cx}, best_abs_dx = ${best_abs_dx}`, active_markers);
+                        abs_dx = Math.abs(cx - target_x);
+                        if (abs_dx >= best_abs_dx)
+                        {
+                            // Don't bother, can't improve best found so far
+                            return;
+                        }
+
+                        for (var j = 0; j < active_markers.length; j++)
+                        {
+                            const a_idx = active_markers[j];
+                            const a = group_records[a_idx];
+                            const dx = a.x - cx;
+                            const dy = a.y - target_y;
+
+                            if (dx*dx + dy*dy < 4*R2)
+                            {        
+                                //console.log('overlaps!', dx, dy);
+                                // Have at least one active marker overlapping with this
+                                // placement option, so ignore this placement option further
+                                return;
+                            }
+                        }
+
+                        //console.log(`new best ${best_cx} (${best_abs_dx})`);
+                        best_abs_dx = abs_dx;
+                        best_cx = cx;
+                    });
+
+                    if (best_abs_dx < 999*graph_width)
+                    {
+                        // Update marker with best X placement found
+                        //console.log(`best cx ${best_cx} (${best_abs_dx})`);
+
+                        // Enforce maximum group width
+                        if (best_cx < n.x)
+                            n.x = Math.max(best_cx, n.x-0.5*max_group_width);
+                        else
+                            n.x = Math.min(best_cx, n.x+0.5*max_group_width);
+                    }
+                    else
+                    {
+                        // Don't update, keep marker at least in the plot
+                        console.warn(`No valid placement option found!`);
+                    }
+                }
+                // else: can leave marker at target location, no overlap
+
+                // Marker just placed is now active
+                active_markers.push(i);
             }
-            return x1 > mx2
-                || x2 < mx1
-                || y1 > my2
-                || y2 < my1 
-          }
-        }        
+        });
 
-        for(var i = 0; i < filtered_records.length; i++)
-            qt.visit(layout(filtered_records[i]))        
-
-        // Update marker positions
+        // Update final marker positions
         svg.selectAll(".plot-marker")
             .attr("transform", d => `translate(${d.x}, ${d.y})`)        
             ;        
