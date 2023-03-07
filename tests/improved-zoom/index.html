@@ -216,6 +216,7 @@ let subtitle = "";
 //let y_label = y_value;
 let y_unit = "<unknown>";
 let log_scale_y = false;
+let statistics_box_plot = false;    // Only for beeswarm plot
 
 let all_records = [];
 let filtered_records = [];
@@ -626,78 +627,81 @@ function update_plot()
             ;
 
         // Update statistics overlay for all groups
-        // XXX there must be a better way to add the different elements of a
-        // single box plot in one go...
 
         const box_width = 30;
+        
+        if (statistics_box_plot)
+        {
+            // XXX there must be a better way to add the different elements of a
+            // single box plot in one go...            
+            d3.select("#stats")
+                .selectAll(".stats-box")
+                .data(statistics)
+                .join("rect")
+                    .attr("class", "stats stats-box")
+                    // [stats_center_x, min_y, q1_y, median_y, q3_y, max_y]
+                    .attr("x", d => d[0]-0.5*box_width)
+                    .attr("y", d => d[4])
+                    .attr("width", box_width)
+                    .attr("height", d => d[2] - d[4])
+                    .attr("fill", "none")
+                ;
 
-        d3.select("#stats")
-            .selectAll(".stats-box")
-            .data(statistics)
-            .join("rect")
-                .attr("class", "stats stats-box")
-                // [stats_center_x, min_y, q1_y, median_y, q3_y, max_y]
-                .attr("x", d => d[0]-0.5*box_width)
-                .attr("y", d => d[4])
-                .attr("width", box_width)
-                .attr("height", d => d[2] - d[4])
-                .attr("fill", "none")
-            ;
+            d3.select("#stats")
+                .selectAll(".stats-median")
+                .data(statistics)
+                .join("line")
+                    .attr("class", "stats stats-median")
+                    .attr("x1", d => d[0]-0.5*box_width)
+                    .attr("x2", d => d[0]+0.5*box_width)
+                    .attr("y1", d => d[3])
+                    .attr("y2", d => d[3])
+                ;
 
-        d3.select("#stats")
-            .selectAll(".stats-median")
-            .data(statistics)
-            .join("line")
-                .attr("class", "stats stats-median")
-                .attr("x1", d => d[0]-0.5*box_width)
-                .attr("x2", d => d[0]+0.5*box_width)
-                .attr("y1", d => d[3])
-                .attr("y2", d => d[3])
-            ;
+            d3.select("#stats")
+                .selectAll(".stats-upper-vline")
+                .data(statistics)
+                .join("line")
+                    .attr("class", "stats stats-upper-vline")
+                    .attr("x1", d => d[0])
+                    .attr("x2", d => d[0])
+                    .attr("y1", d => d[4])
+                    .attr("y2", d => d[5])
+                ;
 
-        d3.select("#stats")
-            .selectAll(".stats-upper-vline")
-            .data(statistics)
-            .join("line")
-                .attr("class", "stats stats-upper-vline")
-                .attr("x1", d => d[0])
-                .attr("x2", d => d[0])
-                .attr("y1", d => d[4])
-                .attr("y2", d => d[5])
-            ;
+            d3.select("#stats")
+                .selectAll(".stats-lower-vline")
+                .data(statistics)
+                .join("line")
+                    .attr("class", "stats stats-lower-vline")
+                    .attr("x1", d => d[0])
+                    .attr("x2", d => d[0])
+                    .attr("y1", d => d[1])
+                    .attr("y2", d => d[2])
+                ;
 
-        d3.select("#stats")
-            .selectAll(".stats-lower-vline")
-            .data(statistics)
-            .join("line")
-                .attr("class", "stats stats-lower-vline")
-                .attr("x1", d => d[0])
-                .attr("x2", d => d[0])
-                .attr("y1", d => d[1])
-                .attr("y2", d => d[2])
-            ;
+            d3.select("#stats")
+                .selectAll(".stats-upper-hline")
+                .data(statistics)
+                .join("line")
+                    .attr("class", "stats stats-upper-hline")
+                    .attr("x1", d => d[0]-0.5*box_width)
+                    .attr("x2", d => d[0]+0.5*box_width)
+                    .attr("y1", d => d[5])
+                    .attr("y2", d => d[5])
+                ;
 
-        d3.select("#stats")
-            .selectAll(".stats-upper-hline")
-            .data(statistics)
-            .join("line")
-                .attr("class", "stats stats-upper-hline")
-                .attr("x1", d => d[0]-0.5*box_width)
-                .attr("x2", d => d[0]+0.5*box_width)
-                .attr("y1", d => d[5])
-                .attr("y2", d => d[5])
-            ;
-
-        d3.select("#stats")
-            .selectAll(".stats-lower-hline")
-            .data(statistics)
-            .join("line")
-                .attr("class", "stats stats-lower-hline")
-                .attr("x1", d => d[0]-0.5*box_width)
-                .attr("x2", d => d[0]+0.5*box_width)
-                .attr("y1", d => d[1])
-                .attr("y2", d => d[1])
-            ;
+            d3.select("#stats")
+                .selectAll(".stats-lower-hline")
+                .data(statistics)
+                .join("line")
+                    .attr("class", "stats stats-lower-hline")
+                    .attr("x1", d => d[0]-0.5*box_width)
+                    .attr("x2", d => d[0]+0.5*box_width)
+                    .attr("y1", d => d[1])
+                    .attr("y2", d => d[1])
+                ;
+        }
     }
 
     // Clip anything outside the main graph area, so lines/markers don't
