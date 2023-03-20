@@ -3,9 +3,7 @@
 <link rel="icon" href="data:;base64,=">
 
 <title>D3 zoom testing</title>
-<style>
-
-@import url(http://fonts.googleapis.com/css?family=Yanone+Kaffeesatz:400,700);
+<style id="svg-style">
 
 body {
   font-family: sans-serif;
@@ -110,6 +108,7 @@ text.title, text.subtitle {
 /* Legend */
 
 .legend text {
+  font-family: sans-serif;
   -webkit-user-select: none; /* Safari */        
   -moz-user-select: none; /* Firefox */
   -ms-user-select: none; /* IE10+/Edge */
@@ -156,6 +155,11 @@ rect.selection {
 
 </style>
 
+<div id="buttons">
+    <button id='export_svg'>Export to SVG</button>
+    <button id='export_png'>Export to PNG</button>
+    <button id='export_jpg'>Export to JPG</button>
+</div>
 <div class="gridlayout-wrapper">    
   <div id="x-zoom" class="x-zoom"></div>
   <div id="y-zoom" class="y-zoom"></div>  
@@ -164,6 +168,7 @@ rect.selection {
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/6.3.0/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.0/FileSaver.min.js"></script>
 
 <script>
 
@@ -249,6 +254,77 @@ let brush_x_axis = null;
 
 let color_categories = [];
 let shape_categories = [];
+
+
+// Export to SVG/PNG
+
+d3.select('#export_svg').on('click', function(){
+    let svg_string = serialize(svg);
+    saveAs(svg_string, 'export.svg');
+});
+
+d3.select('#export_png').on('click', function(){    
+    rasterize(svg, 'image/png').then(b => saveAs(b, 'export.png'));
+});
+
+d3.select('#export_jpg').on('click', function(){    
+    rasterize(svg, 'image/jpeg').then(b => saveAs(b, 'export.jpg'));
+});
+
+// After https://observablehq.com/@mbostock/saving-svg
+const xmlns = "http://www.w3.org/2000/xmlns/";
+const xlinkns = "http://www.w3.org/1999/xlink";
+const svgns = "http://www.w3.org/2000/svg";
+
+function serialize(svg) 
+{
+    // Assume svg is d3 object
+    svg = svg.node().cloneNode(true);
+
+    // Copy over CSS styling
+    let style = d3.select('#svg-style').node().cloneNode(true);
+    svg.insertBefore(style, svg.children[0]);
+
+    // Update some attributes
+    const fragment = window.location.href + "#";
+    const walker = document.createTreeWalker(svg, NodeFilter.SHOW_ELEMENT);
+    while (walker.nextNode()) {
+      for (const attr of walker.currentNode.attributes) {
+        if (attr.value.includes(fragment)) {
+          attr.value = attr.value.replace(fragment, "#");
+        }
+      }
+    }
+    svg.setAttributeNS(xmlns, "xmlns", svgns);
+    svg.setAttributeNS(xmlns, "xmlns:xlink", xlinkns);
+
+    // Serialize
+    const serializer = new window.XMLSerializer;
+    const string = serializer.serializeToString(svg);
+    console.log(`serialize() returning ${string.length} bytes`);
+    return new Blob([string], {type: "image/svg+xml"});
+}
+
+function rasterize(svg, imgtype) 
+{
+    let resolve, reject;
+    const promise = new Promise((y, n) => (resolve = y, reject = n));
+    const image = new Image;
+    image.onerror = reject;
+    image.onload = () => {
+        const rect = svg.node().getBoundingClientRect();
+        let canvas = document.createElement('canvas');
+        canvas.width = plot_width;
+        canvas.height = plot_height;
+        const context = canvas.getContext('2d');//rect.width, rect.height);
+        context.drawImage(image, 0, 0, rect.width, rect.height);
+        context.canvas.toBlob(resolve, imgtype);
+    };
+    image.src = URL.createObjectURL(serialize(svg));
+    return promise;
+}
+
+// Data
 
 function update_data(records)
 {
@@ -733,7 +809,7 @@ function setup_plot()
           .attr("height", plot_height)
           .attr("viewBox", [0, 0, plot_width, plot_height])
           .attr("style", "width: 100%; height: 100%")
-          //.style("background-color", "yellow")
+          .style("background-color", "white")
           .style("-webkit-tap-highlight-color", "transparent")
           ;        
 
