@@ -193,13 +193,14 @@ const graph_width = plot_width - plot_margin_left - plot_margin_right;
 const graph_height = plot_height - plot_margin_bottom - plot_margin_top;
 
 // Well-defined (and fixed) colors per system node type and toolchain, for consistency and easy interpretation
-// XXX handle colors for other type of data
 const system_type_order = ['snellius:thin', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
 const system_type_colors = ['#377eb8', '#984ea3', '#4daf4a', '#ff7f00', '#e41a1c'];
+// XXX handle colors for other types of data
 
 const toolchain_type_order = ['eb-foss', 'eb-intel', 'eb-foss-mpi', 'eb-intel-mpi'];
-// XXX assumes we won't plot eb-foss and eb-foss-mpi in the same graph!
+// XXX assumes we won't plot eb-foss and eb-foss-mpi in the same graph, as they use the same color
 const toolchain_type_colors = ['#5cb200', '#0068b5', '#5cb200', '#0068b5'];
+// XXX handle other toolchains
 
 const symbol_size = 60;
 const symbol_order = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolDiamond, d3.symbolSquare];
@@ -456,6 +457,7 @@ function filter_data(records)
     console.log(`${filtered_records.length} records left with non-null/non-NaN pv_value`);
     console.log(filtered_records);
 
+    // Determine value unit by looking at the first filtered record
     y_unit = matching_records[0].pv_unit;
 
     // Check which parameters are present and have a non-null value
