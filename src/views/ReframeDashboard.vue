@@ -161,10 +161,15 @@
   </div>
 </template>
 
+<!--
+<script src="https://cdn.jsdelivr.net/npm/d3-array@3"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.0/FileSaver.min.js"></script>
+-->
+
 <script lang="ts">
 import { defineComponent, computed, ref, ComputedRef, watch, onMounted, isProxy, toRaw } from 'vue';
 import { Spec, Axis, Scale, Signal, Transforms, ValuesData } from 'vega-typings';
-import embed from 'vega-embed';
+import * as d3 from "d3";
 import { useStore } from 'vuex';
 import { ReframeItem, Record, Parameter } from '../store/modules/ReframeModule'
 
@@ -200,8 +205,91 @@ export default defineComponent({
     let currentPlotSpec = null;
     const parameterValues = ref(new Map<string,string[]>());
 
-    const PLOT_WIDTH = 1000;
-    const PLOT_HEIGHT = 620;
+    const plot_width = 1000;
+    const plot_height = 620;
+
+    const plot_margin_top = 50; 
+    const plot_margin_bottom = 40;
+    const plot_margin_left = 80;
+    const plot_margin_right = 200;
+
+    const graph_width = plot_width - plot_margin_left - plot_margin_right;
+    const graph_height = plot_height - plot_margin_bottom - plot_margin_top;
+
+    // Well-defined (and fixed) colors per system node type and toolchain, for consistency and easy interpretation
+    const system_type_order = ['snellius:thin', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
+    const system_type_colors = ['#377eb8', '#984ea3', '#4daf4a', '#ff7f00', '#e41a1c'];
+    // XXX handle colors for other types of data
+
+    const toolchain_type_order = ['eb-foss', 'eb-intel', 'eb-foss-mpi', 'eb-intel-mpi'];
+    // XXX assumes we won't plot eb-foss and eb-foss-mpi in the same graph, as they use the same color
+    const toolchain_type_colors = ['#5cb200', '#0068b5', '#5cb200', '#0068b5'];
+    // XXX handle other toolchains
+
+    const symbol_size = 60;
+    const symbol_order = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolDiamond, d3.symbolSquare];
+
+    const test_group = "OSU";
+    const test_name = "MPIPt2PtBandwidth";
+
+    // XXX make dynamic
+    let x_value = "timestamp";
+    //let x_value = "__system";
+    let y_value = "bandwidth";
+
+    let color_variable = "__system";
+    //let color_variable = "__toolchain";
+    //let shape_variable = "tp_launcher";
+    let shape_variable = "__toolchain";
+
+    let title = "";
+    let subtitle = "";
+    //let x_label = x_value == "timestamp" ? "Time" : x_value;
+    //let y_label = y_value;
+    let y_unit = "<unknown>";
+    let log_scale_y = false;
+    let statistics_box_plot = false;    // Only for beeswarm plot
+
+    let all_records = [];
+    let filtered_records = [];
+    let filtered_parameters = [];
+
+    let overall_time_extent = [0,0];
+    let overall_x_categories = [];
+    let overall_value_extent = [0,0];
+
+    // Current plot domain (might be zoomed)
+    let x_domain = overall_time_extent;
+    let y_domain = overall_value_extent;
+
+    // Unzoomed
+    let full_x_domain = x_domain;
+    let full_y_domain = x_domain;
+
+    const x_range_time = [plot_margin_left, plot_width - plot_margin_right];    // [left, right]    
+    let x_range_category;   // Depends on number of categories
+    const y_range = [plot_height - plot_margin_bottom, plot_margin_top];        // [bottom, top]
+
+    // X and Y scales
+    let x_type = d3.scaleTime;
+    let y_type = d3.scaleLinear;
+    let x_scale = x_type([0,1], x_range_time);
+    let y_scale = y_type([0,1], y_range);
+    let brush_x_scale = x_type([0,1], x_range_time);
+    let brush_y_scale = y_type([0,1], y_range);
+
+    let svg = null;
+    let x_axis = null;
+    let y_axis = null;
+    let brush_x_axis = null;
+    let lines_group = null;
+    let markers_group = null;
+    let stats_group = null;
+    let legend_group = null;
+    let tooltip_div = null;
+
+    let color_categories = [];
+    let shape_categories = [];
 
     function groupChanged() {
       store.dispatch(`reframe/get_tests`,{'group':group.value})
@@ -238,6 +326,131 @@ export default defineComponent({
           })
       });
     }
+
+    function setup_plot()
+    {
+        console.log('setup_plot()');
+
+        // Main svg holding the plot
+        svg = d3.select("#viz").append("svg")
+              .attr("width", plot_width)
+              .attr("height", plot_height)
+              .attr("viewBox", `0 0 ${plot_width} ${plot_height}`)
+              .attr("style", "width: 100%; height: 100%")
+              .style("background-color", "white")
+              .style("-webkit-tap-highlight-color", "transparent")
+              ;       
+
+        //
+        // Axes
+        //
+
+        x_axis = d3.axisBottom(x_scale);
+        y_axis = d3.axisLeft(y_scale);
+
+        let g_xaxis = svg.append("g")
+          .attr("class", "axis")
+          .attr("class", "x-axis")
+          .attr("transform", `translate(0,${plot_height - plot_margin_bottom})`)      
+          .call(x_axis)
+          //.call(g => g.select(".domain").remove())            // Remove the horizontal line
+          ;
+
+        let g_yaxis = svg.append("g")
+          .attr("class", "axis")
+          .attr("class", "y-axis")
+          .attr("transform", `translate(${plot_margin_left},0)`)      
+          .call(y_axis)
+          //.call(g => g.select(".domain").remove())            // Remove the vertical line
+          ;    
+
+        // Color and shape mapping
+        let color_map = {};
+
+        //
+        // Tooltip for markers
+        //
+
+        tooltip_div = d3.select("#main-plot")
+            .append("div")
+            .attr("class", "tooltip")        
+            .style("opacity", 0)
+            .style("stroke", "none")
+            .style("position", "fixed")
+            .style("display", "block")
+            ;
+
+        tooltip_div
+            .append("text")        
+            .attr("class", "tooltip-text")
+            ;   
+
+        //
+        // Clip path to clip away markers/lines outside of the plot when using zooming.
+        // Slightly larger than graph area to not clip away markers spanning axes/sides
+        //
+
+        svg.append("clipPath")
+              .attr("id", "clip")
+          .append("rect")
+              .attr("x", plot_margin_left-8)
+              .attr("y", plot_margin_top-8)
+              .attr("width", graph_width+2*8)
+              .attr("height", graph_height+2*8)
+              ;
+
+        //
+        // Main visual elements (clipped)
+        //
+        
+        lines_group = svg.append("g")
+            .attr("id", "lines")
+            .attr("clip-path", "url(#clip)")
+            ;
+
+        markers_group = svg.append("g")
+            .attr("id", "markers")
+            .attr("clip-path", "url(#clip)")
+            ;
+
+        // Optional min-q1-median-q3-max indicator (beeswarm plot only)
+        stats_group = svg.append("g")
+            .attr("id", "stats")
+            .attr("clip-path", "url(#clip)")
+            ;
+
+        //
+        // Legend
+        //
+        
+        legend_group = svg.append("g")
+          .attr("id", "legend")
+          .attr("class", "legend")
+          .attr("transform", `translate(${plot_width-plot_margin_right+16},${plot_margin_top+16})`)
+          ;
+
+        // Title
+
+        const title_group = svg.append("g")
+            .attr("id", "title-group");
+
+        title_group.append("text")
+            .attr("id", "title")
+            .attr("class", "title")
+            .attr("text-anchor", "middle")
+            .attr("x", plot_margin_left+graph_width/2)
+            .attr("y", 20)
+            ;
+
+        title_group.append("text")
+            .attr("id", "subtitle")
+            .attr("class", "subtitle")
+            .attr("text-anchor", "middle")
+            .attr("x", plot_margin_left+graph_width/2)
+            .attr("y", 40)
+            ;
+    }
+
     
     function plot() {
 
@@ -250,710 +463,17 @@ export default defineComponent({
             && (toolchain.value === null || e.__toolchain == toolchain.value)
             && e.pv_name == variable.value)
         {
-            // XXX For some reason, even when returning a string we still get
-            // a proxy back from find()
             return e.pv_unit;
         }
       })
+      
+      // XXX For some reason, even when returning a string we still get
+      // a proxy back from find()
       const current_unit = toRaw(unit_element).pv_unit;
       
-      // Build up plot spec
+      // XXX Filter the test records based on system, toolchain and parameter values chosen by the user (if any)
 
-      let padding = {"left": 20, "right": 20, "top": 20, "bottom": 20};
-
-      let signals_spec : Array<Signal> = [
-        // Used in beeswarm plot
-        { name: 'plotHeight', value: 60 },
-        // https://github.com/vega/react-vega/issues/85#issuecomment-1246000772
-        /*
-        {
-            name: "width",
-            init: "containerSize()[0] - padding['left'] - padding['right']",
-            on: [{ events: "window:resize", update: "containerSize()[0] - padding['left'] - padding['right']" }]
-        },        
-        {
-            name: "height",
-            init: "containerSize()[1] - padding['top'] - padding['bottom']",
-            on: [{ events: "window:resize", update: "containerSize()[1] - padding['top'] - padding['bottom']" }]
-        },
-        */
-      ]
-
-      let transforms : Array<Transforms> = [        
-        {type: 'collect', sort: {field: 'timestamp'}},
-        {type: 'filter', expr: "datum.pv_value != null"},
-        {type: 'filter', expr: `datum.pv_name == "${variable.value}"`},
-        {type: 'formula', expr: 'timeFormat(datum["timestamp"], "%d-%m-%Y %H:%M:%S")', 'as': 'date_as_string'}
-      ]
-
-      // Filter the test records based on system, toolchain and parameter values chosen by the user (if any)
-        
-      if (system.value)
-        transforms.push({type: 'filter', expr: `datum.__system == "${system.value}"`})
-
-      if (toolchain.value)
-        transforms.push({type: 'filter', expr: `datum.__toolchain == "${toolchain.value}"`})
-
-      if (parameterValues.value)
-      {
-        Object.keys(parameterValues.value).forEach(param_name => {
-          const param_value = parameterValues.value[param_name];          
-          if (param_value) {
-            transforms.push({type: 'filter', expr: `datum["${toRaw(param_name)}"] == "${toRaw(param_value)}"`});
-          }
-        });
-      }
-
-      // Set up rest of the plot
-
-      if (x.value != 'time')
-      {
-        // For fixing in-place datapoints in Y with beeswarm plot
-        transforms.push({type:'formula', as:'fy', expr:'datum.pv_value'})
-      }
-
-      let data_spec : Array<ValuesData> = [
-        {
-          name: 'records',
-          format: {
-            type: 'json',
-            // "timestamp": "2021-09-20T16:14:09+02:00" 
-            parse: {
-                'timestamp': 'date',
-                // Special-case parsing of a number of parameters to enforce correct numerical sorting. 
-                // This is a workaround until we get information from the API about the type of data
-                // stored for a parameter, or the API returns numerical values no longer as strings.
-                'tp_array_size': 'number',
-                'tp_messagesize': 'number',
-                'tp_N': 'number',
-                'tp_nnnodes': 'number',
-                'tp_num_subdomains': 'number',
-                'tp_omp_threads': 'number',
-            }
-            // XXX this doesn't work although the docs say so. it turns the date into
-            // a string field instead of a Date value
-            //'parse': {'timestamp': "date:'%Y-%m-%dT%H:%M:%S%Z'"}
-          },
-          transform : transforms,
-          values: null,
-        }
-      ]      
-
-      let xscale : Scale = null;
-      let yscale : Scale = null;
-
-      if (y_logscale.value)
-      {
-        yscale = {
-          name: 'yscale',
-          type: 'log', 
-          zero: false,
-          range: 'height',
-          nice: true,
-          domain: {data: 'records', field: 'pv_value'},
-          domainRaw: {signal: 'v_zoom_domain'}
-        }
-      }
-      else      
-      {
-        yscale = {
-          name: 'yscale',
-          type: 'linear', 
-          zero: true,
-          range: 'height',
-          nice: true,                  
-          domain: {data: 'records', field: 'pv_value'},
-          domainRaw: {signal: 'v_zoom_domain'}
-        }
-      }
-
-      let scales_spec : Array<Scale> = [
-        yscale
-      ]
-
-      let axes_spec : Array<Axis> = [
-        {
-          orient: 'left', 
-          scale: 'yscale',
-          labelFontSize: 16,
-          grid: true,
-        }
-      ]  
-    
-      // Marks and legends depend on the values plotted  
-        
-      let marks_spec = []
-      let legends_spec = []        
-      let color_spec = {}        
-      let shape_spec = {}
-      
-      if (color.value)
-      {        
-        color_spec = {scale: 'color', field: color.value};
-        
-        let title = color.value;
-        if (color.value == '__system')
-          title = 'System';
-        else if (color.value == '__toolchain')
-          title = 'Toolchain';
-        
-        legends_spec.push({     
-            // stroke (line) color
-            stroke: 'color',  
-            symbolType: 'stroke',
-            symbolStrokeWidth: 5,
-            title: title,
-            titleFontSize: 14,
-            labelFontSize: 14,
-            labelLimit: 180       // Width in pixels, to make sure label names don't get cut off
-        })
-        
-        if (color.value == '__system')
-        {
-          // Use a consistent color scheme for systems, so selecting a subset
-          // (e.g. fat nodes) does not suddenly show the same data plot in a different color 
-          const system_domain = [ 'snellius:thin', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
-          const system_range = ['#377eb8', '#984ea3', '#4daf4a', '#ff7f00', '#e41a1c'];
-
-          // If the user filters on a specific system then only use that value in
-          // the color scale, as otherwise you still get all legend entries, which is confusing
-          // XXX argh, this still shows all the labels in case the selected system filter is '*',
-          // even if the data only contains has a subset of the system types  
-          // https://github.com/vega/vega/issues/2535 gives some hints, but it introduces more complexity
-
-          let concrete_domain = system_domain;
-          let concrete_range = system_range;
-
-          if (system.value) {
-              concrete_domain = [system.value];
-              let idx = system_domain.findIndex(e => e == system.value);
-              concrete_range = [ system_range[idx] ];
-          }
-
-          scales_spec.push({
-              name: 'color',
-              type: 'ordinal',          
-              // Map first 5 colors of the set1 color scheme (red, blue, green, purple, orange)
-              // to something meaningful for the type of node, e.g. gpu is green
-              domain: concrete_domain,
-              range: concrete_range
-          });
-        }
-        else
-        {
-          scales_spec.push({
-              name: 'color',
-              type: 'ordinal',  
-              domain: {data: 'records', field: color.value},
-              range: {scheme: 'set1'},
-          });
-        }                 
-      }
-        
-      if (shape.value)
-      {
-        shape_spec = {scale: 'shape', field: shape.value};
-        
-        let title = shape.value;
-        if (shape.value == '__system')
-          title = 'System';
-        else if (shape.value == '__toolchain')
-          title = 'Toolchain';        
-        
-        legends_spec.push({
-            shape: 'shape',
-            symbolType: 'circle',
-            title: title,
-            titleFontSize: 13,
-            labelFontSize: 13,
-            labelLimit: 180       // Width in pixels, to make sure label names don't get cut off   
-        })
-        
-        scales_spec.push({
-            name: 'shape',
-            type: 'ordinal',
-            domain: {'data': 'records', 'field': shape.value},
-            // Use custom range, as otherwise we always get circles and squares,
-            // which look too much alike
-            range: ['circle', 'triangle', 'cross', 'diamond', 'square']
-        })                   
-      }        
-      
-      // Marks
-        
-      if (x.value == 'time')
-      {
-        // Lines over time, with points to mark data points
-
-        xscale = {
-          name: 'xscale',
-          type: 'time',
-          range: 'width',
-          domain: {'data': 'records', 'field': 'timestamp'},
-          domainRaw: {signal: 'h_zoom_domain'}
-        };
-        
-        scales_spec.push(xscale);
-        
-        axes_spec.push({
-          orient: 'bottom',
-          scale: 'xscale',
-          format: '%d/%m/%y',
-          titleFontSize: 13,
-          labelFontSize: 13,
-        });
-        
-        let groupby = Array.from(parameters.value.map(e => e.key));
-        groupby.push('__system');
-        groupby.push('__toolchain');                
-        
-        let line_enter_update_spec = {          
-          x: {scale: 'xscale', field: 'timestamp'},
-          y: {scale: 'yscale', field: 'pv_value'},
-          strokeWidth: {value: 2},
-          // XXX is this used at all?
-          tooltip: {signal: '{pv_value: datum.pv_value, timestamp: datum.date_as_string, url: datum.url}'},
-          // XXX clipping does not seem to work
-          //clip: true,
-        };
-
-        // The evaluated object is passed to the custom tooltip function, see embed() call below
-        // XXX this is a really unfortunate way of having to pass the data to the tooltip() function. this
-        // will get fixed with the D3-based plot replacing the Vega one.
-        let tooltip_data = `{
-            pv_value: datum.pv_value,
-            pv_unit: datum.pv_unit,
-            timestamp: datum.date_as_string, 
-            System: datum.__system, 
-            Toolchain: datum.__toolchain, 
-            tp_array_size: datum.tp_array_size,
-            tp_constraint: datum.tp_constraint, 
-            tp_launcher: datum.tp_launcher, 
-            tp_messagesize: datum.tp_messagesize,
-            tp_N: datum.tp_N,
-            tp_nnodes: datum.tp_nnodes,
-            tp_num_subdomains: datum.tp_num_subdomains,
-            tp_omp_threads: datum.tp_omp_threads,
-            url: datum.url
-        }`;
-
-        let shape_enter_update_spec = {
-          x: {scale: 'xscale', field: 'timestamp'},
-          y: {scale: 'yscale', field: 'pv_value'},
-          strokeWidth: {value: 3},
-          size: {value: 30},
-          tooltip: {signal: tooltip_data}
-        };
-        
-        if (color.value)
-        {
-          line_enter_update_spec['stroke'] = color_spec;
-          shape_enter_update_spec['stroke'] = color_spec;
-          shape_enter_update_spec['fill'] = color_spec;          
-        }
-
-        if (shape.value)
-          shape_enter_update_spec['shape'] = shape_spec;
-        
-        marks_spec = [        
-          {
-            type: 'group',
-            from: {
-              facet: {
-                name: 'grouped_series',
-                data: 'records',
-                groupby: groupby
-              }
-            },
-            marks: [
-              // Line
-              {
-                type: 'line',
-                from: {data: 'grouped_series'},
-                encode: {                            
-                  enter: line_enter_update_spec,
-                  update: line_enter_update_spec
-                }
-              },
-              // Point makers
-              {
-                type: 'symbol',  
-                from: {'data': 'grouped_series'},
-                encode: {
-                  enter: shape_enter_update_spec,
-                  update: shape_enter_update_spec,
-                  hover: {
-                    stroke: {value: 'rgb(0,0,0)'},
-                    size: {value: 60}
-                  }
-                }
-              }
-            ]
-          }
-        ]
-      }
-      else
-      {
-        // Beeswarm plot
-
-        // XXX no easy H axes zoom
-        xscale = {
-          name: 'xscale',
-          type: 'band',
-          domain: {
-            data: 'records',
-            field: x.value,
-            sort: true
-          },
-          range: 'width'
-        };
-
-        scales_spec.push(xscale);
-        
-        let title = x.value;
-        if (x.value == '__system')
-          title = 'System';
-        else if (x.value == '__toolchain')
-          title = 'Toolchain';        
-        
-        axes_spec.push({ 
-          orient: 'bottom', 
-          scale: 'xscale', 
-          title: title,
-          titleFontSize: 13,
-          labelFontSize: 13,
-        })
-        
-        let enter_spec = {
-          strokeWidth: {'value': 2},
-          xfocus: {scale: 'xscale', field: x.value, band: 0.5},
-          fy: {scale:'yscale', field:'fy'},
-          tooltip: {signal: `{pv_value: datum.pv_value,
-                              timestamp: datum.date_as_string, 
-                              System: datum.__system, 
-                              Toolchain: datum.__toolchain, 
-                              tp_array_size: datum.tp_array_size,
-                              tp_constraint: datum.tp_constraint, 
-                              tp_launcher: datum.tp_launcher, 
-                              tp_messagesize: datum.tp_messagesize,
-                              tp_N: datum.tp_N,
-                              tp_nnodes: datum.tp_nnodes,
-                              tp_num_subdomains: datum.tp_num_subdomains,
-                              tp_omp_threads: datum.tp_omp_threads,                              
-                              url: datum.url}`},
-          size: {value: 30}
-        };
-
-        let update_color;
-        
-        if (color.value)
-        {
-          enter_spec['fill'] = {scale: 'color', field: color.value};
-          update_color = {scale: 'color', field: color.value};
-        }
-        else
-        {
-          enter_spec['fill'] = {value: 'black'}  // XXX
-          update_color = { value: 'black'};
-        }
-          
-        if (shape.value)
-          enter_spec['shape'] = {scale: 'shape', field: shape.value};
-          
-        let node_marks = {
-          name: 'nodes',
-          type: 'symbol',
-          from: {'data': 'records'},
-          encode: {
-            enter: enter_spec,
-            hover: {
-                stroke: {value: 'rgb(0,0,0)'},
-                size: {value: 60}
-            },
-            update: {
-              fy: {scale:'yscale', field:'fy'},
-              stroke: update_color,
-              size: {value: 30}
-            }
-          },            
-          transform: [
-            {
-              type: 'force',
-              iterations: 40,
-              static: false,
-              forces: [
-                {force: 'collide', iterations: 20, radius: 5},
-                {force: 'x', x: 'xfocus', strength: 0.7}
-              ]
-            }
-          ]
-        }        
-        
-        marks_spec = [node_marks];
-          
-        if (y_q1_median_q3.value)
-        {            
-          marks_spec = [
-
-            // Original beeswarm points
-            node_marks,
-            
-            // Quartile markers
-            {
-              type: 'group',
-
-              from: {
-                facet: {
-                  name: 'grouped',
-                  data: 'records',          
-                  groupby: x
-                }
-              },
-            
-              data: {
-                name: 'summary',
-                source: 'grouped',
-                transform: [
-                  {
-                    type: 'aggregate',
-                    fields: ['pv_value', 'pv_value', 'pv_value', 'pv_value', 'pv_value'],
-                    ops: ['min', 'q1', 'median', 'q3', 'max'],
-                    as: ['min', 'q1', 'median', 'q3', 'max']
-                  }
-                ]
-              },
-
-              encode: {
-                enter: {
-                  xc: {scale: 'xscale', field: x.value, band: 0.5},
-                  width: {signal: 'plotHeight'},
-                  height: {signal: 'height'}
-                }
-              },
-              
-              marks: [              
-                // Q1 - Q3 box
-                {
-                  type: 'rect',
-                  from: {data: 'summary'},
-                  encode: {
-                    enter: {
-                      stroke: {value: 'black'},
-                      strokeWidth: {value: 1},
-                      tooltip: {signal: '{median: datum.median, q3: datum.q3, q1: datum.q1}'}
-                    },
-                    update: {
-                      xc: {signal: 'plotHeight / 2'},
-                      width: {value: 100},
-                      y: {scale: 'yscale', field: 'q3'},
-                      y2: {scale: 'yscale', field: 'q1'}
-                    }
-                  }
-                },
-                
-                // Median line (drawn as thin box)
-                {
-                  type: 'rect',
-                  from: {data: 'summary'},
-                  encode: {
-                    enter: {
-                      fill: {value: 'black'},
-                      height: {value: 1}
-                    },
-                    update: {
-                      xc: {signal: 'plotHeight / 2'},
-                      width: {value: 100},
-                      y: {scale: 'yscale', field: 'median'}
-                    }
-                  }
-                }
-              ]
-            }
-          ]
-        } // if (y_q1_median_q3)
-
-      }
-
-      // Add interactive axis zoom
-
-      signals_spec.push({"name": "h_zoom_domain"});
-      signals_spec.push({"name": "v_zoom_domain"});
-
-      let xscale_h_zoom = JSON.parse(JSON.stringify(xscale));
-      xscale_h_zoom.name = 'xscale_h_zoom';
-      delete xscale_h_zoom.domainRaw;
-      let yscale_v_zoom = JSON.parse(JSON.stringify(yscale));
-      yscale_v_zoom.name = 'yscale_v_zoom';
-      delete yscale_v_zoom.domainRaw;
-
-      const INTERACTIVE_AXES = [
-        {
-          "type": "group",
-          "name": "h_zoom",
-          "encode": {
-            "enter": {
-              "x": {"value": 0},
-              "y": {"value": PLOT_HEIGHT+2},
-              "height": {"value": 20},
-              "width": {"value": PLOT_WIDTH},
-              "fill": {"value": "transparent"}
-            }
-          },
-          "signals": [
-            {
-              "name": "h_brush", "value": 0,
-              "on": [
-                {
-                  "events": "@h_zoom:mousedown",
-                  "update": "[x(), x()]"
-                },
-                {
-                  "events": "[@h_zoom:mousedown, window:mouseup] > window:mousemove!",
-                  "update": "[h_brush[0], clamp(x(), 0, width)]"
-                },
-                {
-                  "events": {"signal": "delta"},
-                  "update": "clampRange([anchor[0] + delta, anchor[1] + delta], 0, width)"
-                }
-              ]
-            },
-            {
-              "name": "anchor", "value": null,
-              "on": [{"events": "@h_brush:mousedown", "update": "slice(h_brush)"}]
-            },
-            {
-              "name": "xdown", "value": 0,
-              "on": [{"events": "@h_brush:mousedown", "update": "x()"}]
-            },
-            {
-              "name": "delta", "value": 0,
-              "on": [
-                {
-                  "events": "[@h_brush:mousedown, window:mouseup] > window:mousemove!",
-                  "update": "x() - xdown"
-                }
-              ]
-            },
-            {
-              "name": "h_zoom_domain",
-              "push": "outer",
-              "on": [
-                {
-                  "events": {"signal": "h_brush"},
-                  "update": "span(h_brush) ? invert('xscale_h_zoom', h_brush) : null"
-                }
-              ]
-            }
-          ],
-          "scales": [
-            xscale_h_zoom
-          ],
-          "marks": [
-            {
-              "type": "rect",
-              "name": "h_brush",
-              "encode": {
-                "enter": {
-                  "y": {"value": 0},
-                  "height": {"value": 20},
-                  "fill": {"value": "#333"},
-                  "fillOpacity": {"value": 0.3}
-                },
-                "update": {
-                  "x": {"signal": "h_brush[0]"},
-                  "x2": {"signal": "h_brush[1]"}
-                }
-              }
-            }
-          ]
-        },
-
-        {
-          "type": "group",
-          "name": "v_zoom",
-          "encode": {
-            "enter": {
-              "x": {"value": -42},
-              "y": {"value": 0},
-              "height": {"value": PLOT_HEIGHT},
-              "width": {"value": 40},
-              "fill": {"value": "transparent"}
-            }
-          },
-          "signals": [
-            {
-              "name": "v_brush", "value": 0,
-              "on": [
-                {
-                  "events": "@v_zoom:mousedown",
-                  "update": "[y(), y()]"
-                },
-                {
-                  "events": "[@v_zoom:mousedown, window:mouseup] > window:mousemove!",
-                  "update": "[v_brush[0], clamp(y(), 0, height)]"
-                },
-                {
-                  "events": {"signal": "delta"},
-                  "update": "clampRange([anchor[0] + delta, anchor[1] + delta], 0, height)"
-                }
-              ]
-            },
-            {
-              "name": "anchor", "value": null,
-              "on": [{"events": "@v_brush:mousedown", "update": "slice(v_brush)"}]
-            },
-            {
-              "name": "ydown", "value": 0,
-              "on": [{"events": "@v_brush:mousedown", "update": "y()"}]
-            },
-            {
-              "name": "delta", "value": 0,
-              "on": [
-                {
-                  "events": "[@v_brush:mousedown, window:mouseup] > window:mousemove!",
-                  "update": "y() - ydown"
-                }
-              ]
-            },
-            {
-              "name": "v_zoom_domain",
-              "push": "outer",
-              "on": [
-                {
-                  "events": {"signal": "v_brush"},
-                  "update": "span(v_brush) ? reverse(invert('yscale_v_zoom', v_brush)) : null"
-                }
-              ]
-            }
-          ],
-          "scales": [
-            yscale_v_zoom
-          ],
-          "marks": [
-            {
-              "type": "rect",
-              "name": "v_brush",
-              "encode": {
-                "enter": {
-                  "x": {"value": 0},
-                  "width": {"value": 40},
-                  "fill": {"value": "#333"},
-                  "fillOpacity": {"value": 0.3}
-                },
-                "update": {
-                  "y": {"signal": "v_brush[0]"},
-                  "y2": {"signal": "v_brush[1]"}
-                }
-              }
-            }
-          ]
-        }
-      ];
-
-      marks_spec.push(INTERACTIVE_AXES[0]);
-      marks_spec.push(INTERACTIVE_AXES[1]);
-
-      // Put together plot specification 
+      /* title
 
       let title = [`${group.value} • ${test.value}`, `${variable.value} (${current_unit})`];
       if (system.value)
@@ -970,83 +490,14 @@ export default defineComponent({
           }
         });
       }
-
-      let plot_spec : Spec = {
-        $schema: 'https://vega.github.io/schema/vega/v5.json',
-        // Needed, as otherwise Save as PNG file becomes transparent
-        background: 'white',
-        padding: padding,
-        title: {text: title},
-        signals: signals_spec,
-        data: data_spec,
-        axes: axes_spec,
-        scales: scales_spec,
-        marks: marks_spec,
-        legends: legends_spec  
-      };
-      
-      // Actually use the (already loaded) data
-      (plot_spec.data[0] as ValuesData).values = currentRecords.value;
-      
-      currentPlotSpec = plot_spec;
-      draw();
+      */
     }
 
-    function draw(){
-      let spec = currentPlotSpec;
-
-      //spec.width = 'container';
-      //spec.height = 'container';
-      //spec.autosize = {type: 'fit', resize: true};  
-
-      spec.autosize = {type: 'pad', 'contains': 'padding'};
-      spec.width = PLOT_WIDTH;
-      spec.height = PLOT_HEIGHT;
-
-      var options = {};
-
-      function format_tooltip(value, sanitize) {        
-        let s = `
-            <table>
-            <tr><td><b>Timestamp</b><td>${value.timestamp}</tr>
-            <tr><td><b>Value</b><td>${value.pv_value} ${value.pv_unit}</tr>
-            <tr><td><b>System</b><td>${value.System}</tr>
-            <tr><td><b>Toolchain</b><td>${value.Toolchain}</tr>`;
-            if (parameterValues.value)
-            {                            
-                for (let param_name of toRaw(parameterValues.value).keys()) {
-                    console.log('2', param_name, value, value[param_name]);
-                    if (value[param_name]) {
-                        s += `<tr><td><b>${param_name}</b><td>${value[param_name]}</tr>`;
-                    }
-                }
-            }
-
-        s += '</table>';
-        return s;
-      } 
-
-      options['tooltip'] = {formatTooltip: format_tooltip};
-
-      embed('#viz', spec, options).then(result => {
-        // XXX listens to way too many events :-/
-        // disable until we fix axes interaction
-        /*
-        result.view.addEventListener('click', (event, item) => {
-          console.log('CLICK', event, item);
-          if (item && item.datum)
-            clipboard_path.value = item.datum.url; 
-        });
-        */
-      }).catch(console.warn);
-    }
-
-    function copy_vega_spec_to_clipboard() {
-        navigator.clipboard.writeText(JSON.stringify(currentPlotSpec, null, 2));        
-    }
+    //navigator.clipboard.writeText(JSON.stringify(currentPlotSpec, null, 2));        
 
     onMounted(() => {
       store.dispatch(`reframe/get_groups`)
+      setup_plot()
     })  
 
     return {
@@ -1074,11 +525,13 @@ export default defineComponent({
       clipboard_path,
       groupChanged,
       testChanged,
+      setup_plot,
       plot,
-      copy_vega_spec_to_clipboard,
+      //copy_vega_spec_to_clipboard,
       parameterValues
-    }
-  },
+    } 
+
+  } // setup()
 })
 </script>
 
