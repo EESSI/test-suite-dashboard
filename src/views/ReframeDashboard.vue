@@ -139,17 +139,17 @@
 
           </div>
 
-          <div id="clipboard" class="d-flex card shadow m-1 p-0">
-            <a :href="$options.api_server + clipboard_path">{{clipboard_path}}</a>
-          </div>
-
           <div class="d-flex card shadow flex-grow-0 m-1 p-1">
-            <div class="mr-1">                
-                <button class="btn w-100 h-75 m-1" style="width:170px;" @click="copy_vega_spec_to_clipboard">Copy Vega spec</button>
+            <div class="mr-0">
+                <button class="btn btn-sm w-1 m-0" style="width:170px;" @click="saveAs(serialize_svg(),'export.svg')">Save to SVG</button>
+                <button class="btn btn-sm w-1 m-0" style="width:170px;" @click="rasterize('image/png').then(b => saveAs(b, 'export.png'))">Save to PNG</button>
+                <button class="btn btn-sm w-1 m-0" style="width:170px;" @click="rasterize('image/jpeg').then(b => saveAs(b, 'export.jpg'))">Save to JPG</button>
             </div>
           </div>      
 
-
+          <!--div id="clipboard" class="d-flex card shadow m-1 p-0">
+            <a :href="$options.api_server + clipboard_path">{{clipboard_path}}</a>
+          </div-->
       </div>
 
       <div class="d-flex card shadow col-9 m-1 p-1">
@@ -202,8 +202,8 @@ export default defineComponent({
     let currentPlotSpec = null;
     const parameterValues = ref(new Map<string,string[]>());
 
-    const plot_width = 1000;
-    const plot_height = 620;
+    const plot_width = 1200;
+    const plot_height = 700;
 
     const plot_margin_top = 50; 
     const plot_margin_bottom = 40;
@@ -490,7 +490,64 @@ export default defineComponent({
       */
     }
 
-    //navigator.clipboard.writeText(JSON.stringify(currentPlotSpec, null, 2));        
+    //navigator.clipboard.writeText(JSON.stringify(currentPlotSpec, null, 2));      
+
+    function serialize_svg() 
+    {
+        // After https://observablehq.com/@mbostock/saving-svg
+        const xmlns = "http://www.w3.org/2000/xmlns/";
+        const xlinkns = "http://www.w3.org/1999/xlink";
+        const svgns = "http://www.w3.org/2000/svg";
+
+        // Assume svg is d3 object
+        let svg_node = svg.node().cloneNode(true);
+
+        /*
+        XXX fix styling
+        // Copy over CSS styling
+        let style = d3.select('#svg-style').node().cloneNode(true);
+        svg_node.insertBefore(style, svg_node.children[0]);
+
+        // Update some attributes
+        const fragment = window.location.href + "#";
+        const walker = document.createTreeWalker(svg_node, NodeFilter.SHOW_ELEMENT);
+        while (walker.nextNode()) {
+          for (const attr of walker.currentNode.attributes) {
+            if (attr.value.includes(fragment)) {
+              attr.value = attr.value.replace(fragment, "#");
+            }
+          }
+        }
+        */
+
+        svg_node.setAttributeNS(xmlns, "xmlns", svgns);
+        svg_node.setAttributeNS(xmlns, "xmlns:xlink", xlinkns);
+
+        // Serialize
+        const serializer = new window.XMLSerializer;
+        const string = serializer.serializeToString(svg_node);
+        console.log(`serialize() returning ${string.length} bytes`);
+        return new Blob([string], {type: "image/svg+xml"});
+    }
+
+    function rasterize(imgtype) 
+    {
+        let resolve, reject;
+        const promise = new Promise((y, n) => (resolve = y, reject = n));
+        const image = new Image;
+        image.onerror = reject;
+        image.onload = () => {
+            const rect = svg.node().getBoundingClientRect();
+            let canvas = document.createElement('canvas');
+            canvas.width = plot_width;
+            canvas.height = plot_height;
+            const context = canvas.getContext('2d');//rect.width, rect.height);
+            context.drawImage(image, 0, 0, rect.width, rect.height);
+            context.canvas.toBlob(resolve, imgtype);
+        };
+        image.src = URL.createObjectURL(serialize_svg());
+        return promise;
+    }
 
     onMounted(() => {
       store.dispatch(`reframe/get_groups`)
@@ -524,7 +581,9 @@ export default defineComponent({
       testChanged,
       setup_plot,
       plot,
-      //copy_vega_spec_to_clipboard,
+      serialize_svg,
+      rasterize,
+      saveAs,
       parameterValues
     } 
 
