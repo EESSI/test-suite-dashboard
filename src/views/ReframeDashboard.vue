@@ -141,9 +141,9 @@
 
           <div class="d-flex card shadow flex-grow-0 m-1 p-1">
             <div class="d-flex mt-1 mb-1 mr-0">
-                <button class="btn btn-sm w-1 m-0 btn-success mr-1" style="width:170px;" @click="saveAs(serialize_svg(),'export.svg')">Save to SVG</button>
-                <button class="btn btn-sm w-1 m-0 btn-success mr-1" style="width:170px;" @click="rasterize('image/png').then(b => saveAs(b, 'export.png'))">Save to PNG</button>
-                <button class="btn btn-sm w-1 m-0 btn-success" style="width:170px;" @click="rasterize('image/jpeg').then(b => saveAs(b, 'export.jpg'))">Save to JPG</button>
+                <button class="btn btn-sm w-1 m-0 btn-dark mr-1" style="width:170px;" @click="saveAs(serialize_svg(),'export.svg')">Save to SVG</button>
+                <button class="btn btn-sm w-1 m-0 btn-dark mr-1" style="width:170px;" @click="rasterize('image/png').then(b => saveAs(b, 'export.png'))">Save to PNG</button>
+                <button class="btn btn-sm w-1 m-0 btn-dark" style="width:170px;" @click="rasterize('image/jpeg').then(b => saveAs(b, 'export.jpg'))">Save to JPG</button>
             </div>
           </div>      
 
