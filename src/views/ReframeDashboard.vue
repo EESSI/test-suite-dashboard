@@ -161,15 +161,12 @@
   </div>
 </template>
 
-<!--
-<script src="https://cdn.jsdelivr.net/npm/d3-array@3"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.0/FileSaver.min.js"></script>
--->
-
 <script lang="ts">
 import { defineComponent, computed, ref, ComputedRef, watch, onMounted, isProxy, toRaw } from 'vue';
 import { Spec, Axis, Scale, Signal, Transforms, ValuesData } from 'vega-typings';
 import * as d3 from "d3";
+import * as d3_array from "d3-array";
+import { saveAs } from "file-saver";
 import { useStore } from 'vuex';
 import { ReframeItem, Record, Parameter } from '../store/modules/ReframeModule'
 
