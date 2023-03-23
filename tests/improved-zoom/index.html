@@ -278,13 +278,13 @@ d3.select('#export_jpg').on('click', function(){
     rasterize(svg, 'image/jpeg').then(b => saveAs(b, 'export.jpg'));
 });
 
-// After https://observablehq.com/@mbostock/saving-svg
-const xmlns = "http://www.w3.org/2000/xmlns/";
-const xlinkns = "http://www.w3.org/1999/xlink";
-const svgns = "http://www.w3.org/2000/svg";
-
 function serialize(svg) 
 {
+    // After https://observablehq.com/@mbostock/saving-svg
+    const xmlns = "http://www.w3.org/2000/xmlns/";
+    const xlinkns = "http://www.w3.org/1999/xlink";
+    const svgns = "http://www.w3.org/2000/svg";
+
     // Assume svg is d3 object
     svg = svg.node().cloneNode(true);
 
