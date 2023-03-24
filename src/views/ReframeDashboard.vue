@@ -235,7 +235,6 @@ export default defineComponent({
     const symbol_size = 60;
     const symbol_order = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolDiamond, d3.symbolSquare];
 
-    let svg_style;
     let title = "", subtitle = "";
 
     let filtered_records = [];
@@ -1202,10 +1201,11 @@ export default defineComponent({
         // Assume svg is d3 object
         let svg_node = svg.node().cloneNode(true);
 
+        /* broken
         // Copy over CSS styling
-        console.log(svg_style);
         let style = (d3.select('.svg-style').node() as any).cloneNode(true);
         svg_node.insertBefore(style, svg_node.children[0]);
+        */
 
         // Update some attributes
         const fragment = window.location.href + "#";
