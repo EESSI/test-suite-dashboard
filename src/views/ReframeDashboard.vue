@@ -792,8 +792,7 @@ export default defineComponent({
 
             // Hide lines
             svg.selectAll(".plot-line")
-              .data([])
-              .join("path")
+              .remove()
               ;
 
             // XXX make sure system time uses fixed sort order, and not alphabetical
@@ -1090,14 +1089,12 @@ export default defineComponent({
             // Hide any stats box plot
             d3.select("#stats")
                 .selectAll("rect")
-                .data([])
-                .join("rect")
+                .remove()
                 ;
 
             d3.select("#stats")
                 .selectAll("line")
-                .data([])
-                .join("line")
+                .remove()
                 ;
         }
 
