@@ -34,7 +34,7 @@
                 </td>
               </tr>
             </table>            
-            <label class="mr-1 p-2">{{store.state.reframe.currentRecords.length}} records (XXX incorrect?)</label>
+            <label class="mr-1 p-2">{{store.state.reframe.currentRecords.length}} records retrieved</label>
           </div>
 
           <div class="d-flex card shadow flex-grow-0 m-1 p-1">
@@ -71,6 +71,7 @@
                 <td><label class="mr-1">({{parameter.values.length}})</label></td>
               </tr>
             </table>
+            <label class="mr-1 p-2">{{num_filtered_records}} records plotted ({{num_ignored_records}} ignored)</label>
           </div>
 
           <div class="d-flex card shadow flex-grow-0 m-1 p-1">
@@ -184,6 +185,8 @@ export default defineComponent({
     const parameters : ComputedRef<Array<Parameter>> = computed(()=>store.state.reframe.parameters)
     const currentQuery = computed(()=>store.state.reframe.currentQuery)
     const currentRecords : ComputedRef<Array<Record>> = computed(()=>store.state.reframe.currentRecords)
+    const num_filtered_records = ref(0);
+    const num_ignored_records = ref(0);
     const group = ref(null)
     const test = ref(null)
     const system = ref(null)
@@ -260,8 +263,8 @@ export default defineComponent({
     let brush_y_scale = y_type([0,1], y_range);
 
     let svg = null;
-    let x_axis = null;
-    let y_axis = null;
+    let x_axis = null, y_axis = null;
+    let g_xaxis = null, g_yaxis = null;
     let brush_x_axis = null;
     let lines_group = null;
     let markers_group = null;
@@ -329,7 +332,7 @@ export default defineComponent({
         x_axis = d3.axisBottom(x_scale);
         y_axis = d3.axisLeft(y_scale);
 
-        let g_xaxis = svg.append("g")
+        g_xaxis = svg.append("g")
           .attr("class", "axis")
           .attr("class", "x-axis")
           .attr("transform", `translate(0,${plot_height - plot_margin_bottom})`)      
@@ -337,7 +340,7 @@ export default defineComponent({
           //.call(g => g.select(".domain").remove())            // Remove the horizontal line
           ;
 
-        let g_yaxis = svg.append("g")
+        g_yaxis = svg.append("g")
           .attr("class", "axis")
           .attr("class", "y-axis")
           .attr("transform", `translate(${plot_margin_left},0)`)      
@@ -460,6 +463,9 @@ export default defineComponent({
         console.log(`${filtered_records.length} records left with non-null/non-NaN pv_value`);
         console.log(filtered_records);
 
+        num_filtered_records.value = filtered_records.length;
+        num_ignored_records.value = matching_records.length - filtered_records.length;
+
         // Determine value unit by looking at the first filtered record
         y_unit.value = matching_records[0].pv_unit;
 
@@ -557,8 +563,11 @@ export default defineComponent({
         brush_y_scale = y_type(full_y_domain, y_range).nice();
         console.log('y: domain ', y_domain, 'range ', y_range);
 
-        x_axis.scale(d3.axisBottom(x_scale));
-        y_axis.scale(d3.axisLeft(y_scale));
+        x_axis.scale(x_scale);
+        y_axis.scale(y_scale);
+
+        g_xaxis.call(x_axis);
+        g_yaxis.call(y_axis);
 
         // Title
 
@@ -1299,7 +1308,9 @@ export default defineComponent({
       serialize_svg,
       rasterize,
       saveAs,
-      parameterValues
+      parameterValues,
+      num_filtered_records,
+      num_ignored_records
     } 
 
   } // setup()
