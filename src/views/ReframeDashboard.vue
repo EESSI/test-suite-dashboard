@@ -114,31 +114,33 @@
               <tr>
                 <td><label class="mr-1">System</label></td>
                 <td>
-                  <select class="custom-select custom-select-sm mr-2" v-model="system" @change="plot">
-                    <option :value="null" v-if="systems.length > 1">*</option>
+                  <select v-if="systems.length > 1">class="custom-select custom-select-sm mr-2" v-model="system" @change="plot">
+                    <option :value="null">*</option>
                     <option v-for="item in systems" :key="item.key">{{item.key}}</option>
                   </select>
+                  <label v-else>{{systems.length == 1 ? systems[0].key : ""}}</label>
                 </td>
                 <td><label class="mr-1">({{systems.length}})</label></td>
               </tr>
               <tr>
                 <td><label class="mr-1">Toolchain</label></td>
                 <td>
-                  <select class="custom-select custom-select-sm mr-2" v-model="toolchain" @change="plot">
-                    <option :value="null" v-if="toolchains.length > 1">*</option>
+                  <select v-if="toolchains.length > 1">class="custom-select custom-select-sm mr-2" v-model="toolchain" @change="plot">
+                    <option :value="null">*</option>
                     <option v-for="item in toolchains" :key="item">{{item}}</option>
                   </select>
+                  <label v-else>{{toolchains.length == 1 ? toolchains[0] : ""}}</label>
                 </td>
                 <td><label class="mr-1">({{toolchains.length}})</label></td>
               </tr>
               <!-- available parameters are dynamic per test -->
               <tr v-for="parameter in parameters" :key=parameter.key>
                 <td><label class="mr-1">{{parameter.key}}</label></td>
-                <!-- xxx set v-model -->
-                <select class="custom-select custom-select-sm mr-2" v-model="parameterValues[parameter.key]" @change="plot">
+                <select v-if="parameter.values.length > 1" class="custom-select custom-select-sm mr-2" v-model="parameterValues[parameter.key]" @change="plot">
                     <option :value="null" v-if="parameter.values.length > 1">*</option>
                     <option v-for="paramvalue in parameter.values" :key="paramvalue">{{paramvalue}}</option>
                 </select>
+                <label v-else>{{parameter.values.length == 1 ? parameter.values[0] : ""}}</label>
                 <td><label class="mr-1">({{parameter.values.length}})</label></td>
               </tr>
             </table>
