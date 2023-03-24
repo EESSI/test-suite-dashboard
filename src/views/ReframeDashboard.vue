@@ -79,8 +79,8 @@
               <tr>
                 <td><label class="mr-1">X</label></td>
                 <td>
-                  <select class="custom-select custom-select-sm mr-2" v-model="x" @change="plot">
-                    <option value="time">Time</option>
+                  <select class="custom-select custom-select-sm mr-2" v-model="x_variable" @change="plot">
+                    <option value="timestamp">Time</option>
                     <option value="__system">System ({{systems.length}})</option>
                     <option value="__toolchain">Toolchain ({{toolchains.length}})</option>
                     <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
@@ -106,7 +106,7 @@
                     <label class="form-check-label">Log scale</label>
                   </div>
                   <div class=" form-checkbox form-check-inline mr-2">
-                    <input type="checkbox" class="form-check-input" v-model="y_q1_median_q3" :disabled="x == 'time'" @change="plot">
+                    <input type="checkbox" class="form-check-input" v-model="y_q1_median_q3" :disabled="x_variable == 'timestamp'" @change="plot">
                     <label class="form-check-label">Q1-Median-Q3</label>
                   </div>                   
                 </td>
@@ -162,10 +162,9 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, computed, ref, ComputedRef, watch, onMounted, isProxy, toRaw } from 'vue';
+import { defineComponent, computed, ref, ComputedRef, watch, onMounted, isProxy, toRaw, markRaw } from 'vue';
 import { Spec, Axis, Scale, Signal, Transforms, ValuesData } from 'vega-typings';
 import * as d3 from "d3";
-import * as d3_array from "d3-array";
 import { saveAs } from "file-saver";
 import { useStore } from 'vuex';
 import { ReframeItem, Record, Parameter } from '../store/modules/ReframeModule'
@@ -191,7 +190,7 @@ export default defineComponent({
     const toolchain = ref(null)
     const y_variable = ref(null)
     const y_unit = ref('');
-    const x = ref('time')
+    const x_variable = ref('timestamp')
     const y_logscale = ref(false)
     const y_q1_median_q3 = ref(false)
     const color_variable = ref('__system')
@@ -228,15 +227,7 @@ export default defineComponent({
     const test_group = "OSU";
     const test_name = "MPIPt2PtBandwidth";
 
-    // XXX make dynamic
-    let x_value = "timestamp";
-    //let x_value = "__system";
-    //let y_value = "bandwidth";
-
-    let title = "";
-    let subtitle = "";
-    //let x_label = x_value == "timestamp" ? "Time" : x_value;
-    //let y_label = y_value;
+    let title = "", subtitle = "";
     let log_scale_y = false;
     let statistics_box_plot = false;    // Only for beeswarm plot
 
@@ -261,8 +252,8 @@ export default defineComponent({
     const y_range = [plot_height - plot_margin_bottom, plot_margin_top];        // [bottom, top]
 
     // X and Y scales
-    let x_type = d3.scaleTime;
-    let y_type = d3.scaleLinear;
+    let x_type : any = d3.scaleTime;
+    let y_type : any = d3.scaleLinear;
     let x_scale = x_type([0,1], x_range_time);
     let y_scale = y_type([0,1], y_range);
     let brush_x_scale = x_type([0,1], x_range_time);
@@ -358,7 +349,7 @@ export default defineComponent({
         // Tooltip for markers
         //
 
-        tooltip_div = d3.select("#main-plot")
+        tooltip_div = d3.select("#viz")
             .append("div")
             .attr("class", "tooltip")        
             .style("opacity", 0)
@@ -450,19 +441,21 @@ export default defineComponent({
 
         // Keep only records for the selected Y value
         console.log(`filtering ${currentRecords.value.length} records on variable "${y_variable.value}"`)
-        console.log(currentRecords.value)
+        console.log(currentRecords)
         let matching_records = currentRecords.value.filter(
             r => r.pv_name == y_variable.value
             // XXX debug:
             //&& r.__system == "snellius:thin"
             //&&  r.__toolchain == "eb-foss-mpi"
             //&& r.tp_constraint == "intra-node"
-            ); 
+            );
 
+        // XXX at this point the invidual records are Proxy's, which isn't really needed,
+        // but don't see a good way around that
         console.log(`${matching_records.length} records for variable ${y_variable.value}`);
         console.log(matching_records);
 
-        // Throw out all records with null values    
+        // Throw out all records with null or NaN values    
         filtered_records = matching_records.filter(r => r.pv_value != null && !isNaN(+r.pv_value));
         console.log(`${filtered_records.length} records left with non-null/non-NaN pv_value`);
         console.log(filtered_records);
@@ -487,15 +480,27 @@ export default defineComponent({
         filtered_parameters = Array.from(params_present).sort();
         console.log('filtered_parameters', filtered_parameters);
 
-        // XXX UTC?
+        // XXX timestamps are currently in local time, which could either be
+        // DST or not. Need to fix when database/API switches to UTC
         // %Q = milliseconds since unix epoch, %s = seconds since unix epoch
-        //const parse_timestamp = d3.timeParse("%Y-%m-%dT%H:%M:%S");
+        const parse_timestamp = d3.timeParse("%Y-%m-%dT%H:%M:%S");
+
+        filtered_records.forEach(function (r) {
+            const d = parse_timestamp(r.timestamp);
+            if (d == null){
+                console.warn(`Failed to parse timestamp "${r.timestamp}"`);
+                console.log(r);
+                return;
+            }
+            r.timestamp = d;
+        });
+
         overall_time_extent = d3.extent(filtered_records.map(r => r.timestamp));
         console.log('overall time extent', overall_time_extent);
 
-        if (x_value != "timestamp")
+        if (x_variable.value != "timestamp")
         {
-            overall_x_categories = sorted_unique_values(filtered_records, x_value);
+            overall_x_categories = sorted_unique_values(filtered_records, x_variable.value);
             console.log('overall_x_categories', overall_x_categories);
         }
 
@@ -518,24 +523,44 @@ export default defineComponent({
         // XXX Filter the test records based on system, toolchain and parameter values chosen by the user (if any)
         filter_data();
 
-        /*
-        // Need to find first record that matches current system, toolchain, variable setting,
-        // to determine value unit
-        // XXX the unit for each variable should really be provided by the API
+        // Update axes
+        if (x_variable.value == "timestamp")
+        {        
+            // XXX timestamp local or UTC?
+            full_x_domain = x_domain = overall_time_extent;
+            x_type = d3.scaleTime;
+            x_scale = x_type(x_domain, x_range_time);//.nice();
+            // Needs to be a separate instance for the brush, as we update x_scale/y_scale in response to brushing
+            brush_x_scale = x_type(x_domain, x_range_time);//.nice();
+            console.log('x (time): domain ', x_domain, 'range ', x_range_time);
+        }
+        else
+        {
+            full_x_domain = x_domain = overall_x_categories;
 
-        const unit_element = currentRecords.value.find(e => {        
-          if ((system.value === null || e.__system == system.value)
-              && (toolchain.value === null || e.__toolchain == toolchain.value)
-              && e.pv_name == y_variable.value)
-          {
-              return e.pv_unit;
-          }
-        })
-        
-        // XXX For some reason, even when returning a string we still get
-        // a proxy back from find()
-        const current_unit = toRaw(unit_element).pv_unit;
-        */
+            const sep = graph_width / overall_x_categories.length;
+            x_range_category = [];
+            for (let i = 0; i < overall_x_categories.length; i++)
+                x_range_category.push(plot_margin_left+(0.5+i)*sep);
+
+            x_type = d3.scaleOrdinal;
+            x_scale = x_type(x_domain, x_range_category);
+            
+            // Needs to be a separate instance for the brush, as we update x_scale/y_scale in response to brushing
+            brush_x_scale = x_type(full_x_domain, x_range_category);
+            console.log('x (category): domain ', x_domain, 'range ', x_range_category);
+        }
+
+        full_y_domain = y_domain = overall_value_extent;
+        y_type = log_scale_y ? d3.scaleLog : d3.scaleLinear;
+        y_scale = y_type(y_domain, y_range).nice();
+        brush_y_scale = y_type(full_y_domain, y_range).nice();
+        console.log('y: domain ', y_domain, 'range ', y_range);
+
+        x_axis.scale(d3.axisBottom(x_scale));
+        y_axis.scale(d3.axisLeft(y_scale));
+
+        // Title
 
         title = `${test_group} &bull; ${test_name}`;
         subtitle = `${y_variable.value} (${y_unit.value})`;
@@ -554,6 +579,577 @@ export default defineComponent({
             .html(title);
         svg.select("#subtitle")
             .html(subtitle);
+
+        // Axes
+
+        if (x_variable.value == "timestamp")
+        {
+            // Time
+            const format = d3.timeFormat('%d/%m/%y');
+            x_axis = d3.axisBottom(x_scale)
+                //.ticks(plot_width / 80)
+                .tickSize(-graph_height)    // Grid lines
+                .tickSizeOuter(0)
+                .tickFormat(d => format(d as Date))   // XXX work around typing issue
+                ;
+        }
+        else
+        {
+            // Categorical
+            x_axis = d3.axisBottom(x_scale)
+                .tickSizeOuter(0)            
+                ;      
+        }
+
+        if (log_scale_y)
+        {
+            // Log
+            y_axis = d3.axisLeft(y_scale)
+                .tickSize(-graph_width)     // Grid lines
+                .ticks(10, "~g")
+                ;
+        }
+        else {
+            // Linear
+            y_axis = d3.axisLeft(y_scale)
+                .tickSize(-graph_width)     // Grid lines
+                ;      
+        }
+
+        // Color and shape mapping
+        // We use a fixed color scheme for system and toolchain, for easier interpretation
+        
+        let color_map = {};
+        if (color_variable.value == "__system")
+        {
+            color_categories.map(function(e,i) {
+                let index = system_type_order.indexOf(e);
+                if (index == -1) { console.warn(`Unknown node type "${e}" in determining color map!`); }
+                color_map[system_type_order[index]] = system_type_colors[index];
+            });
+        }
+        else if (color_variable.value == "__toolchain")
+        {
+            color_categories.map(function(e,i) {
+                let index = toolchain_type_order.indexOf(e);
+                if (index == -1) { console.warn(`Unknown toolchain type "${e}" in determining color map!`); }
+                color_map[toolchain_type_order[index]] = toolchain_type_colors[index];
+            });
+        }
+        else
+        {
+            if (color_categories.length > 10) { console.warn(`More than 10 color categories, color map will not work correctly!`); }
+            color_categories.map(function(e,i) {
+                color_map[e] = d3.schemeCategory10[i];
+            });
+        }
+
+        // Symbols    
+        let symbol_generator_map = {};
+        shape_categories.map(function(e,i) {
+            symbol_generator_map[e] = d3.symbol().type(symbol_order[i]).size(symbol_size)
+        });
+
+        console.log('symbol_generator_map', symbol_generator_map);
+
+        // Gather data in lines
+        // XXX Update data?
+
+        if (x_variable.value == "timestamp")
+        {
+            // Line plot
+
+            // Each set of points for a specific (__system, __toolchain) pair will become a line.
+            // Group records by __system and __toolchain, plus any parameters on which we filter.        
+            let keys = [r => r.__system, r => r.__toolchain];
+            filtered_parameters.forEach(function(pname) {
+                keys.push(r => r[pname]);
+            });
+
+            //console.log('GROUPS', d3.flatGroup(filtered_records, ...keys));
+
+            let line_groups = [];
+
+            //@ts-ignore
+            d3.flatGroup(filtered_records, ...keys).forEach(function(group) {
+
+                let line_records = group[group.length-1];
+
+                // Sort by timestamp
+                line_records.sort(function(a, b) {
+                    return a.timestamp - b.timestamp;
+                })
+
+                line_groups.push(line_records);
+                
+            });
+
+            console.log(line_groups.length, 'line groups', line_groups);
+
+            //
+            // Lines
+            //
+
+            // Lines themselves
+            lines_group
+                .selectAll(".plot-line")
+                .data(line_groups)
+                .join("path")
+                  .attr("class", "plot-line")
+                  .attr("stroke", d => color_map[d[0][color_variable.value]])            
+                  .attr("fill", "none")
+                  .attr("stroke-width", 2)
+                  .attr("stroke-opacity", 0.9)
+                  .attr("d", 
+                    d3.line()
+                    .x(d => //@ts-ignore
+                        x_scale(d.timestamp)) 
+                    .y(d => //@ts-ignore
+                        y_scale(+d.pv_value))
+                    )
+                  ;
+
+            // Symbol markers for data points
+            markers_group
+                .selectAll(".plot-marker")
+                .data(filtered_records)
+                .join("path")
+                    .attr("class", "plot-marker")
+                    // We use stroke to highlight the current marker in the tooltip handler, but set it to none here.
+                    // In this way we don't have to restore to what it would have been (and thus keep the value somewhere).
+                    .attr("stroke", "none")
+                    .attr("fill", d => color_map[d[color_variable.value]])
+                    .attr("d", d => symbol_generator_map[d[shape_variable.value]]())                    
+                    .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)
+                    .on("mouseover", marker_mouseover)
+                    .on("mousemove", marker_mousemove)
+                    .on("mouseleave", marker_mouseleave)                
+                ;
+        }
+        else
+        {
+            // Beeswarm plot
+            markers_group
+                .selectAll(".plot-marker")
+                .data(filtered_records)
+                .join("path")            
+                    .attr("class", "plot-marker")
+                    // We use stroke to highlight the current marker in the tooltip handler, and so set it to none here.
+                    // In this way we don't have to restore to what it would have been (and thus store the value somewhere).
+                    .attr("stroke", "none")
+                    .attr("fill", d => color_map[d[color_variable.value]])
+                    .attr("d", d => symbol_generator_map[d[shape_variable.value]]())
+                    .attr("transform", d => `translate(${x_scale(d[x_variable.value])}, ${y_scale(+d.pv_value)})`)
+                    .on("mouseover", marker_mouseover)
+                    .on("mousemove", marker_mousemove)
+                    .on("mouseleave", marker_mouseleave)                
+                ;
+        }
+
+        // Update data markers (and lines)
+        // XXX in response to zoom event only?
+
+        if (x_variable.value == "timestamp")
+        {
+            // Line plot
+
+            svg.selectAll(".plot-marker")
+                .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)        
+                ;
+
+            svg.selectAll(".plot-line")
+                .attr("d", d3.line()
+                  .x(d => //@ts-ignore
+                      x_scale(d.timestamp))
+                  .y(d => //@ts-ignore
+                      y_scale(+d.pv_value))
+                )
+                ;
+        }
+        /*
+        else
+        {
+            // Beeswarm plot
+
+            // XXX make sure system time uses fixed sort other, and not alphabetical
+
+            // Initialize marker target positions
+            filtered_records.forEach(function(d) {
+                // Initial X value, will be altered by layout below in many cases
+                d.x = x_scale(d[x_value]);
+                // Y value based on pv_value, will stay fixed
+                d.y = y_scale(+d.pv_value);
+            });
+
+            // For each X category value we create a separate beeswarm plot (group)
+            const num_groups = overall_x_categories.length;
+
+            // Maximum width (in pixels) of each group, to make sure markers of different
+            // groups don't overlap after layout
+            const max_group_width = 0.95 * graph_width / num_groups;
+
+            // Marker radius in pixels
+            const R = 5, R2 = R*R;
+
+            // Gather statistics for each group
+            let statistics = [];
+
+            // Layout each group separately
+            d3.flatGroup(filtered_records, r => r[x_value]).forEach(function(group, index) {
+
+                //console.log('group', group[0]);
+                const group_value = group[0];
+                let group_records = group[group.length-1];
+
+                // Sort by increasing pv_value, for computing statistics. This is
+                // crucial for d3.quantileSorted() to return correct results!
+                group_records.sort(function(a,b) {
+                    return (+a.pv_value) - (+b.pv_value);
+                });
+                console.log(group_records);
+
+                const min_value = +group_records[0].pv_value;
+                const max_value = +group_records[group_records.length-1].pv_value;
+                const median_value = d3.median(group_records, r => +r.pv_value);
+                const q1_value = d3.quantileSorted(group_records, 0.25, r => +r.pv_value);
+                const q3_value = d3.quantileSorted(group_records, 0.75, r => +r.pv_value);
+                console.log(`min ${min_value}, q1 ${q1_value}, median ${median_value}, q3 ${q3_value}, max ${max_value}`);
+
+                const stats_center_x = group_records[0].x;
+                const min_y = y_scale(min_value);
+                const max_y = y_scale(max_value);
+                const median_y = y_scale(median_value);
+                const q1_y = y_scale(q1_value);
+                const q3_y = y_scale(q3_value);
+                statistics.push([stats_center_x, min_y, q1_y, median_y, q3_y, max_y]);
+
+                // Sort by decreasing Y value, as we build up the beeswarm from
+                // bottom to top in the SVG.
+                // XXX if we end up supporting varying marker sizes this needs
+                // to change to y+radius, to sort by lowest point on the marker
+                group_records.sort(function(a,b) {
+                    return b.y - a.y;
+                });
+
+                //console.log('group records', group_records);
+
+                // Add markers one by one, moving upwards in the plot, checking
+                // for overlap with already placed markers. We don't need to check
+                // against all placed markers, but only those that have overlap in Y. 
+                // We keep track of a small set of "active" markers: the ones placed
+                // last, and most likely to have an overlapping Y range (as we build up
+                // going upwards)
+
+                // Bootstrap with a single marker (stores index in group_records)
+                let active_markers = [0];
+
+                // Insert all the other markers one-by-one, going upwards
+                let placement_options = [];
+                let other_markers = [];
+                let make_inactive = new Set();
+                let overlap = false;
+
+                for (var i = 1; i < group_records.length; i++)
+                {
+                    let n = group_records[i];
+                    const target_x = n.x;
+                    const target_y = n.y;
+
+                    //console.log(`checking ${i}, ${n.pv_value} (${target_x},${target_y})`);
+                    //console.log(`active markers`, active_markers);
+
+                    // Determine potential overlap with active markers
+                    placement_options = [];
+                    other_markers = [];
+                    make_inactive.clear();
+                    overlap = false;
+
+                    active_markers.forEach(function (a_idx)
+                    {
+                        const a = group_records[a_idx];
+                        const a_y = a.y;
+                        const dy = a_y - target_y;
+                        //console.log(`target Y ${target_y}, active marker Y ${a_y}`);
+
+                        if (dy > 2*R)
+                        {
+                            // No overlap possible, Y too far apart, make inactive from now on
+                            //console.log(`no Y overlap, making ${a_idx} inactive`);
+                            make_inactive.add(a_idx);
+                            return;
+                        }
+
+                        const a_x = a.x;
+                        const dx = a_x - target_x;
+
+                        if (dx*dx + dy*dy < 4*R2)
+                        {
+                            // Found an overlapping active marker
+                            //console.log(`actual overlap with ${a_idx} (${a_x},${a_y})`);
+                            overlap = true;
+                        }
+
+                        // Generate two candidate positions based on this active marker's placement:
+                        // just left-of and right-of the active marker, at the target Y value
+                        const cdx = Math.sqrt(4*R2 + 16 - dy*dy);
+                        cx1 = a_x - cdx;
+                        cx2 = a_x + cdx;
+                        //console.log(`candidates from ${a_idx}: cx1 ${cx1}, cx2 ${cx2}`);
+
+                        placement_options.push(cx1);
+                        placement_options.push(cx2);
+                    });
+
+                    //console.log(`overlap ${overlap}, placement_options ${placement_options}`);
+
+                    // Remove inactive markers from the active list
+                    make_inactive.forEach(function(idx) {
+                        active_markers.splice(active_markers.indexOf(idx), 1);
+                    });
+
+                    if (overlap)
+                    {
+                        // Check all placement options against leftover active markers,
+                        // take non-overlapping placement with lowest X difference from target X
+                        //console.log(`checking ${placement_options.length} options for overlap against active markers`, active_markers);
+
+                        let best_abs_dx = 1000*graph_width;
+                        let best_cx = 0.0;
+
+                        placement_options.forEach(function(cx)
+                        {
+                            //console.log(`testing cx ${cx}, best_abs_dx = ${best_abs_dx}`, active_markers);
+                            abs_dx = Math.abs(cx - target_x);
+                            if (abs_dx >= best_abs_dx)
+                            {
+                                // Don't bother, can't improve best found so far
+                                return;
+                            }
+
+                            for (var j = 0; j < active_markers.length; j++)
+                            {
+                                const a_idx = active_markers[j];
+                                const a = group_records[a_idx];
+                                const dx = a.x - cx;
+                                const dy = a.y - target_y;
+
+                                if (dx*dx + dy*dy < 4*R2)
+                                {        
+                                    //console.log('overlaps!', dx, dy);
+                                    // Have at least one active marker overlapping with this
+                                    // placement option, so ignore this placement option further
+                                    return;
+                                }
+                            }
+
+                            //console.log(`new best ${best_cx} (${best_abs_dx})`);
+                            best_abs_dx = abs_dx;
+                            best_cx = cx;
+                        });
+
+                        if (best_abs_dx < 999*graph_width)
+                        {
+                            // Update marker with best X placement found
+                            //console.log(`best cx ${best_cx} (${best_abs_dx})`);
+
+                            // Enforce maximum group width
+                            if (best_cx < n.x)
+                                n.x = Math.max(best_cx, n.x-0.5*max_group_width);
+                            else
+                                n.x = Math.min(best_cx, n.x+0.5*max_group_width);
+                        }
+                        else
+                        {
+                            // Don't update, keep marker at least in the plot
+                            console.warn(`No valid placement option found!`);
+                        }
+                    }
+                    // else: can leave marker at target location, no overlap
+
+                    // Marker just placed is now active
+                    active_markers.push(i);
+                }
+            });
+
+            // Update final marker positions of all groups
+            svg.selectAll(".plot-marker")
+                .attr("transform", d => `translate(${d.x}, ${d.y})`)        
+                ;
+
+            // Update statistics overlay for all groups
+
+            const box_width = 30;
+            
+            if (statistics_box_plot)
+            {
+                // XXX there must be a better way to add the different elements of a
+                // single box plot in one go...     
+                d3.select("#stats")
+                    .selectAll(".stats-box")
+                    .data(statistics)
+                    .join("rect")
+                        .attr("class", "stats stats-box")
+                        // [stats_center_x, min_y, q1_y, median_y, q3_y, max_y]
+                        .attr("x", d => d[0]-0.5*box_width)
+                        .attr("y", d => d[4])
+                        .attr("width", box_width)
+                        .attr("height", d => d[2] - d[4])
+                        .attr("fill", "none")
+                    ;
+
+                d3.select("#stats")
+                    .selectAll(".stats-median")
+                    .data(statistics)
+                    .join("line")
+                        .attr("class", "stats stats-median")
+                        .attr("x1", d => d[0]-0.5*box_width)
+                        .attr("x2", d => d[0]+0.5*box_width)
+                        .attr("y1", d => d[3])
+                        .attr("y2", d => d[3])
+                    ;
+
+                d3.select("#stats")
+                    .selectAll(".stats-upper-vline")
+                    .data(statistics)
+                    .join("line")
+                        .attr("class", "stats stats-upper-vline")
+                        .attr("x1", d => d[0])
+                        .attr("x2", d => d[0])
+                        .attr("y1", d => d[4])
+                        .attr("y2", d => d[5])
+                    ;
+
+                d3.select("#stats")
+                    .selectAll(".stats-lower-vline")
+                    .data(statistics)
+                    .join("line")
+                        .attr("class", "stats stats-lower-vline")
+                        .attr("x1", d => d[0])
+                        .attr("x2", d => d[0])
+                        .attr("y1", d => d[1])
+                        .attr("y2", d => d[2])
+                    ;
+
+                d3.select("#stats")
+                    .selectAll(".stats-upper-hline")
+                    .data(statistics)
+                    .join("line")
+                        .attr("class", "stats stats-upper-hline")
+                        .attr("x1", d => d[0]-0.5*box_width)
+                        .attr("x2", d => d[0]+0.5*box_width)
+                        .attr("y1", d => d[5])
+                        .attr("y2", d => d[5])
+                    ;
+
+                d3.select("#stats")
+                    .selectAll(".stats-lower-hline")
+                    .data(statistics)
+                    .join("line")
+                        .attr("class", "stats stats-lower-hline")
+                        .attr("x1", d => d[0]-0.5*box_width)
+                        .attr("x2", d => d[0]+0.5*box_width)
+                        .attr("y1", d => d[1])
+                        .attr("y2", d => d[1])
+                    ;
+            }
+        }
+
+        */
+
+        // Legend
+
+        const legend_item_height = 24;
+        const legend_color_block_width = 16;
+        const legend_color_block_height = 5;
+        const legend_symbol_size = 16;
+        
+        let color_legend_entries = [];
+        color_categories.forEach(function(value) {
+            color_legend_entries.push([color_map[value], value]);
+        });
+        //console.log('color_legend_entries', color_legend_entries);
+
+        // Use an array of indices (0..n-1) as data in the d3 calls below, instead of the values directly
+        let color_legend_indices = Array.from(Array(color_legend_entries.length).keys());
+        let shape_indices = Array.from(Array(shape_categories.length).keys());
+
+        console.log('color_categories', color_categories, 'color_indices', color_legend_indices);
+
+        // XXX consistent shape order in legend and shape-node-type pairing?
+
+        // Color and shape legend caption
+        let color_legend_variable = color_variable.value;
+        if (color_variable.value == "__system")
+            color_legend_variable = "System";
+        else if (color_variable.value == "__toolchain")
+            color_legend_variable = "Toolchain";
+
+        let shape_legend_variable = shape_variable.value;
+        if (shape_variable.value == "__system")
+            shape_legend_variable = "System";
+        else if (shape_variable.value == "__toolchain")
+            shape_legend_variable = "Toolchain";
+
+        const shape_y = (color_legend_indices.length+2)*legend_item_height;
+
+        legend_group
+            .selectAll(".legend-caption")
+            // XXX little convoluted to it this way, but okay
+            .data([color_legend_variable, shape_legend_variable])
+            .join("text")
+                .attr("class", "legend-caption")
+                .attr("x", 0)
+                .attr("y", (d,i) => i*shape_y)
+                .text(d => d)
+            ;
+
+        // Color block and text
+        legend_group
+          .selectAll(".legend-color-block")      
+          .data(color_legend_indices)
+          .join("rect")
+              .attr("class", "legend-color-block")
+              .attr("x", 0)
+              .attr("y", i => legend_item_height*(i+1) - 0.5*legend_color_block_height)
+              .attr("width", legend_color_block_width)
+              .attr("height", legend_color_block_height)
+              .attr("fill", i => color_legend_entries[i][0])
+          ;
+
+        legend_group
+          .selectAll(".legend-color-text")
+          .data(color_legend_indices)
+          .join("text")
+              .attr("class", "legend-color-text")
+              .attr("dominant-baseline", "middle")
+              .attr("x", legend_color_block_width+8)
+              .attr("y", i => legend_item_height*(i+1))
+              .text(i => color_legend_entries[i][1])
+          ;
+
+        // Shape blocks and text
+        legend_group
+          .selectAll(".legend-shape-block")      
+          .data(shape_indices)
+          .join("path")
+              .attr("class", "legend-shape-block")
+              .attr("transform", i => `translate(10, ${shape_y + (i+1)*legend_item_height})`)
+              .attr("d", i => symbol_generator_map[shape_categories[i]]())
+              .attr("stroke", "#999")
+              .attr("stroke-width", 2)
+              .attr("fill", "none")
+          ;
+
+        legend_group
+          .selectAll(".legend-shape-text")
+          .data(shape_indices)
+          .join("text")
+              .attr("class", "legend-shape-text")
+              .attr("dominant-baseline", "middle")
+              .attr("x", legend_color_block_width+8)
+              .attr("y", i => shape_y + legend_item_height*(i+1))
+              .text(i => shape_categories[i])
+          ;
     }
 
     function serialize_svg() 
@@ -613,6 +1209,62 @@ export default defineComponent({
         return promise;
     }
 
+    // Tooltip mouse handlers
+
+    function marker_mouseover(event, d) {
+        tooltip_div.style("opacity", 1);
+    }
+
+    function marker_mouseleave(event, d) {
+        tooltip_div
+            .style('opacity', 0)
+            .style('left', `3000px`)
+            .style('top', `3000px`)
+            ;
+
+        d3.select(event.currentTarget)
+          .style("stroke", "none")
+          ;        
+    }
+
+    const tooltip_format_time = d3.timeFormat("%a %d/%m/%Y &bull; %H:%M:%S.%L (local time)");
+
+    function marker_mousemove(event, d) {
+        const [x, y] = d3.pointer(event, svg);
+        const text = d3.select('.tooltip-text');
+        let s = '<table>';        
+        s += `
+            <tr><td><b>timestamp</b>     <td>${tooltip_format_time(d.timestamp)}</tr>            
+            <tr><td><b>${y_variable.value}</b> <td>${d.pv_value/*.toFixed(9)*/} ${y_unit.value}</tr>
+            <tr><td><b>system</b>        <td>${d.__system}</tr>
+            <tr><td><b>toolchain</b>     <td>${d.__toolchain}</tr>`;
+        // XXX double entry if x_value is pv_... parameter?
+        if (!["timestamp", "__system", "__toolchain"].includes(x_variable.value))
+            s += `<tr><td><b>${x_variable.value}</b>     <td>${d[x_variable.value]}</tr>`;
+
+        filtered_parameters.forEach(function(pname) {
+            s += `<tr><td><b>${pname}</b>    <td>${d[pname]}</tr>`;
+        });
+
+        s += `<tr><td><b>id</b>                 <td>${d.id}</tr>`;
+        s += '</table>';
+
+        text.html(s);
+        
+        tooltip_div
+          .style('left', `${x+30}px`)
+          .style('top', `${y+30}px`)
+          ;
+
+        d3.select(event.currentTarget)
+          .style("stroke", "black")
+          .style("stroke-width", 3)
+          .style("opacity", 1)
+          ;
+    }
+
+    // 
+
     onMounted(() => {
       store.dispatch(`reframe/get_groups`)
       setup_plot()
@@ -631,9 +1283,9 @@ export default defineComponent({
       test,
       system,
       toolchain,
+      x_variable,
       y_variable,
       y_unit,
-      x,
       y_logscale,
       y_q1_median_q3,
       color_variable,
@@ -703,6 +1355,54 @@ input[type="checkbox"]
 {
   display: inline-block;
   width: auto;
+}
+
+/* Tooltip */
+
+.tooltip {
+    background-color: white;
+    border: 1px solid black;
+    padding: 5px;
+}
+
+.tooltip-text table {
+    font-family: sans-serif;
+    font-size: 14px;
+}
+
+/* Title */
+
+text.title, text.subtitle {
+    font-family: sans-serif;
+    font-size: 14px;
+    font-weight: bold;
+    -webkit-user-select: none; /* Safari */        
+    -moz-user-select: none; /* Firefox */
+    -ms-user-select: none; /* IE10+/Edge */
+    user-select: none; /* Standard */
+}
+
+/* Legend */
+
+.legend text {
+  font-family: sans-serif;
+  -webkit-user-select: none; /* Safari */        
+  -moz-user-select: none; /* Firefox */
+  -ms-user-select: none; /* IE10+/Edge */
+  user-select: none; /* Standard */
+}
+
+.legend-caption {
+  color: black;
+  font-weight: bold;
+}
+
+.legend-color-text {
+  color: black;
+}
+
+.legend-shape-text {
+  color: black;
 }
 
 </style>
