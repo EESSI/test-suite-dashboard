@@ -1340,8 +1340,8 @@ html, body{
 }
 </style>
 
-
-<style scoped>
+/* Disabled scoped style, due to issues with D3 elements not picking up the CSS style */
+<style>
 header{
   display: flex;
   justify-content: left; 
@@ -1375,6 +1375,75 @@ input[type="checkbox"]
 {
   display: inline-block;
   width: auto;
+}
+
+/* main areas 
+
+.gridlayout-wrapper {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+}
+
+.chart {
+  grid-row: 1;
+  grid-column: 2;
+  width: 1200px;
+  height: 700px;
+  margin-bottom: 0px;
+  background-color: #fff;
+}
+
+.x-zoom {
+    grid-row: 2;
+    grid-column: 2;
+}
+
+.y-zoom {
+    grid-row: 1;
+    grid-column: 1;
+}
+
+#x-zoom {
+  width: 1200px;
+  height: 70px;
+  background-color: #fff;
+}
+
+#y-zoom {
+  width: 80px;
+  height: 700px;
+  background-color: #fff;
+}
+*/
+
+/* Axis, ticks and grid */
+
+.axis path, .axis line {
+  fill: none;
+  stroke: #000;
+  shape-rendering: crispEdges;
+}
+
+.tick text {
+  font: 16px sans-serif;
+  -webkit-user-select: none; /* Safari */
+  -moz-user-select: none; /* Firefox */
+  -ms-user-select: none; /* IE10+/Edge */
+  user-select: none; /* Standard */
+}
+
+.x-axis .tick text {
+    font: 13px sans-serif;
+}
+
+g.x-axis g.tick line {
+    stroke: #888;
+    stroke-width: 0.5;
+}
+
+g.y-axis g.tick line {
+    stroke: #aaa;
+    stroke-width: 0.5;
 }
 
 /* Tooltip */
