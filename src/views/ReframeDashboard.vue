@@ -158,7 +158,11 @@
       </div>
 
       <div class="d-flex card shadow col-9 m-1 p-1">
-        <div id="viz"></div>
+        <div class="gridlayout-wrapper">    
+          <div id="x-zoom" class="x-zoom"></div>
+          <div id="y-zoom" class="y-zoom"></div>  
+          <div id="main-plot" class="chart"></div>
+        </div>
       </div>
 
     </div>
@@ -321,7 +325,7 @@ export default defineComponent({
         console.log('setup_plot()');
 
         // Main svg holding the plot
-        svg = d3.select("#viz").append("svg")
+        svg = d3.select("#main-plot").append("svg")
               .attr("width", plot_width)
               .attr("height", plot_height)
               .attr("viewBox", `0 0 ${plot_width} ${plot_height}`)
@@ -357,7 +361,7 @@ export default defineComponent({
         // Tooltip for markers
         //
 
-        tooltip_div = d3.select("#viz")
+        tooltip_div = d3.select("#main-plot")
             .append("div")
             .attr("class", "tooltip")        
             .style("opacity", 0)
@@ -1074,6 +1078,7 @@ export default defineComponent({
         */
 
         // Legend
+        // XXX need to assure system type order is correct, e.g. see OSU/MPIPt2ptBandwidth/Y=bandwidth
 
         const legend_item_height = 24;
         const legend_color_block_width = 16;
@@ -1364,12 +1369,6 @@ header{
 input{
   width: 100%;
 }
-#viz{
-  overflow: hidden;
-  //background-color: red;  /* For debugging */
-  padding: 0;
-  height: 800px;
-}
 
 input[type="checkbox"]
 {
@@ -1377,7 +1376,7 @@ input[type="checkbox"]
   width: auto;
 }
 
-/* main areas 
+/* plot + bruses */
 
 .gridlayout-wrapper {
     display: grid;
@@ -1390,7 +1389,7 @@ input[type="checkbox"]
   width: 1200px;
   height: 700px;
   margin-bottom: 0px;
-  background-color: #fff;
+  /*background-color: #fff;*/
 }
 
 .x-zoom {
@@ -1414,7 +1413,6 @@ input[type="checkbox"]
   height: 700px;
   background-color: #fff;
 }
-*/
 
 /* Axis, ticks and grid */
 
