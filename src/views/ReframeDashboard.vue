@@ -235,9 +235,9 @@ export default defineComponent({
     const symbol_size = 60;
     const symbol_order = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolDiamond, d3.symbolSquare];
 
+    let svg_style;
     let title = "", subtitle = "";
 
-    let all_records = [];
     let filtered_records = [];
     let filtered_parameters = [];
 
@@ -492,10 +492,7 @@ export default defineComponent({
         filtered_parameters = Array.from(params_present).sort();
         console.log('filtered_parameters', filtered_parameters);
 
-        // XXX timestamps are currently in local time, which could either be
-        // DST or not. Need to fix when database/API switches to UTC
-        // %Q = milliseconds since unix epoch, %s = seconds since unix epoch
-        const parse_timestamp = d3.timeParse("%Y-%m-%dT%H:%M:%S");
+        const parse_timestamp = d3.utcParse("%Y-%m-%dT%H:%M:%S");
 
         filtered_records.forEach(function (r) {
             const d = parse_timestamp(r.timestamp);
@@ -1205,23 +1202,21 @@ export default defineComponent({
         // Assume svg is d3 object
         let svg_node = svg.node().cloneNode(true);
 
-        /*
-        XXX fix styling
         // Copy over CSS styling
-        let style = d3.select('#svg-style').node().cloneNode(true);
+        console.log(svg_style);
+        let style = (d3.select('.svg-style').node() as any).cloneNode(true);
         svg_node.insertBefore(style, svg_node.children[0]);
 
         // Update some attributes
         const fragment = window.location.href + "#";
         const walker = document.createTreeWalker(svg_node, NodeFilter.SHOW_ELEMENT);
         while (walker.nextNode()) {
-          for (const attr of walker.currentNode.attributes) {
+          for (const attr of (walker.currentNode as any).attributes) {
             if (attr.value.includes(fragment)) {
               attr.value = attr.value.replace(fragment, "#");
             }
           }
         }
-        */
 
         svg_node.setAttributeNS(xmlns, "xmlns", svgns);
         svg_node.setAttributeNS(xmlns, "xmlns:xlink", xlinkns);
@@ -1306,12 +1301,10 @@ export default defineComponent({
           ;
     }
 
-    // 
-
     onMounted(() => {
       store.dispatch(`reframe/get_groups`)
       setup_plot()
-    })  
+    })
 
     return {
       store,
@@ -1346,10 +1339,11 @@ export default defineComponent({
       num_ignored_records
     } 
 
-  } // setup()
+  }, // setup()
 })
 </script>
 
+/* Disabled scoped style, due to issues with D3 elements not picking up the CSS style */
 
 <style>
 *{
@@ -1362,10 +1356,8 @@ html, body{
   padding: 0;
   margin: 0;
 }
-</style>
 
-/* Disabled scoped style, due to issues with D3 elements not picking up the CSS style */
-<style>
+/*
 header{
   display: flex;
   justify-content: left; 
@@ -1377,14 +1369,15 @@ header{
   display: flex;
   width: 100%;
   height: 100%;
-}
-
+}*/
+/*
 #app{
   display: flex;
   flex-direction: column;
   width: 100%;
   height: 100%;
 }
+*/
 input{
   width: 100%;
 }
@@ -1395,7 +1388,7 @@ input[type="checkbox"]
   width: auto;
 }
 
-/* placement of plot + bruses */
+/* placement of plot + brushes */
 
 .gridlayout-wrapper {
     display: grid;
@@ -1463,19 +1456,6 @@ g.y-axis g.tick line {
     stroke-width: 0.5;
 }
 
-/* Tooltip */
-
-.tooltip {
-    background-color: white;
-    border: 1px solid black;
-    padding: 5px;
-}
-
-.tooltip-text table {
-    font-family: sans-serif;
-    font-size: 14px;
-}
-
 /* Title */
 
 text.title, text.subtitle {
@@ -1511,6 +1491,27 @@ text.title, text.subtitle {
   color: black;
 }
 
+/* Statistics box plot */
+
+.stats {
+    stroke: black;
+    stroke-width: 2;
+    shape-rendering: crispEdges;
+    pointer-events: none;
+}
+
+/* Tooltip */
+
+.tooltip {
+    background-color: white;
+    border: 1px solid black;
+    padding: 5px;
+}
+
+.tooltip-text table {
+    font-family: sans-serif;
+    font-size: 14px;
+}
 
 /* Brush */
 
@@ -1526,15 +1527,6 @@ rect.selection {
     -moz-user-select: none; /* Firefox */
     -ms-user-select: none; /* IE10+/Edge */
     user-select: none; /* Standard */
-}
-
-/* Statistics box plot */
-
-.stats {
-    stroke: black;
-    stroke-width: 2;
-    shape-rendering: crispEdges;
-    pointer-events: none;
 }
 
 </style>
