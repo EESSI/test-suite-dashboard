@@ -91,7 +91,7 @@
               <tr>
                 <td><label class="mr-1">Y</label></td>
                 <td>
-                  <select class="custom-select custom-select-sm mr-2" v-model="variable" @change="plot">
+                  <select class="custom-select custom-select-sm mr-2" v-model="y_variable" @change="plot">
                     <option v-for="item in variables" :key="item">{{item}}</option>
                   </select>
                 </td>
@@ -115,7 +115,7 @@
               <tr>
                 <td><label class="mr-1">Color</label></td>
                 <td>
-                  <select class="custom-select custom-select-sm mr-2" v-model="color" @change="plot">
+                  <select class="custom-select custom-select-sm mr-2" v-model="color_variable" @change="plot">
                     <option :value="null">(unspecified)</option>
                     <option value="__system">System ({{systems.length}})</option>
                     <option value="__toolchain">Toolchain ({{toolchains.length}})</option>
@@ -127,7 +127,7 @@
               <tr>
                 <td><label class="mr-2">Shape</label></td>
                 <td>
-                  <select class="custom-select custom-select-sm mr-2" v-model="shape" @change="plot">
+                  <select class="custom-select custom-select-sm mr-2" v-model="shape_variable" @change="plot">
                     <option :value="null">(unspecified)</option>
                     <option value="__system">System ({{systems.length}})</option>
                     <option value="__toolchain">Toolchain ({{toolchains.length}})</option>
@@ -189,14 +189,13 @@ export default defineComponent({
     const test = ref(null)
     const system = ref(null)
     const toolchain = ref(null)
-    const variable = ref(null)
-    const value_name = ref('')          // XXX get rid of value_name and use variable instead?
-    const value_unit = ref('');
+    const y_variable = ref(null)
+    const y_unit = ref('');
     const x = ref('time')
     const y_logscale = ref(false)
     const y_q1_median_q3 = ref(false)
-    const color = ref('__system')
-    const shape = ref('__toolchain')
+    const color_variable = ref('__system')
+    const shape_variable = ref('__toolchain')
     const visible_def = ref(null);
     const clipboard_path = ref('(clipboard)')
     let currentPlotSpec = null;
@@ -232,18 +231,12 @@ export default defineComponent({
     // XXX make dynamic
     let x_value = "timestamp";
     //let x_value = "__system";
-    let y_value = "bandwidth";
-
-    let color_variable = "__system";
-    //let color_variable = "__toolchain";
-    //let shape_variable = "tp_launcher";
-    let shape_variable = "__toolchain";
+    //let y_value = "bandwidth";
 
     let title = "";
     let subtitle = "";
     //let x_label = x_value == "timestamp" ? "Time" : x_value;
     //let y_label = y_value;
-    let y_unit = "<unknown>";
     let log_scale_y = false;
     let statistics_box_plot = false;    // Only for beeswarm plot
 
@@ -307,9 +300,9 @@ export default defineComponent({
             if (toolchains.value.length == 1)
               toolchain.value = toolchains.value[0];
 
-            variable.value = variables.value[0];
+            y_variable.value = variables.value[0];
             if (variables.value.find((e) => e == "time_run"))
-              variable.value = "time_run";
+              y_variable.value = "time_run";
 
             let params = new Map<string,string[]>();
             parameters.value.forEach(item => {
@@ -317,13 +310,13 @@ export default defineComponent({
             });
             parameterValues.value = params;
 
-            value_name.value = variable.value;            
-
             plot();
           })
       });
     }
 
+    // Create the D3 elements that make up the plot. These will get updated with
+    // actual data later.
     function setup_plot()
     {
         console.log('setup_plot()');
@@ -360,9 +353,6 @@ export default defineComponent({
           .call(y_axis)
           //.call(g => g.select(".domain").remove())            // Remove the vertical line
           ;    
-
-        // Color and shape mapping
-        let color_map = {};
 
         //
         // Tooltip for markers
@@ -448,51 +438,123 @@ export default defineComponent({
             ;
     }
 
-    
-    function plot() {
-
-      console.log('plot()')
-
-      // Need to find first record that matches current system, toolchain, variable setting,
-      // to determine value unit
-      // XXX the unit for each variable should really be provided by the API
-
-      const unit_element = currentRecords.value.find(e => {        
-        if ((system.value === null || e.__system == system.value)
-            && (toolchain.value === null || e.__toolchain == toolchain.value)
-            && e.pv_name == variable.value)
-        {
-            return e.pv_unit;
-        }
-      })
-      
-      // XXX For some reason, even when returning a string we still get
-      // a proxy back from find()
-      const current_unit = toRaw(unit_element).pv_unit;
-      
-      // XXX Filter the test records based on system, toolchain and parameter values chosen by the user (if any)
-
-      /* title
-
-      let title = [`${group.value} • ${test.value}`, `${variable.value} (${current_unit})`];
-      if (system.value)
-        title[0] += ` • ${system.value}`;
-      if (toolchain.value)
-        title[0] += ` • ${toolchain.value}`;
-
-      if (parameterValues.value)
-      {
-        Object.keys(parameterValues.value).forEach(param_name => {
-          const param_value = parameterValues.value[param_name];
-          if (param_value) {
-            title[0] += ` • ${toRaw(param_name)}=${toRaw(param_value)}`;
-          }
-        });
-      }
-      */
+    function sorted_unique_values(records, attribute)
+    {
+        return [...new Set(records.map(r => r[attribute]))].sort();
     }
 
-    //navigator.clipboard.writeText(JSON.stringify(currentPlotSpec, null, 2));      
+    // Filter data, based on user selection
+    function filter_data()
+    {
+        console.log('filter_data()')
+
+        // Keep only records for the selected Y value
+        console.log(`filtering ${currentRecords.value.length} records on variable "${y_variable.value}"`)
+        console.log(currentRecords.value)
+        let matching_records = currentRecords.value.filter(
+            r => r.pv_name == y_variable.value
+            // XXX debug:
+            //&& r.__system == "snellius:thin"
+            //&&  r.__toolchain == "eb-foss-mpi"
+            //&& r.tp_constraint == "intra-node"
+            ); 
+
+        console.log(`${matching_records.length} records for variable ${y_variable.value}`);
+        console.log(matching_records);
+
+        // Throw out all records with null values    
+        filtered_records = matching_records.filter(r => r.pv_value != null && !isNaN(+r.pv_value));
+        console.log(`${filtered_records.length} records left with non-null/non-NaN pv_value`);
+        console.log(filtered_records);
+
+        // Determine value unit by looking at the first filtered record
+        y_unit.value = matching_records[0].pv_unit;
+
+        // Check which parameters are present and have a non-null value
+        // XXX is it enough to only check the first record? probably not
+        let params_present = new Set();
+        filtered_records.forEach(function(record) 
+        {
+            for (const key in record)
+            {
+                if (!key.startsWith("tp_"))
+                    continue;
+                if (record[key])
+                    params_present.add(key);
+            }
+        });
+
+        filtered_parameters = Array.from(params_present).sort();
+        console.log('filtered_parameters', filtered_parameters);
+
+        // XXX UTC?
+        // %Q = milliseconds since unix epoch, %s = seconds since unix epoch
+        //const parse_timestamp = d3.timeParse("%Y-%m-%dT%H:%M:%S");
+        overall_time_extent = d3.extent(filtered_records.map(r => r.timestamp));
+        console.log('overall time extent', overall_time_extent);
+
+        if (x_value != "timestamp")
+        {
+            overall_x_categories = sorted_unique_values(filtered_records, x_value);
+            console.log('overall_x_categories', overall_x_categories);
+        }
+
+        overall_value_extent = d3.extent(filtered_records.map(r => +r.pv_value));
+        console.log('overall value extent', overall_value_extent);
+
+        // XXX update to actually occurring values in the filtered records!
+        // XXX asserts len(shape_occurring_values) <= len(symbol_order), etc
+        color_categories = sorted_unique_values(filtered_records, color_variable.value);
+        console.log('color categories', color_categories);
+
+        shape_categories = sorted_unique_values(filtered_records, shape_variable.value);
+        console.log('shape categories', shape_categories);
+    }
+
+    function plot() 
+    {
+        console.log('plot()')
+
+        // XXX Filter the test records based on system, toolchain and parameter values chosen by the user (if any)
+        filter_data();
+
+        /*
+        // Need to find first record that matches current system, toolchain, variable setting,
+        // to determine value unit
+        // XXX the unit for each variable should really be provided by the API
+
+        const unit_element = currentRecords.value.find(e => {        
+          if ((system.value === null || e.__system == system.value)
+              && (toolchain.value === null || e.__toolchain == toolchain.value)
+              && e.pv_name == y_variable.value)
+          {
+              return e.pv_unit;
+          }
+        })
+        
+        // XXX For some reason, even when returning a string we still get
+        // a proxy back from find()
+        const current_unit = toRaw(unit_element).pv_unit;
+        */
+
+        title = `${test_group} &bull; ${test_name}`;
+        subtitle = `${y_variable.value} (${y_unit.value})`;
+
+        if (parameterValues.value)
+        {
+            Object.keys(parameterValues.value).forEach(param_name => {
+              const param_value = parameterValues.value[param_name];
+              if (param_value) {
+                title += ` • ${toRaw(param_name)}=${toRaw(param_value)}`;
+              }
+            });
+        }
+
+        svg.select("#title")
+            .html(title);
+        svg.select("#subtitle")
+            .html(subtitle);
+    }
 
     function serialize_svg() 
     {
@@ -569,14 +631,13 @@ export default defineComponent({
       test,
       system,
       toolchain,
-      variable,
-      value_name,
-      value_unit,
+      y_variable,
+      y_unit,
       x,
       y_logscale,
       y_q1_median_q3,
-      color,
-      shape,
+      color_variable,
+      shape_variable,
       visible_def,
       clipboard_path,
       groupChanged,
