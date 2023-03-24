@@ -10,7 +10,13 @@
             <div class="mr-1">
               <button class="btn w-100 h-75 m-1" style="width:170px;" :class="[fetchingData ? 'btn-danger' : 'btn-success']" @click="plot" :disabled="fetchingData">{{ fetchingData ? "Fetching data..." : "Re-plot" }}</button>
             </div>
-          </div>      
+          </div>
+
+          <div class="d-flex card shadow flex-grow-0 m-1 p-1">
+            <label class="mr-1 p-0 mb-0 mt-3">{{store.state.reframe.currentRecords.length}} records retrieved, {{num_matching_records}} match Y variable</label>
+            <label class="mr-1 p-0 mb-0 mt-0">XXX num left after filtering</label>
+            <label class="mr-1 p-0 mt-0">{{num_ignored_records > 0 ? `${num_ignored_records} records ignored (null or NaN value)` : "&nbsp;"}}</label>
+          </div>
 
           <div class="d-flex card shadow flex-grow-0 m-1 p-1">
             <label class="mr-1"><b>Test selection</b></label>
@@ -33,45 +39,7 @@
                   </select>
                 </td>
               </tr>
-            </table>            
-            <label class="mr-1 p-2">{{store.state.reframe.currentRecords.length}} records retrieved</label>
-          </div>
-
-          <div class="d-flex card shadow flex-grow-0 m-1 p-1">
-            <label class="mr-1"><b>Filtering</b></label>
-            <table>
-              <tr>
-                <td><label class="mr-1">System</label></td>
-                <td>
-                  <select class="custom-select custom-select-sm mr-2" v-model="system" @change="plot">
-                    <option :value="null" v-if="systems.length > 1">*</option>
-                    <option v-for="item in systems" :key="item.key">{{item.key}}</option>
-                  </select>
-                </td>
-                <td><label class="mr-1">({{systems.length}})</label></td>
-              </tr>
-              <tr>
-                <td><label class="mr-1">Toolchain</label></td>
-                <td>
-                  <select class="custom-select custom-select-sm mr-2" v-model="toolchain" @change="plot">
-                    <option :value="null" v-if="toolchains.length > 1">*</option>
-                    <option v-for="item in toolchains" :key="item">{{item}}</option>
-                  </select>
-                </td>
-                <td><label class="mr-1">({{toolchains.length}})</label></td>
-              </tr>
-              <!-- available parameters are dynamic per test -->
-              <tr v-for="parameter in parameters" :key=parameter.key>
-                <td><label class="mr-1">{{parameter.key}}</label></td>
-                <!-- xxx set v-model -->
-                <select class="custom-select custom-select-sm mr-2" v-model="parameterValues[parameter.key]" @change="plot">
-                    <option :value="null" v-if="parameter.values.length > 1">*</option>
-                    <option v-for="paramvalue in parameter.values" :key="paramvalue">{{paramvalue}}</option>
-                </select>
-                <td><label class="mr-1">({{parameter.values.length}})</label></td>
-              </tr>
             </table>
-            <label class="mr-1 p-2">{{num_filtered_records}} records plotted ({{num_ignored_records}} ignored)</label>
           </div>
 
           <div class="d-flex card shadow flex-grow-0 m-1 p-1">
@@ -141,6 +109,42 @@
           </div>
 
           <div class="d-flex card shadow flex-grow-0 m-1 p-1">
+            <label class="mr-1"><b>Filtering</b></label>
+            <table>
+              <tr>
+                <td><label class="mr-1">System</label></td>
+                <td>
+                  <select class="custom-select custom-select-sm mr-2" v-model="system" @change="plot">
+                    <option :value="null" v-if="systems.length > 1">*</option>
+                    <option v-for="item in systems" :key="item.key">{{item.key}}</option>
+                  </select>
+                </td>
+                <td><label class="mr-1">({{systems.length}})</label></td>
+              </tr>
+              <tr>
+                <td><label class="mr-1">Toolchain</label></td>
+                <td>
+                  <select class="custom-select custom-select-sm mr-2" v-model="toolchain" @change="plot">
+                    <option :value="null" v-if="toolchains.length > 1">*</option>
+                    <option v-for="item in toolchains" :key="item">{{item}}</option>
+                  </select>
+                </td>
+                <td><label class="mr-1">({{toolchains.length}})</label></td>
+              </tr>
+              <!-- available parameters are dynamic per test -->
+              <tr v-for="parameter in parameters" :key=parameter.key>
+                <td><label class="mr-1">{{parameter.key}}</label></td>
+                <!-- xxx set v-model -->
+                <select class="custom-select custom-select-sm mr-2" v-model="parameterValues[parameter.key]" @change="plot">
+                    <option :value="null" v-if="parameter.values.length > 1">*</option>
+                    <option v-for="paramvalue in parameter.values" :key="paramvalue">{{paramvalue}}</option>
+                </select>
+                <td><label class="mr-1">({{parameter.values.length}})</label></td>
+              </tr>
+            </table>
+          </div>
+
+          <div class="d-flex card shadow flex-grow-0 m-1 p-1">
             <div class="d-flex mt-1 mb-1 mr-0">
                 <button class="btn btn-sm w-1 m-0 btn-dark mr-1" style="width:170px;" @click="saveAs(serialize_svg(),'export.svg')">Save to SVG</button>
                 <button class="btn btn-sm w-1 m-0 btn-dark mr-1" style="width:170px;" @click="rasterize('image/png').then(b => saveAs(b, 'export.png'))">Save to PNG</button>
@@ -185,6 +189,7 @@ export default defineComponent({
     const parameters : ComputedRef<Array<Parameter>> = computed(()=>store.state.reframe.parameters)
     const currentQuery = computed(()=>store.state.reframe.currentQuery)
     const currentRecords : ComputedRef<Array<Record>> = computed(()=>store.state.reframe.currentRecords)
+    const num_matching_records = ref(0);
     const num_filtered_records = ref(0);
     const num_ignored_records = ref(0);
     const group = ref(null)
@@ -458,11 +463,14 @@ export default defineComponent({
         console.log(`${matching_records.length} records for variable ${y_variable.value}`);
         console.log(matching_records);
 
+        // XXX filter on parameters
+
         // Throw out all records with null or NaN values    
         filtered_records = matching_records.filter(r => r.pv_value != null && !isNaN(+r.pv_value));
         console.log(`${filtered_records.length} records left with non-null/non-NaN pv_value`);
         console.log(filtered_records);
 
+        num_matching_records.value = matching_records.length;
         num_filtered_records.value = filtered_records.length;
         num_ignored_records.value = matching_records.length - filtered_records.length;
 
@@ -1309,6 +1317,7 @@ export default defineComponent({
       rasterize,
       saveAs,
       parameterValues,
+      num_matching_records,
       num_filtered_records,
       num_ignored_records
     } 
