@@ -204,12 +204,9 @@ export default defineComponent({
     const y_unit = ref('');
     const x_variable = ref('timestamp')
     const y_logscale = ref(false)
-    const y_q1_median_q3 = ref(false)
+    const y_q1_median_q3 = ref(false)       // Only for boxplot
     const color_variable = ref('__system')
     const shape_variable = ref('__toolchain')
-    const visible_def = ref(null);
-    const clipboard_path = ref('(clipboard)')
-    let currentPlotSpec = null;
     const parameterValues = ref(new Map<string,string[]>());
 
     const plot_width = 1200;
@@ -236,12 +233,7 @@ export default defineComponent({
     const symbol_size = 60;
     const symbol_order = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolDiamond, d3.symbolSquare];
 
-    const test_group = "OSU";
-    const test_name = "MPIPt2PtBandwidth";
-
     let title = "", subtitle = "";
-    let log_scale_y = false;
-    let statistics_box_plot = false;    // Only for beeswarm plot
 
     let all_records = [];
     let filtered_records = [];
@@ -541,13 +533,35 @@ export default defineComponent({
         // XXX Filter the test records based on system, toolchain and parameter values chosen by the user (if any)
         filter_data();
 
+        // Title
+
+        title = `${group.value} &bull; ${test.value}`;
+        subtitle = `${y_variable.value} (${y_unit.value})`;
+
+        if (parameterValues.value)
+        {
+            Object.keys(parameterValues.value).forEach(param_name => {
+              const param_value = parameterValues.value[param_name];
+              if (param_value) {
+                title += ` • ${toRaw(param_name)}=${toRaw(param_value)}`;
+              }
+            });
+        }
+
+        svg.select("#title")
+            .html(title);
+        svg.select("#subtitle")
+            .html(subtitle);
+
         // Update axes
         if (x_variable.value == "timestamp")
         {        
             // XXX timestamp local or UTC?
             full_x_domain = x_domain = overall_time_extent;
+
             x_type = d3.scaleTime;
             x_scale = x_type(x_domain, x_range_time);//.nice();
+
             // Needs to be a separate instance for the brush, as we update x_scale/y_scale in response to brushing
             brush_x_scale = x_type(x_domain, x_range_time);//.nice();
             console.log('x (time): domain ', x_domain, 'range ', x_range_time);
@@ -570,36 +584,13 @@ export default defineComponent({
         }
 
         full_y_domain = y_domain = overall_value_extent;
-        y_type = log_scale_y ? d3.scaleLog : d3.scaleLinear;
+        y_type = y_logscale.value ? d3.scaleLog : d3.scaleLinear;
         y_scale = y_type(y_domain, y_range).nice();
+        // nice() isn't always nicer when using scaleLog, but it can also be much more when not using nice()...
+        //if (!y_logscale.value)
+        //    y_scale = y_scale.nice();
         brush_y_scale = y_type(full_y_domain, y_range).nice();
         console.log('y: domain ', y_domain, 'range ', y_range);
-
-        x_axis.scale(x_scale);
-        y_axis.scale(y_scale);
-
-        g_xaxis.call(x_axis);
-        g_yaxis.call(y_axis);
-
-        // Title
-
-        title = `${test_group} &bull; ${test_name}`;
-        subtitle = `${y_variable.value} (${y_unit.value})`;
-
-        if (parameterValues.value)
-        {
-            Object.keys(parameterValues.value).forEach(param_name => {
-              const param_value = parameterValues.value[param_name];
-              if (param_value) {
-                title += ` • ${toRaw(param_name)}=${toRaw(param_value)}`;
-              }
-            });
-        }
-
-        svg.select("#title")
-            .html(title);
-        svg.select("#subtitle")
-            .html(subtitle);
 
         // Axes
 
@@ -622,7 +613,7 @@ export default defineComponent({
                 ;      
         }
 
-        if (log_scale_y)
+        if (y_logscale.value)
         {
             // Log
             y_axis = d3.axisLeft(y_scale)
@@ -636,6 +627,12 @@ export default defineComponent({
                 .tickSize(-graph_width)     // Grid lines
                 ;      
         }
+
+        x_axis.scale(x_scale);
+        y_axis.scale(y_scale);
+
+        g_xaxis.call(x_axis);
+        g_yaxis.call(y_axis);
 
         // Color and shape mapping
         // We use a fixed color scheme for system and toolchain, for easier interpretation
@@ -787,17 +784,22 @@ export default defineComponent({
                 )
                 ;
         }
-        /*
         else
         {
             // Beeswarm plot
 
-            // XXX make sure system time uses fixed sort other, and not alphabetical
+            // Hide lines
+            svg.selectAll(".plot-line")
+              .data([])
+              .join("path")
+              ;
+
+            // XXX make sure system time uses fixed sort order, and not alphabetical
 
             // Initialize marker target positions
             filtered_records.forEach(function(d) {
                 // Initial X value, will be altered by layout below in many cases
-                d.x = x_scale(d[x_value]);
+                d.x = x_scale(d[x_variable.value]);
                 // Y value based on pv_value, will stay fixed
                 d.y = y_scale(+d.pv_value);
             });
@@ -816,7 +818,7 @@ export default defineComponent({
             let statistics = [];
 
             // Layout each group separately
-            d3.flatGroup(filtered_records, r => r[x_value]).forEach(function(group, index) {
+            d3.flatGroup(filtered_records, r => r[x_variable.value]).forEach(function(group, index) {
 
                 //console.log('group', group[0]);
                 const group_value = group[0];
@@ -830,10 +832,16 @@ export default defineComponent({
                 console.log(group_records);
 
                 const min_value = +group_records[0].pv_value;
-                const max_value = +group_records[group_records.length-1].pv_value;
-                const median_value = d3.median(group_records, r => +r.pv_value);
-                const q1_value = d3.quantileSorted(group_records, 0.25, r => +r.pv_value);
-                const q3_value = d3.quantileSorted(group_records, 0.75, r => +r.pv_value);
+                const max_value = +group_records[group_records.length-1].pv_value;              
+                const median_value = d3.median(group_records, 
+                    //@ts-ignore
+                    r => +r.pv_value);
+                const q1_value = d3.quantileSorted(group_records, 0.25, 
+                    //@ts-ignore
+                    r => +r.pv_value);
+                const q3_value = d3.quantileSorted(group_records, 0.75, 
+                    //@ts-ignore
+                    r => +r.pv_value);
                 console.log(`min ${min_value}, q1 ${q1_value}, median ${median_value}, q3 ${q3_value}, max ${max_value}`);
 
                 const stats_center_x = group_records[0].x;
@@ -913,8 +921,8 @@ export default defineComponent({
                         // Generate two candidate positions based on this active marker's placement:
                         // just left-of and right-of the active marker, at the target Y value
                         const cdx = Math.sqrt(4*R2 + 16 - dy*dy);
-                        cx1 = a_x - cdx;
-                        cx2 = a_x + cdx;
+                        const cx1 = a_x - cdx;
+                        const cx2 = a_x + cdx;
                         //console.log(`candidates from ${a_idx}: cx1 ${cx1}, cx2 ${cx2}`);
 
                         placement_options.push(cx1);
@@ -924,7 +932,7 @@ export default defineComponent({
                     //console.log(`overlap ${overlap}, placement_options ${placement_options}`);
 
                     // Remove inactive markers from the active list
-                    make_inactive.forEach(function(idx) {
+                    make_inactive.forEach(function(idx: any) {
                         active_markers.splice(active_markers.indexOf(idx), 1);
                     });
 
@@ -940,7 +948,7 @@ export default defineComponent({
                         placement_options.forEach(function(cx)
                         {
                             //console.log(`testing cx ${cx}, best_abs_dx = ${best_abs_dx}`, active_markers);
-                            abs_dx = Math.abs(cx - target_x);
+                            const abs_dx = Math.abs(cx - target_x);
                             if (abs_dx >= best_abs_dx)
                             {
                                 // Don't bother, can't improve best found so far
@@ -1001,7 +1009,7 @@ export default defineComponent({
 
             const box_width = 30;
             
-            if (statistics_box_plot)
+            if (y_q1_median_q3.value)
             {
                 // XXX there must be a better way to add the different elements of a
                 // single box plot in one go...     
@@ -1075,7 +1083,21 @@ export default defineComponent({
             }
         }
 
-        */
+        if (x_variable.value == "timestamp" || !y_q1_median_q3.value)
+        {
+            // Hide any stats box plot
+            d3.select("#stats")
+                .selectAll("rect")
+                .data([])
+                .join("rect")
+                ;
+
+            d3.select("#stats")
+                .selectAll("line")
+                .data([])
+                .join("line")
+                ;
+        }
 
         // Legend
         // XXX need to assure system type order is correct, e.g. see OSU/MPIPt2ptBandwidth/Y=bandwidth
@@ -1312,8 +1334,6 @@ export default defineComponent({
       y_q1_median_q3,
       color_variable,
       shape_variable,
-      visible_def,
-      clipboard_path,
       groupChanged,
       testChanged,
       setup_plot,
@@ -1376,7 +1396,7 @@ input[type="checkbox"]
   width: auto;
 }
 
-/* plot + bruses */
+/* placement of plot + bruses */
 
 .gridlayout-wrapper {
     display: grid;
@@ -1490,6 +1510,32 @@ text.title, text.subtitle {
 
 .legend-shape-text {
   color: black;
+}
+
+
+/* Brush */
+
+rect.selection {
+    stroke: black;
+    fill: #ddd;
+    fill-opacity: 1.0;
+}
+
+.brush text {
+    font: 13px sans-serif;
+    -webkit-user-select: none; /* Safari */        
+    -moz-user-select: none; /* Firefox */
+    -ms-user-select: none; /* IE10+/Edge */
+    user-select: none; /* Standard */
+}
+
+/* Statistics box plot */
+
+.stats {
+    stroke: black;
+    stroke-width: 2;
+    shape-rendering: crispEdges;
+    pointer-events: none;
 }
 
 </style>
