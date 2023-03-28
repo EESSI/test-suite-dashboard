@@ -1,5 +1,5 @@
 <template>
-  <div class="card jobtooltip shadow p-2 align-items-start flex-column" :style="{ 'transform': tooltipTransform }">
+  <div class="card applicationtooltip shadow p-2 align-items-start flex-column" :style="{ 'transform': tooltipTransform }">
     <strong class="align-self-center"> {{ title }} </strong>
     <div class="d-flex justify-toolTipData-between align-items-start flex-row">
       <div class="d-flex align-items-start flex-column mr-1">
@@ -54,7 +54,7 @@ export default defineComponent({
 </script>
 
 <style lang="scss">
-.jobtooltip {
+.applicationtooltip {
   position:absolute!important;
   top:0;
   left:0;

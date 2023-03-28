@@ -16,6 +16,7 @@ import colors from '@/utils/colors'
 
 interface DataFormat {
   name:string, 
+  metaData: any,
   x:number,
   y:number,
   owned:boolean
@@ -60,12 +61,12 @@ export default defineComponent({
   setup(props){
     const store = useStore()
 
-    const activeJob = computed(()=> {
-      return store.state.ear.activeJob      
+    const activeApplication = computed(()=> {
+      return store.state.ear.activeApplication      
     })
 
-    const hoverJob = computed(()=> {
-      return store.state.ear.hoverJob      
+    const hoverApplication = computed(()=> {
+      return store.state.ear.hoverApplication      
     })
 
     const pointOpacityTransparent = 0.7
@@ -286,9 +287,9 @@ export default defineComponent({
       updatePlot(props.scatterData as Array<DataFormat>)
     })
 
-    watch(()=> activeJob.value, colorScatterPoints)
+    watch(()=> activeApplication.value, colorScatterPoints)
 
-    watch(()=> hoverJob.value, colorScatterPoints)
+    watch(()=> hoverApplication.value, colorScatterPoints)
 
     function zoomed({transform}) {
       const zx = transform.rescaleX(x).interpolate(d3.interpolateRound);
@@ -375,18 +376,18 @@ export default defineComponent({
 
         scatterpoints
           .selectAll<SVGCircleElement, DataFormat>("circle")
-          .classed("focus",(d: DataFormat)=>d.name==activeJob.value || d.name==hoverJob.value)
-          .attr('stroke', (d: DataFormat,i)=>d.name==activeJob.value ?
-                                             colors.active : d.name==hoverJob.value ? 
+          .classed("focus",(d: DataFormat)=>d.name==activeApplication.value?.job_id || d.name==hoverApplication.value?.job_id)
+          .attr('stroke', (d: DataFormat,i)=>d.name==activeApplication.value?.job_id ?
+                                             colors.active : d.name==hoverApplication.value?.job_id ? 
                                              colors.highlighted : d.owned ?
                                              colors.owned : colors.other)
-          .attr('fill', (d: DataFormat,i)=>d.name==activeJob.value ?
-                                             colors.active : d.name==hoverJob.value ? 
+          .attr('fill', (d: DataFormat,i)=>d.name==activeApplication.value?.job_id ?
+                                             colors.active : d.name==hoverApplication.value?.job_id ? 
                                              colors.highlighted : d.owned ?
                                              colors.owned : colors.other)
-          .attr('stroke-opacity', (d: DataFormat,i)=>d.name==activeJob.value || d.name==hoverJob.value || d.owned ?
+          .attr('stroke-opacity', (d: DataFormat,i)=>d.name==activeApplication.value?.job_id || d.name==hoverApplication.value?.job_id || d.owned ?
                                              pointOpacity : pointOpacityTransparent)
-          .attr("stroke-width", (d: DataFormat,i)=>d.name==hoverJob.value || d.name==activeJob.value?3.0/transform.k:1.5/transform.k);
+          .attr("stroke-width", (d: DataFormat,i)=>d.name==hoverApplication.value?.job_id || d.name==activeApplication.value?.job_id?3.0/transform.k:1.5/transform.k);
 
         scatterpoints
           .selectAll<SVGCircleElement, DataFormat>("circle")
@@ -395,12 +396,12 @@ export default defineComponent({
 
         scatterpoints
           .selectAll<SVGCircleElement, DataFormat>("circle")
-          .filter((d:DataFormat)=>d.name==activeJob.value)
+          .filter((d:DataFormat)=>d.name==activeApplication.value?.job_id)
           .raise()
 
         scatterpoints
           .selectAll<SVGCircleElement, DataFormat>("circle")
-          .filter((d:DataFormat)=>d.name==hoverJob.value)
+          .filter((d:DataFormat)=>d.name==hoverApplication.value?.job_id)
           .raise()
       }
     }
@@ -421,20 +422,18 @@ export default defineComponent({
             .attr("cx", d => x(d.x))
             .attr("cy", d => d.y != 0 ? y(d.y) : y(Number.MIN_VALUE))
             .on("click", (e,d)=>{
-              if(d.owned){
-                store.commit("ear/SET_ACTIVE_JOB", d.name)
-              }
+              store.commit("ear/SET_ACTIVE_APPLICATION", d.metaData)
             })
             .on("mouseover", (e,d)=>{
               store.commit("ear/SET_TOOLTIP_POS", [e.pageX, e.pageY])
-              store.commit("ear/SET_HOVER_JOB", d.name)
+              store.commit("ear/SET_HOVER_APPLICATION", d.metaData)
             })
             .on("mousemove", (e)=>{
               store.commit("ear/SET_TOOLTIP_POS", [e.pageX, e.pageY])
             })
             .on("mouseout", ()=>{
               store.commit("ear/SET_TOOLTIP_POS", [Number.MAX_VALUE, Number.MAX_VALUE])
-              store.commit("ear/SET_HOVER_JOB", undefined)
+              store.commit("ear/SET_HOVER_APPLICATION", undefined)
             });
 
         colorScatterPoints()

@@ -104,7 +104,7 @@ interface SlurmInfo {
     TRESUsageOutTot: string,
 }
 
-interface JobInfo {
+interface ApplicationInfo {
     app_name: string,
     avg_dc_power: number, 
     avg_frequency: number,
@@ -121,13 +121,19 @@ interface JobInfo {
     [key:string]: string | number | StepInfo[] | ConsumptionEquivalentsInfo[] | SlurmInfo[]
 } 
 
-interface JobRoofData {
+interface ApplicationRoofData {
   job_id: number,
+  step_id: number,
+  node_id: number,
   nodes: number,
   avg_gbs: number,
   avg_intensity: number,
   avg_gflops_per_second: number,
   avg_gflops_per_joule: number,
+  std_gbs: number,
+  std_intensity: number,
+  std_gflops_per_second: number,
+  std_gflops_per_joule: number,
   owned: boolean,
 }
 
@@ -136,11 +142,11 @@ interface Query {
 }
 
 interface EarState {
-  jobData: Array<JobInfo>,
+  applicationData: Array<ApplicationInfo>,
   currentQuery: Query,
-  activeJob: number,
-  hoverJob: number,
-  roofLineData: Array<JobRoofData>,
+  activeApplication: ApplicationRoofData,
+  hoverApplication: ApplicationRoofData,
+  roofLineData: Array<ApplicationRoofData>,
   tooltipPos: Array<number>,
 }
 
@@ -149,31 +155,31 @@ const BACKEND_URL = `${process.env.VUE_APP_EAR_BACKEND_URL}`;
 export default {
     namespaced: true,
     state: (): EarState => ({
-      jobData: new Array<JobInfo>(),
+      applicationData: new Array<ApplicationInfo>(),
       currentQuery: { ids:[] } as Query,
-      activeJob: undefined,
-      hoverJob: undefined,
-      roofLineData: new Array<JobRoofData>(),
+      activeApplication: undefined,
+      hoverApplication: undefined,
+      roofLineData: new Array<ApplicationRoofData>(),
       tooltipPos: [0,0]
     }),
     mutations: {
-      SET_JOBDATA(state, payload: Array<JobInfo>){
-        state.jobData = payload;
+      SET_APPLICATION_DATA(state, payload: Array<ApplicationInfo>){
+        state.applicationData = payload;
 
         state.roofLineData.forEach((dr)=>{
-          dr.owned = state.jobData.find((dj)=>dr.job_id==dj.job_id) ? true : false;
+          dr.owned = state.applicationData.find((dj)=>dr.job_id==dj.job_id) ? true : false;
         })
       },
       SET_CURRENT_QUERY(state, payload: Query){
         state.currentQuery = payload;
       },
-      SET_ACTIVE_JOB(state, payload: number){
-        state.activeJob = payload;
+      SET_ACTIVE_APPLICATION(state, payload: ApplicationRoofData){
+        state.activeApplication = payload;
       },
-      SET_HOVER_JOB(state, payload: number){
-        state.hoverJob = payload;
+      SET_HOVER_APPLICATION(state, payload: ApplicationRoofData){
+        state.hoverApplication = payload;
       },
-      SET_ROOFLINE_DATA(state, payload: Array<JobRoofData>){
+      SET_ROOFLINE_DATA(state, payload: Array<ApplicationRoofData>){
         state.roofLineData = payload;
       },
       SET_TOOLTIP_POS(state, payload: Array<number>){
@@ -182,8 +188,8 @@ export default {
       },
     },
     actions: {
-      get_jobdata({commit, state}, {queryData}){
-          return fetch(`${BACKEND_URL}/job-stats`, { 
+      get_applicationData({commit, state}, {queryData}){
+          return fetch(`${BACKEND_URL}/application-stats`, { 
                 method: 'POST',
                 body: JSON.stringify(queryData),
                 headers: {
@@ -198,9 +204,9 @@ export default {
                 throw new Error(`Server responded with ${response.statusText}..`)
               }
             })
-            .then((jobdata: JobInfo[])=>{
-                commit('SET_JOBDATA', jobdata)
-                return jobdata
+            .then((applicationData: ApplicationInfo[])=>{
+                commit('SET_APPLICATION_DATA', applicationData)
+                return applicationData
             })
       },
       get_roofline_data({commit}){
@@ -218,11 +224,11 @@ export default {
                 throw new Error(`Server responded with ${response.statusText}..`)
               }
             })
-            .then((rooflinedata: JobRoofData[])=>{
+            .then((rooflinedata: ApplicationRoofData[])=>{
                 commit('SET_ROOFLINE_DATA', rooflinedata)
                 return rooflinedata
             })
       }
     }
 }
-export {EarState, JobInfo, StepInfo, NodeInfo, JobRoofData, Query}
+export {EarState, ApplicationInfo, StepInfo, NodeInfo, ApplicationRoofData, Query}

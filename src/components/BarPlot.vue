@@ -37,12 +37,12 @@ export default defineComponent({
   setup(props){
     const store = useStore()
 
-    const activeJob = computed(()=> {
-      return store.state.activeJob      
+    const activeApplication = computed(()=> {
+      return store.state.activeApplication      
     })
 
-    const hoverJob = computed(()=> {
-      return store.state.hoverJob      
+    const hoverApplication = computed(()=> {
+      return store.state.hoverApplication      
     })
 
     let width = 1200
@@ -109,7 +109,7 @@ export default defineComponent({
           .attr("text-anchor", "end")
           .attr("dominant-baseline", "hanging")
           .attr("fill", "currentColor")
-          .text("Click the bar to select the job."))
+          .text("Click the bar to select the application."))
         .call(g => g.append("g")
           .attr("transform", "translate(5,0)")
           .call(g=> g.append("text")
@@ -149,28 +149,28 @@ export default defineComponent({
       updatePlot(props.barData as Array<DataFormat>)
     })
 
-    watch(()=> activeJob.value, ()=>{
+    watch(()=> activeApplication.value, ()=>{
       let bd = props.barData as Array<DataFormat>
-      if(bd.length != 0){
+      if(bd.length != 0 && activeApplication.value?.owned){
         bars
           .selectAll<SVGRectElement, DataFormat>("rect")
-          .attr('fill', (d: DataFormat,i)=>d.name==activeJob.value?colors.active:colors.owned);
+          .attr('fill', (d: DataFormat,i)=>d.name==activeApplication.value?.job_id?colors.active:colors.owned);
 
         svg.selectAll('.xaxis .tick')
-          .classed('font-weight-bold text-danger plot-text-tick', (d,i)=>props.barData[i].name==activeJob.value);          
+          .classed('font-weight-bold text-danger plot-text-tick', (d,i)=>props.barData[i].name==activeApplication.value?.job_id);          
 
       }
     })
 
-    watch(()=> hoverJob.value, ()=>{
+    watch(()=> hoverApplication.value, ()=>{
       let bd = props.barData as Array<DataFormat>
-      if(bd.length != 0){
+      if(bd.length != 0 && activeApplication.value?.owned){
         bars
           .selectAll<SVGRectElement, DataFormat>("rect")
-          .attr('fill', (d: DataFormat,i)=>d.name==activeJob.value ? colors.active : d.name==hoverJob.value?colors.highlighted:colors.owned);
+          .attr('fill', (d: DataFormat,i)=>d.name==activeApplication.value?.job_id ? colors.active : d.name==hoverApplication.value?.job_id?colors.highlighted:colors.owned);
 
         svg.selectAll('.xaxis .tick')
-          .classed('font-weight-bold text-warning plot-text-tick', (d,i)=>props.barData[i].name==hoverJob.value);          
+          .classed('font-weight-bold text-warning plot-text-tick', (d,i)=>props.barData[i].name==hoverApplication.value?.job_id);          
 
       }
     })
@@ -193,19 +193,19 @@ export default defineComponent({
           .attr("y", d => y(d.value ? d.value : 0))
           .attr("height", d => y(0) - y(d.value ? d.value : 0))
           .attr("width", x.bandwidth())
-          .attr('fill', (d,i)=>d.name==activeJob.value?colors.active:colors.owned)
+          .attr('fill', (d,i)=>d.name==activeApplication.value?.job_id?colors.active:colors.owned)
           .style('cursor', "pointer")
-          .on("click", (e,d)=>{store.commit("ear/SET_ACTIVE_JOB", d.name)})
+          .on("click", (e,d)=>{store.commit("ear/SET_ACTIVE_APPLICATION", d)})
           .on("mouseover", (e,d)=>{
             store.commit("ear/SET_TOOLTIP_POS", [e.pageX, e.pageY])
-            store.commit("ear/SET_HOVER_JOB", d.name)
+            store.commit("ear/SET_HOVER_APPLICATION", d.name)
           })
           .on("mousemove", (e)=>{
             store.commit("ear/SET_TOOLTIP_POS", [e.pageX, e.pageY])
           })
           .on("mouseout", ()=>{
             store.commit("ear/SET_TOOLTIP_POS", [Number.MAX_VALUE, Number.MAX_VALUE])
-            store.commit("ear/SET_HOVER_JOB", undefined)
+            store.commit("ear/SET_HOVER_APPLICATION", undefined)
           });
 
       svg.append("g")   
