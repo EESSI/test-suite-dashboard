@@ -553,8 +553,7 @@ export default defineComponent({
 
         // Update axes
         if (x_variable.value == "timestamp")
-        {        
-            // XXX timestamp local or UTC?
+        {                    
             full_x_domain = x_domain = overall_time_extent;
 
             x_type = d3.scaleTime;
@@ -1265,7 +1264,7 @@ export default defineComponent({
           ;        
     }
 
-    const tooltip_format_time = d3.timeFormat("%a %d/%m/%Y &bull; %H:%M:%S.%L (local time)");
+    const tooltip_format_time = d3.timeFormat("%a %d/%m/%Y &bull; %H:%M:%S.%L (UTC)");
 
     function marker_mousemove(event, d) {
         const [x, y] = d3.pointer(event, svg);
