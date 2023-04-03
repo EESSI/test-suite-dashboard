@@ -16,7 +16,7 @@
             <label class="record-stats mr-1 p-0 mb-0 mt-1">{{store.state.reframe.currentRecords.length}} records retrieved for chosen group+test</label>
             <label class="record-stats mr-1 p-0 mb-0 mt-0">{{num_matching_records}} records match Y variable "{{y_variable}}"</label>
             <label class="record-stats mr-1 p-0 mb-0 mt-0">{{num_filtered_records}} records left after filtering</label>
-            <label class="record-stats mr-1 p-0 mt-0">{{num_ignored_records > 0 ? `(${num_ignored_records} records having null/NaN value ignored)` : "No records null/NaN"}}</label>
+            <label class="record-stats mr-1 p-0 mt-0">{{num_ignored_records > 0 ? `(${num_ignored_records} records with a null/NaN value ignored)` : "&nbsp;"}}</label>
           </div>
 
           <div class="d-flex card shadow flex-grow-0 m-1 p-1">
@@ -692,13 +692,14 @@ export default defineComponent({
             // Log
             y_axis = d3.axisLeft(y_scale)
                 .tickSize(-graph_width)     // Grid lines
-                .ticks(10, "~g")
+                .ticks(10, ",~r")
                 ;
         }
         else {
             // Linear
             y_axis = d3.axisLeft(y_scale)
                 .tickSize(-graph_width)     // Grid lines
+                .ticks(10, ",~r")
                 ;      
         }
 
