@@ -13,10 +13,10 @@
           </div>
 
           <div class="d-flex card shadow flex-grow-0 m-1 p-1">
-            <label class="record-stats mr-1 p-0 mb-0 mt-1">{{store.state.reframe.currentRecords.length}} records retrieved</label>
-            <label class="record-stats mr-1 p-0 mb-0 mt-0">{{num_matching_records}} match Y variable {{y_variable}}</label>
-            <label class="record-stats mr-1 p-0 mb-0 mt-0">XXX num left after filtering</label>
-            <label class="record-stats mr-1 p-0 mt-0">{{num_ignored_records > 0 ? `${num_ignored_records} records ignored (null or NaN value)` : "No records null/NaN"}}</label>
+            <label class="record-stats mr-1 p-0 mb-0 mt-1">{{store.state.reframe.currentRecords.length}} records retrieved for chosen group+test</label>
+            <label class="record-stats mr-1 p-0 mb-0 mt-0">{{num_matching_records}} records match Y variable "{{y_variable}}"</label>
+            <label class="record-stats mr-1 p-0 mb-0 mt-0">{{num_filtered_records}} records left after filtering</label>
+            <label class="record-stats mr-1 p-0 mt-0">{{num_ignored_records > 0 ? `(${num_ignored_records} records having null/NaN value ignored)` : "No records null/NaN"}}</label>
           </div>
 
           <div class="d-flex card shadow flex-grow-0 m-1 p-1">
@@ -73,11 +73,11 @@
                 <td>&nbsp;</td>
                 <td>
                   <div class="form-checkbox form-check-inline mr-2">        
-                    <input type="checkbox" class="form-check-input" v-model="y_logscale" @change="plot">
+                    <input class="form-check-input" type="checkbox" v-model="y_logscale" @change="plot">
                     <label class="form-check-label">Log scale</label>
                   </div>
                   <div class=" form-checkbox form-check-inline mr-2">
-                    <input type="checkbox" class="form-check-input" v-model="y_q1_median_q3" :disabled="x_variable == 'timestamp'" @change="plot">
+                    <input class="form-check-input" type="checkbox" v-model="y_q1_median_q3" :disabled="x_variable == 'timestamp'" @change="plot">
                     <label class="form-check-label">Q1-Median-Q3</label>
                   </div>                   
                 </td>
@@ -240,7 +240,7 @@ export default defineComponent({
     let title = "", subtitle = "";
 
     let filtered_records = [];
-    let filtered_parameters = [];
+    let occurring_parameters = [];
 
     let overall_time_extent = [0,0];
     let overall_x_categories = [];
@@ -449,6 +449,7 @@ export default defineComponent({
         // Keep only records for the selected Y value
         console.log(`filtering ${currentRecords.value.length} records on variable "${y_variable.value}"`)
         console.log(currentRecords)
+
         let matching_records = currentRecords.value.filter(
             r => r.pv_name == y_variable.value
             // XXX debug:
@@ -462,16 +463,56 @@ export default defineComponent({
         console.log(`${matching_records.length} records for variable ${y_variable.value}`);
         console.log(matching_records);
 
-        // XXX filter on parameters
+        // Filter on parameter values chosen, if chosen
+        let parameter_value_filters = [];
 
-        // Throw out all records with null or NaN values    
-        filtered_records = matching_records.filter(r => r.pv_value != null && !isNaN(+r.pv_value));
+        if (system.value)
+        {
+            console.log(`filtering on system equal to ${system.value}`);
+            parameter_value_filters.push(r => r.__system == toRaw(system.value));
+        }
+
+        if (toolchain.value)
+        {
+            console.log(`filtering on toolchain equal to ${toolchain.value}`);
+            parameter_value_filters.push(r => r.__toolchain == toRaw(toolchain.value));
+        }
+
+        if (parameterValues.value)
+        {
+            Object.keys(parameterValues.value).forEach(param_name => {
+                const param_value = parameterValues.value[param_name];          
+                if (param_value) {
+                    //transforms.push({type: 'filter', expr: `datum["${toRaw(param_name)}"] == "${toRaw(param_value)}"`});
+                    console.log(`filtering on parameter ${toRaw(param_name)} equal to ${toRaw(param_value)}`);
+                    parameter_value_filters.push(r => r[toRaw(param_name)] == toRaw(param_value));
+                }
+            });
+        }
+
+        let matching_records2 = matching_records;
+
+        function all_true(r) {
+            return !parameter_value_filters.some(f => !f(r));
+        }
+
+        if (parameter_value_filters.length > 0)
+        {
+            console.log('filtering on chosen parameter values');
+            matching_records2 = matching_records.filter(r => all_true(r));
+            console.log(`${matching_records2.length} records left`);
+        }
+
+        // Throw out all records with null or NaN values
+        console.log('filtering on null/NaN values');
+
+        filtered_records = matching_records2.filter(r => r.pv_value != null && !isNaN(+r.pv_value));
         console.log(`${filtered_records.length} records left with non-null/non-NaN pv_value`);
         console.log(filtered_records);
 
         num_matching_records.value = matching_records.length;
         num_filtered_records.value = filtered_records.length;
-        num_ignored_records.value = matching_records.length - filtered_records.length;
+        num_ignored_records.value = matching_records2.length - filtered_records.length;
 
         // Determine value unit by looking at the first filtered record
         y_unit.value = matching_records[0].pv_unit;
@@ -489,12 +530,19 @@ export default defineComponent({
             }
         });
 
-        filtered_parameters = Array.from(params_present).sort();
-        console.log('filtered_parameters', filtered_parameters);
+        occurring_parameters = Array.from(params_present).sort();
+        console.log('occurring_parameters', occurring_parameters);
 
         const parse_timestamp = d3.utcParse("%Y-%m-%dT%H:%M:%S");
 
         filtered_records.forEach(function (r) {
+            if (r.timestamp instanceof Date)
+            {
+                // XXX Don't want to convert more than once, as we update the record below.
+                // This really should be done in the store once, when retrieving the records
+                return;
+            }
+
             const d = parse_timestamp(r.timestamp);
             if (d == null){
                 console.warn(`Failed to parse timestamp "${r.timestamp}"`);
@@ -557,6 +605,12 @@ export default defineComponent({
 
         title = `${group.value} &bull; ${test.value}`;
         subtitle = `${y_variable.value} (${y_unit.value})`;
+
+        if (system.value)
+            title += ` • ${toRaw(system.value)}`;
+
+        if (toolchain.value)
+            title += ` • ${toRaw(toolchain.value)}`;
 
         if (parameterValues.value)
         {
@@ -698,9 +752,9 @@ export default defineComponent({
             // Line plot
 
             // Each set of points for a specific (__system, __toolchain) pair will become a line.
-            // Group records by __system and __toolchain, plus any parameters on which we filter.        
+            // Group records by __system and __toolchain, plus any parameters on the data points
             let keys = [r => r.__system, r => r.__toolchain];
-            filtered_parameters.forEach(function(pname) {
+            occurring_parameters.forEach(function(pname) {
                 keys.push(r => r[pname]);
             });
 
@@ -1302,7 +1356,7 @@ export default defineComponent({
         if (!["timestamp", "__system", "__toolchain"].includes(x_variable.value))
             s += `<tr><td><b>${x_variable.value}</b>     <td>${d[x_variable.value]}</tr>`;
 
-        filtered_parameters.forEach(function(pname) {
+        occurring_parameters.forEach(function(pname) {
             s += `<tr><td><b>${pname}</b>    <td>${d[pname]}</tr>`;
         });
 
