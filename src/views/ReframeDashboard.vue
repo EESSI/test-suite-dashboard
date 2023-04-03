@@ -659,10 +659,11 @@ export default defineComponent({
 
         full_y_domain = y_domain = overall_value_extent;
         y_type = y_logscale.value ? d3.scaleLog : d3.scaleLinear;
+        // nice() isn't always "nicer" when using d3.scaleLog (e.g. lots of unused domain space), 
+        // but it can also be much worse when not using nice(), so we always use nice()...
         y_scale = y_type(y_domain, y_range).nice();
-        // nice() isn't always nicer when using scaleLog, but it can also be much more when not using nice()...
         //if (!y_logscale.value)
-        //    y_scale = y_scale.nice();
+            //y_scale = y_scale.nice();
         brush_y_scale = y_type(full_y_domain, y_range).nice();
         console.log('y: domain ', y_domain, 'range ', y_range);
 
@@ -687,21 +688,10 @@ export default defineComponent({
                 ;      
         }
 
-        if (y_logscale.value)
-        {
-            // Log
-            y_axis = d3.axisLeft(y_scale)
-                .tickSize(-graph_width)     // Grid lines
-                .ticks(10, ",~r")
-                ;
-        }
-        else {
-            // Linear
-            y_axis = d3.axisLeft(y_scale)
-                .tickSize(-graph_width)     // Grid lines
-                .ticks(10, ",~r")
-                ;      
-        }
+        y_axis = d3.axisLeft(y_scale)
+            .tickSize(-graph_width)     // Grid lines
+            .ticks(10, ",~r")
+            ;
 
         x_axis.scale(x_scale);
         y_axis.scale(y_scale);
