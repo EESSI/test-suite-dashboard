@@ -533,25 +533,6 @@ export default defineComponent({
         occurring_parameters = Array.from(params_present).sort();
         console.log('occurring_parameters', occurring_parameters);
 
-        const parse_timestamp = d3.utcParse("%Y-%m-%dT%H:%M:%S");
-
-        filtered_records.forEach(function (r) {
-            if (r.timestamp instanceof Date)
-            {
-                // XXX Don't want to convert more than once, as we update the record below.
-                // This really should be done in the store once, when retrieving the records
-                return;
-            }
-
-            const d = parse_timestamp(r.timestamp);
-            if (d == null){
-                console.warn(`Failed to parse timestamp "${r.timestamp}"`);
-                console.log(r);
-                return;
-            }
-            r.timestamp = d;
-        });
-
         overall_time_extent = d3.extent(filtered_records.map(r => r.timestamp));
         console.log('overall time extent', overall_time_extent);
 
@@ -603,7 +584,7 @@ export default defineComponent({
 
         // Title
 
-        title = `${group.value} &bull; ${test.value}`;
+        title = `${group.value} / ${test.value}`;
         subtitle = `${y_variable.value} (${y_unit.value})`;
 
         if (system.value)

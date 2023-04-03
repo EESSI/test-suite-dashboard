@@ -1,3 +1,5 @@
+import * as d3 from "d3";
+
 interface ReframeItem {
   doc_count: number,
   key: string,
@@ -247,9 +249,20 @@ export default {
           })
           .then((recordResponseData: any)=>{
             const records = []
+            const parse_timestamp = d3.utcParse("%Y-%m-%dT%H:%M:%S")
+            const int_variables = ['tp_array_size', 'tp_messagesize', 'tp_N', 'tp_nnodes', 'tp_num_subdomains', 'tp_omp_threads', 'tp_size']
             recordResponseData.forEach((timeseries)=>{
-              records.push(timeseries.timeseries.map((record)=>{
-                return {...record, ...{'__system':timeseries.system, '__toolchain':timeseries.environment, '__variable':timeseries.prefvar}}
+              records.push(timeseries.timeseries.map((record) => {
+                // XXX is timeseries.prefvar ever set in the API results?
+                const r = {...record, ...{'__system':timeseries.system, '__toolchain':timeseries.environment, '__variable':timeseries.prefvar}}
+                // String to Date
+                r.timestamp = parse_timestamp(r.timestamp)
+                // Convert string to int
+                int_variables.forEach(varname => {
+                    if (varname in r)
+                        r[varname] = parseInt(r[varname]);
+                })
+                return r
               }))
             })
             commit('SET_CURRENT_RECORDS', records.flat(1))
