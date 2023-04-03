@@ -13,9 +13,10 @@
           </div>
 
           <div class="d-flex card shadow flex-grow-0 m-1 p-1">
-            <label class="mr-1 p-0 mb-0 mt-3">{{store.state.reframe.currentRecords.length}} records retrieved, {{num_matching_records}} match Y variable</label>
-            <label class="mr-1 p-0 mb-0 mt-0">XXX num left after filtering</label>
-            <label class="mr-1 p-0 mt-0">{{num_ignored_records > 0 ? `${num_ignored_records} records ignored (null or NaN value)` : "&nbsp;"}}</label>
+            <label class="record-stats mr-1 p-0 mb-0 mt-1">{{store.state.reframe.currentRecords.length}} records retrieved</label>
+            <label class="record-stats mr-1 p-0 mb-0 mt-0">{{num_matching_records}} match Y variable {{y_variable}}</label>
+            <label class="record-stats mr-1 p-0 mb-0 mt-0">XXX num left after filtering</label>
+            <label class="record-stats mr-1 p-0 mt-0">{{num_ignored_records > 0 ? `${num_ignored_records} records ignored (null or NaN value)` : "No records null/NaN"}}</label>
           </div>
 
           <div class="d-flex card shadow flex-grow-0 m-1 p-1">
@@ -43,7 +44,8 @@
           </div>
 
           <div class="d-flex card shadow flex-grow-0 m-1 p-1">
-            <label class="mr-1"><b>Plotting</b></label>
+            <label class="mr-1 mb-0"><b>Plotting</b></label>
+            <label class="record-stats mr-1 p-0 mb-1 mt-0">{{num_filtered_records}} data points</label>
             <table>
               <tr>
                 <td><label class="mr-1">X</label></td>
@@ -508,6 +510,18 @@ export default defineComponent({
         if (x_variable.value != "timestamp")
         {
             overall_x_categories = sorted_unique_values(filtered_records, x_variable.value);
+
+            if (x_variable.value == "__system")
+            {
+                // Order categories by the fixed system type order
+                overall_x_categories.sort((a,b) => system_type_order.indexOf(a) - system_type_order.indexOf(b));
+            }
+            else if (x_variable.value == "__toolchain")
+            {
+                // Order categories by the fixed system type order
+                overall_x_categories.sort((a,b) => toolchain_type_order.indexOf(a) - toolchain_type_order.indexOf(b));
+            }
+
             console.log('overall_x_categories', overall_x_categories);
         }
 
@@ -573,6 +587,7 @@ export default defineComponent({
         }
         else
         {
+            // Ordinal X scale
             full_x_domain = x_domain = overall_x_categories;
 
             const sep = graph_width / overall_x_categories.length;
@@ -1362,6 +1377,7 @@ html, body{
   overflow: hidden;
   padding: 0;
   margin: 0;
+  font: sans-serif;
 }
 
 /*
@@ -1534,6 +1550,10 @@ rect.selection {
     -moz-user-select: none; /* Firefox */
     -ms-user-select: none; /* IE10+/Edge */
     user-select: none; /* Standard */
+}
+
+.record-stats {
+    font: 13px sans-serif;
 }
 
 </style>

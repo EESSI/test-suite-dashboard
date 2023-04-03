@@ -205,13 +205,13 @@ const toolchain_type_colors = ['#5cb200', '#0068b5', '#5cb200', '#0068b5'];
 const symbol_size = 60;
 const symbol_order = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolDiamond, d3.symbolSquare];
 
-const test_group = "OSU";
-const test_name = "MPIPt2PtBandwidth";
+const test_group = "CUDA";
+const test_name = "CUBLAS_XGEMM";
 
 // XXX make dynamic
 let x_value = "timestamp";
 //let x_value = "__system";
-let y_value = "bandwidth";
+let y_value = "time_compile";
 
 let color_variable = "__system";
 //let color_variable = "__toolchain";
@@ -1538,7 +1538,7 @@ async function retrieve_records(group, test)
         //console.log(active_urls);
     }
 
-    console.log('got data');
+    console.log(`got data, ${all_records.length} records`);
     update_data(all_records);
 
     setup_plot();
