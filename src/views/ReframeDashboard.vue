@@ -455,7 +455,7 @@ export default defineComponent({
             //&& r.tp_constraint == "intra-node"
             );
 
-        // XXX at this point the invidual records are Proxy's, which isn't really needed,
+        // XXX at this point the individual records are Proxy's, which isn't really needed,
         // but don't see a good way around that
         console.log(`${matching_records.length} records for variable ${y_variable.value}`);
         console.log(matching_records);
@@ -475,7 +475,6 @@ export default defineComponent({
         y_unit.value = matching_records[0].pv_unit;
 
         // Check which parameters are present and have a non-null value
-        // XXX is it enough to only check the first record? probably not
         let params_present = new Set();
         filtered_records.forEach(function(record) 
         {
@@ -515,9 +514,18 @@ export default defineComponent({
         overall_value_extent = d3.extent(filtered_records.map(r => +r.pv_value));
         console.log('overall value extent', overall_value_extent);
 
-        // XXX update to actually occurring values in the filtered records!
         // XXX asserts len(shape_occurring_values) <= len(symbol_order), etc
         color_categories = sorted_unique_values(filtered_records, color_variable.value);
+        if (color_variable.value == "__system")
+        {
+            // Order categories by the fixed system type order
+            color_categories.sort((a,b) => system_type_order.indexOf(a) - system_type_order.indexOf(b));
+        }
+        else if (color_variable.value == "__toolchain")
+        {
+            color_categories.sort((a,b) => toolchain_type_order.indexOf(a) - toolchain_type_order.indexOf(b));
+        }
+
         console.log('color categories', color_categories);
 
         shape_categories = sorted_unique_values(filtered_records, shape_variable.value);
@@ -632,7 +640,7 @@ export default defineComponent({
         g_yaxis.call(y_axis);
 
         // Color and shape mapping
-        // We use a fixed color scheme for system and toolchain, for easier interpretation
+        // We use a fixed color scheme for system and toolchain, for meaningful and consistent interpretation
         
         let color_map = {};
         if (color_variable.value == "__system")
