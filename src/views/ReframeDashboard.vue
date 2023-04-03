@@ -1183,25 +1183,38 @@ export default defineComponent({
 
         // XXX consistent shape order in legend and shape-node-type pairing?
 
+        let legend_captions = [];
+        let shape_y = 0;
+
         // Color and shape legend caption
         let color_legend_variable = color_variable.value;
-        if (color_variable.value == "__system")
-            color_legend_variable = "System";
-        else if (color_variable.value == "__toolchain")
-            color_legend_variable = "Toolchain";
+        if (color_variable.value)
+        {
+            if (color_variable.value == "__system")
+                color_legend_variable = "System";
+            else if (color_variable.value == "__toolchain")
+                color_legend_variable = "Toolchain";
+
+            legend_captions.push(color_legend_variable);
+            shape_y = (color_legend_indices.length+2)*legend_item_height;
+        }
 
         let shape_legend_variable = shape_variable.value;
-        if (shape_variable.value == "__system")
-            shape_legend_variable = "System";
-        else if (shape_variable.value == "__toolchain")
-            shape_legend_variable = "Toolchain";
+        if (shape_variable.value)
+        {
+            if (shape_variable.value == "__system")
+                shape_legend_variable = "System";
+            else if (shape_variable.value == "__toolchain")
+                shape_legend_variable = "Toolchain";
 
-        const shape_y = (color_legend_indices.length+2)*legend_item_height;
+            legend_captions.push(shape_legend_variable);
+        }
 
+        // Caption(s)
         legend_group
             .selectAll(".legend-caption")
             // XXX little convoluted to it this way, but okay
-            .data([color_legend_variable, shape_legend_variable])
+            .data(legend_captions)
             .join("text")
                 .attr("class", "legend-caption")
                 .attr("x", 0)
@@ -1209,53 +1222,83 @@ export default defineComponent({
                 .text(d => d)
             ;
 
-        // Color block and text
-        legend_group
-          .selectAll(".legend-color-block")      
-          .data(color_legend_indices)
-          .join("rect")
-              .attr("class", "legend-color-block")
-              .attr("x", 0)
-              .attr("y", i => legend_item_height*(i+1) - 0.5*legend_color_block_height)
-              .attr("width", legend_color_block_width)
-              .attr("height", legend_color_block_height)
-              .attr("fill", i => color_legend_entries[i][0])
-          ;
+        if (color_variable.value)
+        {
+            // Color block and text
+            legend_group
+              .selectAll(".legend-color-block")
+              .data(color_legend_indices)
+              .join("rect")
+                  .attr("class", "legend-color-block")
+                  .attr("x", 0)
+                  .attr("y", i => legend_item_height*(i+1) - 0.5*legend_color_block_height)
+                  .attr("width", legend_color_block_width)
+                  .attr("height", legend_color_block_height)
+                  .attr("fill", i => color_legend_entries[i][0])
+              ;
 
-        legend_group
-          .selectAll(".legend-color-text")
-          .data(color_legend_indices)
-          .join("text")
-              .attr("class", "legend-color-text")
-              .attr("dominant-baseline", "middle")
-              .attr("x", legend_color_block_width+8)
-              .attr("y", i => legend_item_height*(i+1))
-              .text(i => color_legend_entries[i][1])
-          ;
+            legend_group
+              .selectAll(".legend-color-text")
+              .data(color_legend_indices)
+              .join("text")
+                  .attr("class", "legend-color-text")
+                  .attr("dominant-baseline", "middle")
+                  .attr("x", legend_color_block_width+8)
+                  .attr("y", i => legend_item_height*(i+1))
+                  .text(i => color_legend_entries[i][1])
+              ;
+        }
+        else
+        {
+            legend_group
+              .selectAll(".legend-color-block")
+              .remove()
+              ;
+
+            legend_group
+              .selectAll(".legend-color-text")
+              .remove()
+              ;
+        }
 
         // Shape blocks and text
-        legend_group
-          .selectAll(".legend-shape-block")      
-          .data(shape_indices)
-          .join("path")
-              .attr("class", "legend-shape-block")
-              .attr("transform", i => `translate(10, ${shape_y + (i+1)*legend_item_height})`)
-              .attr("d", i => symbol_generator_map[shape_categories[i]]())
-              .attr("stroke", "#999")
-              .attr("stroke-width", 2)
-              .attr("fill", "none")
-          ;
+        if (shape_variable.value)
+        {
+            legend_group
+              .selectAll(".legend-shape-block")
+              .data(shape_indices)
+              .join("path")
+                  .attr("class", "legend-shape-block")
+                  .attr("transform", i => `translate(10, ${shape_y + (i+1)*legend_item_height})`)
+                  .attr("d", i => symbol_generator_map[shape_categories[i]]())
+                  .attr("stroke", "#999")
+                  .attr("stroke-width", 2)
+                  .attr("fill", "none")
+              ;
 
-        legend_group
-          .selectAll(".legend-shape-text")
-          .data(shape_indices)
-          .join("text")
-              .attr("class", "legend-shape-text")
-              .attr("dominant-baseline", "middle")
-              .attr("x", legend_color_block_width+8)
-              .attr("y", i => shape_y + legend_item_height*(i+1))
-              .text(i => shape_categories[i])
-          ;
+            legend_group
+              .selectAll(".legend-shape-text")
+              .data(shape_indices)
+              .join("text")
+                  .attr("class", "legend-shape-text")
+                  .attr("dominant-baseline", "middle")
+                  .attr("x", legend_color_block_width+8)
+                  .attr("y", i => shape_y + legend_item_height*(i+1))
+                  .text(i => shape_categories[i])
+              ;
+        }
+        else
+        {
+            legend_group
+              .selectAll(".legend-shape-block")
+              .remove()
+              ;
+
+            legend_group
+              .selectAll(".legend-shape-text")
+              .remove()
+              ;              
+        }
     }
 
     function serialize_svg() 
