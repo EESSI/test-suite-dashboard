@@ -114,7 +114,7 @@
               <tr>
                 <td><label class="mr-1">System</label></td>
                 <td>
-                  <select v-if="systems.length > 1">class="custom-select custom-select-sm mr-2" v-model="system" @change="plot">
+                  <select v-if="systems.length > 1" class="custom-select custom-select-sm mr-2" v-model="system" @change="plot">
                     <option :value="null">*</option>
                     <option v-for="item in systems" :key="item.key">{{item.key}}</option>
                   </select>
@@ -125,7 +125,7 @@
               <tr>
                 <td><label class="mr-1">Toolchain</label></td>
                 <td>
-                  <select v-if="toolchains.length > 1">class="custom-select custom-select-sm mr-2" v-model="toolchain" @change="plot">
+                  <select v-if="toolchains.length > 1" class="custom-select custom-select-sm mr-2" v-model="toolchain" @change="plot">
                     <option :value="null">*</option>
                     <option v-for="item in toolchains" :key="item">{{item}}</option>
                   </select>
