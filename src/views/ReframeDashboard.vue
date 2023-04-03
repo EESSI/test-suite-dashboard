@@ -138,7 +138,7 @@
               <!-- available parameters are dynamic per test -->
               <tr v-for="parameter in parameters" :key=parameter.key>
                 <td><label class="mr-1">{{parameter.key}}</label></td>
-                <select v-if="parameter.values.length > 1" class="custom-select custom-select-sm mr-2" v-model="parameterValues[parameter.key]" @change="plot">
+                <select v-if="parameter.values.length > 1" class="custom-select custom-select-sm mr-2" v-model="selected_parameter_value[parameter.key]" @change="plot">
                     <option :value="null" v-if="parameter.values.length > 1">*</option>
                     <option v-for="paramvalue in parameter.values" :key="paramvalue">{{paramvalue}}</option>
                 </select>
@@ -211,7 +211,7 @@ export default defineComponent({
     const y_q1_median_q3 = ref(false)       // Only for boxplot
     const color_variable = ref('__system')
     const shape_variable = ref('__toolchain')
-    const parameterValues = ref(new Map<string,string[]>());
+    const selected_parameter_value = ref(new Map<string,any>());
 
     const plot_width = 1200;
     const plot_height = 700;
@@ -302,11 +302,17 @@ export default defineComponent({
             if (variables.value.find((e) => e == "time_run"))
               y_variable.value = "time_run";
 
-            let params = new Map<string,string[]>();
+            let params = new Map<string,any>();
             parameters.value.forEach(item => {
               params.set(item.key, toRaw(item.values));
+              if (item.values.length > 1)
+                params[item.key] = null;    // *
+              else if (item.values.length == 1)
+                params[item.key] = item.values[0];
+              else
+                console.warn(`Parameter ${item.key} does not list any values`)
             });
-            parameterValues.value = params;
+            selected_parameter_value.value = params;
 
             plot();
           })
@@ -478,12 +484,11 @@ export default defineComponent({
             parameter_value_filters.push(r => r.__toolchain == toRaw(toolchain.value));
         }
 
-        if (parameterValues.value)
+        if (selected_parameter_value.value)
         {
-            Object.keys(parameterValues.value).forEach(param_name => {
-                const param_value = parameterValues.value[param_name];          
+            Object.keys(selected_parameter_value.value).forEach(param_name => {
+                const param_value = selected_parameter_value.value[param_name];
                 if (param_value) {
-                    //transforms.push({type: 'filter', expr: `datum["${toRaw(param_name)}"] == "${toRaw(param_value)}"`});
                     console.log(`filtering on parameter ${toRaw(param_name)} equal to ${toRaw(param_value)}`);
                     parameter_value_filters.push(r => r[toRaw(param_name)] == toRaw(param_value));
                 }
@@ -593,10 +598,10 @@ export default defineComponent({
         if (toolchain.value)
             title += ` • ${toRaw(toolchain.value)}`;
 
-        if (parameterValues.value)
+        if (selected_parameter_value.value)
         {
-            Object.keys(parameterValues.value).forEach(param_name => {
-              const param_value = parameterValues.value[param_name];
+            Object.keys(selected_parameter_value.value).forEach(param_name => {
+              const param_value = selected_parameter_value.value[param_name];
               if (param_value) {
                 title += ` • ${toRaw(param_name)}=${toRaw(param_value)}`;
               }
@@ -1424,7 +1429,7 @@ export default defineComponent({
       serialize_svg,
       rasterize,
       saveAs,
-      parameterValues,
+      selected_parameter_value,
       num_matching_records,
       num_filtered_records,
       num_ignored_records
