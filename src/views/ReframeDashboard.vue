@@ -769,7 +769,7 @@ export default defineComponent({
         if (x_variable.value == "timestamp")
         {
             // Time
-            const format = d3.timeFormat('%d/%m/%y');
+            const format = d3.timeFormat('%d %b %y');
             x_axis = d3.axisBottom(x_scale)
                 //.ticks(PLOT_WIDTH / 80)
                 .tickSize(-GRAPH_HEIGHT)    // Grid lines
