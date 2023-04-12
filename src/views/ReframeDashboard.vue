@@ -213,31 +213,31 @@ export default defineComponent({
     const shape_variable = ref('__toolchain')
     const selected_parameter_value = ref(new Map<string,any>());
 
-    const plot_width = 1200;
-    const plot_height = 700;
+    const PLOT_WIDTH = 1200;
+    const PLOT_HEIGHT = 700;
 
-    const plot_margin_top = 50; 
-    const plot_margin_bottom = 40;
-    const plot_margin_left = 80;
-    const plot_margin_right = 200;
+    const PLOT_MARGIN_TOP = 50;
+    const PLOT_MARGIN_BOTTOM = 40;
+    const PLOT_MARGIN_LEFT = 80;
+    const PLOT_MARGIN_RIGHT = 200;
 
-    const graph_width = plot_width - plot_margin_left - plot_margin_right;
-    const graph_height = plot_height - plot_margin_bottom - plot_margin_top;
+    const GRAPH_WIDTH = PLOT_WIDTH - PLOT_MARGIN_LEFT - PLOT_MARGIN_RIGHT;
+    const GRAPH_HEIGHT = PLOT_HEIGHT - PLOT_MARGIN_BOTTOM - PLOT_MARGIN_TOP;
 
     // Well-defined (and fixed) colors per system node type and toolchain, for consistency and easy interpretation
-    const system_type_order = ['snellius:thin', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
-    const system_type_colors = ['#377eb8', '#984ea3', '#4daf4a', '#ff7f00', '#e41a1c'];
+    const SYSTEM_TYPE_ORDER = ['snellius:thin', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
+    const SYSTEM_TYPE_COLORS = ['#377eb8', '#984ea3', '#4daf4a', '#ff7f00', '#e41a1c'];
     // XXX handle colors for other types of data
 
-    const toolchain_type_order = ['eb-foss', 'eb-intel', 'eb-foss-mpi', 'eb-intel-mpi'];
+    const TOOLCHAIN_TYPE_ORDER = ['eb-foss', 'eb-intel', 'eb-foss-mpi', 'eb-intel-mpi'];
     // XXX assumes we won't plot eb-foss and eb-foss-mpi in the same graph, as they use the same color
-    const toolchain_type_colors = ['#5cb200', '#0068b5', '#5cb200', '#0068b5'];
-    // XXX handle other toolchains
+    const TOOLCHAIN_TYPE_COLORS = ['#5cb200', '#0068b5', '#5cb200', '#0068b5'];
+    // XXX handle other toolchains, if any
 
     const SYMBOL_SIZE = 60;
     const SYMBOL_ORDER = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolDiamond, d3.symbolSquare];
 
-    // XXX yuck, duplicated in ReframeModule.ts
+    // Duplicated in ReframeModule.ts, for consistency
     const INT_PARAMETERS = ['tp_array_size', 'tp_messagesize', 'tp_N', 'tp_nnodes', 'tp_num_subdomains', 'tp_omp_threads', 'tp_size']
 
     let title = "", subtitle = "";
@@ -257,9 +257,9 @@ export default defineComponent({
     let full_x_domain = x_domain;
     let full_y_domain = x_domain;
 
-    const x_range_time = [plot_margin_left, plot_width - plot_margin_right];    // [left, right]    
+    const x_range_time = [PLOT_MARGIN_LEFT, PLOT_WIDTH - PLOT_MARGIN_RIGHT];    // [left, right]    
     let x_range_category;   // Depends on number of categories
-    const y_range = [plot_height - plot_margin_bottom, plot_margin_top];        // [bottom, top]
+    const y_range = [PLOT_HEIGHT - PLOT_MARGIN_BOTTOM, PLOT_MARGIN_TOP];        // [bottom, top]
 
     // X and Y scales
     let x_type : any = d3.scaleTime;
@@ -342,9 +342,9 @@ export default defineComponent({
 
         // Main svg holding the plot
         svg = d3.select("#main-plot").append("svg")
-              .attr("width", plot_width)
-              .attr("height", plot_height)
-              .attr("viewBox", `0 0 ${plot_width} ${plot_height}`)
+              .attr("width", PLOT_WIDTH)
+              .attr("height", PLOT_HEIGHT)
+              .attr("viewBox", `0 0 ${PLOT_WIDTH} ${PLOT_HEIGHT}`)
               .attr("style", "width: 100%; height: 100%")
               .style("background-color", "white")
               .style("-webkit-tap-highlight-color", "transparent")
@@ -360,7 +360,7 @@ export default defineComponent({
         g_xaxis = svg.append("g")
           .attr("class", "axis")
           .attr("class", "x-axis")
-          .attr("transform", `translate(0,${plot_height - plot_margin_bottom})`)      
+          .attr("transform", `translate(0,${PLOT_HEIGHT - PLOT_MARGIN_BOTTOM})`)      
           .call(x_axis)
           //.call(g => g.select(".domain").remove())            // Remove the horizontal line
           ;
@@ -368,7 +368,7 @@ export default defineComponent({
         g_yaxis = svg.append("g")
           .attr("class", "axis")
           .attr("class", "y-axis")
-          .attr("transform", `translate(${plot_margin_left},0)`)      
+          .attr("transform", `translate(${PLOT_MARGIN_LEFT},0)`)      
           .call(y_axis)
           //.call(g => g.select(".domain").remove())            // Remove the vertical line
           ;    
@@ -399,10 +399,10 @@ export default defineComponent({
         svg.append("clipPath")
               .attr("id", "clip")
           .append("rect")
-              .attr("x", plot_margin_left-8)
-              .attr("y", plot_margin_top-8)
-              .attr("width", graph_width+2*8)
-              .attr("height", graph_height+2*8)
+              .attr("x", PLOT_MARGIN_LEFT-8)
+              .attr("y", PLOT_MARGIN_TOP-8)
+              .attr("width", GRAPH_WIDTH+2*8)
+              .attr("height", GRAPH_HEIGHT+2*8)
               ;
 
         //
@@ -432,7 +432,7 @@ export default defineComponent({
         legend_group = svg.append("g")
           .attr("id", "legend")
           .attr("class", "legend")
-          .attr("transform", `translate(${plot_width-plot_margin_right+16},${plot_margin_top+16})`)
+          .attr("transform", `translate(${PLOT_WIDTH-PLOT_MARGIN_RIGHT+16},${PLOT_MARGIN_TOP+16})`)
           ;
 
         // Title
@@ -444,7 +444,7 @@ export default defineComponent({
             .attr("id", "title")
             .attr("class", "title")
             .attr("text-anchor", "middle")
-            .attr("x", plot_margin_left+graph_width/2)
+            .attr("x", PLOT_MARGIN_LEFT+GRAPH_WIDTH/2)
             .attr("y", 20)
             ;
 
@@ -452,7 +452,7 @@ export default defineComponent({
             .attr("id", "subtitle")
             .attr("class", "subtitle")
             .attr("text-anchor", "middle")
-            .attr("x", plot_margin_left+graph_width/2)
+            .attr("x", PLOT_MARGIN_LEFT+GRAPH_WIDTH/2)
             .attr("y", 40)
             ;
     }
@@ -564,12 +564,12 @@ export default defineComponent({
             if (x_variable.value == "__system")
             {
                 // Order categories by the fixed system type order
-                overall_x_categories.sort((a,b) => system_type_order.indexOf(a) - system_type_order.indexOf(b));
+                overall_x_categories.sort((a,b) => SYSTEM_TYPE_ORDER.indexOf(a) - SYSTEM_TYPE_ORDER.indexOf(b));
             }
             else if (x_variable.value == "__toolchain")
             {
                 // Order categories by the fixed toolchain type order
-                overall_x_categories.sort((a,b) => toolchain_type_order.indexOf(a) - toolchain_type_order.indexOf(b));
+                overall_x_categories.sort((a,b) => TOOLCHAIN_TYPE_ORDER.indexOf(a) - TOOLCHAIN_TYPE_ORDER.indexOf(b));
             }
             else if (INT_PARAMETERS.includes(x_variable.value))
             {
@@ -589,11 +589,11 @@ export default defineComponent({
         if (color_variable.value == "__system")
         {
             // Order categories by the fixed system type order
-            color_categories.sort((a,b) => system_type_order.indexOf(a) - system_type_order.indexOf(b));
+            color_categories.sort((a,b) => SYSTEM_TYPE_ORDER.indexOf(a) - SYSTEM_TYPE_ORDER.indexOf(b));
         }
         else if (color_variable.value == "__toolchain")
         {
-            color_categories.sort((a,b) => toolchain_type_order.indexOf(a) - toolchain_type_order.indexOf(b));
+            color_categories.sort((a,b) => TOOLCHAIN_TYPE_ORDER.indexOf(a) - TOOLCHAIN_TYPE_ORDER.indexOf(b));
         }
 
         console.log('color categories', color_categories);
@@ -652,10 +652,10 @@ export default defineComponent({
             // Ordinal X scale
             full_x_domain = x_domain = overall_x_categories;
 
-            const sep = graph_width / overall_x_categories.length;
+            const sep = GRAPH_WIDTH / overall_x_categories.length;
             x_range_category = [];
             for (let i = 0; i < overall_x_categories.length; i++)
-                x_range_category.push(plot_margin_left+(0.5+i)*sep);
+                x_range_category.push(PLOT_MARGIN_LEFT+(0.5+i)*sep);
 
             x_type = d3.scaleOrdinal;
             x_scale = x_type(x_domain, x_range_category);
@@ -682,8 +682,8 @@ export default defineComponent({
             // Time
             const format = d3.timeFormat('%d/%m/%y');
             x_axis = d3.axisBottom(x_scale)
-                //.ticks(plot_width / 80)
-                .tickSize(-graph_height)    // Grid lines
+                //.ticks(PLOT_WIDTH / 80)
+                .tickSize(-GRAPH_HEIGHT)    // Grid lines
                 .tickSizeOuter(0)
                 .tickFormat(d => format(d as Date))   // XXX work around typing issue
                 ;
@@ -697,7 +697,7 @@ export default defineComponent({
         }
 
         y_axis = d3.axisLeft(y_scale)
-            .tickSize(-graph_width)     // Grid lines
+            .tickSize(-GRAPH_WIDTH)     // Grid lines
             .ticks(10, ",~r")
             ;
 
@@ -714,17 +714,17 @@ export default defineComponent({
         if (color_variable.value == "__system")
         {
             color_categories.map(function(e,i) {
-                let index = system_type_order.indexOf(e);
+                let index = SYSTEM_TYPE_ORDER.indexOf(e);
                 if (index == -1) { console.warn(`Unknown node type "${e}" in determining color map!`); }
-                color_map[system_type_order[index]] = system_type_colors[index];
+                color_map[SYSTEM_TYPE_ORDER[index]] = SYSTEM_TYPE_COLORS[index];
             });
         }
         else if (color_variable.value == "__toolchain")
         {
             color_categories.map(function(e,i) {
-                let index = toolchain_type_order.indexOf(e);
+                let index = TOOLCHAIN_TYPE_ORDER.indexOf(e);
                 if (index == -1) { console.warn(`Unknown toolchain type "${e}" in determining color map!`); }
-                color_map[toolchain_type_order[index]] = toolchain_type_colors[index];
+                color_map[TOOLCHAIN_TYPE_ORDER[index]] = TOOLCHAIN_TYPE_COLORS[index];
             });
         }
         else
@@ -881,7 +881,7 @@ export default defineComponent({
 
             // Maximum width (in pixels) of each group, to make sure markers of different
             // groups don't overlap after layout
-            const max_group_width = 0.95 * graph_width / num_groups;
+            const max_group_width = 0.95 * GRAPH_WIDTH / num_groups;
 
             // Marker radius in pixels
             const R = 5, R2 = R*R;
@@ -1014,7 +1014,7 @@ export default defineComponent({
                         // take non-overlapping placement with lowest X difference from target X
                         //console.log(`checking ${placement_options.length} options for overlap against active markers`, active_markers);
 
-                        let best_abs_dx = 1000*graph_width;
+                        let best_abs_dx = 1000*GRAPH_WIDTH;
                         let best_cx = 0.0;
 
                         placement_options.forEach(function(cx)
@@ -1048,7 +1048,7 @@ export default defineComponent({
                             best_cx = cx;
                         });
 
-                        if (best_abs_dx < 999*graph_width)
+                        if (best_abs_dx < 999*GRAPH_WIDTH)
                         {
                             // Update marker with best X placement found
                             //console.log(`best cx ${best_cx} (${best_abs_dx})`);
@@ -1355,8 +1355,8 @@ export default defineComponent({
         image.onload = () => {
             const rect = svg.node().getBoundingClientRect();
             let canvas = document.createElement('canvas');
-            canvas.width = plot_width;
-            canvas.height = plot_height;
+            canvas.width = PLOT_WIDTH;
+            canvas.height = PLOT_HEIGHT;
             const context = canvas.getContext('2d');//rect.width, rect.height);
             context.drawImage(image, 0, 0, rect.width, rect.height);
             context.canvas.toBlob(resolve, imgtype);
