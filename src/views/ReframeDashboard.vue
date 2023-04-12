@@ -23,8 +23,8 @@
             <label class="mr-1"><b>Test selection</b></label>
             <div class="container">
                 <div class="row">
-                    <div class="col-3"><label class="mr-1">Group</label></div>
-                    <div class="col-8">
+                    <div class="col-4"><label class="mr-1">Group</label></div>
+                    <div class="col-7">
                         <select class="custom-select custom-select-sm mr-2 mr-2" v-model="group" @change="groupChanged">
                             <option :value="null" disabled>Select a group...</option>
                             <option v-for="item in groups" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
@@ -32,8 +32,8 @@
                     </div>
                 </div>
                 <div class="row">
-                    <div class="col-3"><label class="mr-1">Test</label></div>
-                    <div class="col-8">
+                    <div class="col-4"><label class="mr-1">Test</label></div>
+                    <div class="col-7">
                         <select class="custom-select custom-select-sm mr-2" v-model="test" @change="testChanged">
                             <option :value="null" disabled>Select a test...</option>
                             <option v-for="item in tests" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
@@ -48,8 +48,8 @@
             <label class="record-stats mr-1 p-0 mb-1 mt-0">{{num_filtered_records}} data points</label>
             <div class="container">
                 <div class="row">
-                    <div class="col-3"><label class="mr-1">X</label></div>
-                    <div class="col-8">
+                    <div class="col-4"><label class="mr-1">X</label></div>
+                    <div class="col-7">
                       <select class="custom-select custom-select-sm mr-2" v-model="x_variable" @change="plot">
                         <option value="timestamp">Time</option>
                         <option value="__system">System ({{systems.length}})</option>
@@ -60,8 +60,8 @@
                 </div>
 
                 <div class="row">
-                    <div class="col-3"><label class="mr-1">Y</label></div>
-                    <div class="col-8">
+                    <div class="col-4"><label class="mr-1">Y</label></div>
+                    <div class="col-7">
                       <select class="custom-select custom-select-sm mr-2" v-model="y_variable" @change="plot">
                         <option v-for="item in variables" :key="item">{{item}}</option>
                       </select>                     
@@ -70,8 +70,8 @@
                 </div>
 
                 <div class="row m-1">
-                    <div class="col-3">&nbsp;</div>
-                    <div class="col-8 align-items-start">
+                    <div class="col-4">&nbsp;</div>
+                    <div class="col-7 align-items-start">
                         <div class="row m-0 p-0">
                             <div :class="{ 'toggle-button-active' : y_logscale }" class="ml-0 toggle-button" @click.stop="toggle_y_logscale">Log scale</div>
                             <div v-if="x_variable != 'timestamp'" :class="{ 'toggle-button-active' : y_boxplot }" class="ml-2 toggle-button" @click.stop="toggle_y_boxplot">Box plot</div>
@@ -80,8 +80,8 @@
                 </div>
 
                 <div class="row">
-                    <div class="col-3"><label class="mr-1">Color</label></div>
-                    <div class="col-8">
+                    <div class="col-4"><label class="mr-1">Color</label></div>
+                    <div class="col-7">
                       <select class="custom-select custom-select-sm mr-2" v-model="color_variable" @change="plot">
                         <option :value="null">(unspecified)</option>
                         <option value="__system">System ({{systems.length}})</option>
@@ -92,8 +92,8 @@
                 </div>
 
                 <div class="row">
-                    <div class="col-3"><label class="mr-2">Shape</label></div>
-                    <div class="col-8">
+                    <div class="col-4"><label class="mr-2">Shape</label></div>
+                    <div class="col-7">
                       <select class="custom-select custom-select-sm mr-2" v-model="shape_variable" @change="plot">
                         <option :value="null">(unspecified)</option>
                         <option value="__system">System ({{systems.length}})</option>
@@ -109,8 +109,8 @@
             <label class="mr-1"><b>Filtering</b></label>
             <div class="container">
                 <div class="row">
-                    <div class="col-3"><label class="mr-1">System</label></div>
-                    <div class="col-8">
+                    <div class="col-4"><label class="mr-1">System</label></div>
+                    <div class="col-7">
                       <select v-if="systems.length > 1" class="custom-select custom-select-sm mr-2" v-model="system" @change="plot">
                         <option :value="null">*</option>
                         <option v-for="item in systems" :key="item.key">{{item.key}}</option>
@@ -121,8 +121,8 @@
                 </div>
 
                 <div class="row">
-                    <div class="col-3"><label class="mr-1">Toolchain</label></div>
-                    <div class="col-8">
+                    <div class="col-4"><label class="mr-1">Toolchain</label></div>
+                    <div class="col-7">
                       <select v-if="toolchains.length > 1" class="custom-select custom-select-sm mr-2" v-model="toolchain" @change="plot">
                         <option :value="null">*</option>
                         <option v-for="item in toolchains" :key="item">{{item}}</option>
@@ -134,8 +134,8 @@
 
                 <!-- available parameters are dynamic per test -->
                 <div class="row" v-for="parameter in parameters" :key=parameter.key>
-                    <div class="col-3"><label class="mr-1">{{parameter.key}}</label></div>
-                    <div class="col-8">
+                    <div class="col-4"><label class="mr-1">{{parameter.key}}</label></div>
+                    <div class="col-7">
                         <select v-if="parameter.values.length > 1" class="custom-select custom-select-sm mr-2" @change="plot"
                             :value="selected_parameter_value[parameter.key]" @input="selected_parameter_value[parameter.key] = $event.target.value" >
                             <option :value="''" v-if="parameter.values.length > 1">*</option>
