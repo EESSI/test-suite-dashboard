@@ -150,9 +150,9 @@
 
           <div class="d-flex card shadow flex-grow-0 m-1 p-1">
             <div class="d-flex mt-1 mb-1 mr-0">
-                <button class="btn btn-sm w-1 m-0 btn-dark mr-1" style="width:170px;" @click="saveAs(serialize_svg(),'export.svg')">Save to SVG</button>
-                <button class="btn btn-sm w-1 m-0 btn-dark mr-1" style="width:170px;" @click="rasterize('image/png').then(b => saveAs(b, 'export.png'))">Save to PNG</button>
-                <button class="btn btn-sm w-1 m-0 btn-dark" style="width:170px;" @click="rasterize('image/jpeg').then(b => saveAs(b, 'export.jpg'))">Save to JPG</button>
+                <button class="btn btn-sm w-1 m-0 btn-dark mr-1" style="width:170px;" @click="export_svg()">Save to SVG</button>
+                <button class="btn btn-sm w-1 m-0 btn-dark mr-1" style="width:170px;" @click="export_png()">Save to PNG</button>
+                <button class="btn btn-sm w-1 m-0 btn-dark" style="width:170px;" @click="export_jpg()">Save to JPG</button>
             </div>
           </div>      
 
@@ -1419,12 +1419,6 @@ export default defineComponent({
         // Assume svg is d3 object
         let svg_node = svg.node().cloneNode(true);
 
-        /* broken
-        // Copy over CSS styling
-        let style = (d3.select('.svg-style').node() as any).cloneNode(true);
-        svg_node.insertBefore(style, svg_node.children[0]);
-        */
-
         // Update some attributes
         const fragment = window.location.href + "#";
         const walker = document.createTreeWalker(svg_node, NodeFilter.SHOW_ELEMENT);
@@ -1463,6 +1457,27 @@ export default defineComponent({
         };
         image.src = URL.createObjectURL(serialize_svg());
         return promise;
+    }
+
+    function export_name()
+    {
+        const f = d3.timeFormat("%Y%m%d-%H%M%S");
+        return `${f(new Date())}-${group.value}-${test.value}-${y_variable.value}`;
+    }
+
+    function export_svg()
+    {
+        saveAs(serialize_svg(), export_name()+'.svg')
+    }
+
+    function export_png()
+    {
+        rasterize('image/png').then(b => saveAs(b as Blob, export_name()+'.png'))
+    }
+
+    function export_jpg()
+    {
+        rasterize('image/jpeg').then(b => saveAs(b as Blob, export_name()+'.jpg'))
     }
 
     // Tooltip mouse handlers
@@ -1548,13 +1563,13 @@ export default defineComponent({
       testChanged,
       setup_plot,
       plot,
-      serialize_svg,
-      rasterize,
-      saveAs,
       selected_parameter_value,
       num_matching_records,
       num_filtered_records,
-      num_ignored_records
+      num_ignored_records,
+      export_svg,
+      export_png,
+      export_jpg
     } 
 
   }, // setup()
