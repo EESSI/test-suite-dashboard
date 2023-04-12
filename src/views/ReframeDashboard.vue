@@ -77,8 +77,8 @@
                     <label class="form-check-label">Log scale</label>
                   </div>
                   <div class=" form-checkbox form-check-inline mr-2">
-                    <input class="form-check-input" type="checkbox" v-model="y_q1_median_q3" :disabled="x_variable == 'timestamp'" @change="plot">
-                    <label class="form-check-label">Q1-Median-Q3</label>
+                    <input class="form-check-input" type="checkbox" v-model="y_boxplot" :disabled="x_variable == 'timestamp'" @change="plot">
+                    <label class="form-check-label">Box plot</label>
                   </div>                   
                 </td>
               </tr>
@@ -208,7 +208,7 @@ export default defineComponent({
     const y_unit = ref('');
     const x_variable = ref('timestamp')
     const y_logscale = ref(false)
-    const y_q1_median_q3 = ref(false)       // Only for boxplot
+    const y_boxplot = ref(false)
     const color_variable = ref('__system')
     const shape_variable = ref('__toolchain')
     const selected_parameter_value = ref(new Map<string,any>());
@@ -348,7 +348,92 @@ export default defineComponent({
               .attr("style", "width: 100%; height: 100%")
               .style("background-color", "white")
               .style("-webkit-tap-highlight-color", "transparent")
-              ;       
+              ;
+
+        // Use an inline <style> in the SVG itself, instead of styling through CSS.
+        // We need to do it this way as we otherwise cannot export the SVG (and JPG/PNG)
+        // with styling applied: the SVG elements would only contain references to 
+        // the CSS styling, but adding the actual styling declarations to the SVG is impossible,
+        // as VUE doesn't support accessing <style> blocks (e.g. Template Ref doesn't work on <style>).
+        // Using SVG_STYLE below is a fairly okay workaround.
+
+        const SVG_STYLE = `
+            /* Axis, ticks and grid */
+
+            .axis path, .axis line {
+              fill: none;
+              stroke: #000;
+              shape-rendering: crispEdges;
+            }
+
+            .tick text {
+              font: 16px sans-serif;
+              -webkit-user-select: none; /* Safari */
+              -moz-user-select: none; /* Firefox */
+              -ms-user-select: none; /* IE10+/Edge */
+              user-select: none; /* Standard */
+            }
+
+            .x-axis .tick text {
+                font: 13px sans-serif;
+            }
+
+            g.x-axis g.tick line {
+                stroke: #888;
+                stroke-width: 0.5;
+            }
+
+            g.y-axis g.tick line {
+                stroke: #aaa;
+                stroke-width: 0.5;
+            }
+
+            /* Title */
+
+            text.title, text.subtitle {
+                font-family: sans-serif;
+                font-size: 14px;
+                font-weight: bold;
+                -webkit-user-select: none; /* Safari */
+                -moz-user-select: none; /* Firefox */
+                -ms-user-select: none; /* IE10+/Edge */
+                user-select: none; /* Standard */
+            }
+
+            /* Legend */
+
+            .legend text {
+              font-family: sans-serif;
+              -webkit-user-select: none; /* Safari */
+              -moz-user-select: none; /* Firefox */
+              -ms-user-select: none; /* IE10+/Edge */
+              user-select: none; /* Standard */
+            }
+
+            .legend-caption {
+              color: black;
+              font-weight: bold;
+            }
+
+            .legend-color-text {
+              color: black;
+            }
+
+            .legend-shape-text {
+              color: black;
+            }
+
+            /* Statistics box plot */
+
+            .stats {
+                stroke: black;
+                stroke-width: 2;
+                shape-rendering: crispEdges;
+                pointer-events: none;
+            }
+        `;
+
+        svg.append('style').text(SVG_STYLE);
 
         //
         // Axes
@@ -1081,11 +1166,15 @@ export default defineComponent({
 
             const box_width = 30;
             
-            if (y_q1_median_q3.value)
+            if (y_boxplot.value)
             {
+                svg.selectAll(".plot-marker")
+                    .remove()
+                    ;
+
                 // XXX there must be a better way to add the different elements of a
-                // single box plot in one go...     
-                d3.select("#stats")
+                // single box plot in one go...
+                stats_group
                     .selectAll(".stats-box")
                     .data(statistics)
                     .join("rect")
@@ -1098,7 +1187,7 @@ export default defineComponent({
                         .attr("fill", "none")
                     ;
 
-                d3.select("#stats")
+                stats_group
                     .selectAll(".stats-median")
                     .data(statistics)
                     .join("line")
@@ -1109,7 +1198,7 @@ export default defineComponent({
                         .attr("y2", d => d[3])
                     ;
 
-                d3.select("#stats")
+                stats_group
                     .selectAll(".stats-upper-vline")
                     .data(statistics)
                     .join("line")
@@ -1120,7 +1209,7 @@ export default defineComponent({
                         .attr("y2", d => d[5])
                     ;
 
-                d3.select("#stats")
+                stats_group
                     .selectAll(".stats-lower-vline")
                     .data(statistics)
                     .join("line")
@@ -1131,7 +1220,7 @@ export default defineComponent({
                         .attr("y2", d => d[2])
                     ;
 
-                d3.select("#stats")
+                stats_group
                     .selectAll(".stats-upper-hline")
                     .data(statistics)
                     .join("line")
@@ -1142,7 +1231,7 @@ export default defineComponent({
                         .attr("y2", d => d[5])
                     ;
 
-                d3.select("#stats")
+                stats_group
                     .selectAll(".stats-lower-hline")
                     .data(statistics)
                     .join("line")
@@ -1155,7 +1244,7 @@ export default defineComponent({
             }
         }
 
-        if (x_variable.value == "timestamp" || !y_q1_median_q3.value)
+        if (x_variable.value == "timestamp" || !y_boxplot.value)
         {
             // Hide any stats box plot
             d3.select("#stats")
@@ -1441,7 +1530,7 @@ export default defineComponent({
       y_variable,
       y_unit,
       y_logscale,
-      y_q1_median_q3,
+      y_boxplot,
       color_variable,
       shape_variable,
       groupChanged,
@@ -1545,80 +1634,6 @@ input[type="checkbox"]
   background-color: #fff;
 }
 
-/* Axis, ticks and grid */
-
-.axis path, .axis line {
-  fill: none;
-  stroke: #000;
-  shape-rendering: crispEdges;
-}
-
-.tick text {
-  font: 16px sans-serif;
-  -webkit-user-select: none; /* Safari */
-  -moz-user-select: none; /* Firefox */
-  -ms-user-select: none; /* IE10+/Edge */
-  user-select: none; /* Standard */
-}
-
-.x-axis .tick text {
-    font: 13px sans-serif;
-}
-
-g.x-axis g.tick line {
-    stroke: #888;
-    stroke-width: 0.5;
-}
-
-g.y-axis g.tick line {
-    stroke: #aaa;
-    stroke-width: 0.5;
-}
-
-/* Title */
-
-text.title, text.subtitle {
-    font-family: sans-serif;
-    font-size: 14px;
-    font-weight: bold;
-    -webkit-user-select: none; /* Safari */        
-    -moz-user-select: none; /* Firefox */
-    -ms-user-select: none; /* IE10+/Edge */
-    user-select: none; /* Standard */
-}
-
-/* Legend */
-
-.legend text {
-  font-family: sans-serif;
-  -webkit-user-select: none; /* Safari */        
-  -moz-user-select: none; /* Firefox */
-  -ms-user-select: none; /* IE10+/Edge */
-  user-select: none; /* Standard */
-}
-
-.legend-caption {
-  color: black;
-  font-weight: bold;
-}
-
-.legend-color-text {
-  color: black;
-}
-
-.legend-shape-text {
-  color: black;
-}
-
-/* Statistics box plot */
-
-.stats {
-    stroke: black;
-    stroke-width: 2;
-    shape-rendering: crispEdges;
-    pointer-events: none;
-}
-
 /* Tooltip */
 
 .tooltip {
@@ -1647,6 +1662,8 @@ rect.selection {
     -ms-user-select: none; /* IE10+/Edge */
     user-select: none; /* Standard */
 }
+
+/* Statistics in left column */
 
 .record-stats {
     font: 13px sans-serif;
