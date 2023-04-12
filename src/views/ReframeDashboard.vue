@@ -234,8 +234,11 @@ export default defineComponent({
     const toolchain_type_colors = ['#5cb200', '#0068b5', '#5cb200', '#0068b5'];
     // XXX handle other toolchains
 
-    const symbol_size = 60;
-    const symbol_order = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolDiamond, d3.symbolSquare];
+    const SYMBOL_SIZE = 60;
+    const SYMBOL_ORDER = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolDiamond, d3.symbolSquare];
+
+    // XXX yuck, duplicated in ReframeModule.ts
+    const INT_PARAMETERS = ['tp_array_size', 'tp_messagesize', 'tp_N', 'tp_nnodes', 'tp_num_subdomains', 'tp_omp_threads', 'tp_size']
 
     let title = "", subtitle = "";
 
@@ -298,17 +301,29 @@ export default defineComponent({
             if (toolchains.value.length == 1)
               toolchain.value = toolchains.value[0];
 
-            y_variable.value = variables.value[0];
+            // Default Y value
             if (variables.value.find((e) => e == "time_run"))
               y_variable.value = "time_run";
+            else
+              y_variable.value = variables.value[0];
+
+            // Pick first variable that's not a time_... one for Y, if available
+            variables.value.every(v => {
+                if (!v.startsWith("time_"))
+                {
+                    y_variable.value = v;
+                    return false;
+                }
+                return true;
+            });
 
             let params = new Map<string,any>();
             parameters.value.forEach(item => {
               params.set(item.key, toRaw(item.values));
               if (item.values.length > 1)
-                params[item.key] = null;    // *
+                params.set(item.key, null);    // *
               else if (item.values.length == 1)
-                params[item.key] = item.values[0];
+                params.set(item.key, item.values[0]);
               else
                 console.warn(`Parameter ${item.key} does not list any values`)
             });
@@ -541,6 +556,7 @@ export default defineComponent({
         overall_time_extent = d3.extent(filtered_records.map(r => r.timestamp));
         console.log('overall time extent', overall_time_extent);
 
+        console.log(`X variable is ${x_variable.value}`)
         if (x_variable.value != "timestamp")
         {
             overall_x_categories = sorted_unique_values(filtered_records, x_variable.value);
@@ -552,8 +568,14 @@ export default defineComponent({
             }
             else if (x_variable.value == "__toolchain")
             {
-                // Order categories by the fixed system type order
+                // Order categories by the fixed toolchain type order
                 overall_x_categories.sort((a,b) => toolchain_type_order.indexOf(a) - toolchain_type_order.indexOf(b));
+            }
+            else if (INT_PARAMETERS.includes(x_variable.value))
+            {
+                // Order by value
+                // Why oh why, javascript, do you sort alphabetically by default...
+                overall_x_categories.sort((a,b) => a-b)
             }
 
             console.log('overall_x_categories', overall_x_categories);
@@ -562,7 +584,7 @@ export default defineComponent({
         overall_value_extent = d3.extent(filtered_records.map(r => +r.pv_value));
         console.log('overall value extent', overall_value_extent);
 
-        // XXX asserts len(shape_occurring_values) <= len(symbol_order), etc
+        // XXX asserts len(shape_occurring_values) <= len(SYMBOL_ORDER), etc
         color_categories = sorted_unique_values(filtered_records, color_variable.value);
         if (color_variable.value == "__system")
         {
@@ -716,7 +738,7 @@ export default defineComponent({
         // Symbols    
         let symbol_generator_map = {};
         shape_categories.map(function(e,i) {
-            symbol_generator_map[e] = d3.symbol().type(symbol_order[i]).size(symbol_size)
+            symbol_generator_map[e] = d3.symbol().type(SYMBOL_ORDER[i]).size(SYMBOL_SIZE)
         });
 
         console.log('symbol_generator_map', symbol_generator_map);

@@ -60,6 +60,8 @@ interface ReframeState {
 }
 
 const REFRAME_API_URL = `${process.env.VUE_APP_REFRAME_API_URL}`;
+const INT_PARAMETERS = ['tp_array_size', 'tp_messagesize', 'tp_N', 'tp_nnodes', 'tp_num_subdomains', 'tp_omp_threads', 'tp_size']
+const parse_timestamp = d3.utcParse("%Y-%m-%dT%H:%M:%S")
 
 export default {
     namespaced: true,
@@ -200,6 +202,10 @@ export default {
               const params = []
               Object.keys(occuringParams).forEach((key)=>{
                 const param = {"key":key, "values":Array.from(occuringParams[key].values())}
+
+                if (INT_PARAMETERS.includes(param.key))
+                  param.values.sort((a,b) => parseInt(a as string) - parseInt(b as string));
+
                 params.push(param)
               })
               commit('SET_PARAMETERS', params)
@@ -249,8 +255,6 @@ export default {
           })
           .then((recordResponseData: any)=>{
             const records = []
-            const parse_timestamp = d3.utcParse("%Y-%m-%dT%H:%M:%S")
-            const int_variables = ['tp_array_size', 'tp_messagesize', 'tp_N', 'tp_nnodes', 'tp_num_subdomains', 'tp_omp_threads', 'tp_size']
             recordResponseData.forEach((timeseries)=>{
               records.push(timeseries.timeseries.map((record) => {
                 // XXX is timeseries.prefvar ever set in the API results?
@@ -258,7 +262,7 @@ export default {
                 // String to Date
                 r.timestamp = parse_timestamp(r.timestamp)
                 // Convert string to int
-                int_variables.forEach(varname => {
+                INT_PARAMETERS.forEach(varname => {
                     if (varname in r)
                         r[varname] = parseInt(r[varname]);
                 })
