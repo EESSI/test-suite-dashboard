@@ -679,6 +679,11 @@ export default defineComponent({
         {
             color_categories.sort((a,b) => TOOLCHAIN_TYPE_ORDER.indexOf(a) - TOOLCHAIN_TYPE_ORDER.indexOf(b));
         }
+        else if (INT_PARAMETERS.includes(color_variable.value))
+        {
+            // Order by value
+            color_categories.sort((a,b) => a-b)
+        }
 
         console.log('color categories', color_categories);
 
