@@ -21,127 +21,131 @@
 
           <div class="d-flex card shadow flex-grow-0 m-1 p-1">
             <label class="mr-1"><b>Test selection</b></label>
-            <table>
-              <tr>
-                <td><label class="mr-1">Group</label></td>
-                <td>
-                  <select class="custom-select custom-select-sm mr-2 mr-2" v-model="group" @change="groupChanged">
-                    <option :value="null" disabled>Select a group...</option>
-                    <option v-for="item in groups" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
-                  </select>
-                </td>
-              </tr>
-              <tr>
-                <td><label class="mr-1">Test</label></td>
-                <td>
-                  <select class="custom-select custom-select-sm mr-2" v-model="test" @change="testChanged">
-                    <option :value="null" disabled>Select a test...</option>
-                    <option v-for="item in tests" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
-                  </select>
-                </td>
-              </tr>
-            </table>
+            <div class="container">
+                <div class="row">
+                    <div class="col-3"><label class="mr-1">Group</label></div>
+                    <div class="col-8">
+                        <select class="custom-select custom-select-sm mr-2 mr-2" v-model="group" @change="groupChanged">
+                            <option :value="null" disabled>Select a group...</option>
+                            <option v-for="item in groups" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-3"><label class="mr-1">Test</label></div>
+                    <div class="col-8">
+                        <select class="custom-select custom-select-sm mr-2" v-model="test" @change="testChanged">
+                            <option :value="null" disabled>Select a test...</option>
+                            <option v-for="item in tests" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
+                        </select>
+                    </div>
+                </div>
+            </div>            
           </div>
 
           <div class="d-flex card shadow flex-grow-0 m-1 p-1">
             <label class="mr-1 mb-0"><b>Plotting</b></label>
             <label class="record-stats mr-1 p-0 mb-1 mt-0">{{num_filtered_records}} data points</label>
-            <table>
-              <tr>
-                <td><label class="mr-1">X</label></td>
-                <td>
-                  <select class="custom-select custom-select-sm mr-2" v-model="x_variable" @change="plot">
-                    <option value="timestamp">Time</option>
-                    <option value="__system">System ({{systems.length}})</option>
-                    <option value="__toolchain">Toolchain ({{toolchains.length}})</option>
-                    <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
-                  </select>
-                </td>
-              </tr>                
+            <div class="container">
+                <div class="row">
+                    <div class="col-3"><label class="mr-1">X</label></div>
+                    <div class="col-8">
+                      <select class="custom-select custom-select-sm mr-2" v-model="x_variable" @change="plot">
+                        <option value="timestamp">Time</option>
+                        <option value="__system">System ({{systems.length}})</option>
+                        <option value="__toolchain">Toolchain ({{toolchains.length}})</option>
+                        <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
+                      </select>                        
+                    </div>
+                </div>
 
-              <tr>
-                <td><label class="mr-1">Y</label></td>
-                <td>
-                  <select class="custom-select custom-select-sm mr-2" v-model="y_variable" @change="plot">
-                    <option v-for="item in variables" :key="item">{{item}}</option>
-                  </select>
-                </td>
-                <td><label class="mr-1">({{variables.length}})</label></td>
-              </tr>
+                <div class="row">
+                    <div class="col-3"><label class="mr-1">Y</label></div>
+                    <div class="col-8">
+                      <select class="custom-select custom-select-sm mr-2" v-model="y_variable" @change="plot">
+                        <option v-for="item in variables" :key="item">{{item}}</option>
+                      </select>                     
+                    </div>
+                    <div class="col-1 pl-0"><label>({{variables.length}})</label></div>
+                </div>
 
-              <tr>
-                <td>&nbsp;</td>
-                <td align="left">
-                  <div :class="{ 'toggle-button-active' : y_logscale }" class="toggle-button" @click.stop="toggle_y_logscale">Log scale</div>
-                  &nbsp;
-                  <div v-if="x_variable != 'timestamp'" :class="{ 'toggle-button-active' : y_boxplot }" class="toggle-button" @click.stop="toggle_y_boxplot">Box plot</div>           
-                </td>
-              </tr>
+                <div class="row m-1">
+                    <div class="col-3">&nbsp;</div>
+                    <div class="col-8 align-items-start">
+                        <div class="row m-0 p-0">
+                            <div :class="{ 'toggle-button-active' : y_logscale }" class="ml-0 toggle-button" @click.stop="toggle_y_logscale">Log scale</div>
+                            <div v-if="x_variable != 'timestamp'" :class="{ 'toggle-button-active' : y_boxplot }" class="ml-2 toggle-button" @click.stop="toggle_y_boxplot">Box plot</div>
+                        </div>
+                    </div>
+                </div>
 
-              <tr>
-                <td><label class="mr-1">Color</label></td>
-                <td>
-                  <select class="custom-select custom-select-sm mr-2" v-model="color_variable" @change="plot">
-                    <option :value="null">(unspecified)</option>
-                    <option value="__system">System ({{systems.length}})</option>
-                    <option value="__toolchain">Toolchain ({{toolchains.length}})</option>
-                    <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
-                  </select>
-                </td>
-              </tr>
+                <div class="row">
+                    <div class="col-3"><label class="mr-1">Color</label></div>
+                    <div class="col-8">
+                      <select class="custom-select custom-select-sm mr-2" v-model="color_variable" @change="plot">
+                        <option :value="null">(unspecified)</option>
+                        <option value="__system">System ({{systems.length}})</option>
+                        <option value="__toolchain">Toolchain ({{toolchains.length}})</option>
+                        <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
+                      </select>
+                    </div>
+                </div>
 
-              <tr>
-                <td><label class="mr-2">Shape</label></td>
-                <td>
-                  <select class="custom-select custom-select-sm mr-2" v-model="shape_variable" @change="plot">
-                    <option :value="null">(unspecified)</option>
-                    <option value="__system">System ({{systems.length}})</option>
-                    <option value="__toolchain">Toolchain ({{toolchains.length}})</option>
-                    <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
-                  </select>
-                </td>
-              </tr>
-            </table>
-
+                <div class="row">
+                    <div class="col-3"><label class="mr-2">Shape</label></div>
+                    <div class="col-8">
+                      <select class="custom-select custom-select-sm mr-2" v-model="shape_variable" @change="plot">
+                        <option :value="null">(unspecified)</option>
+                        <option value="__system">System ({{systems.length}})</option>
+                        <option value="__toolchain">Toolchain ({{toolchains.length}})</option>
+                        <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
+                      </select>
+                    </div>
+                </div>
+            </div>
           </div>
 
           <div class="d-flex card shadow flex-grow-0 m-1 p-1">
             <label class="mr-1"><b>Filtering</b></label>
-            <table>
-              <tr>
-                <td><label class="mr-1">System</label></td>
-                <td>
-                  <select v-if="systems.length > 1" class="custom-select custom-select-sm mr-2" v-model="system" @change="plot">
-                    <option :value="null">*</option>
-                    <option v-for="item in systems" :key="item.key">{{item.key}}</option>
-                  </select>
-                  <label v-else>{{systems.length == 1 ? systems[0].key : ""}}</label>
-                </td>
-                <td><label class="mr-1">({{systems.length}})</label></td>
-              </tr>
-              <tr>
-                <td><label class="mr-1">Toolchain</label></td>
-                <td>
-                  <select v-if="toolchains.length > 1" class="custom-select custom-select-sm mr-2" v-model="toolchain" @change="plot">
-                    <option :value="null">*</option>
-                    <option v-for="item in toolchains" :key="item">{{item}}</option>
-                  </select>
-                  <label v-else>{{toolchains.length == 1 ? toolchains[0] : ""}}</label>
-                </td>
-                <td><label class="mr-1">({{toolchains.length}})</label></td>
-              </tr>
-              <!-- available parameters are dynamic per test -->
-              <tr v-for="parameter in parameters" :key=parameter.key>
-                <td><label class="mr-1">{{parameter.key}}</label></td>
-                <select v-if="parameter.values.length > 1" class="custom-select custom-select-sm mr-2" @change="plot"
-                    :value="selected_parameter_value[parameter.key]" @input="selected_parameter_value[parameter.key] = $event.target.value" >
-                    <option :value="''" v-if="parameter.values.length > 1">*</option>
-                    <option v-for="paramvalue in parameter.values" :key="paramvalue">{{paramvalue}}</option>
-                </select>
-                <label v-else>{{parameter.values.length == 1 ? parameter.values[0] : ""}}</label>
-                <td><label class="mr-1">({{parameter.values.length}})</label></td>
-              </tr>
-            </table>
+            <div class="container">
+                <div class="row">
+                    <div class="col-3"><label class="mr-1">System</label></div>
+                    <div class="col-8">
+                      <select v-if="systems.length > 1" class="custom-select custom-select-sm mr-2" v-model="system" @change="plot">
+                        <option :value="null">*</option>
+                        <option v-for="item in systems" :key="item.key">{{item.key}}</option>
+                      </select>
+                      <label v-else>{{systems.length == 1 ? systems[0].key : ""}}</label>                        
+                    </div>
+                    <div class="col-1 pl-0"><label>({{systems.length}})</label></div>
+                </div>
+
+                <div class="row">
+                    <div class="col-3"><label class="mr-1">Toolchain</label></div>
+                    <div class="col-8">
+                      <select v-if="toolchains.length > 1" class="custom-select custom-select-sm mr-2" v-model="toolchain" @change="plot">
+                        <option :value="null">*</option>
+                        <option v-for="item in toolchains" :key="item">{{item}}</option>
+                      </select>
+                      <label v-else>{{toolchains.length == 1 ? toolchains[0] : ""}}</label>                        
+                    </div>
+                    <div class="col-1 pl-0"><label>({{toolchains.length}})</label></div>
+                </div>
+
+                <!-- available parameters are dynamic per test -->
+                <div class="row" v-for="parameter in parameters" :key=parameter.key>
+                    <div class="col-3"><label class="mr-1">{{parameter.key}}</label></div>
+                    <div class="col-8">
+                        <select v-if="parameter.values.length > 1" class="custom-select custom-select-sm mr-2" @change="plot"
+                            :value="selected_parameter_value[parameter.key]" @input="selected_parameter_value[parameter.key] = $event.target.value" >
+                            <option :value="''" v-if="parameter.values.length > 1">*</option>
+                            <option v-for="paramvalue in parameter.values" :key="paramvalue">{{paramvalue}}</option>
+                        </select>
+                        <label v-else>{{parameter.values.length == 1 ? parameter.values[0] : ""}}</label>
+                    </div>
+                    <div class="col-1 pl-0"><label>({{parameter.values.length}})</label></div>
+                </div>
+            </div>
           </div>
 
           <div class="d-flex card shadow flex-grow-0 m-1 p-1">
@@ -1708,15 +1712,19 @@ rect.selection {
 
 .toggle-button {
   max-width: 100px;
-  max-height: 30px;
+  max-height: 24px;
   width: 100px;
-  height: 30px;
+  height: 24px;
   cursor: pointer;
   border-radius: 5px;  
   background-color: #ccc;
   display: inline-block;
-  line-height: 30px;
+  line-height: 24px;
   text-align: center;
+  -webkit-user-select: none; /* Safari */        
+  -moz-user-select: none; /* Firefox */
+  -ms-user-select: none; /* IE10+/Edge */
+  user-select: none; /* Standard */
 }
 
 .toggle-button:hover {
