@@ -426,7 +426,6 @@ export default defineComponent({
             /* Statistics box plot */
 
             .stats {
-                stroke: black;
                 stroke-width: 2;
                 shape-rendering: crispEdges;
                 pointer-events: none;
@@ -1007,6 +1006,7 @@ export default defineComponent({
                 const median_y = y_scale(median_value);
                 const q1_y = y_scale(q1_value);
                 const q3_y = y_scale(q3_value);
+
                 statistics.push([stats_center_x, min_y, q1_y, median_y, q3_y, max_y]);
 
                 // Sort by decreasing Y value, as we build up the beeswarm from
@@ -1184,7 +1184,8 @@ export default defineComponent({
                         .attr("y", d => d[4])
                         .attr("width", box_width)
                         .attr("height", d => d[2] - d[4])
-                        .attr("fill", "none")
+                        .style("fill", "none")
+                        .style("stroke", "black")
                     ;
 
                 stats_group
@@ -1196,6 +1197,8 @@ export default defineComponent({
                         .attr("x2", d => d[0]+0.5*box_width)
                         .attr("y1", d => d[3])
                         .attr("y2", d => d[3])
+                        .style("fill", "none")
+                        .style("stroke", "black")
                     ;
 
                 stats_group
@@ -1207,6 +1210,8 @@ export default defineComponent({
                         .attr("x2", d => d[0])
                         .attr("y1", d => d[4])
                         .attr("y2", d => d[5])
+                        .style("fill", "none")
+                        .style("stroke", "black")
                     ;
 
                 stats_group
@@ -1218,6 +1223,8 @@ export default defineComponent({
                         .attr("x2", d => d[0])
                         .attr("y1", d => d[1])
                         .attr("y2", d => d[2])
+                        .style("fill", "none")
+                        .style("stroke", "black")
                     ;
 
                 stats_group
@@ -1229,6 +1236,8 @@ export default defineComponent({
                         .attr("x2", d => d[0]+0.5*box_width)
                         .attr("y1", d => d[5])
                         .attr("y2", d => d[5])
+                        .style("fill", "none")
+                        .style("stroke", "black")
                     ;
 
                 stats_group
@@ -1240,6 +1249,8 @@ export default defineComponent({
                         .attr("x2", d => d[0]+0.5*box_width)
                         .attr("y1", d => d[1])
                         .attr("y2", d => d[1])
+                        .style("fill", "none")
+                        .style("stroke", "black")
                     ;
             }
         }
@@ -1247,12 +1258,12 @@ export default defineComponent({
         if (x_variable.value == "timestamp" || !y_boxplot.value)
         {
             // Hide any stats box plot
-            d3.select("#stats")
+            stats_group
                 .selectAll("rect")
                 .remove()
                 ;
 
-            d3.select("#stats")
+            stats_group
                 .selectAll("line")
                 .remove()
                 ;
@@ -1319,7 +1330,7 @@ export default defineComponent({
                 .text(d => d)
             ;
 
-        if (color_variable.value)
+        if (color_variable.value && !y_boxplot.value)
         {
             // Color block and text
             legend_group
@@ -1359,7 +1370,7 @@ export default defineComponent({
         }
 
         // Shape blocks and text
-        if (shape_variable.value)
+        if (shape_variable.value && !y_boxplot.value)
         {
             legend_group
               .selectAll(".legend-shape-block")
