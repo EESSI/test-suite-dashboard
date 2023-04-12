@@ -138,8 +138,9 @@
               <!-- available parameters are dynamic per test -->
               <tr v-for="parameter in parameters" :key=parameter.key>
                 <td><label class="mr-1">{{parameter.key}}</label></td>
-                <select v-if="parameter.values.length > 1" class="custom-select custom-select-sm mr-2" v-model="selected_parameter_value[parameter.key]" @change="plot">
-                    <option :value="null" v-if="parameter.values.length > 1">*</option>
+                <select v-if="parameter.values.length > 1" class="custom-select custom-select-sm mr-2" @change="plot"
+                    :value="selected_parameter_value[parameter.key]" @input="selected_parameter_value[parameter.key] = $event.target.value" >
+                    <option :value="''" v-if="parameter.values.length > 1">*</option>
                     <option v-for="paramvalue in parameter.values" :key="paramvalue">{{paramvalue}}</option>
                 </select>
                 <label v-else>{{parameter.values.length == 1 ? parameter.values[0] : ""}}</label>
@@ -317,17 +318,21 @@ export default defineComponent({
                 return true;
             });
 
-            let params = new Map<string,any>();
+            selected_parameter_value.value.clear();
             parameters.value.forEach(item => {
-              params.set(item.key, toRaw(item.values));
+              selected_parameter_value.value.set(item.key, toRaw(item.values));
               if (item.values.length > 1)
-                params.set(item.key, null);    // *
+              {
+                // Select * entry
+                selected_parameter_value.value.set(item.key, '');
+              }
               else if (item.values.length == 1)
-                params.set(item.key, item.values[0]);
+              {
+                selected_parameter_value.value.set(item.key, item.values[0]);
+              }
               else
                 console.warn(`Parameter ${item.key} does not list any values`)
             });
-            selected_parameter_value.value = params;
 
             plot();
           })
@@ -587,7 +592,7 @@ export default defineComponent({
         {
             Object.keys(selected_parameter_value.value).forEach(param_name => {
                 const param_value = selected_parameter_value.value[param_name];
-                if (param_value) {
+                if (param_value != '') {
                     console.log(`filtering on parameter ${toRaw(param_name)} equal to ${toRaw(param_value)}`);
                     parameter_value_filters.push(r => r[toRaw(param_name)] == toRaw(param_value));
                 }
@@ -713,7 +718,7 @@ export default defineComponent({
         {
             Object.keys(selected_parameter_value.value).forEach(param_name => {
               const param_value = selected_parameter_value.value[param_name];
-              if (param_value) {
+              if (param_value != '') {
                 title += ` • ${toRaw(param_name)}=${toRaw(param_value)}`;
               }
             });

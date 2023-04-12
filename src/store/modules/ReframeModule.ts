@@ -200,13 +200,14 @@ export default {
                 })
               })
               const params = []
-              Object.keys(occuringParams).forEach((key)=>{
-                const param = {"key":key, "values":Array.from(occuringParams[key].values())}
-
-                if (INT_PARAMETERS.includes(param.key))
-                  param.values.sort((a,b) => parseInt(a as string) - parseInt(b as string));
-
-                params.push(param)
+              Object.keys(occuringParams).forEach((key) => {
+                let values = Array.from(occuringParams[key].values());
+                if (INT_PARAMETERS.includes(key))
+                {
+                    values = values.map(v => parseInt(v as string));
+                    values.sort((a,b) => (a as number) - (b as number));
+                }
+                params.push({"key" : key, "values" : values})
               })
               commit('SET_PARAMETERS', params)
           })
