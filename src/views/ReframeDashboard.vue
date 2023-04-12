@@ -71,15 +71,10 @@
 
               <tr>
                 <td>&nbsp;</td>
-                <td>
-                  <div class="form-checkbox form-check-inline mr-2">        
-                    <input class="form-check-input" type="checkbox" v-model="y_logscale" @change="plot">
-                    <label class="form-check-label">Log scale</label>
-                  </div>
-                  <div class=" form-checkbox form-check-inline mr-2">
-                    <input class="form-check-input" type="checkbox" v-model="y_boxplot" :disabled="x_variable == 'timestamp'" @change="plot">
-                    <label class="form-check-label">Box plot</label>
-                  </div>                   
+                <td align="left">
+                  <div :class="{ 'toggle-button-active' : y_logscale }" class="toggle-button" @click.stop="toggle_y_logscale">Log scale</div>
+                  &nbsp;
+                  <div v-if="x_variable != 'timestamp'" :class="{ 'toggle-button-active' : y_boxplot }" class="toggle-button" @click.stop="toggle_y_boxplot">Box plot</div>           
                 </td>
               </tr>
 
@@ -1419,6 +1414,18 @@ export default defineComponent({
         }
     }
 
+    function toggle_y_logscale()
+    {
+        y_logscale.value = !y_logscale.value;
+        plot();
+    }
+
+    function toggle_y_boxplot()
+    {
+        y_boxplot.value = !y_boxplot.value;
+        plot();
+    }
+
     function serialize_svg() 
     {
         // After https://observablehq.com/@mbostock/saving-svg
@@ -1560,26 +1567,18 @@ export default defineComponent({
       parameters,
       group,
       test,
-      system,
-      toolchain,
+      system, toolchain,
       x_variable,
-      y_variable,
-      y_unit,
-      y_logscale,
-      y_boxplot,
-      color_variable,
-      shape_variable,
-      groupChanged,
-      testChanged,
+      y_variable, y_unit,
+      color_variable, shape_variable,
+      y_logscale, y_boxplot, 
+      toggle_y_logscale, toggle_y_boxplot,
+      groupChanged, testChanged,
       setup_plot,
       plot,
       selected_parameter_value,
-      num_matching_records,
-      num_filtered_records,
-      num_ignored_records,
-      export_svg,
-      export_png,
-      export_jpg
+      num_matching_records, num_filtered_records, num_ignored_records,
+      export_svg, export_png, export_jpg
     } 
 
   }, // setup()
@@ -1703,6 +1702,30 @@ rect.selection {
 
 .record-stats {
     font: 13px sans-serif;
+}
+
+/* Toggle button */
+
+.toggle-button {
+  max-width: 100px;
+  max-height: 30px;
+  width: 100px;
+  height: 30px;
+  cursor: pointer;
+  border-radius: 5px;  
+  background-color: #ccc;
+  display: inline-block;
+  line-height: 30px;
+  text-align: center;
+}
+
+.toggle-button:hover {
+  background-color: rgba(150,150,255,0.7);  
+}
+
+.toggle-button-active {
+  background-color: rgb(40, 167, 69) !important;    
+  color: white;
 }
 
 </style>
