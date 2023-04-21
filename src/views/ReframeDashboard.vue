@@ -8,19 +8,29 @@
 
           <div class="d-flex card shadow flex-grow-0 m-1 p-1">
             <div class="mr-1">
-              <button class="btn w-100 h-75 m-1" style="width:170px;" :class="[fetchingData ? 'btn-danger' : 'btn-success']" @click="plot" :disabled="fetchingData">{{ fetchingData ? "Fetching data..." : "Re-plot" }}</button>
+              <button class="btn w-100 h-75 m-1" style="width:170px;" :class="[fetchingData ? 'btn-danger' : 'btn-success']" :disabled="fetchingData">{{ fetchingData ? "Fetching data..." : "Idle" }}</button>
             </div>
           </div>
 
-          <div class="d-flex card shadow flex-grow-0 m-1 p-1">
+          <div class="d-flex card shadow m-1 p-1 record-stats record-stats-card">
             <div class="instructions" @click="instructions = 'records'">
                 <img v-if="instructions == 'records'" class="icon" src="@/assets/instructions128active.png"/>
                 <img v-else class="icon" src="@/assets/instructions128.png"/>
             </div>
-            <label class="record-stats mr-1 p-0 mb-0 mt-1">{{store.state.reframe.currentRecords.length}} records retrieved for chosen group+test</label>
-            <label class="record-stats mr-1 p-0 mb-0 mt-0">{{num_matching_records}} records match Y variable "{{y_variable}}"</label>
-            <label class="record-stats mr-1 p-0 mb-0 mt-0">{{num_filtered_records}} records left after filtering</label>
-            <label class="record-stats mr-1 p-0 mt-0">{{num_ignored_records > 0 ? `(${num_ignored_records} records with a null/NaN value ignored)` : "&nbsp;"}}</label>
+            <div v-if="!fetchingData" class="container">
+              <div class="row justify-content-center">
+                <label class="mr-1 p-0 mb-0 mt-1">{{store.state.reframe.currentRecords.length}} records retrieved for selected group+test combination</label>
+              </div>
+              <div class="row justify-content-center">
+                <label class="mr-1 p-0 mb-0 mt-0">{{num_matching_records}} records match Y variable "{{y_variable}}"</label>
+              </div>
+              <div class="row justify-content-center">
+                <label class="mr-1 p-0 mb-0 mt-0">{{num_filtered_records}} records left after filtering</label>
+              </div>
+              <div class="row justify-content-center">
+                <label class="mr-1 p-0 mt-0">{{num_ignored_records > 0 ? `(${num_ignored_records} records with a null/NaN value ignored)` : "&nbsp;"}}</label>
+              </div>
+            </div>
           </div>
 
           <div class="d-flex card shadow flex-grow-0 m-1 p-1">
@@ -173,7 +183,7 @@
                     <div class="container">
                       <div class="row scroll">
                         <p>This panel shows a number of statistics for the currently loaded test data.</p>
-                        <p>In some cases it will be reported here that a number of records was ignored due to containing null or NaN values for the currently selection options.</p>
+                        <p>In some cases it will be reported here that a number of records was ignored due to containing null or NaN values for the currently selected Y variable.</p>
                       </div>
                     </div>
                 </div>
@@ -211,6 +221,14 @@
                       </div>
                     </div>
                 </div>
+                <div v-else-if="instructions == 'graph'">
+                    <div class="container">
+                      <div class="row scroll">
+                        <p>The graph shown in this panel shows the data points loaded (and possibly filtered) and is controlled by the options selected in the panels on the left.</p>
+                        <p>You can <b>hover</b> over each data point to show more underlying data, such as exact timestamp and Y value, the Reframe testcase ID, but also all the parameter values.</p>
+                      </div>
+                    </div>
+                </div>              
               </small>
               <div class="d-flex justify-content-center">
                 <button v-if="instructions != ''" class="btn btn-sm w-1 m-0 btn-dark mt-2" style="width:170px;" @click="instructions = ''">Close</button>
@@ -225,6 +243,10 @@
       <div class="d-flex flex-column justify-content-start flex-grow-1 w-100 col-18 m-0 p-0">
 
         <div class="d-flex card shadow flew-grow-0 m-1 p-1">
+          <div class="instructions" @click="instructions = 'graph'">
+              <img v-if="instructions == 'graph'" class="icon" src="@/assets/instructions128active.png"/>
+              <img v-else class="icon" src="@/assets/instructions128.png"/>
+          </div>
           <div class="gridlayout-wrapper">
             <div id="x-zoom" class="x-zoom"></div>
             <div id="y-zoom" class="y-zoom"></div>  
@@ -287,7 +309,7 @@ export default defineComponent({
     const instructions = ref("");
 
     const PLOT_WIDTH = 1200;
-    const PLOT_HEIGHT = 700;
+    const PLOT_HEIGHT = 800;
 
     const PLOT_MARGIN_TOP = 50;
     const PLOT_MARGIN_BOTTOM = 40;
@@ -1611,7 +1633,7 @@ export default defineComponent({
             s += `<tr><td><b>${pname}</b>    <td>${d[pname]}</tr>`;
         });
 
-        s += `<tr><td><b>id</b>                 <td>${d.id}</tr>`;
+        s += `<tr><td><b>Testcase id</b>                 <td>${d.id}</tr>`;
         s += '</table>';
 
         text.html(s);
@@ -1720,7 +1742,7 @@ input[type="checkbox"]
   grid-row: 1;
   grid-column: 2;
   width: 1200px;
-  height: 700px;
+  height: 800px;
   margin-bottom: 0px;
   /*background-color: #fff;*/
 }
@@ -1777,6 +1799,10 @@ rect.selection {
 }
 
 /* Statistics in left column */
+
+.record-stats-card {
+    height: 90px;
+}
 
 .record-stats {
     font: 13px sans-serif;
