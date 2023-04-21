@@ -13,6 +13,10 @@
           </div>
 
           <div class="d-flex card shadow flex-grow-0 m-1 p-1">
+            <div class="instructions" @click="instructions = 'records'">
+                <img v-if="instructions == 'records'" class="icon" src="@/assets/instructions128active.png"/>
+                <img v-else class="icon" src="@/assets/instructions128.png"/>
+            </div>
             <label class="record-stats mr-1 p-0 mb-0 mt-1">{{store.state.reframe.currentRecords.length}} records retrieved for chosen group+test</label>
             <label class="record-stats mr-1 p-0 mb-0 mt-0">{{num_matching_records}} records match Y variable "{{y_variable}}"</label>
             <label class="record-stats mr-1 p-0 mb-0 mt-0">{{num_filtered_records}} records left after filtering</label>
@@ -21,6 +25,10 @@
 
           <div class="d-flex card shadow flex-grow-0 m-1 p-1">
             <label class="mr-1"><b>Test selection</b></label>
+            <div class="instructions" @click="instructions = 'test selection'">
+                <img v-if="instructions == 'test selection'" class="icon" src="@/assets/instructions128active.png"/>
+                <img v-else class="icon" src="@/assets/instructions128.png"/>
+            </div>
             <div class="container">
                 <div class="row">
                     <div class="col-4"><label class="mr-1">Group</label></div>
@@ -45,6 +53,10 @@
 
           <div class="d-flex card shadow flex-grow-0 m-1 p-1">
             <label class="mr-1 mb-0"><b>Plotting</b></label>
+            <div class="instructions" @click="instructions = 'plotting'">
+                <img v-if="instructions == 'plotting'" class="icon" src="@/assets/instructions128active.png"/>
+                <img v-else class="icon" src="@/assets/instructions128.png"/>
+            </div>
             <label class="record-stats mr-1 p-0 mb-1 mt-0">{{num_filtered_records}} data points</label>
             <div class="container">
                 <div class="row">
@@ -57,6 +69,7 @@
                         <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
                       </select>                        
                     </div>
+                    <div class="col-1 pl-0"><label>({{3+parameters.length}})</label></div>
                 </div>
 
                 <div class="row">
@@ -107,6 +120,10 @@
 
           <div class="d-flex card shadow flex-grow-0 m-1 p-1">
             <label class="mr-1"><b>Filtering</b></label>
+            <div class="instructions" @click="instructions = 'filtering'">
+                <img v-if="instructions == 'filtering'" class="icon" src="@/assets/instructions128active.png"/>
+                <img v-else class="icon" src="@/assets/instructions128.png"/>
+            </div>            
             <div class="container">
                 <div class="row">
                     <div class="col-4"><label class="mr-1">System</label></div>
@@ -148,29 +165,84 @@
             </div>
           </div>
 
-          <div class="d-flex card shadow flex-grow-0 m-1 p-1">
-            <div class="d-flex mt-1 mb-1 mr-0">
-                <button class="btn btn-sm w-1 m-0 btn-dark mr-1" style="width:170px;" @click="export_svg()">Save to SVG</button>
-                <button class="btn btn-sm w-1 m-0 btn-dark mr-1" style="width:170px;" @click="export_png()">Save to PNG</button>
-                <button class="btn btn-sm w-1 m-0 btn-dark" style="width:170px;" @click="export_jpg()">Save to JPG</button>
-            </div>
-          </div>      
+          <!-- instructions -->
+          <div v-if="instructions != ''" class="d-flex card shadow flex-grow-0 m-1 p-1">
+              <label v-if="instructions != ''" class="mr-1"><b>Help</b>: {{instructions}}</label>
+              <small>
+                <div v-if="instructions == 'records'">                    
+                    <div class="container">
+                      <div class="row scroll">
+                        <p>This panel shows a number of statistics for the currently loaded test data.</p>
+                        <p>In some cases it will be reported here that a number of records was ignored due to containing null or NaN values for the currently selection options.</p>
+                      </div>
+                    </div>
+                </div>
+                <div v-else-if="instructions == 'test selection'">
+                    <div class="container">
+                      <div class="row scroll">
+                        <p>The selections in this panel control which data points are retrieved from the Reframe database.</p>
+                        <p><b>Group</b> is the test group to query, <b>Test</b> is the specific test <i>within</i> the selected group.</p>
+                        <p>Based on the group+test selection all data points matching that selection will be retrieved from the database. You can further reduce the data points shown using the Filtering panel.</p>
+                        <p>The number listed in parentheses after a group/test name is the number of available data points.</p>
+                      </div>
+                    </div>
+                </div>
+                <div v-else-if="instructions == 'plotting'">
+                    <div class="container">
+                      <div class="row scroll">
+                        <p>This panel controls how the loaded data points are plotted in the graph area on the right.</p>
+                        <p><b>X</b> determines the variable used on the X axis. <i>Time</i>, <i>Toolchain</i> and <i>System</i> are always available, but some tests provide one or more parameters of the form "tp_...". When <i>Time</i> is selected the data points will be shown in lines, linking up data points that used the same test configuration (system, toolchain, parameters, etc). When a variable other than Time is selected each value occurring for that variable will be placed on a specific position in X and individual data points are plotted near this X value (in a so-called "bee-swarm" plot).</p>
+                        <p><b>Y</b> determines the variable that is plotted on the Y axis. The values available are determined by the test data points that are loaded. Note that the number
+                        of data points plotted can be different depending on the Y value chosen.</p>
+                        <p>The <b>Log scale</b> option can be enabled to use a logarithmic scale instead of a linear one.</p>
+                        <p>When an X value other than Time is selected the option <b>Box plot</b> can be used to show data point statistics (min-q1-median-q3-max) instead of the individual points.</p>
+                        <p>The <b>Color</b> selection controls how data points (and lines) are colored based on their values. Note that we use a consistent color mapping for System and Toolchain values. The <b>Shape</b> selection allows the use of different symbols (circle, diamond, etc) for the chosen value.</p> 
+                      </div>
+                    </div>
+                </div>
+                <div v-else-if="instructions == 'filtering'">
+                    <div class="container">
+                      <div class="row scroll">
+                        <p>The selections in this panel can be used to focus on a specific subset of the loaded data points, filtering out data points not matching the selected options.</p>
+                        <p>Filter options for <i>System</i> and <i>Toolchain</i> are always available, while further options are determined by the available test parameters.</p>
+                        <p>When a filter option is set to * it means that data points are not filtered on that variable, otherwise only data points matching the specific value selected are included.</p>
+                        <p>The number right of the selection dropdown boxes shows the number of values present for that variable. In case only a single value is present the value will
+                        be shown directly, without a selection dropdown.</p>
+                      </div>
+                    </div>
+                </div>
+              </small>
+              <div class="d-flex justify-content-center">
+                <button v-if="instructions != ''" class="btn btn-sm w-1 m-0 btn-dark mt-2" style="width:170px;" @click="instructions = ''">Close</button>
+              </div>
+          </div>
 
           <!--div id="clipboard" class="d-flex card shadow m-1 p-0">
             <a :href="$options.api_server + clipboard_path">{{clipboard_path}}</a>
           </div-->
       </div>
 
-      <div class="d-flex card shadow col-9 m-1 p-1">
-        <div class="gridlayout-wrapper">    
-          <div id="x-zoom" class="x-zoom"></div>
-          <div id="y-zoom" class="y-zoom"></div>  
-          <div id="main-plot" class="chart"></div>
+      <div class="d-flex flex-column justify-content-start flex-grow-1 w-100 col-18 m-0 p-0">
+
+        <div class="d-flex card shadow flew-grow-0 m-1 p-1">
+          <div class="gridlayout-wrapper">
+            <div id="x-zoom" class="x-zoom"></div>
+            <div id="y-zoom" class="y-zoom"></div>  
+            <div id="main-plot" class="chart"></div>
+          </div>
         </div>
+
+        <div class="d-flex card shadow flex-grow-0 m-1 p-1">
+          <div class="d-flex mt-1 mb-1 mr-0">
+              <button class="btn btn-sm w-1 m-0 btn-dark mr-1" style="width:170px;" @click="export_svg()">Save to SVG</button>
+              <button class="btn btn-sm w-1 m-0 btn-dark mr-1" style="width:170px;" @click="export_png()">Save to PNG</button>
+              <button class="btn btn-sm w-1 m-0 btn-dark" style="width:170px;" @click="export_jpg()">Save to JPG</button>
+          </div>
+        </div>
+
       </div>
 
     </div>
-
   </div>
 </template>
 
@@ -212,6 +284,7 @@ export default defineComponent({
     const color_variable = ref('__system')
     const shape_variable = ref('__toolchain')
     const selected_parameter_value = ref(new Map<string,any>());
+    const instructions = ref("");
 
     const PLOT_WIDTH = 1200;
     const PLOT_HEIGHT = 700;
@@ -1582,7 +1655,8 @@ export default defineComponent({
       plot,
       selected_parameter_value,
       num_matching_records, num_filtered_records, num_ignored_records,
-      export_svg, export_png, export_jpg
+      export_svg, export_png, export_jpg,
+      instructions
     } 
 
   }, // setup()
@@ -1738,3 +1812,35 @@ rect.selection {
 
 </style>
 
+<!-- Add "scoped" attribute to limit CSS to this component only -->
+<style scoped lang="scss">
+
+.instructions {
+    position:absolute;
+    top:0rem;
+    right:0px;
+    margin:0.5rem;
+    cursor: pointer;
+    user-select: none;
+}
+
+.instructions.open {
+    background-color: #c0c0c0;
+    border-radius: 6px;
+    color:#111111;
+    z-index:1;
+}
+
+.icon {
+    width: 24px;
+    height: 24px;
+}
+
+.scroll {
+    max-height: 240px;
+    overflow-y: auto;
+    margin: 0.1rem;
+    padding-right: 15px;
+}
+
+</style>
