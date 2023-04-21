@@ -2,9 +2,10 @@ FROM node:16 as build-stage
 
 ENV VUE_APP_REFRAME_API_URL=/reframe-api
 ENV VUE_APP_EAR_BACKEND_URL=/ear-backend
-
+# ENV NODE_OPTIONS=--openssl-legacy-provider
 WORKDIR /app
 COPY ./package.json ./
+COPY ./package-lock.json ./
 RUN npm install
 COPY ./ .
 RUN npm run build
