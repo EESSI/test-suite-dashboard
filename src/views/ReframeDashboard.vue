@@ -159,8 +159,8 @@
                     <div class="col-1 pl-0"><label>({{toolchains.length}})</label></div>
                 </div>
 
-                <!-- available parameters are dynamic per test -->
-                <div class="row" v-for="parameter in parameters" :key=parameter.key>
+                <!-- available parameters are dynamic per test, possibly further reduced by filtering down to a subset -->
+                <div class="row" v-for="parameter in filtered_parameters" :key=parameter.key>
                     <div class="col-4"><label class="mr-1">{{parameter.key}}</label></div>
                     <div class="col-7">
                         <select v-if="parameter.values.length > 1" class="custom-select custom-select-sm mr-2" @change="plot"
@@ -288,7 +288,10 @@ export default defineComponent({
     // XXX why are systems and toolchains of different type?
     const toolchains : ComputedRef<Array<string>> = computed(()=>store.state.reframe.toolchains)
     const variables : ComputedRef<Array<string>> = computed(()=>store.state.reframe.variables)
+    // The set of parameters that occurs at least once in *a* record (so some records might not have all of these parameters) 
     const parameters : ComputedRef<Array<Parameter>> = computed(()=>store.state.reframe.parameters)
+    // The set of parameters that occurs at least once in *a filtered* record (so some filtered records might not have all of these parameters)
+    const filtered_parameters = ref([]);
     const currentQuery = computed(()=>store.state.reframe.currentQuery)
     const currentRecords : ComputedRef<Array<Record>> = computed(()=>store.state.reframe.currentRecords)
     const num_matching_records = ref(0);
@@ -720,9 +723,9 @@ export default defineComponent({
         // Determine value unit by looking at the first filtered record
         y_unit.value = matching_records[0].pv_unit;
 
-        // Check which parameters are present and have a non-null value
+        // Check which parameters are present in the filtered records and have a non-null value
         let params_present = new Set();
-        filtered_records.forEach(function(record) 
+        filtered_records.forEach(record => 
         {
             for (const key in record)
             {
@@ -733,8 +736,16 @@ export default defineComponent({
             }
         });
 
+        // Parameters that are present (and non-null) on at least one filtered record 
         occurring_parameters = Array.from(params_present).sort();
         console.log('occurring_parameters', occurring_parameters);
+
+        let fp = [];
+        parameters.value.forEach(p => {
+            if (occurring_parameters.includes(p.key))
+                fp.push(p);
+        });
+        filtered_parameters.value = fp;
 
         overall_time_extent = d3.extent(filtered_records.map(r => r.timestamp));
         console.log('overall time extent', overall_time_extent);
@@ -1625,15 +1636,14 @@ export default defineComponent({
             <tr><td><b>${y_variable.value}</b> <td>${d.pv_value/*.toFixed(9)*/} ${y_unit.value}</tr>
             <tr><td><b>system</b>        <td>${d.__system}</tr>
             <tr><td><b>toolchain</b>     <td>${d.__toolchain}</tr>`;
-        // XXX double entry if x_value is pv_... parameter?
-        if (!["timestamp", "__system", "__toolchain"].includes(x_variable.value))
-            s += `<tr><td><b>${x_variable.value}</b>     <td>${d[x_variable.value]}</tr>`;
 
-        occurring_parameters.forEach(function(pname) {
+        // Show all parameter values set on the data point
+        let params = Object.keys(d).filter(k => k.startsWith('tp_')).sort();
+        params.forEach(function(pname) {
             s += `<tr><td><b>${pname}</b>    <td>${d[pname]}</tr>`;
         });
 
-        s += `<tr><td><b>Testcase id</b>                 <td>${d.id}</tr>`;
+        s += `<tr><td><b>testcase id</b>                 <td>${d.id}</tr>`;
         s += '</table>';
 
         text.html(s);
@@ -1663,7 +1673,7 @@ export default defineComponent({
       systems,
       toolchains,
       variables,
-      parameters,
+      parameters, filtered_parameters,
       group,
       test,
       system, toolchain,
