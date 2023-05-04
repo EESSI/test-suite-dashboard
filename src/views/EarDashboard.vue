@@ -11,7 +11,7 @@
 
       <div class="h-100 d-flex flex-row flex-grow-2">
         <div class="card m-1 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
-          <ScatterPlot :scatter-data="performanceRoofLineData" ylabel="Performance [GFLOP/s]" xlabel="Operational intensity [FLOPS/Byte]"  :xrange="[0.0001,100]" :yrange="[0.001, 10000]"  :limitline="true" :limitlinecurve="(x)=>120*x" :limitlinecurveinverse="(y)=>y/120"/><!-- :limitlinecurve="(x)=>Math.min(0.011999403410066596*1.6440630320406302**x,3000)" :limitlinecurveinverse="(y)=>Math.log(y/0.011999403410066596)/Math.log(1.6440630320406302)"/> -->
+          <ScatterPlot :scatter-data="performanceRoofLineData" ylabel="Performance [GFLOP/s]" xlabel="Operational intensity [FLOPS/Byte]"  :xrange="[1.1213085749082416e-9,2600000]" :yrange="[1.1076100037143988e-8, 260000]"  :limitline="true" :rpeak="2300" :limitlinecurve="(x)=>208*x" :limitlinecurveinverse="(y)=>y/208"/>
         </div>
       </div>
     </div>
@@ -20,7 +20,7 @@
 
       <div class="card m-1 p-3 shadow d-flex justify-content-start align-items-center flex-column">
           <h6 clas="align-self-start">Application information</h6>
-          <small v-if="activeApplication" class="position-absolute text-right text-corner">Application id: {{ activeApplication.job_id }}</small>
+          <small v-if="activeApplication" class="position-absolute text-right text-corner">Job id: {{ activeApplication.job_id }}, Step id: {{ activeApplication.step_id }}</small>
           <div v-if="!activeApplication" class="d-flex justify-content-center align-items-center flex-column h-100">
             <strong v-if="activeApplication"> No application characteristics available for the selected application! </strong>
             <strong v-else> No application selected! </strong>
@@ -40,7 +40,7 @@
 
       <div class="card m-1 p-3 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
           <h6 clas="align-self-start">Recommendations</h6>
-          <small v-if="activeApplication" class="position-absolute text-right text-corner">Application id: {{ activeApplication.job_id }}</small>
+          <small v-if="activeApplication" class="position-absolute text-right text-corner">Job id: {{ activeApplication.job_id }}, Step id: {{ activeApplication.step_id }}</small>
           <div class="d-flex justify-content-center align-items-center flex-column h-100">
             <strong class="align-self-center">Under construction.</strong>
           </div>
@@ -48,7 +48,7 @@
 
       <div v-show="activeApplication" class="card m-1 p-3 shadow d-flex justify-content-start align-items-center flex-column">
         <h6>Energy consumption</h6>
-        <small v-if="activeApplication" class="position-absolute text-right text-corner">Application id: {{ activeApplication.job_id }}</small>
+        <small v-if="activeApplication" class="position-absolute text-right text-corner">Job id: {{ activeApplication.job_id }}, Step id: {{ activeApplication.step_id }}</small>
         <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
           <div> No application information available </div>
         </div>
@@ -88,7 +88,7 @@
 
       <div class="card m-1 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-shrink-1">
         <h6>Energy/Power distribution</h6>
-        <small v-if="activeApplication" class="position-absolute text-right text-corner">Application id: {{ activeApplication.job_id }}</small>
+        <small v-if="activeApplication" class="position-absolute text-right text-corner">Job id: {{ activeApplication.job_id }}, Step id: {{ activeApplication.step_id }}</small>
         <div v-if="!percentageData" class="d-flex justify-content-center align-items-center flex-column h-100">
           <strong v-if="activeApplication"> No Energy/Power distribution available for the selected application! </strong>
           <strong v-else> No application selected! </strong>
@@ -98,7 +98,7 @@
 
       <div class="card m-1 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-grow-1">
         <h6 class="mb-0">Application characteristics</h6>
-        <small v-if="activeApplication" class="position-absolute text-right text-corner">Application id: {{ activeApplication.job_id }}</small>
+        <small v-if="activeApplication" class="position-absolute text-right text-corner">Job id: {{ activeApplication.job_id }}, Step id: {{ activeApplication.step_id }}</small>
         <div v-if="!horizontalBarData" class="d-flex justify-content-center align-items-center flex-column h-100">
           <strong v-if="activeApplication"> No application characteristics available for the selected application! </strong>
           <strong v-else> No application selected! </strong>
@@ -128,18 +128,10 @@ import ScatterPlot from '@/components/ScatterPlot.vue';
 import HorizontalBarPlot from '@/components/HorizontalBarPlot.vue';
 import Tooltip from '@/components/Tooltip.vue';
 import { useStore } from 'vuex'
-import { ApplicationInfo, StepInfo, NodeInfo, ApplicationRoofData } from '../store/modules/EarModule'
+import { ApplicationInfo, ApplicationRoofData } from '../store/modules/EarModule'
 import numeral from 'numeral'
 
 const BACKEND_URL = `${process.env.VUE_APP_EAR_BACKEND_URL}`;
-
-interface TableApplicationInfo extends Omit<ApplicationInfo, 'steps' | 'consumption_equivalents' | 'slurm_data'> {
-  steps:any[],
-}
-
-interface TableStepInfo extends Omit<StepInfo, 'node_data'> {
-  node_data:any[],
-}
 
 const userFaceValueUnitMapping = {
   job_id: {
@@ -157,13 +149,13 @@ const userFaceValueUnitMapping = {
     exceptionMapping:{value:undefined, replacement:'undefined'}, 
     indent:false
   }, 
-  node_id: {
+  node_type: {
     name: 'Architecture',                   
     factor:1, 
     exceptionMapping:{value:undefined, replacement:'undefined'}, 
     indent:false
   }, 
-  app_name: {
+  app_id: {
     name: 'Application name',
     factor:1, 
     exceptionMapping:{value:undefined, replacement:'undefined'}, 
@@ -224,13 +216,13 @@ const userFaceValueUnitMapping = {
     indent:true,
     subValue: {variable:'std_gbs', label:'σ'}
   }, 
-  energy_j: {
+  total_energy_j: {
     name: 'Energy in Joule (J)',     
     factor:1, 
     exceptionMapping:{value:undefined, replacement:'undefined'}, 
     indent:false
   }, 
-  energy_kwh: {
+  total_energy_kwh: {
     name: 'Energy in kWh (kWh)',     
     factor:1, 
     exceptionMapping:{value:undefined, replacement:'undefined'}, 
@@ -289,18 +281,12 @@ export default defineComponent({
       return store.state.ear.activeApplication      
     })
 
-    const availableJobs : ComputedRef<Array<number>> = computed(()=>applicationData.value.map((app: ApplicationInfo)=>app.job_id))
-    const availableSteps : ComputedRef<Array<number>> = computed(()=>activeApplication.value ? applicationData.value.find((app: ApplicationInfo)=>app.job_id == activeApplication.value.job_id).steps.map((step: StepInfo)=>step.step) : [])    
-
-    const excludeColumns = ['consumption_equivalents', 'slurm_data']
-    const excludePlotColumns = ['consumption_equivalents', 'slurm_data', 'app_name', 'policy', 'steps', 'node_data', 'node']
-
     const applicationData = computed(() => {
       return store.state.ear.applicationData
     })
 
     const consumptionEquivalents = computed(()=> {
-      let ce = applicationData.value.length != 0 && activeApplication.value ? applicationData.value.find((app: ApplicationInfo)=>app.job_id == activeApplication.value.job_id).consumption_equivalents : []
+      let ce = applicationData.value.length != 0 && activeApplication.value ? applicationData.value.find((app: ApplicationInfo)=>app.job_id == activeApplication.value.job_id && app.step_id == activeApplication.value.step_id).consumption_equivalents : []
       ce.map(d=>{
         d['info'] = extraInfoEnergyEquivalent[d.type]
         return d
@@ -317,9 +303,7 @@ export default defineComponent({
       let bd = [];
       if(applicationData.value.length!=0){
         bd = applicationData.value.map((appinfo: ApplicationInfo)=>{
-          let steps = appinfo.steps;
-          let step0 = steps.find((step:StepInfo)=>step.step == "0")
-          return { 'name':appinfo.job_id, 'value': step0 ? step0.avg_gflops_per_watt : undefined }    
+          return { 'name':appinfo.job_id, 'value': appinfo.avg_gflops_per_watt, metaData:appinfo }    
         }).filter(bde=>bde.value)
       }
       return bd;
@@ -327,15 +311,15 @@ export default defineComponent({
 
     const percentageData = computed(() => {
       if(activeApplication.value && activeApplication.value.owned){
-        let step0 = applicationData.value.find(app=>app.job_id == activeApplication.value.job_id).steps.find((step:StepInfo)=>step.step == "0")
-        return step0 && !(step0.total_step_pck_power == 0 
-                          && step0.total_step_gpu_power == 0 
-                          && step0.total_step_dram_power == 0 
-                          && step0.total_step_other_power == 0 
-                          && step0.total_step_dc_power == 0) ? {'cpu':step0.total_step_pck_power/step0.total_step_dc_power, 
-                        'gpu':step0.total_step_gpu_power/step0.total_step_dc_power, 
-                        'ram':step0.total_step_dram_power/step0.total_step_dc_power, 
-                        'other':step0.total_step_other_power/step0.total_step_dc_power} : undefined;
+        let app = applicationData.value.find(app=>app.job_id == activeApplication.value.job_id && app.step_id == activeApplication.value.step_id)
+        return app && !(app.total_pck_power == 0 
+                          && app.total_gpu_power == 0 
+                          && app.total_dram_power == 0 
+                          && app.total_other_power == 0 
+                          && app.total_dc_power == 0) ? {'cpu':app.total_pck_power/app.total_dc_power, 
+                        'gpu':app.total_gpu_power/app.total_dc_power, 
+                        'ram':app.total_dram_power/app.total_dc_power, 
+                        'other':app.total_other_power/app.total_dc_power} : undefined;
       }
       else{
         return undefined;
@@ -351,10 +335,10 @@ export default defineComponent({
     const horizontalBarData = computed(() => {
       let barData = undefined
       if(activeApplication.value && activeApplication.value?.owned){
-        let step0 = applicationData.value.find((d:ApplicationInfo)=>d.job_id==activeApplication.value.job_id).steps.find((step:StepInfo)=>step.step == "0")
+        let app = applicationData.value.find((d:ApplicationInfo)=>d.job_id==activeApplication.value.job_id && d.step_id==activeApplication.value.step_id)
         barData = [
-              {name:"GB/s",value:step0.avg_gbs_per_node},
-              {name:"CPI",value:step0.avg_cpi_per_node},
+              {name:"GB/s",value:app.avg_gbs},
+              {name:"CPI",value:app.avg_cpi},
               {name:"I/O",value:0},
               {name:"Load balancing",value:0},
               {name:"MPI comm",value:0},
@@ -395,15 +379,14 @@ export default defineComponent({
         let job_id = app.job_id
         let step_id = app.step_id
         formattedApplicationData = {}
-        let jd = applicationData.value.find((d:ApplicationInfo)=>d.job_id==job_id&&d.step_id==step_id)
+        let appd = applicationData.value.find((d:ApplicationInfo)=>d.job_id==job_id&&d.step_id==step_id)
         let rld = store.state.ear.roofLineData.find((d:ApplicationRoofData)=>d.job_id==job_id&&d.step_id==step_id)
-        let sd = jd?jd.steps[0]:null
 
         Object.entries(userFaceValueUnitMapping).forEach(([key, mapping])=>{
-          if(jd && jd[key] != null){
-            formattedApplicationData[mapping.name] = {'text': jd[key] == mapping.exceptionMapping.value ? 
-                                         mapping.exceptionMapping.replacement : typeof jd[key] == 'number' ? 
-                                         numeral(jd[key]/mapping.factor).format('0.[000]') : jd[key],
+          if(appd && appd[key] != null){
+            formattedApplicationData[mapping.name] = {'text': appd[key] == mapping.exceptionMapping.value ? 
+                                         mapping.exceptionMapping.replacement : typeof appd[key] == 'number' ? 
+                                         numeral(appd[key]/mapping.factor).format('0.[000]') : appd[key],
                                  'indent': mapping.indent}
 
           }
@@ -411,12 +394,6 @@ export default defineComponent({
             formattedApplicationData[mapping.name] = {'text': rld[key] == mapping.exceptionMapping.value ?
                                          mapping.exceptionMapping.replacement : typeof rld[key] == 'number' ? 
                                          numeral(rld[key]/mapping.factor).format('0.[000]'): rld[key],
-                                'indent': mapping.indent}
-          }
-          else if(sd && sd[key] != null){
-            formattedApplicationData[mapping.name] = {'text': sd[key] == mapping.exceptionMapping.value ?
-                                         mapping.exceptionMapping.replacement : typeof sd[key] == 'number' ? 
-                                         numeral(sd[key]/mapping.factor).format('0.[000]'): sd[key],
                                 'indent': mapping.indent}
           }
         })
@@ -431,8 +408,6 @@ export default defineComponent({
         username,
         barData,
         activeApplication,
-        availableJobs,
-        availableSteps,
         consumptionEquivalents,
         percentageData,
         performanceRoofLineData,

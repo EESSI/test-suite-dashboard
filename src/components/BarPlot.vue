@@ -15,7 +15,8 @@ import colors from '@/utils/colors'
 
 interface DataFormat {
   name:string, 
-  value:number
+  value:number,
+  metaData: any
 }
 
 export default defineComponent({
@@ -167,7 +168,7 @@ export default defineComponent({
       if(bd.length != 0 && activeApplication.value?.owned){
         bars
           .selectAll<SVGRectElement, DataFormat>("rect")
-          .attr('fill', (d: DataFormat,i)=>d.name==activeApplication.value?.job_id ? colors.active : d.name==hoverApplication.value?.job_id?colors.highlighted:colors.owned);
+          .attr('fill', (d: DataFormat,i)=>d.name==activeApplication.value?.job_id ? colors.active : d.name==hoverApplication.value?.job_id ? colors.highlighted : colors.owned);
 
         svg.selectAll('.xaxis .tick')
           .classed('font-weight-bold text-warning plot-text-tick', (d,i)=>props.barData[i].name==hoverApplication.value?.job_id);          
@@ -195,10 +196,10 @@ export default defineComponent({
           .attr("width", x.bandwidth())
           .attr('fill', (d,i)=>d.name==activeApplication.value?.job_id?colors.active:colors.owned)
           .style('cursor', "pointer")
-          .on("click", (e,d)=>{store.commit("ear/SET_ACTIVE_APPLICATION", d)})
+          .on("click", (e,d)=>{store.commit("ear/SET_ACTIVE_APPLICATION", d.metaData)})
           .on("mouseover", (e,d)=>{
             store.commit("ear/SET_TOOLTIP_POS", [e.pageX, e.pageY])
-            store.commit("ear/SET_HOVER_APPLICATION", d.name)
+            store.commit("ear/SET_HOVER_APPLICATION", d.metaData)
           })
           .on("mousemove", (e)=>{
             store.commit("ear/SET_TOOLTIP_POS", [e.pageX, e.pageY])
