@@ -28,9 +28,9 @@ interface ReframeParamConfigs{
 }
 
 interface Record{
-  __system: string,
-  __toolchain: string,
-  __variable: string,
+  system: string,
+  toolchain: string,
+  variable: string,
   id: number,
   pv_name: string,
   pv_reference: number,
@@ -199,6 +199,7 @@ export default {
                   }
                 })
               })
+              // XXX parse parameter_types and store them
               const params = []
               Object.keys(occuringParams).forEach((key) => {
                 let values = Array.from(occuringParams[key].values());
@@ -215,51 +216,20 @@ export default {
             commit('SET_FETCHING_DATA', false)
           })
       },
+      // XXX stuck on https://git.ia.surfsara.nl/visalisation/hpc-dashboards/reframe-api/-/issues/14, not getting
+      // all pv_value's with this higher level API
       get_record_aggregation({commit, dispatch},{group, test}){
         commit('SET_FETCHING_DATA', true)
-        return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}`})
-          .then((systemResponseData: any)=>{
-            const systems = systemResponseData.tests.tests;
-            systems.forEach(e => {
-              e.key = decodeURIComponent(e.key);
-            });
-            commit('SET_SYSTEMS', systems)
-            return Promise.all(systems.map((system)=>{
-                return new Promise((res)=>{ // Small time out promise to solve api backend problems 
-                  setTimeout(()=>res(dispatch('apiGetQuery', {'url':`${system.url}`})),200)
-                })
-              }))
-          })
-          .then((toolchainResponseData: any)=>{
-            return Promise.all(toolchainResponseData.reduce((acc, d, i)=>{
-                const toolchains = d.tests.tests
-                const occuringToolchains = new Set()
-                toolchains.forEach((toolchain)=>occuringToolchains.add(toolchain.key))
-                commit('SET_TOOLCHAINS', Array.from(occuringToolchains.values()))
-                const variablePromises = toolchains.map((toolchain)=>{
-                  return dispatch('apiGetQuery', {'url':`${toolchain.url}`})
-                })
-                return acc.concat(variablePromises)
-              },[]))
-          })
-          .then((variableResponseData: any)=>{
-            return Promise.all(variableResponseData.reduce((acc, d, i)=>{
-                const variables = d.tests.tests
-                const occuringVariables = new Set()
-                variables.forEach((variable)=>occuringVariables.add(variable.key))
-                commit('SET_VARIABLES', Array.from(occuringVariables.values()))
-                const recordPromises = variables.map((variable)=>{
-                  return dispatch('apiGetQuery', {'url':`${variable.url}/_timeseries`})
-                })
-                return acc.concat(recordPromises)
-              },[]))
-          })
+        return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}/_timeseries`})
           .then((recordResponseData: any)=>{
             const records = []
-            recordResponseData.forEach((timeseries)=>{
-              records.push(timeseries.timeseries.map((record) => {
+            const occuringSystems = new Set()
+            const occuringToolchains = new Set()
+            const occuringVariables = new Set()
+
+            recordResponseData.timeseries.forEach((record)=>{
                 // XXX is timeseries.prefvar ever set in the API results?
-                const r = {...record, ...{'__system':timeseries.system, '__toolchain':timeseries.environment, '__variable':timeseries.prefvar}}
+                const r = record;
                 // String to Date
                 r.timestamp = parse_timestamp(r.timestamp)
                 // Convert string to int
@@ -267,10 +237,16 @@ export default {
                     if (varname in r)
                         r[varname] = parseInt(r[varname]);
                 })
-                return r
-              }))
+                occuringSystems.add(decodeURIComponent(r.system))
+                occuringToolchains.add(r.environment)
+                occuringVariables.add(r.pv_name)
+                records.push(r)
             })
-            commit('SET_CURRENT_RECORDS', records.flat(1))
+            commit('SET_CURRENT_RECORDS', records)
+
+            commit('SET_SYSTEMS', Array.from(occuringSystems.values()))
+            commit('SET_TOOLCHAINS', Array.from(occuringToolchains.values()))
+            commit('SET_VARIABLES', Array.from(occuringVariables.values()))
           })
           .finally(()=>{
             commit('SET_FETCHING_DATA', false)

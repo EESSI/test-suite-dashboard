@@ -74,8 +74,8 @@
                     <div class="col-7">
                       <select class="custom-select custom-select-sm mr-2" v-model="x_variable" @change="plot">
                         <option value="timestamp">Time</option>
-                        <option value="__system">System ({{systems.length}})</option>
-                        <option value="__toolchain">Toolchain ({{toolchains.length}})</option>
+                        <option value="system">System ({{systems.length}})</option>
+                        <option value="toolchain">Toolchain ({{toolchains.length}})</option>
                         <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
                       </select>                        
                     </div>
@@ -107,8 +107,8 @@
                     <div class="col-7">
                       <select class="custom-select custom-select-sm mr-2" v-model="color_variable" @change="plot">
                         <option :value="null">(unspecified)</option>
-                        <option value="__system">System ({{systems.length}})</option>
-                        <option value="__toolchain">Toolchain ({{toolchains.length}})</option>
+                        <option value="system">System ({{systems.length}})</option>
+                        <option value="toolchain">Toolchain ({{toolchains.length}})</option>
                         <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
                       </select>
                     </div>
@@ -119,8 +119,8 @@
                     <div class="col-7">
                       <select class="custom-select custom-select-sm mr-2" v-model="shape_variable" @change="plot">
                         <option :value="null">(unspecified)</option>
-                        <option value="__system">System ({{systems.length}})</option>
-                        <option value="__toolchain">Toolchain ({{toolchains.length}})</option>
+                        <option value="system">System ({{systems.length}})</option>
+                        <option value="toolchain">Toolchain ({{toolchains.length}})</option>
                         <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
                       </select>
                     </div>
@@ -306,8 +306,8 @@ export default defineComponent({
     const x_variable = ref('timestamp')
     const y_logscale = ref(false)
     const y_boxplot = ref(false)
-    const color_variable = ref('__system')
-    const shape_variable = ref('__toolchain')
+    const color_variable = ref('system')
+    const shape_variable = ref('toolchain')
     const selected_parameter_value = ref(new Map<string,any>());
     const instructions = ref("");
 
@@ -660,8 +660,8 @@ export default defineComponent({
         let matching_records = currentRecords.value.filter(
             r => r.pv_name == y_variable.value
             // XXX debug:
-            //&& r.__system == "snellius:thin"
-            //&&  r.__toolchain == "eb-foss-mpi"
+            //&& r.system == "snellius:thin"
+            //&&  r.toolchain == "eb-foss-mpi"
             //&& r.tp_constraint == "intra-node"
             );
 
@@ -676,13 +676,13 @@ export default defineComponent({
         if (system.value)
         {
             console.log(`filtering on system equal to ${system.value}`);
-            parameter_value_filters.push(r => r.__system == toRaw(system.value));
+            parameter_value_filters.push(r => r.system == toRaw(system.value));
         }
 
         if (toolchain.value)
         {
             console.log(`filtering on toolchain equal to ${toolchain.value}`);
-            parameter_value_filters.push(r => r.__toolchain == toRaw(toolchain.value));
+            parameter_value_filters.push(r => r.toolchain == toRaw(toolchain.value));
         }
 
         if (selected_parameter_value.value)
@@ -755,12 +755,12 @@ export default defineComponent({
         {
             overall_x_categories = sorted_unique_values(filtered_records, x_variable.value);
 
-            if (x_variable.value == "__system")
+            if (x_variable.value == "system")
             {
                 // Order categories by the fixed system type order
                 overall_x_categories.sort((a,b) => SYSTEM_TYPE_ORDER.indexOf(a) - SYSTEM_TYPE_ORDER.indexOf(b));
             }
-            else if (x_variable.value == "__toolchain")
+            else if (x_variable.value == "toolchain")
             {
                 // Order categories by the fixed toolchain type order
                 overall_x_categories.sort((a,b) => TOOLCHAIN_TYPE_ORDER.indexOf(a) - TOOLCHAIN_TYPE_ORDER.indexOf(b));
@@ -780,12 +780,12 @@ export default defineComponent({
 
         // XXX asserts len(shape_occurring_values) <= len(SYMBOL_ORDER), etc
         color_categories = sorted_unique_values(filtered_records, color_variable.value);
-        if (color_variable.value == "__system")
+        if (color_variable.value == "system")
         {
             // Order categories by the fixed system type order
             color_categories.sort((a,b) => SYSTEM_TYPE_ORDER.indexOf(a) - SYSTEM_TYPE_ORDER.indexOf(b));
         }
-        else if (color_variable.value == "__toolchain")
+        else if (color_variable.value == "toolchain")
         {
             color_categories.sort((a,b) => TOOLCHAIN_TYPE_ORDER.indexOf(a) - TOOLCHAIN_TYPE_ORDER.indexOf(b));
         }
@@ -910,7 +910,7 @@ export default defineComponent({
         // We use a fixed color scheme for system and toolchain, for meaningful and consistent interpretation
         
         let color_map = {};
-        if (color_variable.value == "__system")
+        if (color_variable.value == "system")
         {
             color_categories.map(function(e,i) {
                 let index = SYSTEM_TYPE_ORDER.indexOf(e);
@@ -918,7 +918,7 @@ export default defineComponent({
                 color_map[SYSTEM_TYPE_ORDER[index]] = SYSTEM_TYPE_COLORS[index];
             });
         }
-        else if (color_variable.value == "__toolchain")
+        else if (color_variable.value == "toolchain")
         {
             color_categories.map(function(e,i) {
                 let index = TOOLCHAIN_TYPE_ORDER.indexOf(e);
@@ -949,9 +949,9 @@ export default defineComponent({
         {
             // Line plot
 
-            // Each set of points for a specific (__system, __toolchain) pair will become a line.
-            // Group records by __system and __toolchain, plus any parameters on the data points
-            let keys = [r => r.__system, r => r.__toolchain];
+            // Each set of points for a specific (system, toolchain) pair will become a line.
+            // Group records by system and toolchain, plus any parameters on the data points
+            let keys = [r => r.system, r => r.toolchain];
             occurring_parameters.forEach(function(pname) {
                 keys.push(r => r[pname]);
             });
@@ -1413,9 +1413,9 @@ export default defineComponent({
         let color_legend_variable = color_variable.value;
         if (color_variable.value)
         {
-            if (color_variable.value == "__system")
+            if (color_variable.value == "system")
                 color_legend_variable = "System";
-            else if (color_variable.value == "__toolchain")
+            else if (color_variable.value == "toolchain")
                 color_legend_variable = "Toolchain";
 
             legend_captions.push(color_legend_variable);
@@ -1425,9 +1425,9 @@ export default defineComponent({
         let shape_legend_variable = shape_variable.value;
         if (shape_variable.value)
         {
-            if (shape_variable.value == "__system")
+            if (shape_variable.value == "system")
                 shape_legend_variable = "System";
-            else if (shape_variable.value == "__toolchain")
+            else if (shape_variable.value == "toolchain")
                 shape_legend_variable = "Toolchain";
 
             legend_captions.push(shape_legend_variable);
@@ -1634,8 +1634,8 @@ export default defineComponent({
         s += `
             <tr><td><b>timestamp</b>     <td>${tooltip_format_time(d.timestamp)}</tr>            
             <tr><td><b>${y_variable.value}</b> <td>${d.pv_value/*.toFixed(9)*/} ${y_unit.value}</tr>
-            <tr><td><b>system</b>        <td>${d.__system}</tr>
-            <tr><td><b>toolchain</b>     <td>${d.__toolchain}</tr>`;
+            <tr><td><b>system</b>        <td>${d.system}</tr>
+            <tr><td><b>toolchain</b>     <td>${d.toolchain}</tr>`;
 
         // Show all parameter values set on the data point
         let params = Object.keys(d).filter(k => k.startsWith('tp_')).sort();
