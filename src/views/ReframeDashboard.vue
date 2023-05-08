@@ -97,7 +97,7 @@
                     <div class="col-7 align-items-start">
                         <div class="row m-0 p-0">
                             <div :class="{ 'toggle-button-active' : y_logscale }" class="ml-0 toggle-button" @click.stop="toggle_y_logscale">Log scale</div>
-                            <div v-if="x_variable != 'timestamp'" :class="{ 'toggle-button-active' : y_boxplot }" class="ml-2 toggle-button" @click.stop="toggle_y_boxplot">Box plot</div>
+                            <div v-if="x_variable != 'timestamp'" :class="{ 'toggle-button-active' : y_boxplot }" class="ml-1 toggle-button" @click.stop="toggle_y_boxplot">Box plot</div>
                         </div>
                     </div>
                 </div>
