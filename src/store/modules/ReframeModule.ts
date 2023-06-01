@@ -55,7 +55,7 @@ interface Parameter {
 interface ReframeState {
   groups: ReframeItem[],
   tests: ReframeItem[],
-  systems: ReframeItem[],
+  systems: string[],
   environments: string[],
   variables: string[],
   parameters: Parameter[], 
@@ -90,7 +90,7 @@ export default {
       SET_TESTS(state, payload: ReframeItem[]){
         state.tests = payload;
       },
-      SET_SYSTEMS(state, payload: ReframeItem[]){
+      SET_SYSTEMS(state, payload: string[]){
         state.systems = payload;
       },
       SET_ENVIRONMENTS(state, payload: string[]){
@@ -244,7 +244,7 @@ export default {
                         r[varname] = parseInt(r[varname]);
                 })
                 */
-                occuringSystems.add(decodeURIComponent(r.system))
+                occuringSystems.add(r.system)
                 occuringEnvironments.add(r.environment)
                 r.perfvars.forEach((pv) => {
                     occuringVariables.add(pv.pv_name)    

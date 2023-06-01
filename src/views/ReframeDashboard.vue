@@ -140,9 +140,9 @@
                     <div class="col-7">
                       <select v-if="systems.length > 1" class="custom-select custom-select-sm mr-2" v-model="system" @change="plot">
                         <option :value="null">*</option>
-                        <option v-for="item in systems" :key="item.key">{{item.key}}</option>
+                        <option v-for="item in systems" :key="item">{{item}}</option>
                       </select>
-                      <label v-else>{{systems.length == 1 ? systems[0].key : ""}}</label>                        
+                      <label v-else>{{systems.length == 1 ? systems[0] : ""}}</label>
                     </div>
                     <div class="col-1 pl-0"><label>({{systems.length}})</label></div>
                 </div>
@@ -284,8 +284,7 @@ export default defineComponent({
     const fetchingData = computed(()=>store.state.reframe.fetchingData)
     const groups : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.groups)
     const tests : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.tests)
-    const systems : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.systems)
-    // XXX why are systems and environments of different type?
+    const systems : ComputedRef<Array<string>> = computed(()=>store.state.reframe.systems)
     const environments : ComputedRef<Array<string>> = computed(()=>store.state.reframe.environments)
     const variables : ComputedRef<Array<string>> = computed(()=>store.state.reframe.variables)
     // The set of parameters that occurs at least once in *a* record (so some records might not have all of these parameters) 
@@ -390,10 +389,10 @@ export default defineComponent({
       .then(()=>{
         store.dispatch(`reframe/get_record_aggregation`,{'group':group.value, 'test': test.value}) 
           .then(()=>{
-            
+
             system.value = null;
             if (systems.value.length == 1)
-              system.value = systems.value[0].key;
+              system.value = systems.value[0];
 
             environment.value = null;
             if (environments.value.length == 1)
