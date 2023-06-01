@@ -75,7 +75,7 @@
                       <select class="custom-select custom-select-sm mr-2" v-model="x_variable" @change="plot">
                         <option value="timestamp">Time</option>
                         <option value="system">System ({{systems.length}})</option>
-                        <option value="toolchain">Toolchain ({{toolchains.length}})</option>
+                        <option value="environment">Environment ({{environments.length}})</option>
                         <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
                       </select>                        
                     </div>
@@ -108,7 +108,7 @@
                       <select class="custom-select custom-select-sm mr-2" v-model="color_variable" @change="plot">
                         <option :value="null">(unspecified)</option>
                         <option value="system">System ({{systems.length}})</option>
-                        <option value="toolchain">Toolchain ({{toolchains.length}})</option>
+                        <option value="environment">Environment ({{environments.length}})</option>
                         <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
                       </select>
                     </div>
@@ -120,7 +120,7 @@
                       <select class="custom-select custom-select-sm mr-2" v-model="shape_variable" @change="plot">
                         <option :value="null">(unspecified)</option>
                         <option value="system">System ({{systems.length}})</option>
-                        <option value="toolchain">Toolchain ({{toolchains.length}})</option>
+                        <option value="environment">Environment ({{environments.length}})</option>
                         <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
                       </select>
                     </div>
@@ -148,15 +148,15 @@
                 </div>
 
                 <div class="row">
-                    <div class="col-4"><label class="mr-1">Toolchain</label></div>
+                    <div class="col-4"><label class="mr-1">Environment</label></div>
                     <div class="col-7">
-                      <select v-if="toolchains.length > 1" class="custom-select custom-select-sm mr-2" v-model="toolchain" @change="plot">
+                      <select v-if="environments.length > 1" class="custom-select custom-select-sm mr-2" v-model="environment" @change="plot">
                         <option :value="null">*</option>
-                        <option v-for="item in toolchains" :key="item">{{item}}</option>
+                        <option v-for="item in environments" :key="item">{{item}}</option>
                       </select>
-                      <label v-else>{{toolchains.length == 1 ? toolchains[0] : ""}}</label>                        
+                      <label v-else>{{environments.length == 1 ? environments[0] : ""}}</label>                        
                     </div>
-                    <div class="col-1 pl-0"><label>({{toolchains.length}})</label></div>
+                    <div class="col-1 pl-0"><label>({{environments.length}})</label></div>
                 </div>
 
                 <!-- available parameters are dynamic per test, possibly further reduced by filtering down to a subset -->
@@ -164,7 +164,7 @@
                     <div class="col-4"><label class="mr-1">{{parameter.key}}</label></div>
                     <div class="col-7">
                         <select v-if="parameter.values.length > 1" class="custom-select custom-select-sm mr-2" @change="plot"
-                            :value="selected_parameter_value[parameter.key]" @input="selected_parameter_value[parameter.key] = $event.target.value" >
+                            :value="selected_parameter_values[parameter.key]" @input="selected_parameter_values[parameter.key] = $event.target.value" >
                             <option :value="''" v-if="parameter.values.length > 1">*</option>
                             <option v-for="paramvalue in parameter.values" :key="paramvalue">{{paramvalue}}</option>
                         </select>
@@ -201,12 +201,12 @@
                     <div class="container">
                       <div class="row scroll">
                         <p>This panel controls how the loaded data points are plotted in the graph area on the right.</p>
-                        <p><b>X</b> determines the variable used on the X axis. <i>Time</i>, <i>Toolchain</i> and <i>System</i> are always available, but some tests provide one or more parameters of the form "tp_...". When <i>Time</i> is selected the data points will be shown in lines, linking up data points that used the same test configuration (system, toolchain, parameters, etc). When a variable other than Time is selected each value occurring for that variable will be placed on a specific position in X and individual data points are plotted near this X value (in a so-called "bee-swarm" plot).</p>
+                        <p><b>X</b> determines the variable used on the X axis. <i>Time</i>, <i>Environment</i> and <i>System</i> are always available, but some tests provide one or more parameters of the form "tp_...". When <i>Time</i> is selected the data points will be shown in lines, linking up data points that used the same test configuration (system, environment, parameters, etc). When a variable other than Time is selected each value occurring for that variable will be placed on a specific position in X and individual data points are plotted near this X value (in a so-called "bee-swarm" plot).</p>
                         <p><b>Y</b> determines the variable that is plotted on the Y axis. The values available are determined by the test data points that are loaded. Note that the number
                         of data points plotted can be different depending on the Y value chosen.</p>
                         <p>The <b>Log scale</b> option can be enabled to use a logarithmic scale instead of a linear one.</p>
                         <p>When an X value other than Time is selected the option <b>Box plot</b> can be used to show data point statistics (min-q1-median-q3-max) instead of the individual points.</p>
-                        <p>The <b>Color</b> selection controls how data points (and lines) are colored based on their values. Note that we use a consistent color mapping for System and Toolchain values. The <b>Shape</b> selection allows the use of different symbols (circle, diamond, etc) for the chosen value.</p> 
+                        <p>The <b>Color</b> selection controls how data points (and lines) are colored based on their values. Note that we use a consistent color mapping for System and Environment values. The <b>Shape</b> selection allows the use of different symbols (circle, diamond, etc) for the chosen value.</p> 
                       </div>
                     </div>
                 </div>
@@ -214,7 +214,7 @@
                     <div class="container">
                       <div class="row scroll">
                         <p>The selections in this panel can be used to focus on a specific subset of the loaded data points, filtering out data points not matching the selected options.</p>
-                        <p>Filter options for <i>System</i> and <i>Toolchain</i> are always available, while further options are determined by the available test parameters.</p>
+                        <p>Filter options for <i>System</i> and <i>Environment</i> are always available, while further options are determined by the available test parameters.</p>
                         <p>When a filter option is set to * it means that data points are not filtered on that variable, otherwise only data points matching the specific value selected are included.</p>
                         <p>The number right of the selection dropdown boxes shows the number of values present for that variable. In case only a single value is present the value will
                         be shown directly, without a selection dropdown.</p>
@@ -285,8 +285,8 @@ export default defineComponent({
     const groups : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.groups)
     const tests : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.tests)
     const systems : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.systems)
-    // XXX why are systems and toolchains of different type?
-    const toolchains : ComputedRef<Array<string>> = computed(()=>store.state.reframe.toolchains)
+    // XXX why are systems and environments of different type?
+    const environments : ComputedRef<Array<string>> = computed(()=>store.state.reframe.environments)
     const variables : ComputedRef<Array<string>> = computed(()=>store.state.reframe.variables)
     // The set of parameters that occurs at least once in *a* record (so some records might not have all of these parameters) 
     const parameters : ComputedRef<Array<Parameter>> = computed(()=>store.state.reframe.parameters)
@@ -300,15 +300,15 @@ export default defineComponent({
     const group = ref(null)
     const test = ref(null)
     const system = ref(null)
-    const toolchain = ref(null)
+    const environment = ref(null)
     const y_variable = ref(null)
     const y_unit = ref('');
     const x_variable = ref('timestamp')
     const y_logscale = ref(false)
     const y_boxplot = ref(false)
     const color_variable = ref('system')
-    const shape_variable = ref('toolchain')
-    const selected_parameter_value = ref(new Map<string,any>());
+    const shape_variable = ref('environment')
+    const selected_parameter_values = ref(new Map<string,any>());
     const instructions = ref("");
 
     const PLOT_WIDTH = 1200;
@@ -322,15 +322,15 @@ export default defineComponent({
     const GRAPH_WIDTH = PLOT_WIDTH - PLOT_MARGIN_LEFT - PLOT_MARGIN_RIGHT;
     const GRAPH_HEIGHT = PLOT_HEIGHT - PLOT_MARGIN_BOTTOM - PLOT_MARGIN_TOP;
 
-    // Well-defined (and fixed) colors per system node type and toolchain, for consistency and easy interpretation
+    // Well-defined (and fixed) colors per system node type and environment, for consistency and easy interpretation
     const SYSTEM_TYPE_ORDER = ['snellius:thin', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
     const SYSTEM_TYPE_COLORS = ['#377eb8', '#984ea3', '#4daf4a', '#ff7f00', '#e41a1c'];
     // XXX handle colors for other types of data
 
-    const TOOLCHAIN_TYPE_ORDER = ['eb-foss', 'eb-intel', 'eb-foss-mpi', 'eb-intel-mpi'];
+    const ENVIRONMENT_TYPE_ORDER = ['eb-foss', 'eb-intel', 'eb-foss-mpi', 'eb-intel-mpi'];
     // XXX assumes we won't plot eb-foss and eb-foss-mpi in the same graph, as they use the same color
-    const TOOLCHAIN_TYPE_COLORS = ['#5cb200', '#0068b5', '#5cb200', '#0068b5'];
-    // XXX handle other toolchains, if any
+    const ENVIRONMENT_TYPE_COLORS = ['#5cb200', '#0068b5', '#5cb200', '#0068b5'];
+    // XXX handle other environments, if any
 
     const SYMBOL_SIZE = 60;
     const SYMBOL_ORDER = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolDiamond, d3.symbolSquare];
@@ -395,17 +395,16 @@ export default defineComponent({
             if (systems.value.length == 1)
               system.value = systems.value[0].key;
 
-            toolchain.value = null;
-            if (toolchains.value.length == 1)
-              toolchain.value = toolchains.value[0];
+            environment.value = null;
+            if (environments.value.length == 1)
+              environment.value = environments.value[0];
 
-            // Default Y value
+            // Default Y value. If available, pick first variable that's not a time_... one
             if (variables.value.find((e) => e == "time_run"))
               y_variable.value = "time_run";
             else
-              y_variable.value = variables.value[0];
-
-            // Pick first variable that's not a time_... one for Y, if available
+              y_variable.value = variables.value[0];        
+            
             variables.value.every(v => {
                 if (!v.startsWith("time_"))
                 {
@@ -415,22 +414,24 @@ export default defineComponent({
                 return true;
             });
 
-            selected_parameter_value.value.clear();
+            // Test parameter selections
+            selected_parameter_values.value.clear();
             parameters.value.forEach(item => {
-              selected_parameter_value.value.set(item.key, toRaw(item.values));
+              selected_parameter_values.value.set(item.key, toRaw(item.values));
               if (item.values.length > 1)
               {
                 // Select * entry
-                selected_parameter_value.value.set(item.key, '');
+                selected_parameter_values.value.set(item.key, '');
               }
               else if (item.values.length == 1)
               {
-                selected_parameter_value.value.set(item.key, item.values[0]);
+                selected_parameter_values.value.set(item.key, item.values[0]);
               }
               else
                 console.warn(`Parameter ${item.key} does not list any values`)
             });
 
+            // Update the plot
             plot();
           })
       });
@@ -657,13 +658,16 @@ export default defineComponent({
         console.log(`filtering ${currentRecords.value.length} records on variable "${y_variable.value}"`)
         console.log(currentRecords)
 
-        let matching_records = currentRecords.value.filter(
-            r => r.pv_name == y_variable.value
-            // XXX debug:
-            //&& r.system == "snellius:thin"
-            //&&  r.toolchain == "eb-foss-mpi"
-            //&& r.tp_constraint == "intra-node"
-            );
+        let matching_records = [];
+        currentRecords.value.forEach((r) => {
+            r.perfvars.forEach((pv) => {
+                if (pv.pv_name == y_variable.value) {
+                    r.pv_value = pv.pv_value;
+                    r.pv_unit = pv.pv_unit;
+                    matching_records.push(r);
+                }
+            })
+        });
 
         // XXX at this point the individual records are Proxy's, which isn't really needed,
         // but don't see a good way around that
@@ -679,19 +683,23 @@ export default defineComponent({
             parameter_value_filters.push(r => r.system == toRaw(system.value));
         }
 
-        if (toolchain.value)
+        if (environment.value)
         {
-            console.log(`filtering on toolchain equal to ${toolchain.value}`);
-            parameter_value_filters.push(r => r.toolchain == toRaw(toolchain.value));
+            console.log(`filtering on environment equal to ${environment.value}`);
+            parameter_value_filters.push(r => r.environment == toRaw(environment.value));
         }
 
-        if (selected_parameter_value.value)
+        if (selected_parameter_values.value)
         {
-            Object.keys(selected_parameter_value.value).forEach(param_name => {
-                const param_value = selected_parameter_value.value[param_name];
+            Object.keys(selected_parameter_values.value).forEach(param_name => {                
+                const param_value = selected_parameter_values.value[param_name];
+                console.log(`selected parameter value for {param_name}: {param_value}`);
                 if (param_value != '') {
                     console.log(`filtering on parameter ${toRaw(param_name)} equal to ${toRaw(param_value)}`);
-                    parameter_value_filters.push(r => r[toRaw(param_name)] == toRaw(param_value));
+                    parameter_value_filters.push(r => {
+                        let elem = r.perfvars.find(e => e.pv_name == toRaw(param_name));
+                        return elem.pv_value == toRaw(param_value);
+                    });
                 }
             });
         }
@@ -760,10 +768,10 @@ export default defineComponent({
                 // Order categories by the fixed system type order
                 overall_x_categories.sort((a,b) => SYSTEM_TYPE_ORDER.indexOf(a) - SYSTEM_TYPE_ORDER.indexOf(b));
             }
-            else if (x_variable.value == "toolchain")
+            else if (x_variable.value == "environment")
             {
-                // Order categories by the fixed toolchain type order
-                overall_x_categories.sort((a,b) => TOOLCHAIN_TYPE_ORDER.indexOf(a) - TOOLCHAIN_TYPE_ORDER.indexOf(b));
+                // Order categories by the fixed environment type order
+                overall_x_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
             }
             else if (INT_PARAMETERS.includes(x_variable.value))
             {
@@ -785,9 +793,9 @@ export default defineComponent({
             // Order categories by the fixed system type order
             color_categories.sort((a,b) => SYSTEM_TYPE_ORDER.indexOf(a) - SYSTEM_TYPE_ORDER.indexOf(b));
         }
-        else if (color_variable.value == "toolchain")
+        else if (color_variable.value == "environment")
         {
-            color_categories.sort((a,b) => TOOLCHAIN_TYPE_ORDER.indexOf(a) - TOOLCHAIN_TYPE_ORDER.indexOf(b));
+            color_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
         }
         else if (INT_PARAMETERS.includes(color_variable.value))
         {
@@ -805,7 +813,7 @@ export default defineComponent({
     {
         console.log('plot()')
 
-        // XXX Filter the test records based on system, toolchain and parameter values chosen by the user (if any)
+        // XXX Filter the test records based on system, environment and parameter values chosen by the user (if any)
         filter_data();
 
         // Title
@@ -816,13 +824,13 @@ export default defineComponent({
         if (system.value)
             title += ` • ${toRaw(system.value)}`;
 
-        if (toolchain.value)
-            title += ` • ${toRaw(toolchain.value)}`;
+        if (environment.value)
+            title += ` • ${toRaw(environment.value)}`;
 
-        if (selected_parameter_value.value)
+        if (selected_parameter_values.value)
         {
-            Object.keys(selected_parameter_value.value).forEach(param_name => {
-              const param_value = selected_parameter_value.value[param_name];
+            Object.keys(selected_parameter_values.value).forEach(param_name => {
+              const param_value = selected_parameter_values.value[param_name];
               if (param_value != '') {
                 title += ` • ${toRaw(param_name)}=${toRaw(param_value)}`;
               }
@@ -907,7 +915,7 @@ export default defineComponent({
         g_yaxis.call(y_axis);
 
         // Color and shape mapping
-        // We use a fixed color scheme for system and toolchain, for meaningful and consistent interpretation
+        // We use a fixed color scheme for system and environment, for meaningful and consistent interpretation
         
         let color_map = {};
         if (color_variable.value == "system")
@@ -918,12 +926,12 @@ export default defineComponent({
                 color_map[SYSTEM_TYPE_ORDER[index]] = SYSTEM_TYPE_COLORS[index];
             });
         }
-        else if (color_variable.value == "toolchain")
+        else if (color_variable.value == "environment")
         {
             color_categories.map(function(e,i) {
-                let index = TOOLCHAIN_TYPE_ORDER.indexOf(e);
-                if (index == -1) { console.warn(`Unknown toolchain type "${e}" in determining color map!`); }
-                color_map[TOOLCHAIN_TYPE_ORDER[index]] = TOOLCHAIN_TYPE_COLORS[index];
+                let index = ENVIRONMENT_TYPE_ORDER.indexOf(e);
+                if (index == -1) { console.warn(`Unknown environment type "${e}" in determining color map!`); }
+                color_map[ENVIRONMENT_TYPE_ORDER[index]] = ENVIRONMENT_TYPE_COLORS[index];
             });
         }
         else
@@ -949,9 +957,9 @@ export default defineComponent({
         {
             // Line plot
 
-            // Each set of points for a specific (system, toolchain) pair will become a line.
-            // Group records by system and toolchain, plus any parameters on the data points
-            let keys = [r => r.system, r => r.toolchain];
+            // Each set of points for a specific (system, environment) pair will become a line.
+            // Group records by system and environment, plus any parameters on the data points
+            let keys = [r => r.system, r => r.environment];
             occurring_parameters.forEach(function(pname) {
                 keys.push(r => r[pname]);
             });
@@ -1415,8 +1423,8 @@ export default defineComponent({
         {
             if (color_variable.value == "system")
                 color_legend_variable = "System";
-            else if (color_variable.value == "toolchain")
-                color_legend_variable = "Toolchain";
+            else if (color_variable.value == "environment")
+                color_legend_variable = "Environment";
 
             legend_captions.push(color_legend_variable);
             shape_y = (color_legend_indices.length+2)*legend_item_height;
@@ -1427,8 +1435,8 @@ export default defineComponent({
         {
             if (shape_variable.value == "system")
                 shape_legend_variable = "System";
-            else if (shape_variable.value == "toolchain")
-                shape_legend_variable = "Toolchain";
+            else if (shape_variable.value == "environment")
+                shape_legend_variable = "Environment";
 
             legend_captions.push(shape_legend_variable);
         }
@@ -1635,7 +1643,7 @@ export default defineComponent({
             <tr><td><b>timestamp</b>     <td>${tooltip_format_time(d.timestamp)}</tr>            
             <tr><td><b>${y_variable.value}</b> <td>${d.pv_value/*.toFixed(9)*/} ${y_unit.value}</tr>
             <tr><td><b>system</b>        <td>${d.system}</tr>
-            <tr><td><b>toolchain</b>     <td>${d.toolchain}</tr>`;
+            <tr><td><b>environment</b>     <td>${d.environment}</tr>`;
 
         // Show all parameter values set on the data point
         let params = Object.keys(d).filter(k => k.startsWith('tp_')).sort();
@@ -1671,12 +1679,12 @@ export default defineComponent({
       groups,
       tests,
       systems,
-      toolchains,
+      environments,
       variables,
       parameters, filtered_parameters,
       group,
       test,
-      system, toolchain,
+      system, environment,
       x_variable,
       y_variable, y_unit,
       color_variable, shape_variable,
@@ -1685,7 +1693,7 @@ export default defineComponent({
       groupChanged, testChanged,
       setup_plot,
       plot,
-      selected_parameter_value,
+      selected_parameter_values,
       num_matching_records, num_filtered_records, num_ignored_records,
       export_svg, export_png, export_jpg,
       instructions

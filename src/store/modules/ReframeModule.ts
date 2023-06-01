@@ -27,18 +27,24 @@ interface ReframeParamConfigs{
   parent_url: string,
 }
 
-interface Record{
-  system: string,
-  toolchain: string,
-  variable: string,
-  id: number,
+interface PerformanceVariable {
   pv_name: string,
   pv_reference: number,
   pv_thres_lower: string,
   pv_thres_upper: string,
   pv_unit: string,
   pv_value: string,
+}
+
+interface Record{
+  system: string,
+  environment: string,
+  variable: string,
+  id: number,
   timestamp: string,
+  perfvars: PerformanceVariable[],
+  pv_unit: string,
+  pv_value: string,
 }
 
 interface Parameter {
@@ -50,7 +56,7 @@ interface ReframeState {
   groups: ReframeItem[],
   tests: ReframeItem[],
   systems: ReframeItem[],
-  toolchains: string[],
+  environments: string[],
   variables: string[],
   parameters: Parameter[], 
   paramConfigs: ReframeParamConfigs,
@@ -69,7 +75,7 @@ export default {
       groups: [],
       tests: [],
       systems: [],
-      toolchains: [],
+      environments: [],
       variables: [],
       parameters: [],
       paramConfigs: null,
@@ -87,8 +93,8 @@ export default {
       SET_SYSTEMS(state, payload: ReframeItem[]){
         state.systems = payload;
       },
-      SET_TOOLCHAINS(state, payload: string[]){
-        state.toolchains = payload;
+      SET_ENVIRONMENTS(state, payload: string[]){
+        state.environments = payload;
       },
       SET_VARIABLES(state, payload: ReframeItem[]){
         state.variables = payload;
@@ -160,11 +166,11 @@ export default {
       },
       */
       /*
-      get_toolchains({commit, dispatch},{group,test,system}){
+      get_environments({commit, dispatch},{group,test,system}){
         commit('SET_FETCHING_DATA', true)
         return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}/${system}`})
           .then((responseData: any)=>{
-              commit('SET_TOOLCHAINS', responseData.tests.tests)
+              commit('SET_ENVIRONMENTS', responseData.tests.tests)
           })
           .finally(()=>{
             commit('SET_FETCHING_DATA', false)
@@ -172,9 +178,9 @@ export default {
       },
       */
       /*
-      get_variables({commit, dispatch},{group,test,system,toolchain}){
+      get_variables({commit, dispatch},{group,test,system,environment}){
         commit('SET_FETCHING_DATA', true)
-        return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}/${system}/${toolchain}`})
+        return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}/${system}/${environment}`})
           .then((responseData: any)=>{
               commit('SET_VARIABLES', responseData.tests.tests)
           })
@@ -224,28 +230,31 @@ export default {
           .then((recordResponseData: any)=>{
             const records = []
             const occuringSystems = new Set()
-            const occuringToolchains = new Set()
+            const occuringEnvironments = new Set()
             const occuringVariables = new Set()
 
-            recordResponseData.timeseries.forEach((record)=>{
-                // XXX is timeseries.prefvar ever set in the API results?
+            recordResponseData.timeseries.forEach((record) => {                
                 const r = record;
                 // String to Date
                 r.timestamp = parse_timestamp(r.timestamp)
+                /*
                 // Convert string to int
                 INT_PARAMETERS.forEach(varname => {
                     if (varname in r)
                         r[varname] = parseInt(r[varname]);
                 })
+                */
                 occuringSystems.add(decodeURIComponent(r.system))
-                occuringToolchains.add(r.environment)
-                occuringVariables.add(r.pv_name)
+                occuringEnvironments.add(r.environment)
+                r.perfvars.forEach((pv) => {
+                    occuringVariables.add(pv.pv_name)    
+                })
                 records.push(r)
             })
             commit('SET_CURRENT_RECORDS', records)
 
             commit('SET_SYSTEMS', Array.from(occuringSystems.values()))
-            commit('SET_TOOLCHAINS', Array.from(occuringToolchains.values()))
+            commit('SET_ENVIRONMENTS', Array.from(occuringEnvironments.values()))
             commit('SET_VARIABLES', Array.from(occuringVariables.values()))
           })
           .finally(()=>{
