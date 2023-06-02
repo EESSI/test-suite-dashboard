@@ -164,7 +164,7 @@
                     <div class="col-4"><label class="mr-1">{{parameter.key}}</label></div>
                     <div class="col-7">
                         <select v-if="parameter.values.length > 1" class="custom-select custom-select-sm mr-2" @change="plot"
-                            :value="selected_parameter_values[parameter.key]" @input="selected_parameter_values.set(parameter.key, $event.target.value)" >
+                            :value="selected_parameter_values.get(parameter.key)" @input="selected_parameter_values.set(parameter.key, $event.target.value)" >
                             <option :value="''" v-if="parameter.values.length > 1">*</option>
                             <option v-for="paramvalue in parameter.values" :key="paramvalue">{{paramvalue}}</option>
                         </select>
