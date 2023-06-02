@@ -1397,6 +1397,7 @@ function setup_y_brush()
             handle.attr("display", null).attr("transform", function(d, i) { return `translate(0,${selection[i]})`; });            
 
             // Update view
+            console.log('svg.node()', svg.node(), typeof(svg.node()));
             svg.node().value = selection.map(d => brush_y_scale.invert(d));
             svg.node().dispatchEvent(new CustomEvent("input"));            
         });

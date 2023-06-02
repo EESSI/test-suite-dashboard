@@ -72,7 +72,7 @@
                 <div class="row">
                     <div class="col-4"><label class="mr-1">X</label></div>
                     <div class="col-7">
-                      <select class="custom-select custom-select-sm mr-2" v-model="x_variable" @change="plot">
+                      <select class="custom-select custom-select-sm mr-2" v-model="x_variable" @change="update_plot">
                         <option value="timestamp">Time</option>
                         <option value="system">System ({{systems.length}})</option>
                         <option value="environment">Environment ({{environments.length}})</option>
@@ -85,7 +85,7 @@
                 <div class="row">
                     <div class="col-4"><label class="mr-1">Y</label></div>
                     <div class="col-7">
-                      <select class="custom-select custom-select-sm mr-2" v-model="y_variable" @change="plot">
+                      <select class="custom-select custom-select-sm mr-2" v-model="y_variable" @change="update_plot">
                         <option v-for="item in variables" :key="item">{{item}}</option>
                       </select>                     
                     </div>
@@ -105,7 +105,7 @@
                 <div class="row">
                     <div class="col-4"><label class="mr-1">Color</label></div>
                     <div class="col-7">
-                      <select class="custom-select custom-select-sm mr-2" v-model="color_variable" @change="plot">
+                      <select class="custom-select custom-select-sm mr-2" v-model="color_variable" @change="update_plot">
                         <option :value="null">(unspecified)</option>
                         <option value="system">System ({{systems.length}})</option>
                         <option value="environment">Environment ({{environments.length}})</option>
@@ -117,7 +117,7 @@
                 <div class="row">
                     <div class="col-4"><label class="mr-2">Shape</label></div>
                     <div class="col-7">
-                      <select class="custom-select custom-select-sm mr-2" v-model="shape_variable" @change="plot">
+                      <select class="custom-select custom-select-sm mr-2" v-model="shape_variable" @change="update_plot">
                         <option :value="null">(unspecified)</option>
                         <option value="system">System ({{systems.length}})</option>
                         <option value="environment">Environment ({{environments.length}})</option>
@@ -138,7 +138,7 @@
                 <div class="row">
                     <div class="col-4"><label class="mr-1">System</label></div>
                     <div class="col-7">
-                      <select v-if="systems.length > 1" class="custom-select custom-select-sm mr-2" v-model="system" @change="plot">
+                      <select v-if="systems.length > 1" class="custom-select custom-select-sm mr-2" v-model="system" @change="update_plot">
                         <option :value="null">*</option>
                         <option v-for="item in systems" :key="item">{{item}}</option>
                       </select>
@@ -150,7 +150,7 @@
                 <div class="row">
                     <div class="col-4"><label class="mr-1">Environment</label></div>
                     <div class="col-7">
-                      <select v-if="environments.length > 1" class="custom-select custom-select-sm mr-2" v-model="environment" @change="plot">
+                      <select v-if="environments.length > 1" class="custom-select custom-select-sm mr-2" v-model="environment" @change="update_plot">
                         <option :value="null">*</option>
                         <option v-for="item in environments" :key="item">{{item}}</option>
                       </select>
@@ -163,7 +163,7 @@
                 <div class="row" v-for="parameter in filtered_parameters" :key=parameter.key>
                     <div class="col-4"><label class="mr-1">{{parameter.key}}</label></div>
                     <div class="col-7">
-                        <select v-if="parameter.values.length > 1" class="custom-select custom-select-sm mr-2" @change="plot"
+                        <select v-if="parameter.values.length > 1" class="custom-select custom-select-sm mr-2" @change="update_plot"
                             :value="selected_parameter_values.get(parameter.key)" @input="selected_parameter_values.set(parameter.key, $event.target.value)" >
                             <option :value="''" v-if="parameter.values.length > 1">*</option>
                             <option v-for="paramvalue in parameter.values" :key="paramvalue">{{paramvalue}}</option>
@@ -456,7 +456,7 @@ export default defineComponent({
             });
 
             // Update the plot
-            plot();
+            update_plot();
           })
       });
     }
@@ -668,6 +668,253 @@ export default defineComponent({
             ;
     }
 
+    // https://observablehq.com/@d3/click-to-recenter-brush?collection=@d3/d3-brush
+    // https://observablehq.com/@sarah37/snapping-range-slider-with-d3-brush
+    function setup_x_brush()
+    {
+        const brush_plot_height = 60;
+        const margin_top = 10;
+        const bar_height = 25;
+        const handle_width = 10;    
+
+        const svg = d3.select("#x-zoom").append("svg")
+              .attr("width", PLOT_WIDTH)
+              .attr("height", brush_plot_height)
+              .attr("viewBox", [0, 0, PLOT_WIDTH, brush_plot_height])
+              //.attr("style", "width: 100%; height: 100%")
+              //.attr("style", "background-color: red")
+              .style("-webkit-tap-highlight-color", "transparent")
+              ;
+
+        // Background outlining full brush area, drawn *after* the brush selection,
+        // to make sure stroke outline is visible
+        svg.append("rect")    
+            .attr("width", GRAPH_WIDTH)
+            .attr("height", bar_height)
+            .attr("x", PLOT_MARGIN_LEFT)
+            .attr("y", margin_top)
+            .attr("stroke", "#eee")
+            .attr("fill", "#eee")
+            .attr("shape-rendering", "crispEdges")
+            ;
+
+        const time_format = d3.timeFormat('%d/%m/%y %H:%M');
+
+        const brush = d3.brushX()        
+            .extent([[PLOT_MARGIN_LEFT, margin_top], [PLOT_WIDTH - PLOT_MARGIN_RIGHT, margin_top+bar_height]])        
+            .on("brush", function(event) {
+                const selection = event.selection;
+
+                //console.log(brush_x_scale.domain(), brush_x_scale.range());
+                const [t0, t1] = selection.map(brush_x_scale.invert);            
+                //console.log('X selection', selection, t0, t1);
+                // XXX
+                update_plot_time_range(t0, t1);
+
+                // Update and move labels
+                left_label.attr('x', selection[0])
+                    .text(time_format(t0));
+                right_label.attr('x', selection[1])
+                    .text(time_format(t1));
+
+                // Move brush handles
+                handle.attr("display", null).attr("transform", function(d, i) { return `translate(${selection[i]},0)`; });
+
+                // Update view
+                console.log('svg.node()', svg.node());
+                //svg.node().value = selection.map(d => brush_x_scale.invert(d));
+                svg.node().dispatchEvent(new CustomEvent("input"));            
+            });
+
+        const g_brush = svg.append("g")
+            .attr("class", "brush")
+            .call(brush)
+            ;
+
+        // labels
+        var left_label = g_brush.append('text')
+            .attr('id', 'left_label')
+            .attr('x', 0)
+            .attr('y', margin_top+bar_height + 15)
+            .attr("fill", "black")
+            .attr("text-anchor", "middle")
+            ;
+
+        var right_label = g_brush.append('text')
+            .attr('id', 'right_label')
+            .attr('x', 0)
+            .attr('y', margin_top+bar_height + 15)
+            .attr("fill", "black")
+            .attr("text-anchor", "middle")
+            ;
+
+        // Add brush handles    
+        let brushResizePath = function(d) {
+            var f = +(d.type == "e") ? 1 : -1;
+            // move to: M x y
+            // line to: L x y
+            // horizontal line: H y, h dy
+            // close path: Z
+            return `
+                M${0},${margin_top+0.5}
+                L${-f*(handle_width+0.5)},${margin_top+4}
+                L${-f*(handle_width+0.5)},${margin_top+bar_height-4}
+                L${0},${margin_top+bar_height-0.5}
+                Z
+                M${-f*3},${margin_top+8}        
+                v${bar_height-16}
+                M${-f*5},${margin_top+8}
+                v${bar_height-16}
+                M${-f*7},${margin_top+8}
+                v${bar_height-16}
+                `;
+        }
+
+        let handle = g_brush.selectAll(".handle--custom")
+            .data([{type: "w"}, {type: "e"}])
+            .join("path")
+                .attr("class", "handle--custom")
+                .attr("stroke", "black")
+                .attr("fill", "lightgrey")
+                .attr("cursor", "ew-resize")
+                .attr("shape-rendering", "crispEdges")
+                .attr("d", brushResizePath);        
+        
+        g_brush.selectAll(".overlay")
+            // XXX
+            //.each(function(d) { d.type = "selection"; })
+            .on("mousedown touchstart", function (event) {
+                // Clicking outside current selection will select the full range
+                // XXX
+                //d3.select(this.parentNode).call(brush.move, [PLOT_MARGIN_LEFT, PLOT_WIDTH-PLOT_MARGIN_RIGHT]);
+            })        
+            ;
+
+        // Select the entire range initially        
+        g_brush.call(brush.move, [PLOT_MARGIN_LEFT, PLOT_WIDTH-PLOT_MARGIN_RIGHT]);
+    }
+
+    function setup_y_brush()
+    {
+        const brush_plot_width = 80;
+        const margin_left = 30;
+        const bar_width = 25;
+        const handle_height = 10;    
+
+        const svg = d3.select("#y-zoom").append("svg")
+              .attr("width", brush_plot_width)
+              .attr("height", PLOT_HEIGHT)
+              .attr("viewBox", [0, 0, brush_plot_width, PLOT_HEIGHT])
+              //.attr("style", "width: 100%; height: 100%")
+              //.attr("style", "background-color: red")
+              .style("-webkit-tap-highlight-color", "transparent")
+              ;
+
+        // Background outlining full brush area
+        svg.append("rect")    
+            .attr("width", bar_width)
+            .attr("height", GRAPH_HEIGHT)
+            .attr("x", margin_left)
+            .attr("y", PLOT_MARGIN_TOP)
+            .attr("stroke", "#eee")
+            .attr("fill", "#eee")
+            .attr("shape-rendering", "crispEdges")        
+            ;
+
+        const brush = d3.brushY()
+            .extent([[margin_left, PLOT_MARGIN_TOP], [margin_left+bar_width, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]])        
+            .on("brush", function(event) {
+                const selection = event.selection;
+
+                //console.log(brush_x_scale.domain(), brush_x_scale.range());
+                const [y1, y0] = selection.map(brush_y_scale.invert);            
+                //console.log('Y selection', selection, y0, y1);
+                update_y_value_range(y0, y1);
+
+                // Update and move labels
+                high_label.attr('y', selection[0]-16)
+                    .text(y1.toPrecision(5));
+                low_label.attr('y', selection[1]+16)
+                    .text(y0.toPrecision(5));
+
+                // Move brush handles
+                handle.attr("display", null).attr("transform", function(d, i) { return `translate(0,${selection[i]})`; });            
+
+                // Update view
+                //XXX
+                //svg.node().value = selection.map(d => brush_y_scale.invert(d));
+                svg.node().dispatchEvent(new CustomEvent("input"));            
+            });
+
+        const g_brush = svg.append("g")
+            .attr("class", "brush")
+            .call(brush)
+            ;
+
+        // labels
+        var high_label = g_brush.append('text')
+            .attr('id', 'high_label')
+            .attr('x', brush_plot_width/2)
+            .attr('y', PLOT_HEIGHT-PLOT_MARGIN_TOP-2*handle_height)
+            .attr("fill", "black")
+            .attr("text-anchor", "middle")
+            .attr("dominant-baseline", "hanging")
+            ;
+
+        var low_label = g_brush.append('text')
+            .attr('id', 'low_label')
+            .attr('x', brush_plot_width/2)
+            .attr('y', PLOT_MARGIN_BOTTOM-2*handle_height)
+            .attr("fill", "black")
+            .attr("text-anchor", "middle")        
+            ;
+
+        // Add brush handles    
+        let brushResizePath = function(d) {
+            var f = +(d.type == "n") ? 1 : -1;
+            // move to: M x y
+            // horizontal line: H y, h dy
+            // close path: Z
+            return `
+                M${margin_left+0.5},${0}
+                L${margin_left+4},${f*(handle_height+0.5)}
+                L${margin_left+bar_width-4},${f*(handle_height+0.5)}
+                L${margin_left+bar_width-0.5},${0}
+                Z
+                M${margin_left+8},${f*3}
+                h${bar_width-16}
+                M${margin_left+8},${f*5}
+                h${bar_width-16}
+                M${margin_left+8},${f*7}
+                h${bar_width-16}
+                `;
+        }
+
+        let handle = g_brush.selectAll(".handle--custom")
+            .data([{type: "n"}, {type: "s"}])
+            .join("path")
+                .attr("class", "handle--custom")
+                .attr("stroke", "black")
+                .attr("fill", "lightgrey")
+                .attr("cursor", "ns-resize")
+                .attr("shape-rendering", "crispEdges")
+                .attr("d", brushResizePath);        
+        
+        g_brush.selectAll(".overlay")
+            // XXX
+            //.each(function(d) { d.type = "selection"; })
+            .on("mousedown touchstart", function (event) {
+                // Clicking outside current selection will select the full range
+                //XXX
+                //d3.select(this.parentNode).call(brush.move, [PLOT_MARGIN_TOP, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]);
+            })        
+            ;
+
+        // Select the entire range initially        
+        g_brush.call(brush.move, [PLOT_MARGIN_TOP, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]);
+    }
+
+
     function sorted_unique_attribute(records, attribute)
     {
         return [...new Set(records.map(r => r[attribute]))].sort();   
@@ -858,9 +1105,37 @@ export default defineComponent({
             console.warn('More shape categories than symbols!');
     }
 
-    function plot() 
+    function update_plot_time_range(t0, t1)
     {
-        console.log('plot()')
+        console.log(`update_plot_time_range(${t0}, ${t1})`);
+
+        x_domain = [t0, t1];
+        x_scale.domain(x_domain);
+        //x_scale.ticks((t1-t0) / 80);
+
+        // Update X axis
+        svg.selectAll(".x-axis").call(x_axis);
+
+        update_plot();
+    }
+
+    function update_y_value_range(y0, y1)
+    {
+        console.log(`update_y_value_range(${y0}, ${y1})`);
+
+        // Update scale
+        y_domain = [y0, y1];
+        y_scale.domain(y_domain);
+
+        // Update Y axis
+        svg.selectAll(".y-axis").call(y_axis);
+
+        update_plot();
+    }
+
+    function update_plot() 
+    {
+        console.log('update_plot()')
 
         // XXX Filter the test records based on system, environment and parameter values chosen by the user (if any)
         filter_data();
@@ -1584,13 +1859,13 @@ export default defineComponent({
     function toggle_y_logscale()
     {
         y_logscale.value = !y_logscale.value;
-        plot();
+        update_plot();
     }
 
     function toggle_y_boxplot()
     {
         y_boxplot.value = !y_boxplot.value;
-        plot();
+        update_plot();
     }
 
     function serialize_svg() 
@@ -1720,8 +1995,10 @@ export default defineComponent({
     }
 
     onMounted(() => {
-      store.dispatch(`reframe/get_groups`)
-      setup_plot()
+      store.dispatch(`reframe/get_groups`);
+      setup_plot();
+      setup_x_brush();
+      setup_y_brush();
     })
 
     return {
@@ -1743,7 +2020,7 @@ export default defineComponent({
       toggle_y_logscale, toggle_y_boxplot,
       groupChanged, testChanged,
       setup_plot,
-      plot,
+      update_plot,
       selected_parameter_values,
       num_matching_records, num_filtered_records, num_ignored_records,
       export_svg, export_png, export_jpg,
