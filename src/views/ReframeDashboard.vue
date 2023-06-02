@@ -691,8 +691,7 @@ export default defineComponent({
         }
 
         console.log('selected_parameter_values', selected_parameter_values.value);
-        Object.keys(selected_parameter_values.value).forEach(param_name => {                
-            const param_value = selected_parameter_values.value[param_name];
+        selected_parameter_values.value.forEach((param_value, param_name, map) => {
             console.log(`selected parameter value for ${param_name}: ${param_value}`);
             if (param_value != '') {
                 console.log(`filtering on parameter '${toRaw(param_name)}' equal to ${toRaw(param_value)}`);
