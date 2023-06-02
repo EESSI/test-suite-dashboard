@@ -458,7 +458,9 @@ export default defineComponent({
             .attr("cx", d => x(d.x))
             .attr("cy", d => d.y != 0 ? y(d.y) : y(Number.MIN_VALUE))
             .on("click", (e,d)=>{
-              store.commit("ear/SET_ACTIVE_APPLICATION", d.metaData)
+              if(d.owned){
+                store.commit("ear/SET_ACTIVE_APPLICATION", d.metaData)
+              }
             })
             .on("mouseover", (e,d)=>{
               store.commit("ear/SET_TOOLTIP_POS", [e.pageX, e.pageY])
