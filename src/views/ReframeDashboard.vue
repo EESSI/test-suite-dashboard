@@ -164,7 +164,7 @@
                     <div class="col-4"><label class="mr-1">{{parameter.key}}</label></div>
                     <div class="col-7">
                         <select v-if="parameter.values.length > 1" class="custom-select custom-select-sm mr-2" @change="plot"
-                            :value="selected_parameter_values[parameter.key]" @input="selected_parameter_values[parameter.key] = $event.target.value" >
+                            :value="selected_parameter_values[parameter.key]" @input="selected_parameter_values.set(parameter.key, $event.target.value)" >
                             <option :value="''" v-if="parameter.values.length > 1">*</option>
                             <option v-for="paramvalue in parameter.values" :key="paramvalue">{{paramvalue}}</option>
                         </select>
@@ -335,7 +335,7 @@ export default defineComponent({
     const SYMBOL_ORDER = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolDiamond, d3.symbolSquare];
 
     // Duplicated in ReframeModule.ts, for consistency
-    const INT_PARAMETERS = ['tp_array_size', 'tp_messagesize', 'tp_N', 'tp_nnodes', 'tp_num_subdomains', 'tp_omp_threads', 'tp_size']
+    const INT_PARAMETERS = ['array_size', 'messagesize', 'N', 'nnodes', 'num_subdomains', 'omp_threads', 'size']
 
     let title = "", subtitle = "";
 
@@ -385,9 +385,9 @@ export default defineComponent({
 
     function testChanged() {      
       // get updated records data
-      store.dispatch(`reframe/get_parameters`,{'group':group.value, 'test': test.value})
+      store.dispatch(`reframe/get_parameters`, {'group':group.value, 'test': test.value})
       .then(()=>{
-        store.dispatch(`reframe/get_record_aggregation`,{'group':group.value, 'test': test.value}) 
+        store.dispatch(`reframe/get_record_aggregation`, {'group':group.value, 'test': test.value}) 
           .then(()=>{
 
             system.value = null;
@@ -402,7 +402,9 @@ export default defineComponent({
             if (variables.value.find((e) => e == "time_run"))
               y_variable.value = "time_run";
             else
-              y_variable.value = variables.value[0];        
+              y_variable.value = variables.value[0];
+
+            console.log('variables', variables.value)
             
             variables.value.every(v => {
                 if (!v.startsWith("time_"))
@@ -415,19 +417,19 @@ export default defineComponent({
 
             // Test parameter selections
             selected_parameter_values.value.clear();
-            parameters.value.forEach(item => {
-              selected_parameter_values.value.set(item.key, toRaw(item.values));
-              if (item.values.length > 1)
+            parameters.value.forEach(parameter => {
+              selected_parameter_values.value.set(parameter.key, toRaw(parameter.values));
+              if (parameter.values.length > 1)
               {
                 // Select * entry
-                selected_parameter_values.value.set(item.key, '');
+                selected_parameter_values.value.set(parameter.key, '');
               }
-              else if (item.values.length == 1)
+              else if (parameter.values.length == 1)
               {
-                selected_parameter_values.value.set(item.key, item.values[0]);
+                selected_parameter_values.value.set(parameter.key, parameter.values[0]);
               }
               else
-                console.warn(`Parameter ${item.key} does not list any values`)
+                console.warn(`Parameter ${parameter.key} does not list any values`)
             });
 
             // Update the plot
@@ -659,10 +661,10 @@ export default defineComponent({
 
         let matching_records = [];
         currentRecords.value.forEach((r) => {
-            r.perfvars.forEach((pv) => {
-                if (pv.pv_name == y_variable.value) {
-                    r.pv_value = pv.pv_value;
-                    r.pv_unit = pv.pv_unit;
+            r.performance_variables.forEach((pv) => {
+                if (pv.name == y_variable.value) {
+                    r.pv_value = pv.value;
+                    r.pv_unit = pv.unit;
                     matching_records.push(r);
                 }
             })
@@ -673,7 +675,7 @@ export default defineComponent({
         console.log(`${matching_records.length} records for variable ${y_variable.value}`);
         console.log(matching_records);
 
-        // Filter on parameter values chosen, if chosen
+        // Filter on parameter values chosen, if any
         let parameter_value_filters = [];
 
         if (system.value)
@@ -688,20 +690,18 @@ export default defineComponent({
             parameter_value_filters.push(r => r.environment == toRaw(environment.value));
         }
 
-        if (selected_parameter_values.value)
-        {
-            Object.keys(selected_parameter_values.value).forEach(param_name => {                
-                const param_value = selected_parameter_values.value[param_name];
-                console.log(`selected parameter value for {param_name}: {param_value}`);
-                if (param_value != '') {
-                    console.log(`filtering on parameter ${toRaw(param_name)} equal to ${toRaw(param_value)}`);
-                    parameter_value_filters.push(r => {
-                        let elem = r.perfvars.find(e => e.pv_name == toRaw(param_name));
-                        return elem.pv_value == toRaw(param_value);
-                    });
-                }
-            });
-        }
+        console.log('selected_parameter_values', selected_parameter_values.value);
+        Object.keys(selected_parameter_values.value).forEach(param_name => {                
+            const param_value = selected_parameter_values.value[param_name];
+            console.log(`selected parameter value for ${param_name}: ${param_value}`);
+            if (param_value != '') {
+                console.log(`filtering on parameter '${toRaw(param_name)}' equal to ${toRaw(param_value)}`);
+                parameter_value_filters.push(r => {
+                    let elem = r.test_parameters.find(e => e.name == toRaw(param_name));
+                    return elem.value == toRaw(param_value);
+                });
+            }
+        });
 
         let matching_records2 = matching_records;
 
@@ -727,32 +727,32 @@ export default defineComponent({
         num_filtered_records.value = filtered_records.length;
         num_ignored_records.value = matching_records2.length - filtered_records.length;
 
-        // Determine value unit by looking at the first filtered record
-        y_unit.value = matching_records[0].pv_unit;
+        // Determine value unit by looking at the first filtered record (assumes unit is consistent over all records)
+        y_unit.value = filtered_records[0].pv_unit;
 
         // Check which parameters are present in the filtered records and have a non-null value
         let params_present = new Set();
         filtered_records.forEach(record => 
         {
-            for (const key in record)
-            {
-                if (!key.startsWith("tp_"))
-                    continue;
-                if (record[key])
-                    params_present.add(key);
-            }
+            record.test_parameters.forEach(tp => {
+                if (tp.value)
+                    params_present.add(tp.name);
+            })
         });
 
-        // Parameters that are present (and non-null) on at least one filtered record 
         occurring_parameters = Array.from(params_present).sort();
         console.log('occurring_parameters', occurring_parameters);
 
+        console.log('parameters', parameters.value);
         let fp = [];
         parameters.value.forEach(p => {
             if (occurring_parameters.includes(p.key))
                 fp.push(p);
         });
         filtered_parameters.value = fp;
+        console.log('filtered_parameters', filtered_parameters.value);
+
+        // Extents
 
         overall_time_extent = d3.extent(filtered_records.map(r => r.timestamp));
         console.log('overall time extent', overall_time_extent);
@@ -960,7 +960,7 @@ export default defineComponent({
             // Group records by system and environment, plus any parameters on the data points
             let keys = [r => r.system, r => r.environment];
             occurring_parameters.forEach(function(pname) {
-                keys.push(r => r[pname]);
+                keys.push(r => r.test_parameters.find(e => e.name == pname).value);
             });
 
             //console.log('GROUPS', d3.flatGroup(filtered_records, ...keys));
@@ -1639,18 +1639,20 @@ export default defineComponent({
         const text = d3.select('.tooltip-text');
         let s = '<table>';        
         s += `
+            <tr><td><b>testcase id</b>   <td>${d.id}</tr>
             <tr><td><b>timestamp</b>     <td>${tooltip_format_time(d.timestamp)}</tr>            
             <tr><td><b>${y_variable.value}</b> <td>${d.pv_value/*.toFixed(9)*/} ${y_unit.value}</tr>
             <tr><td><b>system</b>        <td>${d.system}</tr>
             <tr><td><b>environment</b>     <td>${d.environment}</tr>`;
 
         // Show all parameter values set on the data point
-        let params = Object.keys(d).filter(k => k.startsWith('tp_')).sort();
-        params.forEach(function(pname) {
-            s += `<tr><td><b>${pname}</b>    <td>${d[pname]}</tr>`;
-        });
+        if (d.test_parameters.length > 0)
+            s += `<tr style="border-bottom: 1px solid black"><td colspan="100%"></tr>`;
 
-        s += `<tr><td><b>testcase id</b>                 <td>${d.id}</tr>`;
+        d.test_parameters.forEach(p => {            
+            s += `<tr><td><b>${p.name}</b>    <td>${p.value}</tr>`;            
+        })                
+        
         s += '</table>';
 
         text.html(s);

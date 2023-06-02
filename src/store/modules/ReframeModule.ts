@@ -28,12 +28,12 @@ interface ReframeParamConfigs{
 }
 
 interface PerformanceVariable {
-  pv_name: string,
-  pv_reference: number,
-  pv_thres_lower: string,
-  pv_thres_upper: string,
-  pv_unit: string,
-  pv_value: string,
+  name: string,
+  reference: number,
+  thres_lower: string,
+  thres_upper: string,
+  unit: string,
+  value: string,
 }
 
 interface Record{
@@ -42,13 +42,15 @@ interface Record{
   variable: string,
   id: number,
   timestamp: string,
-  perfvars: PerformanceVariable[],
+  performance_variables: PerformanceVariable[],
+  // test_parameters
   pv_unit: string,
   pv_value: string,
 }
 
 interface Parameter {
   key: string,
+  type: string,
   values: string[]
 }
 
@@ -66,7 +68,7 @@ interface ReframeState {
 }
 
 const REFRAME_API_URL = `${process.env.VUE_APP_REFRAME_API_URL}`;
-const INT_PARAMETERS = ['tp_array_size', 'tp_messagesize', 'tp_N', 'tp_nnodes', 'tp_num_subdomains', 'tp_omp_threads', 'tp_size']
+const INT_PARAMETERS = ['array_size', 'messagesize', 'N', 'nnodes', 'num_subdomains', 'omp_threads', 'size']
 const parse_timestamp = d3.utcParse("%Y-%m-%dT%H:%M:%S")
 
 export default {
@@ -198,23 +200,28 @@ export default {
               responseData.parameter_config.forEach((paramConfig)=>{
                 Object.keys(paramConfig).forEach((key : string)=>{
                   if(key!='query'){
-                    if(!(key in occuringParams)){
-                      occuringParams[key] = new Set()
+                    // Strip off tp_ prefix
+                    const paramname = key.substring(3)
+                    if(!(paramname in occuringParams)){
+                      occuringParams[paramname] = new Set()
                     }
-                    occuringParams[key].add(paramConfig[key])
+                    // Keep track of values for this parameter
+                    occuringParams[paramname].add(paramConfig[key])
                   }
                 })
               })
+              const paramTypes = responseData.parameter_types;
               // XXX parse parameter_types and store them
               const params = []
-              Object.keys(occuringParams).forEach((key) => {
+              Object.keys(occuringParams).forEach((key) => {                
+                const type = paramTypes["tp_"+key];
                 let values = Array.from(occuringParams[key].values());
-                if (INT_PARAMETERS.includes(key))
+                if (type == "int")
                 {
                     values = values.map(v => parseInt(v as string));
                     values.sort((a,b) => (a as number) - (b as number));
                 }
-                params.push({"key" : key, "values" : values})
+                params.push({"key" : key, "type": type, "values" : values})
               })
               commit('SET_PARAMETERS', params)
           })
@@ -246,8 +253,8 @@ export default {
                 */
                 occuringSystems.add(r.system)
                 occuringEnvironments.add(r.environment)
-                r.perfvars.forEach((pv) => {
-                    occuringVariables.add(pv.pv_name)    
+                r.performance_variables.forEach((pv) => {
+                    occuringVariables.add(pv.name)    
                 })
                 records.push(r)
             })
