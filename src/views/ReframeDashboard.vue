@@ -645,9 +645,15 @@ export default defineComponent({
             ;
     }
 
-    function sorted_unique_values(records, attribute)
+    function sorted_unique_attribute(records, attribute)
     {
-        return [...new Set(records.map(r => r[attribute]))].sort();
+        return [...new Set(records.map(r => r[attribute]))].sort();   
+    }
+
+    function sorted_unique_test_parameter(records, param_name)
+    {
+        console.log('sorted_unique_test_parameter', records, param_name);
+        return [...new Set(records.map(r => r.test_parameters.find(e => e.name == param_name).value))].sort();
     }
 
     // Filter data, based on user selection
@@ -759,23 +765,25 @@ export default defineComponent({
         console.log(`X variable is ${x_variable.value}`)
         if (x_variable.value != "timestamp")
         {
-            overall_x_categories = sorted_unique_values(filtered_records, x_variable.value);
-
             if (x_variable.value == "system")
             {
                 // Order categories by the fixed system type order
+                overall_x_categories = sorted_unique_attribute(filtered_records, "system");
                 overall_x_categories.sort((a,b) => SYSTEM_TYPE_ORDER.indexOf(a) - SYSTEM_TYPE_ORDER.indexOf(b));
             }
             else if (x_variable.value == "environment")
             {
                 // Order categories by the fixed environment type order
+                overall_x_categories = sorted_unique_attribute(filtered_records, "environment");
                 overall_x_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
             }
-            else if (INT_PARAMETERS.includes(x_variable.value))
+            else 
             {
                 // Order by value
-                // Why oh why, javascript, do you sort alphabetically by default...
-                overall_x_categories.sort((a,b) => a-b)
+                overall_x_categories = sorted_unique_test_parameter(filtered_records, x_variable.value);
+                // Why oh why, javascript, do you sort alphabetically by default...                
+                if (INT_PARAMETERS.includes(x_variable.value))
+                    overall_x_categories.sort((a,b) => a-b);
             }
 
             console.log('overall_x_categories', overall_x_categories);
@@ -784,26 +792,33 @@ export default defineComponent({
         overall_value_extent = d3.extent(filtered_records.map(r => +r.pv_value));
         console.log('overall value extent', overall_value_extent);
 
-        // XXX asserts len(shape_occurring_values) <= len(SYMBOL_ORDER), etc
-        color_categories = sorted_unique_values(filtered_records, color_variable.value);
+        // XXX asserts len(shape_occurring_values) <= len(SYMBOL_ORDER), etc        
         if (color_variable.value == "system")
         {
             // Order categories by the fixed system type order
+            color_categories = sorted_unique_attribute(filtered_records, "system");
             color_categories.sort((a,b) => SYSTEM_TYPE_ORDER.indexOf(a) - SYSTEM_TYPE_ORDER.indexOf(b));
         }
         else if (color_variable.value == "environment")
         {
+            color_categories = sorted_unique_attribute(filtered_records, "environment");
             color_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
         }
-        else if (INT_PARAMETERS.includes(color_variable.value))
-        {
+        else
+        {            
             // Order by value
-            color_categories.sort((a,b) => a-b)
+            color_categories = sorted_unique_test_parameter(filtered_records, color_variable.value);
+            if (INT_PARAMETERS.includes(color_variable.value))
+                color_categories.sort((a,b) => a-b);
         }
 
         console.log('color categories', color_categories);
 
-        shape_categories = sorted_unique_values(filtered_records, shape_variable.value);
+        if (shape_variable.value == "system" || shape_variable.value == "environment")
+            shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
+        else
+            shape_categories = sorted_unique_test_parameter(filtered_records, shape_variable.value);
+
         console.log('shape categories', shape_categories);
     }
 
