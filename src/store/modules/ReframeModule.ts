@@ -36,6 +36,11 @@ interface PerformanceVariable {
   value: string,
 }
 
+interface TestParameter {
+  name: string,
+  value: any,
+}
+
 interface Record{
   system: string,
   environment: string,
@@ -43,7 +48,7 @@ interface Record{
   id: number,
   timestamp: string,
   performance_variables: PerformanceVariable[],
-  // test_parameters
+  test_parameters: TestParameter[],
   pv_unit: string,
   pv_value: string,
 }

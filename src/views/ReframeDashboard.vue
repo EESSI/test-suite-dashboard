@@ -77,7 +77,7 @@
                         <option value="system">System ({{systems.length}})</option>
                         <option value="environment">Environment ({{environments.length}})</option>
                         <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
-                      </select>                        
+                      </select>
                     </div>
                     <div class="col-1 pl-0"><label>({{3+parameters.length}})</label></div>
                 </div>
@@ -331,10 +331,12 @@ export default defineComponent({
     const ENVIRONMENT_TYPE_COLORS = ['#5cb200', '#0068b5', '#5cb200', '#0068b5'];
     // XXX handle other environments, if any
 
-    const SYMBOL_SIZE = 60;
-    const SYMBOL_ORDER = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolDiamond, d3.symbolSquare];
+    const SYMBOL_SIZE = 60; // Area in square pixels
+    // d3.symbolTimes
+    const SYMBOL_ORDER = [d3.symbolCircle, d3.symbolTriangle, d3.symbolSquare, d3.symbolDiamond, d3.symbolCross, d3.symbolStar, d3.symbolAsterisk, d3.symbolWye];
 
     // Duplicated in ReframeModule.ts, for consistency
+    // XXX use parameter type info from record instead of hard-coding
     const INT_PARAMETERS = ['array_size', 'messagesize', 'N', 'nnodes', 'num_subdomains', 'omp_threads', 'size']
 
     let title = "", subtitle = "";
@@ -357,6 +359,11 @@ export default defineComponent({
     const x_range_time = [PLOT_MARGIN_LEFT, PLOT_WIDTH - PLOT_MARGIN_RIGHT];    // [left, right]    
     let x_range_category;   // Depends on number of categories
     const y_range = [PLOT_HEIGHT - PLOT_MARGIN_BOTTOM, PLOT_MARGIN_TOP];        // [bottom, top]
+
+    // Helper functions to access the correct attribute during plotting
+    let x_func = null;
+    let color_func = null;
+    let shape_func = null;
 
     // X and Y scales
     let x_type : any = d3.scaleTime;
@@ -389,6 +396,21 @@ export default defineComponent({
       .then(()=>{
         store.dispatch(`reframe/get_record_aggregation`, {'group':group.value, 'test': test.value}) 
           .then(()=>{
+
+            // Propagate performance variables and test parameters onto their records.
+            // This makes it easier to use those values for plotting, not having to 
+            // access the subrecords they're in.
+
+            currentRecords.value.forEach(r => {
+                r.performance_variables.forEach(pv => {
+                    r["pv_"+pv.name] = pv.value;
+                });
+                r.test_parameters.forEach(tp => {
+                    r["tp_"+tp.name] = tp.value;
+                });
+            });
+
+            // Reset current plot selection
 
             system.value = null;
             if (systems.value.length == 1)
@@ -426,6 +448,7 @@ export default defineComponent({
               }
               else if (parameter.values.length == 1)
               {
+                // Select only entry
                 selected_parameter_values.value.set(parameter.key, parameter.values[0]);
               }
               else
@@ -650,12 +673,6 @@ export default defineComponent({
         return [...new Set(records.map(r => r[attribute]))].sort();   
     }
 
-    function sorted_unique_test_parameter(records, param_name)
-    {
-        console.log('sorted_unique_test_parameter', records, param_name);
-        return [...new Set(records.map(r => r.test_parameters.find(e => e.name == param_name).value))].sort();
-    }
-
     // Filter data, based on user selection
     function filter_data()
     {
@@ -669,6 +686,7 @@ export default defineComponent({
         currentRecords.value.forEach((r) => {
             r.performance_variables.forEach((pv) => {
                 if (pv.name == y_variable.value) {
+                    // Propagate Y value on to record, for use during plotting
                     r.pv_value = pv.value;
                     r.pv_unit = pv.unit;
                     matching_records.push(r);
@@ -697,14 +715,12 @@ export default defineComponent({
         }
 
         console.log('selected_parameter_values', selected_parameter_values.value);
-        selected_parameter_values.value.forEach((param_value, param_name, map) => {
-            console.log(`selected parameter value for ${param_name}: ${param_value}`);
-            if (param_value != '') {
-                console.log(`filtering on parameter '${toRaw(param_name)}' equal to ${toRaw(param_value)}`);
-                parameter_value_filters.push(r => {
-                    let elem = r.test_parameters.find(e => e.name == toRaw(param_name));
-                    return elem.value == toRaw(param_value);
-                });
+        selected_parameter_values.value.forEach((param_value, param_name, map) => {            
+            if (param_value != '') 
+            {
+                console.log(`selected test parameter value for ${param_name}: ${param_value}`);
+                console.log(`filtering on test parameter '${toRaw(param_name)}' equal to ${toRaw(param_value)}`);
+                parameter_value_filters.push(r => r["tp_"+toRaw(param_name)] == toRaw(param_value));
             }
         });
 
@@ -770,56 +786,76 @@ export default defineComponent({
                 // Order categories by the fixed system type order
                 overall_x_categories = sorted_unique_attribute(filtered_records, "system");
                 overall_x_categories.sort((a,b) => SYSTEM_TYPE_ORDER.indexOf(a) - SYSTEM_TYPE_ORDER.indexOf(b));
+                x_func = r => r.system;
             }
             else if (x_variable.value == "environment")
             {
                 // Order categories by the fixed environment type order
                 overall_x_categories = sorted_unique_attribute(filtered_records, "environment");
                 overall_x_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
+                x_func = r => r.environment;
             }
             else 
             {
                 // Order by value
-                overall_x_categories = sorted_unique_test_parameter(filtered_records, x_variable.value);
+                overall_x_categories = sorted_unique_attribute(filtered_records, "tp_"+x_variable.value);
                 // Why oh why, javascript, do you sort alphabetically by default...                
                 if (INT_PARAMETERS.includes(x_variable.value))
                     overall_x_categories.sort((a,b) => a-b);
+                x_func = r => r["tp_"+x_variable.value];
             }
 
             console.log('overall_x_categories', overall_x_categories);
-        }
+        } else
+            x_func = r => r.timestamp;
 
         overall_value_extent = d3.extent(filtered_records.map(r => +r.pv_value));
         console.log('overall value extent', overall_value_extent);
-
-        // XXX asserts len(shape_occurring_values) <= len(SYMBOL_ORDER), etc        
+        
         if (color_variable.value == "system")
         {
             // Order categories by the fixed system type order
             color_categories = sorted_unique_attribute(filtered_records, "system");
             color_categories.sort((a,b) => SYSTEM_TYPE_ORDER.indexOf(a) - SYSTEM_TYPE_ORDER.indexOf(b));
+            color_func = r => r.system;
         }
         else if (color_variable.value == "environment")
         {
             color_categories = sorted_unique_attribute(filtered_records, "environment");
             color_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
+            color_func = r => r.environment;
         }
         else
         {            
             // Order by value
-            color_categories = sorted_unique_test_parameter(filtered_records, color_variable.value);
+            color_categories = sorted_unique_attribute(filtered_records, "tp_"+color_variable.value);
             if (INT_PARAMETERS.includes(color_variable.value))
                 color_categories.sort((a,b) => a-b);
+            color_func = r => r["tp_"+color_variable.value];
         }
 
         console.log('color categories', color_categories);
 
-        if (shape_variable.value == "system" || shape_variable.value == "environment")
+        // XXX asserts len(shape_occurring_values) <= len(SYMBOL_ORDER), etc
+        if (shape_variable.value == "system")
+        {
             shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
+            shape_func = r => r.system;
+        }
+        else if (shape_variable.value == "environment")
+        {      
+            shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
+            shape_func = r => r.environment;
+        }
         else
-            shape_categories = sorted_unique_test_parameter(filtered_records, shape_variable.value);
-
+        {
+            shape_categories = sorted_unique_attribute(filtered_records, "tp_"+shape_variable.value);
+            shape_func = r => r["tp_"+shape_variable.value];
+        }
+        
         console.log('shape categories', shape_categories);
+        if (shape_categories.length > SYMBOL_ORDER.length)
+            console.warn('More shape categories than symbols!');
     }
 
     function plot() 
@@ -1007,7 +1043,7 @@ export default defineComponent({
                 .data(line_groups)
                 .join("path")
                   .attr("class", "plot-line")
-                  .attr("stroke", d => color_map[d[0][color_variable.value]])            
+                  .attr("stroke", d => color_map[color_func(d[0])])
                   .attr("fill", "none")
                   .attr("stroke-width", 2)
                   .attr("stroke-opacity", 0.9)
@@ -1029,8 +1065,8 @@ export default defineComponent({
                     // We use stroke to highlight the current marker in the tooltip handler, but set it to none here.
                     // In this way we don't have to restore to what it would have been (and thus keep the value somewhere).
                     .attr("stroke", "none")
-                    .attr("fill", d => color_map[d[color_variable.value]])
-                    .attr("d", d => symbol_generator_map[d[shape_variable.value]]())                    
+                    .attr("fill", d => color_map[color_func(d)])
+                    .attr("d", d => symbol_generator_map[shape_func(d)]())
                     .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)
                     .on("mouseover", marker_mouseover)
                     .on("mousemove", marker_mousemove)
@@ -1048,9 +1084,9 @@ export default defineComponent({
                     // We use stroke to highlight the current marker in the tooltip handler, and so set it to none here.
                     // In this way we don't have to restore to what it would have been (and thus store the value somewhere).
                     .attr("stroke", "none")
-                    .attr("fill", d => color_map[d[color_variable.value]])
-                    .attr("d", d => symbol_generator_map[d[shape_variable.value]]())
-                    .attr("transform", d => `translate(${x_scale(d[x_variable.value])}, ${y_scale(+d.pv_value)})`)
+                    .attr("fill", d => color_map[color_func(d)])
+                    .attr("d", d => symbol_generator_map[shape_func(d)]())
+                    .attr("transform", d => `translate(${x_scale(x_func(d))}, ${y_scale(+d.pv_value)})`)
                     .on("mouseover", marker_mouseover)
                     .on("mousemove", marker_mousemove)
                     .on("mouseleave", marker_mouseleave)                
@@ -1091,7 +1127,7 @@ export default defineComponent({
             // Initialize marker target positions
             filtered_records.forEach(function(d) {
                 // Initial X value, will be altered by layout below in many cases
-                d.x = x_scale(d[x_variable.value]);
+                d.x = x_scale(x_func(d));
                 // Y value based on pv_value, will stay fixed
                 d.y = y_scale(+d.pv_value);
             });
@@ -1110,7 +1146,7 @@ export default defineComponent({
             let statistics = [];
 
             // Layout each group separately
-            d3.flatGroup(filtered_records, r => r[x_variable.value]).forEach(function(group, index) {
+            d3.flatGroup(filtered_records, r => x_func(r)).forEach(function(group, index) {
 
                 //console.log('group', group[0]);
                 const group_value = group[0];
