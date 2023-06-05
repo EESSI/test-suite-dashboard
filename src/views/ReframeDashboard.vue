@@ -703,13 +703,15 @@ export default defineComponent({
         const brush = d3.brushX()        
             .extent([[PLOT_MARGIN_LEFT, margin_top], [PLOT_WIDTH - PLOT_MARGIN_RIGHT, margin_top+bar_height]])        
             .on("brush", function(event) {
+                console.log('xbrush brush()', 'type', event.type, 'selection', event.selection, 'sourceEvent', event.sourceEvent, 'mode', event.mode);
                 const selection = event.selection;
 
                 //console.log(brush_x_scale.domain(), brush_x_scale.range());
                 const [t0, t1] = selection.map(brush_x_scale.invert);            
                 //console.log('X selection', selection, t0, t1);
                 // XXX
-                update_plot_time_range(t0, t1);
+                if (event.sourceEvent)
+                    update_plot_time_range(t0, t1);
 
                 // Update and move labels
                 left_label.attr('x', selection[0])
@@ -722,6 +724,7 @@ export default defineComponent({
 
                 // Update view
                 console.log('svg.node()', svg.node());
+                // XXX get to work in typescript :-(
                 //svg.node().value = selection.map(d => brush_x_scale.invert(d));
                 svg.node().dispatchEvent(new CustomEvent("input"));            
             });
@@ -829,7 +832,8 @@ export default defineComponent({
                 //console.log(brush_x_scale.domain(), brush_x_scale.range());
                 const [y1, y0] = selection.map(brush_y_scale.invert);            
                 //console.log('Y selection', selection, y0, y1);
-                update_y_value_range(y0, y1);
+                if (event.sourceEvent)
+                    update_y_value_range(y0, y1);
 
                 // Update and move labels
                 high_label.attr('y', selection[0]-16)
@@ -1133,6 +1137,7 @@ export default defineComponent({
         update_plot();
     }
 
+    // XXX need to split into several parts, need more granularity in calling this function
     function update_plot() 
     {
         console.log('update_plot()')
