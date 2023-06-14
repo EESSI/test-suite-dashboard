@@ -1,14 +1,40 @@
 <template>
   <div class="d-flex w-100 h-100 flex-row flex-grow-1 justify-content-between">
-    <div class="h-100 d-flex flex-column col-7 px-0">
-
-      <div class="card m-1 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
-        <BarPlot v-if="applicationData.length > 0" ylabel="GFLOPS/watt" xlabel="Job Id" :barData="barData"/>
-        <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
-          <div> No application data available to show! </div>
-        </div>  
+    <div class="h-100 d-flex flex-column col-10 px-0">
+      <div class="h-15 w-100 d-flex flex-row px-0">
+        <div class="w-100 card m-1 p-2 shadow d-flex justify-content-start align-items-center flex-column">
+          <h6>Energy consumption</h6>
+          <small v-if="activeApplication" class="position-absolute text-right text-corner">Job id: {{ activeApplication.job_id }}, Step id: {{ activeApplication.step_id }}</small>
+          <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
+            <strong> No application information available.</strong>
+          </div>
+          <div class="d-flex h-100 w-100 flex-row justify-content-between">
+            <template :key="ce.type" v-for="(ce) in consumptionEquivalents">
+              <div class="align-self-center d-flex flex-column" :title="ce.tooltip">
+                <!-- <h6 class="align-self-start"> {{ ce.type }}: </h6> -->
+                <div class="d-flex flex-row align-items-center align-self-center">
+                  <img class="icon mr-2" :src="`${backendurl}${ce.icon}`"/>
+                  <div class="d-flex flex-row align-items-center">
+                    <strong class="mr-1"> {{ ce.value.toFixed(6) }} </strong>
+                    <small> {{ ce.unit }} </small>
+                  </div>
+                </div>
+                <small>{{ce.info}}</small>
+              </div>
+            </template>
+          </div>
+        </div>
+        
+        <div class="w-100 card m-1 p-2 shadow d-flex justify-content-start align-items-center flex-column">
+          <h6>Energy/Power distribution</h6>
+          <small v-if="activeApplication" class="position-absolute text-right text-corner">Job id: {{ activeApplication.job_id }}, Step id: {{ activeApplication.step_id }}</small>
+          <div v-if="!percentageData" class="d-flex justify-content-center align-items-center flex-column h-100">
+            <strong v-if="activeApplication"> No Energy/Power distribution available for the selected application! </strong>
+            <strong v-else> No application selected! </strong>
+          </div>
+          <NormalizedPercentageBar :percentage-data="percentageData" v-if="percentageData"/>
+        </div>
       </div>
-
       <div class="h-100 d-flex flex-row flex-grow-2">
         <div class="card m-1 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
           <ScatterPlot :scatter-data="performanceRoofLineData" ylabel="Performance [GFLOP/s]" xlabel="Operational intensity [FLOPS/Byte]"  :xrange="[1.1213085749082416e-9,2600000]" :yrange="[1.1076100037143988e-8, 260000]"  :limitline="true" :rpeak="2300" :limitlinecurve="(x)=>208*x" :limitlinecurveinverse="(y)=>y/208"/>
@@ -16,84 +42,41 @@
       </div>
     </div>
 
-    <div class="h-100 d-flex flex-column col-3 px-0">
-
-      <div class="card m-1 p-3 shadow d-flex justify-content-start align-items-center flex-column">
-          <h6 clas="align-self-start">Application information</h6>
-          <small v-if="activeApplication" class="position-absolute text-right text-corner">Job id: {{ activeApplication.job_id }}, Step id: {{ activeApplication.step_id }}</small>
-          <div v-if="!activeApplication" class="d-flex justify-content-center align-items-center flex-column h-100">
-            <strong v-if="activeApplication"> No application characteristics available for the selected application! </strong>
-            <strong v-else> No application selected! </strong>
-          </div>
-          <div class="d-flex justify-content-between align-items-start flex-column w-100" v-if="activeApplicationInformation">
-            <div class="d-flex justify-content-between align-items-start flex-row w-100" 
-                 v-for="(content, attribute) in activeApplicationInformation?activeApplicationInformation:{}" :key="attribute">
-              <div :class="[content.indent ? 'pl-4' : 'pl-0']" class="d-flex col-8 pr-1 justify-content-start">
-                <div class="text-left"><b>{{ attribute }}</b></div>
-              </div>
-              <div class="d-flex col-4 px-0 justify-content-start">
-                <div class="text-left" >{{ content.text }}</div>
-              </div>
-            </div>
-          </div>
-      </div>
-
-      <div class="card m-1 p-3 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
-          <h6 clas="align-self-start">Recommendations</h6>
-          <small v-if="activeApplication" class="position-absolute text-right text-corner">Job id: {{ activeApplication.job_id }}, Step id: {{ activeApplication.step_id }}</small>
-          <div class="d-flex justify-content-center align-items-center flex-column h-100">
-            <strong class="align-self-center">Under construction.</strong>
-          </div>
-      </div>
-
-      <div v-show="activeApplication" class="card m-1 p-3 shadow d-flex justify-content-start align-items-center flex-column">
-        <h6>Energy consumption</h6>
-        <small v-if="activeApplication" class="position-absolute text-right text-corner">Job id: {{ activeApplication.job_id }}, Step id: {{ activeApplication.step_id }}</small>
-        <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
-          <div> No application information available </div>
-        </div>
-        <template :key="ce.type" v-for="(ce) in consumptionEquivalents">
-          <div class="align-self-center d-flex flex-column" :title="ce.tooltip">
-            <!-- <h6 class="align-self-start"> {{ ce.type }}: </h6> -->
-            <div class="d-flex flex-row align-items-center align-self-center">
-              <img class="icon mr-2" :src="`${backendurl}${ce.icon}`"/>
-              <div class="d-flex flex-row align-items-center">
-                <strong class="mr-1"> {{ ce.value.toFixed(6) }} </strong>
-                <small> {{ ce.unit }} </small>
-              </div>
-            </div>
-            <small>{{ce.info}}</small>
-          </div>
-        </template>
-      </div>
-    
-    </div>
-
     <div class="h-100 d-flex flex-column col-2 px-0">
 
-      <div class="card m-1 p-3 shadow d-flex  align-items-center flex-column flex-shrink-1">
-          <h6>Query application information</h6>
-          <form class="mt-2 w-100" v-on:submit.prevent="submitQuery">
-            <div class="d-flex form-group flex-row">
-              <label for="username" class="col-form-label mr-2 flex-grow-1">User name</label>
-              <input :disabled="ids.length != 0" v-model="username" type="text" class="form-control w-75" id="username" :placeholder="[ids.length == 0 ? 'Type a username' : 'Remove job ids']">
-            </div>
-            <div class="d-flex form-group flex-row">
-              <label for="jobids" class="col-form-label mr-2 flex-grow-1">Job ids</label>
-              <input :disabled="username.length != 0" v-model="ids" type="text" class="form-control w-75" id="jobids" :placeholder="[username.length == 0 ? 'Type job ids comma separated (xxxx, xxxx, ...)' : 'Remove username']">
-            </div>
-            <button type="submit" class="btn btn-primary">Submit</button>
-          </form>
+      <div class="card m-1 p-2 shadow d-flex  align-items-center flex-column flex-shrink-1">
+        <h6>Query application information</h6>
+        <form class="mt-2 w-100" v-on:submit.prevent="submitQuery">
+          <div class="d-flex form-group flex-row">
+            <label for="username" class="col-form-label mr-2 flex-grow-1">User name</label>
+            <input :disabled="ids.length != 0" v-model="username" type="text" class="form-control w-75" id="username" :placeholder="[ids.length == 0 ? 'Type a username' : 'Remove job ids']">
+          </div>
+          <div class="d-flex form-group flex-row">
+            <label for="jobids" class="col-form-label mr-2 flex-grow-1">Job ids</label>
+            <input :disabled="username.length != 0" v-model="ids" type="text" class="form-control w-75" id="jobids" :placeholder="[username.length == 0 ? 'Type job ids comma separated (xxxx, xxxx, ...)' : 'Remove username']">
+          </div>
+          <button type="submit" class="btn btn-primary">Submit</button>
+        </form>
       </div>
 
-      <div class="card m-1 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-shrink-1">
-        <h6>Energy/Power distribution</h6>
+      <div class="card m-1 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column">
+        <h6 clas="align-self-start">Application information</h6>
         <small v-if="activeApplication" class="position-absolute text-right text-corner">Job id: {{ activeApplication.job_id }}, Step id: {{ activeApplication.step_id }}</small>
-        <div v-if="!percentageData" class="d-flex justify-content-center align-items-center flex-column h-100">
-          <strong v-if="activeApplication"> No Energy/Power distribution available for the selected application! </strong>
+        <div v-if="!activeApplication" class="d-flex justify-content-center align-items-center flex-column h-100">
+          <strong v-if="activeApplication"> No application characteristics available for the selected application! </strong>
           <strong v-else> No application selected! </strong>
         </div>
-        <NormalizedPercentageBar :percentage-data="percentageData" v-if="percentageData"/>
+        <div class="d-flex justify-content-between align-items-start flex-column w-100" v-if="activeApplicationInformation">
+          <div class="d-flex justify-content-between align-items-start flex-row w-100" 
+               v-for="(content, attribute) in activeApplicationInformation?activeApplicationInformation:{}" :key="attribute">
+            <div :class="[content.indent ? 'pl-4' : 'pl-0']" class="d-flex col-8 pr-1 justify-content-start">
+              <div class="text-left text-truncate" :title="attribute"><b>{{ attribute }}</b></div>
+            </div>
+            <div class="d-flex col-4 px-0 justify-content-start">
+              <div class="text-left text-truncate" :title="content.text">{{ content.text }}</div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="card m-1 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-grow-1">
@@ -122,7 +105,6 @@
 
 <script lang="ts">
 import { defineComponent, computed, ref, ComputedRef, watch, onMounted} from 'vue';
-import BarPlot from '@/components/BarPlot.vue';
 import NormalizedPercentageBar from '@/components/NormalizedPercentageBar.vue';
 import ScatterPlot from '@/components/ScatterPlot.vue';
 import HorizontalBarPlot from '@/components/HorizontalBarPlot.vue';
@@ -264,7 +246,6 @@ export default defineComponent({
   name: 'Dashboard',
   components: {
     NormalizedPercentageBar,
-    BarPlot,
     ScatterPlot,
     HorizontalBarPlot,
     Tooltip,
@@ -479,6 +460,11 @@ export default defineComponent({
 
 .w-70 {
   width: 70%; 
+}
+
+.h-15 {
+  height: 15% !important;
+  max-height: 15% !important;
 }
 
 </style>
