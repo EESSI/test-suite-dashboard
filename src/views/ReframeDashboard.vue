@@ -310,7 +310,7 @@ export default defineComponent({
     const selected_parameter_values = ref(new Map<string,any>());
     const instructions = ref("");
 
-    const PLOT_WIDTH = 1200;
+    const PLOT_WIDTH = 1300;    // Also see .chart and #-zoom
     const PLOT_HEIGHT = 800;
 
     const PLOT_MARGIN_TOP = 50;
@@ -2092,7 +2092,7 @@ input[type="checkbox"]
 .chart {
   grid-row: 1;
   grid-column: 2;
-  width: 1200px;
+  width: 1300px;
   height: 800px;
   margin-bottom: 0px;
   /*background-color: #fff;*/
@@ -2109,7 +2109,7 @@ input[type="checkbox"]
 }
 
 #x-zoom {
-  width: 1200px;
+  width: 1300px;
   height: 70px;
   background-color: #fff;
 }
