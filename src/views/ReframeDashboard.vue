@@ -660,7 +660,7 @@ export default defineComponent({
           .attr("id", "legend")
           .attr("class", "legend")
           .attr("transform", `translate(${PLOT_WIDTH-PLOT_MARGIN_RIGHT+16},${PLOT_MARGIN_TOP+16})`)
-          ;
+          ;        
 
         // Title
 
@@ -1307,13 +1307,13 @@ export default defineComponent({
         {
             // Time
             //const tick_format = d3.timeFormat('%d %b %y');
-            const tick_format = d3.timeFormat('%d/%m/%y');
+            const x_tick_format = d3.timeFormat('%d/%m/%y');
 
             x_axis = d3.axisBottom(x_scale)
                 //.ticks(PLOT_WIDTH / 80)
                 .tickSize(-GRAPH_HEIGHT)    // Grid lines
                 .tickSizeOuter(0)
-                .tickFormat(d => tick_format(d as Date))   // XXX work around typing issue
+                .tickFormat(d => x_tick_format(d as Date))   // XXX work around typing issue
                 .tickPadding(10)
                 ;
         }
@@ -2057,7 +2057,7 @@ export default defineComponent({
         s += `
             <tr><td><b>testcase id</b>   <td>${d.id}</tr>
             <tr><td><b>timestamp</b>     <td>${tooltip_format_time(d.timestamp)}</tr>            
-            <tr><td><b>${y_variable.value}</b> <td>${d.pv_value/*.toFixed(9)*/} ${y_unit.value}</tr>
+            <tr><td><b>${y_variable.value}</b> <td><b>${brush_y_format.format(d.pv_value)} ${y_unit.value}</b></tr>
             <tr><td><b>system</b>        <td>${d.system}</tr>
             <tr><td><b>environment</b>     <td>${d.environment}</tr>`;
 
