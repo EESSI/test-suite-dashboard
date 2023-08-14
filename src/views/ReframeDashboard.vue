@@ -383,6 +383,10 @@ export default defineComponent({
     let legend_group = null;
     let tooltip_div = null;
 
+    let brush_x_left_label = null, brush_x_right_label = null;
+    let brush_y_low_label = null, brush_y_high_label = null;
+    const brush_time_format = d3.timeFormat('%d/%m/%y %H:%M');
+
     let color_categories = [];
     let shape_categories = [];
 
@@ -672,6 +676,8 @@ export default defineComponent({
     // https://observablehq.com/@sarah37/snapping-range-slider-with-d3-brush
     function setup_x_brush()
     {
+        // XXX assumes x value is time
+
         const brush_plot_height = 60;
         const margin_top = 10;
         const bar_height = 25;
@@ -698,26 +704,24 @@ export default defineComponent({
             .attr("shape-rendering", "crispEdges")
             ;
 
-        const time_format = d3.timeFormat('%d/%m/%y %H:%M');
-
         const brush = d3.brushX()        
             .extent([[PLOT_MARGIN_LEFT, margin_top], [PLOT_WIDTH - PLOT_MARGIN_RIGHT, margin_top+bar_height]])        
             .on("brush", function(event) {
-                console.log('xbrush brush()', 'type', event.type, 'selection', event.selection, 'sourceEvent', event.sourceEvent, 'mode', event.mode);
+                console.log('X brush brush()', 'type', event.type, 'selection', event.selection, 'sourceEvent', event.sourceEvent, 'mode', event.mode);
                 const selection = event.selection;
 
-                console.log(brush_x_scale.domain(), brush_x_scale.range());
+                console.log('X brush scale: domain', brush_x_scale.domain(), 'range', brush_x_scale.range());
                 const [t0, t1] = selection.map(brush_x_scale.invert);            
                 console.log('X selection', selection, t0, t1);
-                // XXX
+                
                 if (event.sourceEvent)
                     update_plot_time_range(t0, t1);
 
                 // Update and move labels
-                left_label.attr('x', selection[0])
-                    .text(time_format(t0));
-                right_label.attr('x', selection[1])
-                    .text(time_format(t1));
+                brush_x_left_label.attr('x', selection[0])
+                    .text(brush_time_format(t0));
+                brush_x_right_label.attr('x', selection[1])
+                    .text(brush_time_format(t1));
 
                 // Move brush handles
                 handle.attr("display", null).attr("transform", function(d, i) { return `translate(${selection[i]},0)`; });
@@ -736,7 +740,7 @@ export default defineComponent({
             ;
 
         // labels
-        var left_label = g_brush.append('text')
+        brush_x_left_label = g_brush.append('text')
             .attr('id', 'left_label')
             .attr('x', 0)
             .attr('y', margin_top+bar_height + 15)
@@ -744,7 +748,7 @@ export default defineComponent({
             .attr("text-anchor", "middle")
             ;
 
-        var right_label = g_brush.append('text')
+        brush_x_right_label = g_brush.append('text')
             .attr('id', 'right_label')
             .attr('x', 0)
             .attr('y', margin_top+bar_height + 15)
@@ -803,54 +807,6 @@ export default defineComponent({
         g_brush.call(brush.move, [PLOT_MARGIN_LEFT, PLOT_WIDTH-PLOT_MARGIN_RIGHT]);
     }
 
-    function reset_x_zoom()
-    {
-        if (x_variable.value == "timestamp")
-        {                    
-            full_x_domain = x_domain = overall_time_extent;
-
-            x_type = d3.scaleTime;
-            x_scale = x_type(x_domain, x_range_time);//.nice();
-
-            console.log('x (time): domain ', x_domain, 'range ', x_range_time);
-        }
-        else
-        {
-            // Ordinal X scale
-            full_x_domain = x_domain = overall_x_categories;
-
-            const sep = GRAPH_WIDTH / overall_x_categories.length;
-            x_range_category = [];
-            for (let i = 0; i < overall_x_categories.length; i++)
-                x_range_category.push(PLOT_MARGIN_LEFT+(0.5+i)*sep);
-
-            x_type = d3.scaleOrdinal;
-            x_scale = x_type(x_domain, x_range_category);
-            
-            console.log('x (category): domain ', x_domain, 'range ', x_range_category);
-        }
-
-        x_axis.scale(x_scale);
-        g_xaxis.call(x_axis);
-    }
-
-    function reset_y_zoom()
-    {
-        full_y_domain = y_domain = overall_value_extent;
-        y_type = y_logscale.value ? d3.scaleLog : d3.scaleLinear;
-
-        // nice() isn't always "nicer" when using d3.scaleLog (e.g. lots of unused domain space), 
-        // but it can also be much worse when not using nice(), so we always use nice()...
-        y_scale = y_type(y_domain, y_range).nice();
-        //if (!y_logscale.value)
-            //y_scale = y_scale.nice();
-
-        console.log('y: domain ', y_domain, 'range ', y_range);
-
-        y_axis.scale(y_scale);
-        g_yaxis.call(y_axis);        
-    }
-
     function setup_y_brush()
     {
         const brush_plot_width = 80;
@@ -881,18 +837,23 @@ export default defineComponent({
         const brush = d3.brushY()
             .extent([[margin_left, PLOT_MARGIN_TOP], [margin_left+bar_width, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]])        
             .on("brush", function(event) {
+                console.log('Y brush brush');
+
                 const selection = event.selection;
 
-                //console.log(brush_x_scale.domain(), brush_x_scale.range());
+                console.log('Y brush scale: domain', brush_y_scale.domain(), 'range', brush_y_scale.range());
+                console.log(brush_y_scale.domain(), brush_y_scale.range());
+
                 const [y1, y0] = selection.map(brush_y_scale.invert);            
-                //console.log('Y selection', selection, y0, y1);
+                console.log('Y selection', selection, y0, y1);
+
                 if (event.sourceEvent)
                     update_y_value_range(y0, y1);
 
                 // Update and move labels
-                high_label.attr('y', selection[0]-16)
+                brush_y_high_label.attr('y', selection[0]-16)
                     .text(y1.toPrecision(5));
-                low_label.attr('y', selection[1]+16)
+                brush_y_low_label.attr('y', selection[1]+16)
                     .text(y0.toPrecision(5));
 
                 // Move brush handles
@@ -910,7 +871,7 @@ export default defineComponent({
             ;
 
         // labels
-        var high_label = g_brush.append('text')
+        brush_y_high_label = g_brush.append('text')
             .attr('id', 'high_label')
             .attr('x', brush_plot_width/2)
             .attr('y', PLOT_HEIGHT-PLOT_MARGIN_TOP-2*handle_height)
@@ -919,7 +880,7 @@ export default defineComponent({
             .attr("dominant-baseline", "hanging")
             ;
 
-        var low_label = g_brush.append('text')
+        brush_y_low_label = g_brush.append('text')
             .attr('id', 'low_label')
             .attr('x', brush_plot_width/2)
             .attr('y', PLOT_MARGIN_BOTTOM-2*handle_height)
@@ -975,6 +936,54 @@ export default defineComponent({
         // Select the entire range initially        
         g_brush.call(brush.move, [PLOT_MARGIN_TOP, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]);
     }
+
+    function reset_x_zoom()
+    {
+        if (x_variable.value == "timestamp")
+        {                    
+            full_x_domain = x_domain = overall_time_extent;
+
+            x_type = d3.scaleTime;
+            x_scale = x_type(x_domain, x_range_time);//.nice();
+
+            console.log('x (time): domain ', x_domain, 'range ', x_range_time);
+        }
+        else
+        {
+            // Ordinal X scale
+            full_x_domain = x_domain = overall_x_categories;
+
+            const sep = GRAPH_WIDTH / overall_x_categories.length;
+            x_range_category = [];
+            for (let i = 0; i < overall_x_categories.length; i++)
+                x_range_category.push(PLOT_MARGIN_LEFT+(0.5+i)*sep);
+
+            x_type = d3.scaleOrdinal;
+            x_scale = x_type(x_domain, x_range_category);
+            
+            console.log('x (category): domain ', x_domain, 'range ', x_range_category);
+        }
+
+        x_axis.scale(x_scale);
+        g_xaxis.call(x_axis);
+    }
+
+    function reset_y_zoom()
+    {
+        full_y_domain = y_domain = overall_value_extent;
+        y_type = y_logscale.value ? d3.scaleLog : d3.scaleLinear;
+
+        // nice() isn't always "nicer" when using d3.scaleLog (e.g. lots of unused domain space), 
+        // but it can also be much worse when not using nice(), so we always use nice()...
+        y_scale = y_type(y_domain, y_range).nice();
+        //if (!y_logscale.value)
+            //y_scale = y_scale.nice();
+
+        console.log('y: domain ', y_domain, 'range ', y_range);
+
+        y_axis.scale(y_scale);
+        g_yaxis.call(y_axis);        
+    }    
 
 
     function sorted_unique_attribute(records, attribute)
@@ -1233,19 +1242,25 @@ export default defineComponent({
         if (x_variable.value == "timestamp")
         {                    
             full_x_domain = x_domain = overall_time_extent;
+            console.log('x (time): domain ', x_domain, 'range ', x_range_time);
 
             x_type = d3.scaleTime;
             x_scale = x_type(x_domain, x_range_time);//.nice();
 
             // Needs to be a separate instance for the brush, as we update the plot x_scale/y_scale in response to brushing,
             // while the brush should always use the full domain/range
-            brush_x_scale = x_type(x_domain, x_range_time);//.nice();
-            console.log('x (time): domain ', x_domain, 'range ', x_range_time);
+            brush_x_scale = x_type(x_domain, x_range_time);//.nice();            
+
+            // @ts-ignore
+            brush_x_left_label.text(brush_time_format(x_domain[0]));
+            // @ts-ignore
+            brush_x_right_label.text(brush_time_format(x_domain[1]));
         }
         else
         {
             // Ordinal X scale
             full_x_domain = x_domain = overall_x_categories;
+            console.log('x (category): domain ', x_domain, 'range ', x_range_category);
 
             const sep = GRAPH_WIDTH / overall_x_categories.length;
             x_range_category = [];
@@ -1255,19 +1270,24 @@ export default defineComponent({
             x_type = d3.scaleOrdinal;
             x_scale = x_type(x_domain, x_range_category);
             
-            brush_x_scale = x_type(full_x_domain, x_range_category);
-            console.log('x (category): domain ', x_domain, 'range ', x_range_category);
+            brush_x_scale = x_type(full_x_domain, x_range_category);            
+
+            // XXX brush?
         }
 
         full_y_domain = y_domain = overall_value_extent;
+        console.log('y: domain ', y_domain, 'range ', y_range);
+
         y_type = y_logscale.value ? d3.scaleLog : d3.scaleLinear;
         // nice() isn't always "nicer" when using d3.scaleLog (e.g. lots of unused domain space), 
         // but it can also be much worse when not using nice(), so we always use nice()...
         y_scale = y_type(y_domain, y_range).nice();
         //if (!y_logscale.value)
             //y_scale = y_scale.nice();
-        brush_y_scale = y_type(full_y_domain, y_range).nice();
-        console.log('y: domain ', y_domain, 'range ', y_range);
+
+        brush_y_scale = y_type(full_y_domain, y_range).nice();        
+        brush_y_low_label.text(brush_y_scale.domain()[0].toPrecision(5));
+        brush_y_high_label.text(brush_y_scale.domain()[1].toPrecision(5));        
 
         // Axes
 
