@@ -16,7 +16,7 @@ def index():
 
 @app.route('/reframe-api/<path:path>')
 def proxy(path):
-    r = make_response(get(f'{SITE_NAME}/reframe-api/{path}').content)
+    r = make_response(get(f'{SITE_NAME}/reframe-api/{path}', verify=False).content)
     r.headers['Content-Type'] = 'application/json'
     return r
 

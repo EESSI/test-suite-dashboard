@@ -323,7 +323,7 @@ export default defineComponent({
 
     // Well-defined (and fixed) colors per system node type and environment, for consistency and easy interpretation
     const SYSTEM_TYPE_ORDER = ['snellius:thin', 'snellius:genoa', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
-    const SYSTEM_TYPE_COLORS = ['#377eb8', '#00dfa2', '#984ea3', '#05a400', '#ff8000', '#e41a1c'];
+    const SYSTEM_TYPE_COLORS = ['#377eb8', '#00cba1', '#984ea3', '#05a400', '#ff8000', '#e41a1c'];
     // XXX handle colors for other types of data
 
     const ENVIRONMENT_TYPE_ORDER = ['eb-foss', 'eb-intel', 'eb-foss-mpi', 'eb-intel-mpi'];
@@ -706,9 +706,9 @@ export default defineComponent({
                 console.log('xbrush brush()', 'type', event.type, 'selection', event.selection, 'sourceEvent', event.sourceEvent, 'mode', event.mode);
                 const selection = event.selection;
 
-                //console.log(brush_x_scale.domain(), brush_x_scale.range());
+                console.log(brush_x_scale.domain(), brush_x_scale.range());
                 const [t0, t1] = selection.map(brush_x_scale.invert);            
-                //console.log('X selection', selection, t0, t1);
+                console.log('X selection', selection, t0, t1);
                 // XXX
                 if (event.sourceEvent)
                     update_plot_time_range(t0, t1);
@@ -724,9 +724,10 @@ export default defineComponent({
 
                 // Update view
                 console.log('svg.node()', svg.node());
-                // XXX get to work in typescript :-(
-                //svg.node().value = selection.map(d => brush_x_scale.invert(d));
-                svg.node().dispatchEvent(new CustomEvent("input"));            
+                // svg.node() is typed as SVGSVGElement, as and such has no value attribute
+                // @ts-ignore
+                svg.node().value = selection.map(d => brush_x_scale.invert(d));
+                svg.node().dispatchEvent(new CustomEvent("input"));
             });
 
         const g_brush = svg.append("g")
@@ -784,17 +785,70 @@ export default defineComponent({
                 .attr("d", brushResizePath);        
         
         g_brush.selectAll(".overlay")
-            // XXX
-            //.each(function(d) { d.type = "selection"; })
+            .each(function(d) {
+                // @ts-ignore
+                d.type = "selection"; 
+            })
             .on("mousedown touchstart", function (event) {
-                // Clicking outside current selection will select the full range
-                // XXX
+                // Clicking outside current selection will select the full range                
+                g_brush.call(brush.move, [PLOT_MARGIN_LEFT, PLOT_WIDTH-PLOT_MARGIN_RIGHT]);
+                // @ts-ignore
                 //d3.select(this.parentNode).call(brush.move, [PLOT_MARGIN_LEFT, PLOT_WIDTH-PLOT_MARGIN_RIGHT]);
+                reset_x_zoom();
+                replot_data();
             })        
             ;
 
         // Select the entire range initially        
         g_brush.call(brush.move, [PLOT_MARGIN_LEFT, PLOT_WIDTH-PLOT_MARGIN_RIGHT]);
+    }
+
+    function reset_x_zoom()
+    {
+        if (x_variable.value == "timestamp")
+        {                    
+            full_x_domain = x_domain = overall_time_extent;
+
+            x_type = d3.scaleTime;
+            x_scale = x_type(x_domain, x_range_time);//.nice();
+
+            console.log('x (time): domain ', x_domain, 'range ', x_range_time);
+        }
+        else
+        {
+            // Ordinal X scale
+            full_x_domain = x_domain = overall_x_categories;
+
+            const sep = GRAPH_WIDTH / overall_x_categories.length;
+            x_range_category = [];
+            for (let i = 0; i < overall_x_categories.length; i++)
+                x_range_category.push(PLOT_MARGIN_LEFT+(0.5+i)*sep);
+
+            x_type = d3.scaleOrdinal;
+            x_scale = x_type(x_domain, x_range_category);
+            
+            console.log('x (category): domain ', x_domain, 'range ', x_range_category);
+        }
+
+        x_axis.scale(x_scale);
+        g_xaxis.call(x_axis);
+    }
+
+    function reset_y_zoom()
+    {
+        full_y_domain = y_domain = overall_value_extent;
+        y_type = y_logscale.value ? d3.scaleLog : d3.scaleLinear;
+
+        // nice() isn't always "nicer" when using d3.scaleLog (e.g. lots of unused domain space), 
+        // but it can also be much worse when not using nice(), so we always use nice()...
+        y_scale = y_type(y_domain, y_range).nice();
+        //if (!y_logscale.value)
+            //y_scale = y_scale.nice();
+
+        console.log('y: domain ', y_domain, 'range ', y_range);
+
+        y_axis.scale(y_scale);
+        g_yaxis.call(y_axis);        
     }
 
     function setup_y_brush()
@@ -845,8 +899,8 @@ export default defineComponent({
                 handle.attr("display", null).attr("transform", function(d, i) { return `translate(0,${selection[i]})`; });            
 
                 // Update view
-                //XXX
-                //svg.node().value = selection.map(d => brush_y_scale.invert(d));
+                // @ts-ignore
+                svg.node().value = selection.map(d => brush_y_scale.invert(d));
                 svg.node().dispatchEvent(new CustomEvent("input"));            
             });
 
@@ -904,13 +958,17 @@ export default defineComponent({
                 .attr("shape-rendering", "crispEdges")
                 .attr("d", brushResizePath);        
         
-        g_brush.selectAll(".overlay")
-            // XXX
-            //.each(function(d) { d.type = "selection"; })
+        g_brush.selectAll(".overlay")            
+            .each(function(d) { 
+                // @ts-ignore
+                d.type = "selection"; 
+            })
             .on("mousedown touchstart", function (event) {
                 // Clicking outside current selection will select the full range
-                //XXX
-                //d3.select(this.parentNode).call(brush.move, [PLOT_MARGIN_TOP, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]);
+                // @ts-ignore
+                d3.select(this.parentNode).call(brush.move, [PLOT_MARGIN_TOP, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]);
+                reset_y_zoom();
+                replot_data();
             })        
             ;
 
@@ -1120,7 +1178,7 @@ export default defineComponent({
         // Update X axis
         svg.selectAll(".x-axis").call(x_axis);
 
-        update_plot();
+        replot_data();
     }
 
     function update_y_value_range(y0, y1)
@@ -1134,7 +1192,7 @@ export default defineComponent({
         // Update Y axis
         svg.selectAll(".y-axis").call(y_axis);
 
-        update_plot();
+        replot_data();
     }
 
     // XXX need to split into several parts, need more granularity in calling this function
@@ -1179,7 +1237,8 @@ export default defineComponent({
             x_type = d3.scaleTime;
             x_scale = x_type(x_domain, x_range_time);//.nice();
 
-            // Needs to be a separate instance for the brush, as we update x_scale/y_scale in response to brushing
+            // Needs to be a separate instance for the brush, as we update the plot x_scale/y_scale in response to brushing,
+            // while the brush should always use the full domain/range
             brush_x_scale = x_type(x_domain, x_range_time);//.nice();
             console.log('x (time): domain ', x_domain, 'range ', x_range_time);
         }
@@ -1196,7 +1255,6 @@ export default defineComponent({
             x_type = d3.scaleOrdinal;
             x_scale = x_type(x_domain, x_range_category);
             
-            // Needs to be a separate instance for the brush, as we update x_scale/y_scale in response to brushing
             brush_x_scale = x_type(full_x_domain, x_range_category);
             console.log('x (category): domain ', x_domain, 'range ', x_range_category);
         }
@@ -1371,31 +1429,6 @@ export default defineComponent({
                     .on("mousemove", marker_mousemove)
                     .on("mouseleave", marker_mouseleave)                
                 ;
-        }
-
-        // Update data markers (and lines)
-        // XXX in response to zoom event only?
-
-        if (x_variable.value == "timestamp")
-        {
-            // Line plot
-
-            svg.selectAll(".plot-marker")
-                .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)        
-                ;
-
-            svg.selectAll(".plot-line")
-                .attr("d", d3.line()
-                  .x(d => //@ts-ignore
-                      x_scale(d.timestamp))
-                  .y(d => //@ts-ignore
-                      y_scale(+d.pv_value))
-                )
-                ;
-        }
-        else
-        {
-            // Beeswarm plot
 
             // Hide lines
             svg.selectAll(".plot-line")
@@ -1859,6 +1892,24 @@ export default defineComponent({
               .remove()
               ;              
         }
+    }
+
+    function replot_data()
+    {
+        // Data unchanged, simply replot
+
+        svg.selectAll(".plot-marker")
+            .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)        
+            ;
+
+        svg.selectAll(".plot-line")
+            .attr("d", d3.line()
+              .x(d => //@ts-ignore
+                  x_scale(d.timestamp))
+              .y(d => //@ts-ignore
+                  y_scale(+d.pv_value))
+            )
+            ;
     }
 
     function toggle_y_logscale()

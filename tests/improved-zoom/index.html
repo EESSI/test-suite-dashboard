@@ -1280,6 +1280,8 @@ function setup_x_brush()
             handle.attr("display", null).attr("transform", function(d, i) { return `translate(${selection[i]},0)`; });
 
             // Update view
+            console.log('svg.node()', svg.node());
+            console.log('svg.node().value', svg.node().value);
             svg.node().value = selection.map(d => brush_x_scale.invert(d));
             svg.node().dispatchEvent(new CustomEvent("input"));            
         });
