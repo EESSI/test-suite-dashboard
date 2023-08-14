@@ -626,10 +626,10 @@ export default defineComponent({
         svg.append("clipPath")
               .attr("id", "clip")
           .append("rect")
-              .attr("x", PLOT_MARGIN_LEFT-8)
-              .attr("y", PLOT_MARGIN_TOP-8)
-              .attr("width", GRAPH_WIDTH+2*8)
-              .attr("height", GRAPH_HEIGHT+2*8)
+              .attr("x", PLOT_MARGIN_LEFT-6)
+              .attr("y", PLOT_MARGIN_TOP-6)
+              .attr("width", GRAPH_WIDTH+2*6)
+              .attr("height", GRAPH_HEIGHT+2*6)
               ;
 
         //
@@ -730,9 +730,9 @@ export default defineComponent({
                     update_plot_time_range(t0, t1);
 
                 // Update and move labels
-                brush_x_left_label.attr('x', selection[0])
+                brush_x_left_label.attr('x', selection[0]-5)
                     .text(brush_time_format(t0));
-                brush_x_right_label.attr('x', selection[1])
+                brush_x_right_label.attr('x', selection[1]-5)
                     .text(brush_time_format(t1));
 
                 // Move brush handles
@@ -755,7 +755,7 @@ export default defineComponent({
         brush_x_left_label = g_brush.append('text')
             .attr('id', 'left_label')
             .attr('x', 0)
-            .attr('y', margin_top+bar_height + 15)
+            .attr('y', margin_top+bar_height + 13)
             .attr("fill", "black")
             .attr("text-anchor", "middle")
             ;
@@ -763,7 +763,7 @@ export default defineComponent({
         brush_x_right_label = g_brush.append('text')
             .attr('id', 'right_label')
             .attr('x', 0)
-            .attr('y', margin_top+bar_height + 15)
+            .attr('y', margin_top+bar_height + 25)
             .attr("fill", "black")
             .attr("text-anchor", "middle")
             ;
