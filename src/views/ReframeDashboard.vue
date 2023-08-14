@@ -176,12 +176,12 @@
           </div>
 
           <!-- instructions -->
-          <div v-if="instructions != ''" class="d-flex card shadow flex-grow-0 m-1 p-1">
-              <label v-if="instructions != ''" class="mr-1"><b>Help</b>: {{instructions}}</label>
-              <small>
+          <div v-if="instructions != ''" class="d-flex card shadow flex-grow-0 m-1 p-1 scroll">
+              <label class="mr-1"><b>Help</b>: {{instructions}}</label>
+              
                 <div v-if="instructions == 'records'">                    
                     <div class="container">
-                      <div class="row scroll">
+                      <div class="row text-left">
                         <p>This panel shows a number of statistics for the currently loaded test data.</p>
                         <p>In some cases it will be reported here that a number of records was ignored due to containing null or NaN values for the currently selected Y variable.</p>
                       </div>
@@ -189,7 +189,7 @@
                 </div>
                 <div v-else-if="instructions == 'test selection'">
                     <div class="container">
-                      <div class="row scroll">
+                      <div class="row text-left">
                         <p>The selections in this panel control which data points are retrieved from the Reframe database.</p>
                         <p><b>Group</b> is the test group to query, <b>Test</b> is the specific test <i>within</i> the selected group.</p>
                         <p>Based on the group+test selection all data points matching that selection will be retrieved from the database. You can further reduce the data points shown using the Filtering panel.</p>
@@ -199,39 +199,50 @@
                 </div>
                 <div v-else-if="instructions == 'plotting'">
                     <div class="container">
-                      <div class="row scroll">
+                      <div class="row text-left">
                         <p>This panel controls how the loaded data points are plotted in the graph area on the right.</p>
-                        <p><b>X</b> determines the variable used on the X axis. <i>Time</i>, <i>Environment</i> and <i>System</i> are always available, but some tests provide one or more parameters of the form "tp_...". When <i>Time</i> is selected the data points will be shown in lines, linking up data points that used the same test configuration (system, environment, parameters, etc). When a variable other than Time is selected each value occurring for that variable will be placed on a specific position in X and individual data points are plotted near this X value (in a so-called "bee-swarm" plot).</p>
-                        <p><b>Y</b> determines the variable that is plotted on the Y axis. The values available are determined by the test data points that are loaded. Note that the number
-                        of data points plotted can be different depending on the Y value chosen.</p>
-                        <p>The <b>Log scale</b> option can be enabled to use a logarithmic scale instead of a linear one.</p>
-                        <p>When an X value other than Time is selected the option <b>Box plot</b> can be used to show data point statistics (min-q1-median-q3-max) instead of the individual points.</p>
-                        <p>The <b>Color</b> selection controls how data points (and lines) are colored based on their values. Note that we use a consistent color mapping for System and Environment values. The <b>Shape</b> selection allows the use of different symbols (circle, diamond, etc) for the chosen value.</p> 
+
+                        <p><b>X</b> determines the variable used on the X axis. <i>Time</i>, <i>Environment</i> and <i>System</i> are always available, but some tests also provide one or more test-specific parameters. When <i>Time</i> is selected the data points will be shown in lines, linking up data points that used the same test configuration (system, environment, parameters, etc). When a variable other than Time is selected each value occurring for that variable will be placed on a specific position on the X axis and individual data points are plotted near this X value (in a so-called "bee-swarm" plot). This type of plot can give an indication of data point distribution.</p>
+
+                        <p><b>Y</b> determines the variable that is plotted on the Y axis. The values available are determined by the test data points that are loaded. Note that within the same group+test set the number of data points plotted can be different depending on the Y value chosen.</p>
+
+                        <p>The <b>Log scale</b> option can be enabled to use a logarithmic scale in Y instead of a linear one.</p>
+
+                        <p>When an X value other than Time is selected the option <b>Box plot</b> can be used to show overall data point statistics instead of the individual points, in the form of minimum-Q1-median-Q3-maximum.</p>
+
+                        <p>The <b>Color</b> selection controls which variable is used to color data points and lines. Note that we use a consistent color mapping for System and Environment values (e.g. values for <code>snellius:gpu</code> are always shown using the same green color).</p>
+
+                        <p>The <b>Shape</b> selection controls which variable is used to for data point symbols (circle, diamond, etc).</p>
                       </div>
                     </div>
                 </div>
                 <div v-else-if="instructions == 'filtering'">
                     <div class="container">
-                      <div class="row scroll">
-                        <p>The selections in this panel can be used to focus on a specific subset of the loaded data points, filtering out data points not matching the selected options.</p>
-                        <p>Filter options for <i>System</i> and <i>Environment</i> are always available, while further options are determined by the available test parameters.</p>
-                        <p>When a filter option is set to * it means that data points are not filtered on that variable, otherwise only data points matching the specific value selected are included.</p>
-                        <p>The number right of the selection dropdown boxes shows the number of values present for that variable. In case only a single value is present the value will
-                        be shown directly, without a selection dropdown.</p>
+                      <div class="row text-left">
+                        <p>The selections in this panel can be used to focus on a specific subset of the loaded data points, filtering out data points not matching the selected filter options.</p>
+
+                        <p>Filter options for <i>System</i> and <i>Environment</i> are always available, while additional options are determined by the available test parameters.</p>
+
+                        <p>When a filter option is set to <code>*</code> it means that data points are not filtered on that variable, otherwise only data points matching the specific value selected are included.</p>
+
+                        <p>The number right of the selection dropdown boxes shows the number of values present for that variable. In case only a single value is present the value will be shown as text directly, without a selection dropdown.</p>
                       </div>
                     </div>
                 </div>
                 <div v-else-if="instructions == 'graph'">
                     <div class="container">
-                      <div class="row scroll">
+                      <div class="row text-left">
                         <p>The graph shown in this panel shows the data points loaded (and possibly filtered) and is controlled by the options selected in the panels on the left.</p>
-                        <p>You can <b>hover</b> over each data point to show more underlying data, such as exact timestamp and Y value, the Reframe testcase ID, but also all the parameter values.</p>
+
+                        <p>You can <b>hover</b> over each data point to show more underlying data, such as exact timestamp and Y value, the Reframe testcase ID, but also all the test-specific parameter values.</p>
+
+                        <p>The <b>gray zoom bars</b> shown to the left and bottom of the graph can be used to control what part of the full X and Y domain is shown. The handles at the end points of the bars can be dragged to specify the upper/lower value of the range to show (<big>⭤</big> mouse cursor). The area between the handles can be used to drag the currently selected range as a whole (hand mouse cursor). To reset a zoom bar to the full value extent click anywhere in the light gray area outside of the zoom bar (<big>+</big> mouse cursor).</p>
                       </div>
                     </div>
                 </div>              
-              </small>
-              <div class="d-flex justify-content-center">
-                <button v-if="instructions != ''" class="btn btn-sm w-1 m-0 btn-dark mt-2" style="width:170px;" @click="instructions = ''">Close</button>
+              
+              <div class="text-center">
+                <button class="btn btn-sm btn-secondary w-0 m-0 mt-2" style="width:70px;" @click="instructions = ''">Close</button>
               </div>
           </div>
 
@@ -310,13 +321,13 @@ export default defineComponent({
     const selected_parameter_values = ref(new Map<string,any>());
     const instructions = ref("");
 
-    const PLOT_WIDTH = 1300;    // Also see .chart and #-zoom
+    const PLOT_WIDTH = 1240;    // Also see .chart and #-zoom
     const PLOT_HEIGHT = 750;
 
     const PLOT_MARGIN_TOP = 50;
     const PLOT_MARGIN_BOTTOM = 40;
-    const PLOT_MARGIN_LEFT = 80;
-    const PLOT_MARGIN_RIGHT = 200;
+    const PLOT_MARGIN_LEFT = 50;
+    const PLOT_MARGIN_RIGHT = 180;
 
     const GRAPH_WIDTH = PLOT_WIDTH - PLOT_MARGIN_LEFT - PLOT_MARGIN_RIGHT;
     const GRAPH_HEIGHT = PLOT_HEIGHT - PLOT_MARGIN_BOTTOM - PLOT_MARGIN_TOP;
@@ -677,7 +688,7 @@ export default defineComponent({
     // https://observablehq.com/@sarah37/snapping-range-slider-with-d3-brush
     function setup_x_brush()
     {
-        // XXX assumes x value is time
+        // XXX assumes x value is time, should hide brush if x is different value
 
         const brush_plot_height = 60;
         const margin_top = 10;
@@ -2167,10 +2178,9 @@ input[type="checkbox"]
 .chart {
   grid-row: 1;
   grid-column: 2;
-  width: 1300px;
+  width: 1280px;
   height: 750px;
-  margin-bottom: 0px;
-  /*background-color: #fff;*/
+  margin-bottom: 0px;  
 }
 
 .x-zoom {
@@ -2184,14 +2194,14 @@ input[type="checkbox"]
 }
 
 #x-zoom {
-  width: 1300px;
+  width: 1280px;
   height: 70px;
   background-color: #fff;
 }
 
 #y-zoom {
   width: 80px;
-  height: 700px;
+  height: 750px;
   background-color: #fff;
 }
 
