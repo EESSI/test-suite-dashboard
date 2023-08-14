@@ -321,7 +321,7 @@ export default defineComponent({
     const selected_parameter_values = ref(new Map<string,any>());
     const instructions = ref("");
 
-    const PLOT_WIDTH = 1240;    // Also see .chart and #-zoom
+    const PLOT_WIDTH = 1200;    // Also see .chart and #-zoom
     const PLOT_HEIGHT = 750;
 
     const PLOT_MARGIN_TOP = 50;
