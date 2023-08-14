@@ -246,7 +246,7 @@
           <div class="instructions" @click="instructions = 'graph'">
               <img v-if="instructions == 'graph'" class="icon" src="@/assets/instructions128active.png"/>
               <img v-else class="icon" src="@/assets/instructions128.png"/>
-          </div>
+          </div>          
           <div class="gridlayout-wrapper">
             <div id="x-zoom" class="x-zoom"></div>
             <div id="y-zoom" class="y-zoom"></div>  
@@ -255,10 +255,10 @@
         </div>
 
         <div class="d-flex card shadow flex-grow-0 m-1 p-1">
-          <div class="d-flex mt-1 mb-1 mr-0">
-              <button class="btn btn-sm w-1 m-0 btn-dark mr-1" style="width:170px;" @click="export_svg()">Save to SVG</button>
-              <button class="btn btn-sm w-1 m-0 btn-dark mr-1" style="width:170px;" @click="export_png()">Save to PNG</button>
+          <div class="d-flex mt-1 mb-1 mr-0">                            
               <button class="btn btn-sm w-1 m-0 btn-dark" style="width:170px;" @click="export_jpg()">Save to JPG</button>
+              <button class="btn btn-sm w-1 m-0 btn-dark mr-1" style="width:170px;" @click="export_png()">Save to PNG</button>
+              <button class="btn btn-sm w-1 m-0 btn-dark mr-1" style="width:170px;" @click="export_svg()">Save to SVG</button>
           </div>
         </div>
 
@@ -311,7 +311,7 @@ export default defineComponent({
     const instructions = ref("");
 
     const PLOT_WIDTH = 1300;    // Also see .chart and #-zoom
-    const PLOT_HEIGHT = 800;
+    const PLOT_HEIGHT = 750;
 
     const PLOT_MARGIN_TOP = 50;
     const PLOT_MARGIN_BOTTOM = 40;
@@ -2165,7 +2165,7 @@ input[type="checkbox"]
   grid-row: 1;
   grid-column: 2;
   width: 1300px;
-  height: 800px;
+  height: 750px;
   margin-bottom: 0px;
   /*background-color: #fff;*/
 }
