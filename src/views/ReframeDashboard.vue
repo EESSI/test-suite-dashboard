@@ -322,8 +322,8 @@ export default defineComponent({
     const GRAPH_HEIGHT = PLOT_HEIGHT - PLOT_MARGIN_BOTTOM - PLOT_MARGIN_TOP;
 
     // Well-defined (and fixed) colors per system node type and environment, for consistency and easy interpretation
-    const SYSTEM_TYPE_ORDER = ['snellius:thin', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
-    const SYSTEM_TYPE_COLORS = ['#377eb8', '#984ea3', '#4daf4a', '#ff7f00', '#e41a1c'];
+    const SYSTEM_TYPE_ORDER = ['snellius:thin', 'snellius:genoa', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
+    const SYSTEM_TYPE_COLORS = ['#377eb8', '#00dfa2', '#984ea3', '#05a400', '#ff8000', '#e41a1c'];
     // XXX handle colors for other types of data
 
     const ENVIRONMENT_TYPE_ORDER = ['eb-foss', 'eb-intel', 'eb-foss-mpi', 'eb-intel-mpi'];
