@@ -236,7 +236,7 @@
 
                         <p>You can <b>hover</b> over each data point to show more underlying data, such as exact timestamp and Y value, the Reframe testcase ID, but also all the test-specific parameter values.</p>
 
-                        <p>The <b>gray zoom bars</b> shown to the left and bottom of the graph can be used to control what part of the full X and Y domain is shown. The handles at the end points of the bars can be dragged to specify the upper/lower value of the range to show (<big>⭤</big> mouse cursor). The area between the handles can be used to drag the currently selected range as a whole (hand mouse cursor). To reset a zoom bar to the full value extent click anywhere in the light gray area outside of the zoom bar (<big>+</big> mouse cursor).</p>
+                        <p>The <b>gray zoom bars</b> shown to the left and bottom of the graph can be used to control what part of the full X and Y domain is shown. The handles at the end points of the bars can be dragged to specify the upper/lower value of the range to show (⭤ mouse cursor). The area between the handles can be used to drag the currently selected range as a whole (hand mouse cursor). To reset a zoom bar to the full value extent click anywhere in the light gray area outside of the zoom bar (+ mouse cursor).</p>
                       </div>
                     </div>
                 </div>              
@@ -2052,7 +2052,7 @@ export default defineComponent({
 
     function marker_mousemove(event, d) {
         const [x, y] = d3.pointer(event, svg);
-        const text = d3.select('.tooltip-text');
+        
         let s = '<table>';        
         s += `
             <tr><td><b>testcase id</b>   <td>${d.id}</tr>
@@ -2071,11 +2071,12 @@ export default defineComponent({
         
         s += '</table>';
 
-        text.html(s);
+        d3.select('.tooltip-text').html(s);
         
+        console.log('tooltip', x, y);
         tooltip_div
-          .style('left', `${x+30}px`)
-          .style('top', `${y+30}px`)
+          .style('left', `${x-400}px`)
+          .style('top', `${y-50}px`)
           ;
 
         d3.select(event.currentTarget)
@@ -2211,6 +2212,7 @@ input[type="checkbox"]
     background-color: white;
     border: 1px solid black;
     padding: 5px;
+    filter: drop-shadow(0px 0px 10px #b2b2b2);
 }
 
 .tooltip-text table {
