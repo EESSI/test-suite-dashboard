@@ -1295,12 +1295,15 @@ export default defineComponent({
         if (x_variable.value == "timestamp")
         {
             // Time
-            const format = d3.timeFormat('%d %b %y');
+            //const tick_format = d3.timeFormat('%d %b %y');
+            const tick_format = d3.timeFormat('%d/%m/%y');
+
             x_axis = d3.axisBottom(x_scale)
                 //.ticks(PLOT_WIDTH / 80)
                 .tickSize(-GRAPH_HEIGHT)    // Grid lines
                 .tickSizeOuter(0)
-                .tickFormat(d => format(d as Date))   // XXX work around typing issue
+                .tickFormat(d => tick_format(d as Date))   // XXX work around typing issue
+                .tickPadding(10)
                 ;
         }
         else
