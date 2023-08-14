@@ -1592,9 +1592,9 @@ export default defineComponent({
 
                             // Enforce maximum group width
                             if (best_cx < n.x)
-                                n.x = Math.max(best_cx, n.x-0.5*max_group_width);
+                                n.x = Math.max(best_cx, n.x-0.45*max_group_width);
                             else
-                                n.x = Math.min(best_cx, n.x+0.5*max_group_width);
+                                n.x = Math.min(best_cx, n.x+0.45*max_group_width);
                         }
                         else
                         {
