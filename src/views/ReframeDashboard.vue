@@ -386,6 +386,7 @@ export default defineComponent({
     let brush_x_left_label = null, brush_x_right_label = null;
     let brush_y_low_label = null, brush_y_high_label = null;
     const brush_time_format = d3.timeFormat('%d/%m/%y %H:%M');
+    const brush_y_format = new Intl.NumberFormat('en-US');      // 1,000,000.123
 
     let color_categories = [];
     let shape_categories = [];
@@ -852,9 +853,9 @@ export default defineComponent({
 
                 // Update and move labels
                 brush_y_high_label.attr('y', selection[0]-16)
-                    .text(y1.toPrecision(5));
+                    .text(brush_y_format.format(y1));
                 brush_y_low_label.attr('y', selection[1]+16)
-                    .text(y0.toPrecision(5));
+                    .text(brush_y_format.format(y0));
 
                 // Move brush handles
                 handle.attr("display", null).attr("transform", function(d, i) { return `translate(0,${selection[i]})`; });            
@@ -1286,8 +1287,8 @@ export default defineComponent({
             //y_scale = y_scale.nice();
 
         brush_y_scale = y_type(full_y_domain, y_range).nice();        
-        brush_y_low_label.text(brush_y_scale.domain()[0].toPrecision(5));
-        brush_y_high_label.text(brush_y_scale.domain()[1].toPrecision(5));        
+        brush_y_low_label.text(brush_y_format.format(brush_y_scale.domain()[0]));
+        brush_y_high_label.text(brush_y_format.format(brush_y_scale.domain()[1]));
 
         // Axes
 
