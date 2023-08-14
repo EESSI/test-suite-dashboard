@@ -256,7 +256,7 @@
 
         <div class="d-flex card shadow flex-grow-0 m-1 p-1">
           <div class="d-flex mt-1 mb-1 mr-0">                            
-              <button class="btn btn-sm w-1 m-0 btn-dark" style="width:170px;" @click="export_jpg()">Save to JPG</button>
+              <button class="btn btn-sm w-1 m-0 btn-dark mr-1" style="width:170px;" @click="export_jpg()">Save to JPG</button>
               <button class="btn btn-sm w-1 m-0 btn-dark mr-1" style="width:170px;" @click="export_png()">Save to PNG</button>
               <button class="btn btn-sm w-1 m-0 btn-dark mr-1" style="width:170px;" @click="export_svg()">Save to SVG</button>
           </div>
