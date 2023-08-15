@@ -8,163 +8,282 @@
 
           <div class="d-flex card shadow flex-grow-0 m-1 p-1">
             <div class="mr-1">
-              <button class="btn w-100 h-75 m-1" style="width:170px;" :class="[fetchingData ? 'btn-danger' : 'btn-success']" @click="plot" :disabled="fetchingData">{{ fetchingData ? "Fetching data..." : "Re-plot" }}</button>
+              <button class="btn w-100 h-75 m-1" style="width:170px;" :class="[fetchingData ? 'btn-danger' : 'btn-success']" :disabled="fetchingData">{{ fetchingData ? "Fetching data..." : "Idle" }}</button>
             </div>
-          </div>      
+          </div>
+
+          <div class="d-flex card shadow m-1 p-1 record-stats record-stats-card">
+            <div class="instructions" @click="instructions = 'records'">
+                <img v-if="instructions == 'records'" class="icon" src="@/assets/instructions128active.png"/>
+                <img v-else class="icon" src="@/assets/instructions128.png"/>
+            </div>
+            <div v-if="!fetchingData" class="container">
+              <div class="row justify-content-center">
+                <label class="mr-1 p-0 mb-0 mt-1">{{store.state.reframe.currentRecords.length}} records retrieved for selected group+test combination</label>
+              </div>
+              <div class="row justify-content-center">
+                <label class="mr-1 p-0 mb-0 mt-0">{{num_matching_records}} records match Y variable "{{y_variable}}"</label>
+              </div>
+              <div class="row justify-content-center">
+                <label class="mr-1 p-0 mb-0 mt-0">{{num_filtered_records}} records left after filtering</label>
+              </div>
+              <div class="row justify-content-center">
+                <label class="mr-1 p-0 mt-0">{{num_ignored_records > 0 ? `(${num_ignored_records} records with a null/NaN value ignored)` : "&nbsp;"}}</label>
+              </div>
+            </div>
+          </div>
 
           <div class="d-flex card shadow flex-grow-0 m-1 p-1">
             <label class="mr-1"><b>Test selection</b></label>
-            <table>
-              <tr>
-                <td><label class="mr-1">Group</label></td>
-                <td>
-                  <select class="custom-select custom-select-sm mr-2 mr-2" v-model="group" @change="groupChanged">
-                    <option :value="null" disabled>Select a group...</option>
-                    <option v-for="item in groups" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
-                  </select>
-                </td>
-              </tr>
-              <tr>
-                <td><label class="mr-1">Test</label></td>
-                <td>
-                  <select class="custom-select custom-select-sm mr-2" v-model="test" @change="testChanged">
-                    <option :value="null" disabled>Select a test...</option>
-                    <option v-for="item in tests" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
-                  </select>
-                </td>
-              </tr>
-            </table>            
-            <label class="mr-1 p-2">{{store.state.reframe.currentRecords.length}} records (XXX incorrect?)</label>
+            <div class="instructions" @click="instructions = 'test selection'">
+                <img v-if="instructions == 'test selection'" class="icon" src="@/assets/instructions128active.png"/>
+                <img v-else class="icon" src="@/assets/instructions128.png"/>
+            </div>
+            <div class="container">
+                <div class="row">
+                    <div class="col-4"><label class="mr-1">Group</label></div>
+                    <div class="col-7">
+                        <select class="custom-select custom-select-sm mr-2 mr-2" v-model="group" @change="groupChanged">
+                            <option :value="null" disabled>Select a group...</option>
+                            <option v-for="item in groups" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-4"><label class="mr-1">Test</label></div>
+                    <div class="col-7">
+                        <select class="custom-select custom-select-sm mr-2" v-model="test" @change="testChanged">
+                            <option :value="null" disabled>Select a test...</option>
+                            <option v-for="item in tests" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
+                        </select>
+                    </div>
+                </div>
+            </div>            
+          </div>
+
+          <div class="d-flex card shadow flex-grow-0 m-1 p-1">
+            <label class="mr-1 mb-0"><b>Plotting</b></label>
+            <div class="instructions" @click="instructions = 'plotting'">
+                <img v-if="instructions == 'plotting'" class="icon" src="@/assets/instructions128active.png"/>
+                <img v-else class="icon" src="@/assets/instructions128.png"/>
+            </div>
+            <label class="record-stats mr-1 p-0 mb-1 mt-0">{{num_filtered_records}} data points</label>
+            <div class="container">
+                <div class="row">
+                    <div class="col-4"><label class="mr-1">X</label></div>
+                    <div class="col-7">
+                      <select class="custom-select custom-select-sm mr-2" v-model="x_variable" @change="update_plot">
+                        <option value="timestamp">Time</option>
+                        <option value="system">System ({{systems.length}})</option>
+                        <option value="environment">Environment ({{environments.length}})</option>
+                        <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
+                      </select>
+                    </div>
+                    <div class="col-1 pl-0"><label>({{3+parameters.length}})</label></div>
+                </div>
+
+                <div class="row">
+                    <div class="col-4"><label class="mr-1">Y</label></div>
+                    <div class="col-7">
+                      <select class="custom-select custom-select-sm mr-2" v-model="y_variable" @change="update_plot">
+                        <option v-for="item in variables" :key="item">{{item}}</option>
+                      </select>                     
+                    </div>
+                    <div class="col-1 pl-0"><label>({{variables.length}})</label></div>
+                </div>
+
+                <div class="row m-1">
+                    <div class="col-4">&nbsp;</div>
+                    <div class="col-7 align-items-start">
+                        <div class="row m-0 p-0">
+                            <div :class="{ 'toggle-button-active' : y_logscale }" class="ml-0 toggle-button" @click.stop="toggle_y_logscale">Log scale</div>
+                            <div v-if="x_variable != 'timestamp'" :class="{ 'toggle-button-active' : y_boxplot }" class="ml-1 toggle-button" @click.stop="toggle_y_boxplot">Box plot</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-4"><label class="mr-1">Color</label></div>
+                    <div class="col-7">
+                      <select class="custom-select custom-select-sm mr-2" v-model="color_variable" @change="update_plot">
+                        <option :value="null">(unspecified)</option>
+                        <option value="system">System ({{systems.length}})</option>
+                        <option value="environment">Environment ({{environments.length}})</option>
+                        <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
+                      </select>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-4"><label class="mr-2">Shape</label></div>
+                    <div class="col-7">
+                      <select class="custom-select custom-select-sm mr-2" v-model="shape_variable" @change="update_plot">
+                        <option :value="null">(unspecified)</option>
+                        <option value="system">System ({{systems.length}})</option>
+                        <option value="environment">Environment ({{environments.length}})</option>
+                        <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
+                      </select>
+                    </div>
+                </div>
+            </div>
           </div>
 
           <div class="d-flex card shadow flex-grow-0 m-1 p-1">
             <label class="mr-1"><b>Filtering</b></label>
-            <table>
-              <tr>
-                <td><label class="mr-1">System</label></td>
-                <td>
-                  <select class="custom-select custom-select-sm mr-2" v-model="system" @change="plot">
-                    <option :value="null" v-if="systems.length > 1">*</option>
-                    <option v-for="item in systems" :key="item.key">{{item.key}}</option>
-                  </select>
-                </td>
-                <td><label class="mr-1">({{systems.length}})</label></td>
-              </tr>
-              <tr>
-                <td><label class="mr-1">Toolchain</label></td>
-                <td>
-                  <select class="custom-select custom-select-sm mr-2" v-model="toolchain" @change="plot">
-                    <option :value="null" v-if="toolchains.length > 1">*</option>
-                    <option v-for="item in toolchains" :key="item">{{item}}</option>
-                  </select>
-                </td>
-                <td><label class="mr-1">({{toolchains.length}})</label></td>
-              </tr>
-              <!-- available parameters are dynamic per test -->
-              <tr v-for="parameter in parameters" :key=parameter.key>
-                <td><label class="mr-1">{{parameter.key}}</label></td>
-                <!-- xxx set v-model -->
-                <select class="custom-select custom-select-sm mr-2" v-model="parameterValues[parameter.key]" @change="plot">
-                    <option :value="null" v-if="parameter.values.length > 1">*</option>
-                    <option v-for="paramvalue in parameter.values" :key="paramvalue">{{paramvalue}}</option>
-                </select>
-                <td><label class="mr-1">({{parameter.values.length}})</label></td>
-              </tr>
-            </table>
-          </div>
+            <div class="instructions" @click="instructions = 'filtering'">
+                <img v-if="instructions == 'filtering'" class="icon" src="@/assets/instructions128active.png"/>
+                <img v-else class="icon" src="@/assets/instructions128.png"/>
+            </div>            
+            <div class="container">
+                <div class="row">
+                    <div class="col-4"><label class="mr-1">System</label></div>
+                    <div class="col-7">
+                      <select v-if="systems.length > 1" class="custom-select custom-select-sm mr-2" v-model="system" @change="update_plot">
+                        <option :value="null">*</option>
+                        <option v-for="item in systems" :key="item">{{item}}</option>
+                      </select>
+                      <label v-else>{{systems.length == 1 ? systems[0] : ""}}</label>
+                    </div>
+                    <div class="col-1 pl-0"><label>({{systems.length}})</label></div>
+                </div>
 
-          <div class="d-flex card shadow flex-grow-0 m-1 p-1">
-            <label class="mr-1"><b>Plotting</b></label>
-            <table>
-              <tr>
-                <td><label class="mr-1">X</label></td>
-                <td>
-                  <select class="custom-select custom-select-sm mr-2" v-model="x" @change="plot">
-                    <option value="time">Time</option>
-                    <option value="__system">System ({{systems.length}})</option>
-                    <option value="__toolchain">Toolchain ({{toolchains.length}})</option>
-                    <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
-                  </select>
-                </td>
-              </tr>                
+                <div class="row">
+                    <div class="col-4"><label class="mr-1">Environment</label></div>
+                    <div class="col-7">
+                      <select v-if="environments.length > 1" class="custom-select custom-select-sm mr-2" v-model="environment" @change="update_plot">
+                        <option :value="null">*</option>
+                        <option v-for="item in environments" :key="item">{{item}}</option>
+                      </select>
+                      <label v-else>{{environments.length == 1 ? environments[0] : ""}}</label>                        
+                    </div>
+                    <div class="col-1 pl-0"><label>({{environments.length}})</label></div>
+                </div>
 
-              <tr>
-                <td><label class="mr-1">Y</label></td>
-                <td>
-                  <select class="custom-select custom-select-sm mr-2" v-model="variable" @change="plot">
-                    <option v-for="item in variables" :key="item">{{item}}</option>
-                  </select>
-                </td>
-                <td><label class="mr-1">({{variables.length}})</label></td>
-              </tr>
-
-              <tr>
-                <td>&nbsp;</td>
-                <td>
-                  <div class="form-checkbox form-check-inline mr-2">        
-                    <input type="checkbox" class="form-check-input" v-model="y_logscale" @change="plot">
-                    <label class="form-check-label">Log scale</label>
-                  </div>
-                  <div class=" form-checkbox form-check-inline mr-2">
-                    <input type="checkbox" class="form-check-input" v-model="y_q1_median_q3" :disabled="x == 'time'" @change="plot">
-                    <label class="form-check-label">Q1-Median-Q3</label>
-                  </div>                   
-                </td>
-              </tr>
-
-              <tr>
-                <td><label class="mr-1">Color</label></td>
-                <td>
-                  <select class="custom-select custom-select-sm mr-2" v-model="color" @change="plot">
-                    <option :value="null">(unspecified)</option>
-                    <option value="__system">System ({{systems.length}})</option>
-                    <option value="__toolchain">Toolchain ({{toolchains.length}})</option>
-                    <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
-                  </select>
-                </td>
-              </tr>
-
-              <tr>
-                <td><label class="mr-2">Shape</label></td>
-                <td>
-                  <select class="custom-select custom-select-sm mr-2" v-model="shape" @change="plot">
-                    <option :value="null">(unspecified)</option>
-                    <option value="__system">System ({{systems.length}})</option>
-                    <option value="__toolchain">Toolchain ({{toolchains.length}})</option>
-                    <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
-                  </select>
-                </td>
-              </tr>
-            </table>
-
-          </div>
-
-          <div id="clipboard" class="d-flex card shadow m-1 p-0">
-            <a :href="$options.api_server + clipboard_path">{{clipboard_path}}</a>
-          </div>
-
-          <div class="d-flex card shadow flex-grow-0 m-1 p-1">
-            <div class="mr-1">                
-                <button class="btn w-100 h-75 m-1" style="width:170px;" @click="copy_vega_spec_to_clipboard">Copy Vega spec</button>
+                <!-- available parameters are dynamic per test, possibly further reduced by filtering down to a subset -->
+                <div class="row" v-for="parameter in filtered_parameters" :key=parameter.key>
+                    <div class="col-4"><label class="mr-1">{{parameter.key}}</label></div>
+                    <div class="col-7">
+                        <select v-if="parameter.values.length > 1" class="custom-select custom-select-sm mr-2" @change="update_plot"
+                            :value="selected_parameter_values.get(parameter.key)" @input="selected_parameter_values.set(parameter.key, $event.target.value)" >
+                            <option :value="''" v-if="parameter.values.length > 1">*</option>
+                            <option v-for="paramvalue in parameter.values" :key="paramvalue">{{paramvalue}}</option>
+                        </select>
+                        <label v-else>{{parameter.values.length == 1 ? parameter.values[0] : ""}}</label>
+                    </div>
+                    <div class="col-1 pl-0"><label>({{parameter.values.length}})</label></div>
+                </div>
             </div>
-          </div>      
+          </div>
 
+          <!-- instructions -->
+          <div v-if="instructions != ''" class="d-flex card shadow flex-grow-0 m-1 p-1 scroll">
+              <label class="mr-1"><b>Help</b>: {{instructions}}</label>
+              
+                <div v-if="instructions == 'records'">                    
+                    <div class="container">
+                      <div class="row text-left">
+                        <p>This panel shows a number of statistics for the currently loaded test data.</p>
+                        <p>In some cases it will be reported here that a number of records was ignored due to containing null or NaN values for the currently selected Y variable.</p>
+                      </div>
+                    </div>
+                </div>
+                <div v-else-if="instructions == 'test selection'">
+                    <div class="container">
+                      <div class="row text-left">
+                        <p>The selections in this panel control which data points are retrieved from the Reframe database.</p>
+                        <p><b>Group</b> is the test group to query, <b>Test</b> is the specific test <i>within</i> the selected group.</p>
+                        <p>Based on the group+test selection all data points matching that selection will be retrieved from the database. You can further reduce the data points shown using the Filtering panel.</p>
+                        <p>The number listed in parentheses after a group/test name is the number of available data points.</p>
+                      </div>
+                    </div>
+                </div>
+                <div v-else-if="instructions == 'plotting'">
+                    <div class="container">
+                      <div class="row text-left">
+                        <p>This panel controls how the loaded data points are plotted in the graph area on the right.</p>
 
+                        <p><b>X</b> determines the variable used on the X axis. <i>Time</i>, <i>Environment</i> and <i>System</i> are always available, but some tests also provide one or more test-specific parameters. When <i>Time</i> is selected the data points will be shown in lines, linking up data points that used the same test configuration (system, environment, parameters, etc). When a variable other than Time is selected each value occurring for that variable will be placed on a specific position on the X axis and individual data points are plotted near this X value (in a so-called "bee-swarm" plot). This type of plot can give an indication of data point distribution.</p>
+
+                        <p><b>Y</b> determines the variable that is plotted on the Y axis. The values available are determined by the test data points that are loaded. Note that within the same group+test set the number of data points plotted can be different depending on the Y value chosen.</p>
+
+                        <p>The <b>Log scale</b> option can be enabled to use a logarithmic scale in Y instead of a linear one.</p>
+
+                        <p>When an X value other than Time is selected the option <b>Box plot</b> can be used to show overall data point statistics instead of the individual points, in the form of minimum-Q1-median-Q3-maximum.</p>
+
+                        <p>The <b>Color</b> selection controls which variable is used to color data points and lines. Note that we use a consistent color mapping for System and Environment values (e.g. values for <code>snellius:gpu</code> are always shown using the same green color).</p>
+
+                        <p>The <b>Shape</b> selection controls which variable is used to for data point symbols (circle, diamond, etc).</p>
+                      </div>
+                    </div>
+                </div>
+                <div v-else-if="instructions == 'filtering'">
+                    <div class="container">
+                      <div class="row text-left">
+                        <p>The selections in this panel can be used to focus on a specific subset of the loaded data points, filtering out data points not matching the selected filter options.</p>
+
+                        <p>Filter options for <i>System</i> and <i>Environment</i> are always available, while additional options are determined by the available test parameters.</p>
+
+                        <p>When a filter option is set to <code>*</code> it means that data points are not filtered on that variable, otherwise only data points matching the specific value selected are included.</p>
+
+                        <p>The number right of the selection dropdown boxes shows the number of values present for that variable. In case only a single value is present the value will be shown as text directly, without a selection dropdown.</p>
+                      </div>
+                    </div>
+                </div>
+                <div v-else-if="instructions == 'graph'">
+                    <div class="container">
+                      <div class="row text-left">
+                        <p>The graph shown in this panel shows the data points loaded (and possibly filtered) and is controlled by the options selected in the panels on the left.</p>
+
+                        <p>You can <b>hover</b> over each data point to show more underlying data, such as exact timestamp and Y value, the Reframe testcase ID, but also all the test-specific parameter values.</p>
+
+                        <p>The <b>gray zoom bars</b> shown to the left and bottom of the graph can be used to control what part of the full X and Y domain is shown. The handles at the end points of the bars can be dragged to specify the upper/lower value of the range to show (⭤ mouse cursor). The area between the handles can be used to drag the currently selected range as a whole (hand mouse cursor). To reset a zoom bar to the full value extent click anywhere in the light gray area outside of the zoom bar (+ mouse cursor).</p>
+                      </div>
+                    </div>
+                </div>              
+              
+              <div class="text-center">
+                <button class="btn btn-sm btn-secondary w-0 m-0 mt-2" style="width:70px;" @click="instructions = ''">Close</button>
+              </div>
+          </div>
+
+          <!--div id="clipboard" class="d-flex card shadow m-1 p-0">
+            <a :href="$options.api_server + clipboard_path">{{clipboard_path}}</a>
+          </div-->
       </div>
 
-      <div class="d-flex card shadow col-9 m-1 p-1">
-        <div id="viz"></div>
+      <div class="d-flex flex-column justify-content-start flex-grow-1 w-100 col-18 m-0 p-0">
+
+        <div class="d-flex card shadow flew-grow-0 m-1 p-1">
+          <div class="instructions" @click="instructions = 'graph'">
+              <img v-if="instructions == 'graph'" class="icon" src="@/assets/instructions128active.png"/>
+              <img v-else class="icon" src="@/assets/instructions128.png"/>
+          </div>          
+          <div class="gridlayout-wrapper">
+            <div id="x-zoom" class="x-zoom"></div>
+            <div id="y-zoom" class="y-zoom"></div>  
+            <div id="main-plot" class="chart"></div>
+          </div>
+        </div>
+
+        <div class="d-flex card shadow flex-grow-0 m-1 p-1">
+          <div class="d-flex mt-1 mb-1 mr-0">                            
+              <button class="btn btn-sm w-1 m-0 btn-dark mr-1" style="width:170px;" @click="export_jpg()">Save to JPG</button>
+              <button class="btn btn-sm w-1 m-0 btn-dark mr-1" style="width:170px;" @click="export_png()">Save to PNG</button>
+              <button class="btn btn-sm w-1 m-0 btn-dark mr-1" style="width:170px;" @click="export_svg()">Save to SVG</button>
+          </div>
+        </div>
+
       </div>
 
     </div>
-
   </div>
 </template>
 
 <script lang="ts">
-import { defineComponent, computed, ref, ComputedRef, watch, onMounted, isProxy, toRaw } from 'vue';
+import { defineComponent, computed, ref, ComputedRef, watch, onMounted, isProxy, toRaw, markRaw } from 'vue';
 import { Spec, Axis, Scale, Signal, Transforms, ValuesData } from 'vega-typings';
-import embed from 'vega-embed';
+import * as d3 from "d3";
+import { saveAs } from "file-saver";
 import { useStore } from 'vuex';
 import { ReframeItem, Record, Parameter } from '../store/modules/ReframeModule'
 
@@ -176,878 +295,1803 @@ export default defineComponent({
     const fetchingData = computed(()=>store.state.reframe.fetchingData)
     const groups : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.groups)
     const tests : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.tests)
-    const systems : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.systems)
-    // XXX why are systems and toolchains of different type?
-    const toolchains : ComputedRef<Array<string>> = computed(()=>store.state.reframe.toolchains)
+    const systems : ComputedRef<Array<string>> = computed(()=>store.state.reframe.systems)
+    const environments : ComputedRef<Array<string>> = computed(()=>store.state.reframe.environments)
     const variables : ComputedRef<Array<string>> = computed(()=>store.state.reframe.variables)
+    // The set of parameters that occurs at least once in *a* record (so some records might not have all of these parameters) 
     const parameters : ComputedRef<Array<Parameter>> = computed(()=>store.state.reframe.parameters)
+    // The set of parameters that occurs at least once in *a filtered* record (so some filtered records might not have all of these parameters)
+    const filtered_parameters = ref([]);
     const currentQuery = computed(()=>store.state.reframe.currentQuery)
     const currentRecords : ComputedRef<Array<Record>> = computed(()=>store.state.reframe.currentRecords)
+    const num_matching_records = ref(0);
+    const num_filtered_records = ref(0);
+    const num_ignored_records = ref(0);
     const group = ref(null)
     const test = ref(null)
     const system = ref(null)
-    const toolchain = ref(null)
-    const variable = ref(null)
-    const value_name = ref('')          // XXX get rid of value_name and use variable instead?
-    const value_unit = ref('');
-    const x = ref('time')
+    const environment = ref(null)
+    const y_variable = ref(null)
+    const y_unit = ref('');
+    const x_variable = ref('timestamp')
     const y_logscale = ref(false)
-    const y_q1_median_q3 = ref(false)
-    const color = ref('__system')
-    const shape = ref('__toolchain')
-    const visible_def = ref(null);
-    const clipboard_path = ref('(clipboard)')
-    let currentPlotSpec = null;
-    const parameterValues = ref(new Map<string,string[]>());
+    const y_boxplot = ref(false)
+    const color_variable = ref('system')
+    const shape_variable = ref('environment')
+    const selected_parameter_values = ref(new Map<string,any>());
+    const instructions = ref("");
 
-    const PLOT_WIDTH = 1000;
-    const PLOT_HEIGHT = 620;
+    const PLOT_WIDTH = 1200;    // Also see .chart and #-zoom
+    const PLOT_HEIGHT = 750;
+
+    const PLOT_MARGIN_TOP = 50;
+    const PLOT_MARGIN_BOTTOM = 40;
+    const PLOT_MARGIN_LEFT = 50;
+    const PLOT_MARGIN_RIGHT = 180;
+
+    const GRAPH_WIDTH = PLOT_WIDTH - PLOT_MARGIN_LEFT - PLOT_MARGIN_RIGHT;
+    const GRAPH_HEIGHT = PLOT_HEIGHT - PLOT_MARGIN_BOTTOM - PLOT_MARGIN_TOP;
+
+    // Well-defined (and fixed) colors per system node type and environment, for consistency and easy interpretation
+    const SYSTEM_TYPE_ORDER = ['snellius:thin', 'snellius:genoa', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
+    const SYSTEM_TYPE_COLORS = ['#377eb8', '#00cba1', '#984ea3', '#05a400', '#ff8000', '#e41a1c'];
+    // XXX handle colors for other types of data
+
+    const ENVIRONMENT_TYPE_ORDER = ['eb-foss', 'eb-intel', 'eb-foss-mpi', 'eb-intel-mpi'];
+    // XXX assumes we won't plot eb-foss and eb-foss-mpi in the same graph, as they use the same color
+    const ENVIRONMENT_TYPE_COLORS = ['#5cb200', '#0068b5', '#5cb200', '#0068b5'];
+    // XXX handle other environments, if any
+
+    const SYMBOL_SIZE = 60; // Area in square pixels
+    // d3.symbolTimes
+    const SYMBOL_ORDER = [d3.symbolCircle, d3.symbolTriangle, d3.symbolSquare, d3.symbolDiamond, d3.symbolCross, d3.symbolStar, d3.symbolAsterisk, d3.symbolWye];
+
+    // Duplicated in ReframeModule.ts, for consistency
+    // XXX use parameter type info from record instead of hard-coding
+    const INT_PARAMETERS = ['array_size', 'messagesize', 'N', 'nnodes', 'num_subdomains', 'omp_threads', 'size']
+
+    let title = "", subtitle = "";
+
+    let filtered_records = [];
+    let occurring_parameters = [];
+
+    let overall_time_extent = [0,0];
+    let overall_x_categories = [];
+    let overall_value_extent = [0,0];
+
+    // Current plot domain (might be zoomed)
+    let x_domain = overall_time_extent;
+    let y_domain = overall_value_extent;
+
+    // Unzoomed
+    let full_x_domain = x_domain;
+    let full_y_domain = x_domain;
+
+    const x_range_time = [PLOT_MARGIN_LEFT, PLOT_WIDTH - PLOT_MARGIN_RIGHT];    // [left, right]    
+    let x_range_category;   // Depends on number of categories
+    const y_range = [PLOT_HEIGHT - PLOT_MARGIN_BOTTOM, PLOT_MARGIN_TOP];        // [bottom, top]
+
+    // Helper functions to access the correct attribute during plotting
+    let x_func = null;
+    let color_func = null;
+    let shape_func = null;
+
+    // X and Y scales
+    let x_type : any = d3.scaleTime;
+    let y_type : any = d3.scaleLinear;
+    let x_scale = x_type([0,1], x_range_time);
+    let y_scale = y_type([0,1], y_range);
+    let brush_x_scale = x_type([0,1], x_range_time);
+    let brush_y_scale = y_type([0,1], y_range);
+
+    let svg = null;
+    let x_axis = null, y_axis = null;
+    let g_xaxis = null, g_yaxis = null;
+    let brush_x_axis = null;
+    let lines_group = null;
+    let markers_group = null;
+    let stats_group = null;
+    let legend_group = null;
+    let tooltip_div = null;
+
+    let brush_x_left_label = null, brush_x_right_label = null;
+    let brush_y_low_label = null, brush_y_high_label = null;
+    const brush_time_format = d3.timeFormat('%d/%m/%y %H:%M');
+    const brush_y_format = new Intl.NumberFormat('en-US');      // 1,000,000.123
+
+    let color_categories = [];
+    let shape_categories = [];
 
     function groupChanged() {
-      store.dispatch(`reframe/get_tests`,{'group':group.value})
+      store.dispatch(`reframe/get_tests`, {'group':group.value})
     }
 
     function testChanged() {      
       // get updated records data
-      store.dispatch(`reframe/get_parameters`,{'group':group.value, 'test': test.value})
+      store.dispatch(`reframe/get_parameters`, {'group':group.value, 'test': test.value})
       .then(()=>{
-        store.dispatch(`reframe/get_record_aggregation`,{'group':group.value, 'test': test.value}) 
+        store.dispatch(`reframe/get_record_aggregation`, {'group':group.value, 'test': test.value}) 
           .then(()=>{
-            
+
+            // Propagate performance variables and test parameters onto their records.
+            // This makes it easier to use those values for plotting, not having to 
+            // access the subrecords they're in.
+
+            currentRecords.value.forEach(r => {
+                r.performance_variables.forEach(pv => {
+                    r["pv_"+pv.name] = pv.value;
+                });
+                r.test_parameters.forEach(tp => {
+                    r["tp_"+tp.name] = tp.value;
+                });
+            });
+
+            // Reset current plot selection
+
             system.value = null;
             if (systems.value.length == 1)
-              system.value = systems.value[0].key;
+              system.value = systems.value[0];
 
-            toolchain.value = null;
-            if (toolchains.value.length == 1)
-              toolchain.value = toolchains.value[0];
+            environment.value = null;
+            if (environments.value.length == 1)
+              environment.value = environments.value[0];
 
-            variable.value = variables.value[0];
+            // Default Y value. If available, pick first variable that's not a time_... one
             if (variables.value.find((e) => e == "time_run"))
-              variable.value = "time_run";
+              y_variable.value = "time_run";
+            else
+              y_variable.value = variables.value[0];
 
-            let params = new Map<string,string[]>();
-            parameters.value.forEach(item => {
-              params.set(item.key, toRaw(item.values));
+            console.log('variables', variables.value)
+            
+            variables.value.every(v => {
+                if (!v.startsWith("time_"))
+                {
+                    y_variable.value = v;
+                    return false;
+                }
+                return true;
             });
-            parameterValues.value = params;
 
-            value_name.value = variable.value;            
+            // Test parameter selections
+            selected_parameter_values.value.clear();
+            parameters.value.forEach(parameter => {
+              selected_parameter_values.value.set(parameter.key, toRaw(parameter.values));
+              if (parameter.values.length > 1)
+              {
+                // Select * entry
+                selected_parameter_values.value.set(parameter.key, '');
+              }
+              else if (parameter.values.length == 1)
+              {
+                // Select only entry
+                selected_parameter_values.value.set(parameter.key, parameter.values[0]);
+              }
+              else
+                console.warn(`Parameter ${parameter.key} does not list any values`)
+            });
 
-            plot();
+            // Update the plot
+            update_plot();
           })
       });
     }
-    
-    function plot() {
 
-      // Need to find first record that matches current system, toolchain, variable setting,
-      // to determine value unit
-      // XXX the unit for each variable should really be provided by the API
+    // Create the D3 elements that make up the plot. These will get updated with
+    // actual data later.
+    function setup_plot()
+    {
+        console.log('setup_plot()');
 
-      const unit_element = currentRecords.value.find(e => {        
-        if ((system.value === null || e.__system == system.value)
-            && (toolchain.value === null || e.__toolchain == toolchain.value)
-            && e.pv_name == variable.value)
-        {
-            // XXX For some reason, even when returning a string we still get
-            // a proxy back from find()
-            return e.pv_unit;
-        }
-      })
-      const current_unit = toRaw(unit_element).pv_unit;
-      
-      // Build up plot spec
+        // Main svg holding the plot
+        svg = d3.select("#main-plot").append("svg")
+              .attr("width", PLOT_WIDTH)
+              .attr("height", PLOT_HEIGHT)
+              .attr("viewBox", `0 0 ${PLOT_WIDTH} ${PLOT_HEIGHT}`)
+              .attr("style", "width: 100%; height: 100%")
+              .style("background-color", "white")
+              .style("-webkit-tap-highlight-color", "transparent")
+              ;
 
-      let padding = {"left": 20, "right": 20, "top": 20, "bottom": 20};
+        // Use an inline <style> in the SVG itself, instead of styling through CSS.
+        // We need to do it this way as we otherwise cannot export the SVG (and JPG/PNG)
+        // with styling applied: the SVG elements would only contain references to 
+        // the CSS styling, but adding the actual styling declarations to the SVG is impossible,
+        // as VUE doesn't support accessing <style> blocks (e.g. Template Ref doesn't work on <style>).
+        // Using SVG_STYLE below is a fairly okay workaround.
 
-      let signals_spec : Array<Signal> = [
-        // Used in beeswarm plot
-        { name: 'plotHeight', value: 60 },
-        // https://github.com/vega/react-vega/issues/85#issuecomment-1246000772
-        /*
-        {
-            name: "width",
-            init: "containerSize()[0] - padding['left'] - padding['right']",
-            on: [{ events: "window:resize", update: "containerSize()[0] - padding['left'] - padding['right']" }]
-        },        
-        {
-            name: "height",
-            init: "containerSize()[1] - padding['top'] - padding['bottom']",
-            on: [{ events: "window:resize", update: "containerSize()[1] - padding['top'] - padding['bottom']" }]
-        },
-        */
-      ]
+        const SVG_STYLE = `
+            /* Axis, ticks and grid */
 
-      let transforms : Array<Transforms> = [        
-        {type: 'collect', sort: {field: 'timestamp'}},
-        {type: 'filter', expr: "datum.pv_value != null"},
-        {type: 'filter', expr: `datum.pv_name == "${variable.value}"`},
-        {type: 'formula', expr: 'timeFormat(datum["timestamp"], "%d-%m-%Y %H:%M:%S")', 'as': 'date_as_string'}
-      ]
-
-      // Filter the test records based on system, toolchain and parameter values chosen by the user (if any)
-        
-      if (system.value)
-        transforms.push({type: 'filter', expr: `datum.__system == "${system.value}"`})
-
-      if (toolchain.value)
-        transforms.push({type: 'filter', expr: `datum.__toolchain == "${toolchain.value}"`})
-
-      if (parameterValues.value)
-      {
-        Object.keys(parameterValues.value).forEach(param_name => {
-          const param_value = parameterValues.value[param_name];          
-          if (param_value) {
-            transforms.push({type: 'filter', expr: `datum["${toRaw(param_name)}"] == "${toRaw(param_value)}"`});
-          }
-        });
-      }
-
-      // Set up rest of the plot
-
-      if (x.value != 'time')
-      {
-        // For fixing in-place datapoints in Y with beeswarm plot
-        transforms.push({type:'formula', as:'fy', expr:'datum.pv_value'})
-      }
-
-      let data_spec : Array<ValuesData> = [
-        {
-          name: 'records',
-          format: {
-            type: 'json',
-            // "timestamp": "2021-09-20T16:14:09+02:00" 
-            parse: {
-                'timestamp': 'date',
-                // Special-case parsing of a number of parameters to enforce correct numerical sorting. 
-                // This is a workaround until we get information from the API about the type of data
-                // stored for a parameter, or the API returns numerical values no longer as strings.
-                'tp_array_size': 'number',
-                'tp_messagesize': 'number',
-                'tp_N': 'number',
-                'tp_nnnodes': 'number',
-                'tp_num_subdomains': 'number',
-                'tp_omp_threads': 'number',
+            .axis path, .axis line {
+              fill: none;
+              stroke: #000;
+              shape-rendering: crispEdges;
             }
-            // XXX this doesn't work although the docs say so. it turns the date into
-            // a string field instead of a Date value
-            //'parse': {'timestamp': "date:'%Y-%m-%dT%H:%M:%S%Z'"}
-          },
-          transform : transforms,
-          values: null,
-        }
-      ]      
 
-      let xscale : Scale = null;
-      let yscale : Scale = null;
-
-      if (y_logscale.value)
-      {
-        yscale = {
-          name: 'yscale',
-          type: 'log', 
-          zero: false,
-          range: 'height',
-          nice: true,
-          domain: {data: 'records', field: 'pv_value'},
-          domainRaw: {signal: 'v_zoom_domain'}
-        }
-      }
-      else      
-      {
-        yscale = {
-          name: 'yscale',
-          type: 'linear', 
-          zero: true,
-          range: 'height',
-          nice: true,                  
-          domain: {data: 'records', field: 'pv_value'},
-          domainRaw: {signal: 'v_zoom_domain'}
-        }
-      }
-
-      let scales_spec : Array<Scale> = [
-        yscale
-      ]
-
-      let axes_spec : Array<Axis> = [
-        {
-          orient: 'left', 
-          scale: 'yscale',
-          labelFontSize: 16,
-          grid: true,
-        }
-      ]  
-    
-      // Marks and legends depend on the values plotted  
-        
-      let marks_spec = []
-      let legends_spec = []        
-      let color_spec = {}        
-      let shape_spec = {}
-      
-      if (color.value)
-      {        
-        color_spec = {scale: 'color', field: color.value};
-        
-        let title = color.value;
-        if (color.value == '__system')
-          title = 'System';
-        else if (color.value == '__toolchain')
-          title = 'Toolchain';
-        
-        legends_spec.push({     
-            // stroke (line) color
-            stroke: 'color',  
-            symbolType: 'stroke',
-            symbolStrokeWidth: 5,
-            title: title,
-            titleFontSize: 14,
-            labelFontSize: 14,
-            labelLimit: 180       // Width in pixels, to make sure label names don't get cut off
-        })
-        
-        if (color.value == '__system')
-        {
-          // Use a consistent color scheme for systems, so selecting a subset
-          // (e.g. fat nodes) does not suddenly show the same data plot in a different color 
-          const system_domain = [ 'snellius:thin', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
-          const system_range = ['#377eb8', '#984ea3', '#4daf4a', '#ff7f00', '#e41a1c'];
-
-          // If the user filters on a specific system then only use that value in
-          // the color scale, as otherwise you still get all legend entries, which is confusing
-          // XXX argh, this still shows all the labels in case the selected system filter is '*',
-          // even if the data only contains has a subset of the system types  
-          // https://github.com/vega/vega/issues/2535 gives some hints, but it introduces more complexity
-
-          let concrete_domain = system_domain;
-          let concrete_range = system_range;
-
-          if (system.value) {
-              concrete_domain = [system.value];
-              let idx = system_domain.findIndex(e => e == system.value);
-              concrete_range = [ system_range[idx] ];
-          }
-
-          scales_spec.push({
-              name: 'color',
-              type: 'ordinal',          
-              // Map first 5 colors of the set1 color scheme (red, blue, green, purple, orange)
-              // to something meaningful for the type of node, e.g. gpu is green
-              domain: concrete_domain,
-              range: concrete_range
-          });
-        }
-        else
-        {
-          scales_spec.push({
-              name: 'color',
-              type: 'ordinal',  
-              domain: {data: 'records', field: color.value},
-              range: {scheme: 'set1'},
-          });
-        }                 
-      }
-        
-      if (shape.value)
-      {
-        shape_spec = {scale: 'shape', field: shape.value};
-        
-        let title = shape.value;
-        if (shape.value == '__system')
-          title = 'System';
-        else if (shape.value == '__toolchain')
-          title = 'Toolchain';        
-        
-        legends_spec.push({
-            shape: 'shape',
-            symbolType: 'circle',
-            title: title,
-            titleFontSize: 13,
-            labelFontSize: 13,
-            labelLimit: 180       // Width in pixels, to make sure label names don't get cut off   
-        })
-        
-        scales_spec.push({
-            name: 'shape',
-            type: 'ordinal',
-            domain: {'data': 'records', 'field': shape.value},
-            // Use custom range, as otherwise we always get circles and squares,
-            // which look too much alike
-            range: ['circle', 'triangle', 'cross', 'diamond', 'square']
-        })                   
-      }        
-      
-      // Marks
-        
-      if (x.value == 'time')
-      {
-        // Lines over time, with points to mark data points
-
-        xscale = {
-          name: 'xscale',
-          type: 'time',
-          range: 'width',
-          domain: {'data': 'records', 'field': 'timestamp'},
-          domainRaw: {signal: 'h_zoom_domain'}
-        };
-        
-        scales_spec.push(xscale);
-        
-        axes_spec.push({
-          orient: 'bottom',
-          scale: 'xscale',
-          format: '%d/%m/%y',
-          titleFontSize: 13,
-          labelFontSize: 13,
-        });
-        
-        let groupby = Array.from(parameters.value.map(e => e.key));
-        groupby.push('__system');
-        groupby.push('__toolchain');                
-        
-        let line_enter_update_spec = {          
-          x: {scale: 'xscale', field: 'timestamp'},
-          y: {scale: 'yscale', field: 'pv_value'},
-          strokeWidth: {value: 2},
-          // XXX is this used at all?
-          tooltip: {signal: '{pv_value: datum.pv_value, timestamp: datum.date_as_string, url: datum.url}'},
-          // XXX clipping does not seem to work
-          //clip: true,
-        };
-
-        // The evaluated object is passed to the custom tooltip function, see embed() call below
-        // XXX this is a really unfortunate way of having to pass the data to the tooltip() function. this
-        // will get fixed with the D3-based plot replacing the Vega one.
-        let tooltip_data = `{
-            pv_value: datum.pv_value,
-            pv_unit: datum.pv_unit,
-            timestamp: datum.date_as_string, 
-            System: datum.__system, 
-            Toolchain: datum.__toolchain, 
-            tp_array_size: datum.tp_array_size,
-            tp_constraint: datum.tp_constraint, 
-            tp_launcher: datum.tp_launcher, 
-            tp_messagesize: datum.tp_messagesize,
-            tp_N: datum.tp_N,
-            tp_nnodes: datum.tp_nnodes,
-            tp_num_subdomains: datum.tp_num_subdomains,
-            tp_omp_threads: datum.tp_omp_threads,
-            url: datum.url
-        }`;
-
-        let shape_enter_update_spec = {
-          x: {scale: 'xscale', field: 'timestamp'},
-          y: {scale: 'yscale', field: 'pv_value'},
-          strokeWidth: {value: 3},
-          size: {value: 30},
-          tooltip: {signal: tooltip_data}
-        };
-        
-        if (color.value)
-        {
-          line_enter_update_spec['stroke'] = color_spec;
-          shape_enter_update_spec['stroke'] = color_spec;
-          shape_enter_update_spec['fill'] = color_spec;          
-        }
-
-        if (shape.value)
-          shape_enter_update_spec['shape'] = shape_spec;
-        
-        marks_spec = [        
-          {
-            type: 'group',
-            from: {
-              facet: {
-                name: 'grouped_series',
-                data: 'records',
-                groupby: groupby
-              }
-            },
-            marks: [
-              // Line
-              {
-                type: 'line',
-                from: {data: 'grouped_series'},
-                encode: {                            
-                  enter: line_enter_update_spec,
-                  update: line_enter_update_spec
-                }
-              },
-              // Point makers
-              {
-                type: 'symbol',  
-                from: {'data': 'grouped_series'},
-                encode: {
-                  enter: shape_enter_update_spec,
-                  update: shape_enter_update_spec,
-                  hover: {
-                    stroke: {value: 'rgb(0,0,0)'},
-                    size: {value: 60}
-                  }
-                }
-              }
-            ]
-          }
-        ]
-      }
-      else
-      {
-        // Beeswarm plot
-
-        // XXX no easy H axes zoom
-        xscale = {
-          name: 'xscale',
-          type: 'band',
-          domain: {
-            data: 'records',
-            field: x.value,
-            sort: true
-          },
-          range: 'width'
-        };
-
-        scales_spec.push(xscale);
-        
-        let title = x.value;
-        if (x.value == '__system')
-          title = 'System';
-        else if (x.value == '__toolchain')
-          title = 'Toolchain';        
-        
-        axes_spec.push({ 
-          orient: 'bottom', 
-          scale: 'xscale', 
-          title: title,
-          titleFontSize: 13,
-          labelFontSize: 13,
-        })
-        
-        let enter_spec = {
-          strokeWidth: {'value': 2},
-          xfocus: {scale: 'xscale', field: x.value, band: 0.5},
-          fy: {scale:'yscale', field:'fy'},
-          tooltip: {signal: `{pv_value: datum.pv_value,
-                              timestamp: datum.date_as_string, 
-                              System: datum.__system, 
-                              Toolchain: datum.__toolchain, 
-                              tp_array_size: datum.tp_array_size,
-                              tp_constraint: datum.tp_constraint, 
-                              tp_launcher: datum.tp_launcher, 
-                              tp_messagesize: datum.tp_messagesize,
-                              tp_N: datum.tp_N,
-                              tp_nnodes: datum.tp_nnodes,
-                              tp_num_subdomains: datum.tp_num_subdomains,
-                              tp_omp_threads: datum.tp_omp_threads,                              
-                              url: datum.url}`},
-          size: {value: 30}
-        };
-
-        let update_color;
-        
-        if (color.value)
-        {
-          enter_spec['fill'] = {scale: 'color', field: color.value};
-          update_color = {scale: 'color', field: color.value};
-        }
-        else
-        {
-          enter_spec['fill'] = {value: 'black'}  // XXX
-          update_color = { value: 'black'};
-        }
-          
-        if (shape.value)
-          enter_spec['shape'] = {scale: 'shape', field: shape.value};
-          
-        let node_marks = {
-          name: 'nodes',
-          type: 'symbol',
-          from: {'data': 'records'},
-          encode: {
-            enter: enter_spec,
-            hover: {
-                stroke: {value: 'rgb(0,0,0)'},
-                size: {value: 60}
-            },
-            update: {
-              fy: {scale:'yscale', field:'fy'},
-              stroke: update_color,
-              size: {value: 30}
+            .tick text {
+              font: 16px sans-serif;
+              -webkit-user-select: none; /* Safari */
+              -moz-user-select: none; /* Firefox */
+              -ms-user-select: none; /* IE10+/Edge */
+              user-select: none; /* Standard */
             }
-          },            
-          transform: [
-            {
-              type: 'force',
-              iterations: 40,
-              static: false,
-              forces: [
-                {force: 'collide', iterations: 20, radius: 5},
-                {force: 'x', x: 'xfocus', strength: 0.7}
-              ]
+
+            .x-axis .tick text {
+                font: 13px sans-serif;
             }
-          ]
-        }        
+
+            g.x-axis g.tick line {
+                stroke: #888;
+                stroke-width: 0.5;
+            }
+
+            g.y-axis g.tick line {
+                stroke: #aaa;
+                stroke-width: 0.5;
+            }
+
+            /* Title */
+
+            text.title, text.subtitle {
+                font-family: sans-serif;
+                font-size: 14px;
+                font-weight: bold;
+                -webkit-user-select: none; /* Safari */
+                -moz-user-select: none; /* Firefox */
+                -ms-user-select: none; /* IE10+/Edge */
+                user-select: none; /* Standard */
+            }
+
+            /* Legend */
+
+            .legend text {
+              font-family: sans-serif;
+              -webkit-user-select: none; /* Safari */
+              -moz-user-select: none; /* Firefox */
+              -ms-user-select: none; /* IE10+/Edge */
+              user-select: none; /* Standard */
+            }
+
+            .legend-caption {
+              color: black;
+              font-weight: bold;
+            }
+
+            .legend-color-text {
+              color: black;
+            }
+
+            .legend-shape-text {
+              color: black;
+            }
+
+            /* Statistics box plot */
+
+            .stats {
+                stroke-width: 2;
+                shape-rendering: crispEdges;
+                pointer-events: none;
+            }
+        `;
+
+        svg.append('style').text(SVG_STYLE);
+
+        //
+        // Axes
+        //
+
+        x_axis = d3.axisBottom(x_scale);
+        y_axis = d3.axisLeft(y_scale);
+
+        g_xaxis = svg.append("g")
+          .attr("class", "axis")
+          .attr("class", "x-axis")
+          .attr("transform", `translate(0,${PLOT_HEIGHT - PLOT_MARGIN_BOTTOM})`)      
+          .call(x_axis)
+          //.call(g => g.select(".domain").remove())            // Remove the horizontal line
+          ;
+
+        g_yaxis = svg.append("g")
+          .attr("class", "axis")
+          .attr("class", "y-axis")
+          .attr("transform", `translate(${PLOT_MARGIN_LEFT},0)`)      
+          .call(y_axis)
+          //.call(g => g.select(".domain").remove())            // Remove the vertical line
+          ;    
+
+        //
+        // Tooltip for markers
+        //
+
+        tooltip_div = d3.select("#main-plot")
+            .append("div")
+            .attr("class", "tooltip")        
+            .style("opacity", 0)
+            .style("stroke", "none")
+            .style("position", "fixed")
+            .style("display", "block")
+            ;
+
+        tooltip_div
+            .append("text")        
+            .attr("class", "tooltip-text")
+            ;   
+
+        //
+        // Clip path to clip away markers/lines outside of the plot when using zooming.
+        // Slightly larger than graph area to not clip away markers spanning axes/sides
+        //
+
+        svg.append("clipPath")
+              .attr("id", "clip")
+          .append("rect")
+              .attr("x", PLOT_MARGIN_LEFT-6)
+              .attr("y", PLOT_MARGIN_TOP-6)
+              .attr("width", GRAPH_WIDTH+2*6)
+              .attr("height", GRAPH_HEIGHT+2*6)
+              ;
+
+        //
+        // Main visual elements (clipped)
+        //
         
-        marks_spec = [node_marks];
-          
-        if (y_q1_median_q3.value)
-        {            
-          marks_spec = [
+        lines_group = svg.append("g")
+            .attr("id", "lines")
+            .attr("clip-path", "url(#clip)")
+            ;
 
-            // Original beeswarm points
-            node_marks,
-            
-            // Quartile markers
-            {
-              type: 'group',
+        markers_group = svg.append("g")
+            .attr("id", "markers")
+            .attr("clip-path", "url(#clip)")
+            ;
 
-              from: {
-                facet: {
-                  name: 'grouped',
-                  data: 'records',          
-                  groupby: x
-                }
-              },
-            
-              data: {
-                name: 'summary',
-                source: 'grouped',
-                transform: [
-                  {
-                    type: 'aggregate',
-                    fields: ['pv_value', 'pv_value', 'pv_value', 'pv_value', 'pv_value'],
-                    ops: ['min', 'q1', 'median', 'q3', 'max'],
-                    as: ['min', 'q1', 'median', 'q3', 'max']
-                  }
-                ]
-              },
+        // Optional min-q1-median-q3-max indicator (beeswarm plot only)
+        stats_group = svg.append("g")
+            .attr("id", "stats")
+            .attr("clip-path", "url(#clip)")
+            ;
 
-              encode: {
-                enter: {
-                  xc: {scale: 'xscale', field: x.value, band: 0.5},
-                  width: {signal: 'plotHeight'},
-                  height: {signal: 'height'}
-                }
-              },
-              
-              marks: [              
-                // Q1 - Q3 box
-                {
-                  type: 'rect',
-                  from: {data: 'summary'},
-                  encode: {
-                    enter: {
-                      stroke: {value: 'black'},
-                      strokeWidth: {value: 1},
-                      tooltip: {signal: '{median: datum.median, q3: datum.q3, q1: datum.q1}'}
-                    },
-                    update: {
-                      xc: {signal: 'plotHeight / 2'},
-                      width: {value: 100},
-                      y: {scale: 'yscale', field: 'q3'},
-                      y2: {scale: 'yscale', field: 'q1'}
-                    }
-                  }
-                },
+        //
+        // Legend
+        //
+        
+        legend_group = svg.append("g")
+          .attr("id", "legend")
+          .attr("class", "legend")
+          .attr("transform", `translate(${PLOT_WIDTH-PLOT_MARGIN_RIGHT+16},${PLOT_MARGIN_TOP+16})`)
+          ;        
+
+        // Title
+
+        const title_group = svg.append("g")
+            .attr("id", "title-group");
+
+        title_group.append("text")
+            .attr("id", "title")
+            .attr("class", "title")
+            .attr("text-anchor", "middle")
+            .attr("x", PLOT_MARGIN_LEFT+GRAPH_WIDTH/2)
+            .attr("y", 20)
+            ;
+
+        title_group.append("text")
+            .attr("id", "subtitle")
+            .attr("class", "subtitle")
+            .attr("text-anchor", "middle")
+            .attr("x", PLOT_MARGIN_LEFT+GRAPH_WIDTH/2)
+            .attr("y", 40)
+            ;
+    }
+
+    // https://observablehq.com/@d3/click-to-recenter-brush?collection=@d3/d3-brush
+    // https://observablehq.com/@sarah37/snapping-range-slider-with-d3-brush
+    function setup_x_brush()
+    {
+        // XXX assumes x value is time, should hide brush if x is different value
+
+        const brush_plot_height = 60;
+        const margin_top = 10;
+        const bar_height = 25;
+        const handle_width = 10;    
+
+        const svg = d3.select("#x-zoom").append("svg")
+              .attr("width", PLOT_WIDTH)
+              .attr("height", brush_plot_height)
+              .attr("viewBox", [0, 0, PLOT_WIDTH, brush_plot_height])
+              //.attr("style", "width: 100%; height: 100%")
+              //.attr("style", "background-color: red")
+              .style("-webkit-tap-highlight-color", "transparent")
+              ;
+
+        // Background outlining full brush area, drawn *after* the brush selection,
+        // to make sure stroke outline is visible
+        svg.append("rect")    
+            .attr("width", GRAPH_WIDTH)
+            .attr("height", bar_height)
+            .attr("x", PLOT_MARGIN_LEFT)
+            .attr("y", margin_top)
+            .attr("stroke", "#eee")
+            .attr("fill", "#eee")
+            .attr("shape-rendering", "crispEdges")
+            ;
+
+        const brush = d3.brushX()        
+            .extent([[PLOT_MARGIN_LEFT, margin_top], [PLOT_WIDTH - PLOT_MARGIN_RIGHT, margin_top+bar_height]])        
+            .on("brush", function(event) {
+                console.log('X brush brush()', 'type', event.type, 'selection', event.selection, 'sourceEvent', event.sourceEvent, 'mode', event.mode);
+                const selection = event.selection;
+
+                console.log('X brush scale: domain', brush_x_scale.domain(), 'range', brush_x_scale.range());
+                const [t0, t1] = selection.map(brush_x_scale.invert);            
+                console.log('X selection', selection, t0, t1);
                 
-                // Median line (drawn as thin box)
-                {
-                  type: 'rect',
-                  from: {data: 'summary'},
-                  encode: {
-                    enter: {
-                      fill: {value: 'black'},
-                      height: {value: 1}
-                    },
-                    update: {
-                      xc: {signal: 'plotHeight / 2'},
-                      width: {value: 100},
-                      y: {scale: 'yscale', field: 'median'}
-                    }
-                  }
-                }
-              ]
-            }
-          ]
-        } // if (y_q1_median_q3)
+                if (event.sourceEvent)
+                    update_plot_time_range(t0, t1);
 
-      }
+                // Update and move labels
+                brush_x_left_label.attr('x', selection[0]-5)
+                    .text(brush_time_format(t0));
+                brush_x_right_label.attr('x', selection[1]-5)
+                    .text(brush_time_format(t1));
 
-      // Add interactive axis zoom
+                // Move brush handles
+                handle.attr("display", null).attr("transform", function(d, i) { return `translate(${selection[i]},0)`; });
 
-      signals_spec.push({"name": "h_zoom_domain"});
-      signals_spec.push({"name": "v_zoom_domain"});
+                // Update view
+                console.log('svg.node()', svg.node());
+                // svg.node() is typed as SVGSVGElement, as and such has no value attribute
+                // @ts-ignore
+                svg.node().value = selection.map(d => brush_x_scale.invert(d));
+                svg.node().dispatchEvent(new CustomEvent("input"));
+            });
 
-      let xscale_h_zoom = JSON.parse(JSON.stringify(xscale));
-      xscale_h_zoom.name = 'xscale_h_zoom';
-      delete xscale_h_zoom.domainRaw;
-      let yscale_v_zoom = JSON.parse(JSON.stringify(yscale));
-      yscale_v_zoom.name = 'yscale_v_zoom';
-      delete yscale_v_zoom.domainRaw;
+        const g_brush = svg.append("g")
+            .attr("class", "brush")
+            .call(brush)
+            ;
 
-      const INTERACTIVE_AXES = [
-        {
-          "type": "group",
-          "name": "h_zoom",
-          "encode": {
-            "enter": {
-              "x": {"value": 0},
-              "y": {"value": PLOT_HEIGHT+2},
-              "height": {"value": 20},
-              "width": {"value": PLOT_WIDTH},
-              "fill": {"value": "transparent"}
-            }
-          },
-          "signals": [
-            {
-              "name": "h_brush", "value": 0,
-              "on": [
-                {
-                  "events": "@h_zoom:mousedown",
-                  "update": "[x(), x()]"
-                },
-                {
-                  "events": "[@h_zoom:mousedown, window:mouseup] > window:mousemove!",
-                  "update": "[h_brush[0], clamp(x(), 0, width)]"
-                },
-                {
-                  "events": {"signal": "delta"},
-                  "update": "clampRange([anchor[0] + delta, anchor[1] + delta], 0, width)"
-                }
-              ]
-            },
-            {
-              "name": "anchor", "value": null,
-              "on": [{"events": "@h_brush:mousedown", "update": "slice(h_brush)"}]
-            },
-            {
-              "name": "xdown", "value": 0,
-              "on": [{"events": "@h_brush:mousedown", "update": "x()"}]
-            },
-            {
-              "name": "delta", "value": 0,
-              "on": [
-                {
-                  "events": "[@h_brush:mousedown, window:mouseup] > window:mousemove!",
-                  "update": "x() - xdown"
-                }
-              ]
-            },
-            {
-              "name": "h_zoom_domain",
-              "push": "outer",
-              "on": [
-                {
-                  "events": {"signal": "h_brush"},
-                  "update": "span(h_brush) ? invert('xscale_h_zoom', h_brush) : null"
-                }
-              ]
-            }
-          ],
-          "scales": [
-            xscale_h_zoom
-          ],
-          "marks": [
-            {
-              "type": "rect",
-              "name": "h_brush",
-              "encode": {
-                "enter": {
-                  "y": {"value": 0},
-                  "height": {"value": 20},
-                  "fill": {"value": "#333"},
-                  "fillOpacity": {"value": 0.3}
-                },
-                "update": {
-                  "x": {"signal": "h_brush[0]"},
-                  "x2": {"signal": "h_brush[1]"}
-                }
-              }
-            }
-          ]
-        },
+        // labels
+        brush_x_left_label = g_brush.append('text')
+            .attr('id', 'left_label')
+            .attr('x', 0)
+            .attr('y', margin_top+bar_height + 13)
+            .attr("fill", "black")
+            .attr("text-anchor", "middle")
+            ;
 
-        {
-          "type": "group",
-          "name": "v_zoom",
-          "encode": {
-            "enter": {
-              "x": {"value": -42},
-              "y": {"value": 0},
-              "height": {"value": PLOT_HEIGHT},
-              "width": {"value": 40},
-              "fill": {"value": "transparent"}
-            }
-          },
-          "signals": [
-            {
-              "name": "v_brush", "value": 0,
-              "on": [
-                {
-                  "events": "@v_zoom:mousedown",
-                  "update": "[y(), y()]"
-                },
-                {
-                  "events": "[@v_zoom:mousedown, window:mouseup] > window:mousemove!",
-                  "update": "[v_brush[0], clamp(y(), 0, height)]"
-                },
-                {
-                  "events": {"signal": "delta"},
-                  "update": "clampRange([anchor[0] + delta, anchor[1] + delta], 0, height)"
-                }
-              ]
-            },
-            {
-              "name": "anchor", "value": null,
-              "on": [{"events": "@v_brush:mousedown", "update": "slice(v_brush)"}]
-            },
-            {
-              "name": "ydown", "value": 0,
-              "on": [{"events": "@v_brush:mousedown", "update": "y()"}]
-            },
-            {
-              "name": "delta", "value": 0,
-              "on": [
-                {
-                  "events": "[@v_brush:mousedown, window:mouseup] > window:mousemove!",
-                  "update": "y() - ydown"
-                }
-              ]
-            },
-            {
-              "name": "v_zoom_domain",
-              "push": "outer",
-              "on": [
-                {
-                  "events": {"signal": "v_brush"},
-                  "update": "span(v_brush) ? reverse(invert('yscale_v_zoom', v_brush)) : null"
-                }
-              ]
-            }
-          ],
-          "scales": [
-            yscale_v_zoom
-          ],
-          "marks": [
-            {
-              "type": "rect",
-              "name": "v_brush",
-              "encode": {
-                "enter": {
-                  "x": {"value": 0},
-                  "width": {"value": 40},
-                  "fill": {"value": "#333"},
-                  "fillOpacity": {"value": 0.3}
-                },
-                "update": {
-                  "y": {"signal": "v_brush[0]"},
-                  "y2": {"signal": "v_brush[1]"}
-                }
-              }
-            }
-          ]
+        brush_x_right_label = g_brush.append('text')
+            .attr('id', 'right_label')
+            .attr('x', 0)
+            .attr('y', margin_top+bar_height + 25)
+            .attr("fill", "black")
+            .attr("text-anchor", "middle")
+            ;
+
+        // Add brush handles    
+        let brushResizePath = function(d) {
+            var f = +(d.type == "e") ? 1 : -1;
+            // move to: M x y
+            // line to: L x y
+            // horizontal line: H y, h dy
+            // close path: Z
+            return `
+                M${0},${margin_top+0.5}
+                L${-f*(handle_width+0.5)},${margin_top+4}
+                L${-f*(handle_width+0.5)},${margin_top+bar_height-4}
+                L${0},${margin_top+bar_height-0.5}
+                Z
+                M${-f*3},${margin_top+8}        
+                v${bar_height-16}
+                M${-f*5},${margin_top+8}
+                v${bar_height-16}
+                M${-f*7},${margin_top+8}
+                v${bar_height-16}
+                `;
         }
-      ];
 
-      marks_spec.push(INTERACTIVE_AXES[0]);
-      marks_spec.push(INTERACTIVE_AXES[1]);
+        let handle = g_brush.selectAll(".handle--custom")
+            .data([{type: "w"}, {type: "e"}])
+            .join("path")
+                .attr("class", "handle--custom")
+                .attr("stroke", "black")
+                .attr("fill", "lightgrey")
+                .attr("cursor", "ew-resize")
+                .attr("shape-rendering", "crispEdges")
+                .attr("d", brushResizePath);        
+        
+        g_brush.selectAll(".overlay")
+            .each(function(d) {
+                // @ts-ignore
+                d.type = "selection"; 
+            })
+            .on("mousedown touchstart", function (event) {
+                // Clicking outside current selection will select the full range                
+                g_brush.call(brush.move, [PLOT_MARGIN_LEFT, PLOT_WIDTH-PLOT_MARGIN_RIGHT]);
+                // @ts-ignore
+                //d3.select(this.parentNode).call(brush.move, [PLOT_MARGIN_LEFT, PLOT_WIDTH-PLOT_MARGIN_RIGHT]);
+                reset_x_zoom();
+                replot_data();
+            })        
+            ;
 
-      // Put together plot specification 
-
-      let title = [`${group.value} • ${test.value}`, `${variable.value} (${current_unit})`];
-      if (system.value)
-        title[0] += ` • ${system.value}`;
-      if (toolchain.value)
-        title[0] += ` • ${toolchain.value}`;
-
-      if (parameterValues.value)
-      {
-        Object.keys(parameterValues.value).forEach(param_name => {
-          const param_value = parameterValues.value[param_name];
-          if (param_value) {
-            title[0] += ` • ${toRaw(param_name)}=${toRaw(param_value)}`;
-          }
-        });
-      }
-
-      let plot_spec : Spec = {
-        $schema: 'https://vega.github.io/schema/vega/v5.json',
-        // Needed, as otherwise Save as PNG file becomes transparent
-        background: 'white',
-        padding: padding,
-        title: {text: title},
-        signals: signals_spec,
-        data: data_spec,
-        axes: axes_spec,
-        scales: scales_spec,
-        marks: marks_spec,
-        legends: legends_spec  
-      };
-      
-      // Actually use the (already loaded) data
-      (plot_spec.data[0] as ValuesData).values = currentRecords.value;
-      
-      currentPlotSpec = plot_spec;
-      draw();
+        // Select the entire range initially        
+        g_brush.call(brush.move, [PLOT_MARGIN_LEFT, PLOT_WIDTH-PLOT_MARGIN_RIGHT]);
     }
 
-    function draw(){
-      let spec = currentPlotSpec;
+    function setup_y_brush()
+    {
+        const brush_plot_width = 80;
+        const margin_left = 30;
+        const bar_width = 25;
+        const handle_height = 10;    
 
-      //spec.width = 'container';
-      //spec.height = 'container';
-      //spec.autosize = {type: 'fit', resize: true};  
+        const svg = d3.select("#y-zoom").append("svg")
+              .attr("width", brush_plot_width)
+              .attr("height", PLOT_HEIGHT)
+              .attr("viewBox", [0, 0, brush_plot_width, PLOT_HEIGHT])
+              //.attr("style", "width: 100%; height: 100%")
+              //.attr("style", "background-color: red")
+              .style("-webkit-tap-highlight-color", "transparent")
+              ;
 
-      spec.autosize = {type: 'pad', 'contains': 'padding'};
-      spec.width = PLOT_WIDTH;
-      spec.height = PLOT_HEIGHT;
+        // Background outlining full brush area
+        svg.append("rect")    
+            .attr("width", bar_width)
+            .attr("height", GRAPH_HEIGHT)
+            .attr("x", margin_left)
+            .attr("y", PLOT_MARGIN_TOP)
+            .attr("stroke", "#eee")
+            .attr("fill", "#eee")
+            .attr("shape-rendering", "crispEdges")        
+            ;
 
-      var options = {};
+        const brush = d3.brushY()
+            .extent([[margin_left, PLOT_MARGIN_TOP], [margin_left+bar_width, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]])        
+            .on("brush", function(event) {
+                console.log('Y brush brush');
 
-      function format_tooltip(value, sanitize) {        
-        let s = `
-            <table>
-            <tr><td><b>Timestamp</b><td>${value.timestamp}</tr>
-            <tr><td><b>Value</b><td>${value.pv_value} ${value.pv_unit}</tr>
-            <tr><td><b>System</b><td>${value.System}</tr>
-            <tr><td><b>Toolchain</b><td>${value.Toolchain}</tr>`;
-            if (parameterValues.value)
-            {                            
-                for (let param_name of toRaw(parameterValues.value).keys()) {
-                    console.log('2', param_name, value, value[param_name]);
-                    if (value[param_name]) {
-                        s += `<tr><td><b>${param_name}</b><td>${value[param_name]}</tr>`;
-                    }
+                const selection = event.selection;
+
+                console.log('Y brush scale: domain', brush_y_scale.domain(), 'range', brush_y_scale.range());
+                console.log(brush_y_scale.domain(), brush_y_scale.range());
+
+                const [y1, y0] = selection.map(brush_y_scale.invert);            
+                console.log('Y selection', selection, y0, y1);
+
+                if (event.sourceEvent)
+                    update_y_value_range(y0, y1);
+
+                // Update and move labels
+                brush_y_high_label.attr('y', selection[0]-16)
+                    .text(brush_y_format.format(y1));
+                brush_y_low_label.attr('y', selection[1]+16)
+                    .text(brush_y_format.format(y0));
+
+                // Move brush handles
+                handle.attr("display", null).attr("transform", function(d, i) { return `translate(0,${selection[i]})`; });            
+
+                // Update view
+                // @ts-ignore
+                svg.node().value = selection.map(d => brush_y_scale.invert(d));
+                svg.node().dispatchEvent(new CustomEvent("input"));            
+            });
+
+        const g_brush = svg.append("g")
+            .attr("class", "brush")
+            .call(brush)
+            ;
+
+        // labels
+        brush_y_high_label = g_brush.append('text')
+            .attr('id', 'high_label')
+            .attr('x', brush_plot_width/2)
+            .attr('y', PLOT_HEIGHT-PLOT_MARGIN_TOP-2*handle_height)
+            .attr("fill", "black")
+            .attr("text-anchor", "middle")
+            .attr("dominant-baseline", "hanging")
+            ;
+
+        brush_y_low_label = g_brush.append('text')
+            .attr('id', 'low_label')
+            .attr('x', brush_plot_width/2)
+            .attr('y', PLOT_MARGIN_BOTTOM-2*handle_height)
+            .attr("fill", "black")
+            .attr("text-anchor", "middle")        
+            ;
+
+        // Add brush handles    
+        let brushResizePath = function(d) {
+            var f = +(d.type == "n") ? 1 : -1;
+            // move to: M x y
+            // horizontal line: H y, h dy
+            // close path: Z
+            return `
+                M${margin_left+0.5},${0}
+                L${margin_left+4},${f*(handle_height+0.5)}
+                L${margin_left+bar_width-4},${f*(handle_height+0.5)}
+                L${margin_left+bar_width-0.5},${0}
+                Z
+                M${margin_left+8},${f*3}
+                h${bar_width-16}
+                M${margin_left+8},${f*5}
+                h${bar_width-16}
+                M${margin_left+8},${f*7}
+                h${bar_width-16}
+                `;
+        }
+
+        let handle = g_brush.selectAll(".handle--custom")
+            .data([{type: "n"}, {type: "s"}])
+            .join("path")
+                .attr("class", "handle--custom")
+                .attr("stroke", "black")
+                .attr("fill", "lightgrey")
+                .attr("cursor", "ns-resize")
+                .attr("shape-rendering", "crispEdges")
+                .attr("d", brushResizePath);        
+        
+        g_brush.selectAll(".overlay")            
+            .each(function(d) { 
+                // @ts-ignore
+                d.type = "selection"; 
+            })
+            .on("mousedown touchstart", function (event) {
+                // Clicking outside current selection will select the full range
+                // @ts-ignore
+                d3.select(this.parentNode).call(brush.move, [PLOT_MARGIN_TOP, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]);
+                reset_y_zoom();
+                replot_data();
+            })        
+            ;
+
+        // Select the entire range initially        
+        g_brush.call(brush.move, [PLOT_MARGIN_TOP, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]);
+    }
+
+    function reset_x_zoom()
+    {
+        if (x_variable.value == "timestamp")
+        {                    
+            full_x_domain = x_domain = overall_time_extent;
+
+            x_type = d3.scaleTime;
+            x_scale = x_type(x_domain, x_range_time);//.nice();
+
+            console.log('x (time): domain ', x_domain, 'range ', x_range_time);
+        }
+        else
+        {
+            // Ordinal X scale
+            full_x_domain = x_domain = overall_x_categories;
+
+            const sep = GRAPH_WIDTH / overall_x_categories.length;
+            x_range_category = [];
+            for (let i = 0; i < overall_x_categories.length; i++)
+                x_range_category.push(PLOT_MARGIN_LEFT+(0.5+i)*sep);
+
+            x_type = d3.scaleOrdinal;
+            x_scale = x_type(x_domain, x_range_category);
+            
+            console.log('x (category): domain ', x_domain, 'range ', x_range_category);
+        }
+
+        x_axis.scale(x_scale);
+        g_xaxis.call(x_axis);
+    }
+
+    function reset_y_zoom()
+    {
+        full_y_domain = y_domain = overall_value_extent;
+        y_type = y_logscale.value ? d3.scaleLog : d3.scaleLinear;
+
+        // nice() isn't always "nicer" when using d3.scaleLog (e.g. lots of unused domain space), 
+        // but it can also be much worse when not using nice(), so we always use nice()...
+        y_scale = y_type(y_domain, y_range).nice();
+        //if (!y_logscale.value)
+            //y_scale = y_scale.nice();
+
+        console.log('y: domain ', y_domain, 'range ', y_range);
+
+        y_axis.scale(y_scale);
+        g_yaxis.call(y_axis);        
+    }    
+
+
+    function sorted_unique_attribute(records, attribute)
+    {
+        return [...new Set(records.map(r => r[attribute]))].sort();   
+    }
+
+    // Filter data, based on user selection
+    function filter_data()
+    {
+        console.log('filter_data()')
+
+        // Keep only records for the selected Y value
+        console.log(`filtering ${currentRecords.value.length} records on variable "${y_variable.value}"`)
+        console.log(currentRecords)
+
+        let matching_records = [];
+        currentRecords.value.forEach((r) => {
+            r.performance_variables.forEach((pv) => {
+                if (pv.name == y_variable.value) {
+                    // Propagate Y value on to record, for use during plotting
+                    r.pv_value = pv.value;
+                    r.pv_unit = pv.unit;
+                    matching_records.push(r);
                 }
+            })
+        });
+
+        // XXX at this point the individual records are Proxy's, which isn't really needed,
+        // but don't see a good way around that
+        console.log(`${matching_records.length} records for variable ${y_variable.value}`);
+        console.log(matching_records);
+
+        // Filter on parameter values chosen, if any
+        let parameter_value_filters = [];
+
+        if (system.value)
+        {
+            console.log(`filtering on system equal to ${system.value}`);
+            parameter_value_filters.push(r => r.system == toRaw(system.value));
+        }
+
+        if (environment.value)
+        {
+            console.log(`filtering on environment equal to ${environment.value}`);
+            parameter_value_filters.push(r => r.environment == toRaw(environment.value));
+        }
+
+        console.log('selected_parameter_values', selected_parameter_values.value);
+        selected_parameter_values.value.forEach((param_value, param_name, map) => {            
+            if (param_value != '') 
+            {
+                console.log(`selected test parameter value for ${param_name}: ${param_value}`);
+                console.log(`filtering on test parameter '${toRaw(param_name)}' equal to ${toRaw(param_value)}`);
+                parameter_value_filters.push(r => r["tp_"+toRaw(param_name)] == toRaw(param_value));
+            }
+        });
+
+        let matching_records2 = matching_records;
+
+        function all_true(r) {
+            return !parameter_value_filters.some(f => !f(r));
+        }
+
+        if (parameter_value_filters.length > 0)
+        {
+            console.log('filtering on chosen parameter values');
+            matching_records2 = matching_records.filter(r => all_true(r));
+            console.log(`${matching_records2.length} records left`);
+        }
+
+        // Throw out all records with null or NaN values
+        console.log('filtering on null/NaN values');
+
+        filtered_records = matching_records2.filter(r => r.pv_value != null && !isNaN(+r.pv_value));
+        console.log(`${filtered_records.length} records left with non-null/non-NaN pv_value`);
+        console.log(filtered_records);
+
+        num_matching_records.value = matching_records.length;
+        num_filtered_records.value = filtered_records.length;
+        num_ignored_records.value = matching_records2.length - filtered_records.length;
+
+        // Determine value unit by looking at the first filtered record (assumes unit is consistent over all records)
+        y_unit.value = filtered_records[0].pv_unit;
+
+        // Check which parameters are present in the filtered records and have a non-null value
+        let params_present = new Set();
+        filtered_records.forEach(record => 
+        {
+            record.test_parameters.forEach(tp => {
+                if (tp.value)
+                    params_present.add(tp.name);
+            })
+        });
+
+        occurring_parameters = Array.from(params_present).sort();
+        console.log('occurring_parameters', occurring_parameters);
+
+        console.log('parameters', parameters.value);
+        let fp = [];
+        parameters.value.forEach(p => {
+            if (occurring_parameters.includes(p.key))
+                fp.push(p);
+        });
+        filtered_parameters.value = fp;
+        console.log('filtered_parameters', filtered_parameters.value);
+
+        // Extents
+
+        overall_time_extent = d3.extent(filtered_records.map(r => r.timestamp));
+        console.log('overall time extent', overall_time_extent);
+
+        console.log(`X variable is ${x_variable.value}`)
+        if (x_variable.value != "timestamp")
+        {
+            if (x_variable.value == "system")
+            {
+                // Order categories by the fixed system type order
+                overall_x_categories = sorted_unique_attribute(filtered_records, "system");
+                overall_x_categories.sort((a,b) => SYSTEM_TYPE_ORDER.indexOf(a) - SYSTEM_TYPE_ORDER.indexOf(b));
+                x_func = r => r.system;
+            }
+            else if (x_variable.value == "environment")
+            {
+                // Order categories by the fixed environment type order
+                overall_x_categories = sorted_unique_attribute(filtered_records, "environment");
+                overall_x_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
+                x_func = r => r.environment;
+            }
+            else 
+            {
+                // Order by value
+                overall_x_categories = sorted_unique_attribute(filtered_records, "tp_"+x_variable.value);
+                // Why oh why, javascript, do you sort alphabetically by default...                
+                if (INT_PARAMETERS.includes(x_variable.value))
+                    overall_x_categories.sort((a,b) => a-b);
+                x_func = r => r["tp_"+x_variable.value];
             }
 
-        s += '</table>';
-        return s;
-      } 
+            console.log('overall_x_categories', overall_x_categories);
+        } else
+            x_func = r => r.timestamp;
 
-      options['tooltip'] = {formatTooltip: format_tooltip};
+        overall_value_extent = d3.extent(filtered_records.map(r => +r.pv_value));
+        console.log('overall value extent', overall_value_extent);
+        
+        if (color_variable.value == "system")
+        {
+            // Order categories by the fixed system type order
+            color_categories = sorted_unique_attribute(filtered_records, "system");
+            color_categories.sort((a,b) => SYSTEM_TYPE_ORDER.indexOf(a) - SYSTEM_TYPE_ORDER.indexOf(b));
+            color_func = r => r.system;
+        }
+        else if (color_variable.value == "environment")
+        {
+            color_categories = sorted_unique_attribute(filtered_records, "environment");
+            color_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
+            color_func = r => r.environment;
+        }
+        else
+        {            
+            // Order by value
+            color_categories = sorted_unique_attribute(filtered_records, "tp_"+color_variable.value);
+            if (INT_PARAMETERS.includes(color_variable.value))
+                color_categories.sort((a,b) => a-b);
+            color_func = r => r["tp_"+color_variable.value];
+        }
 
-      embed('#viz', spec, options).then(result => {
-        // XXX listens to way too many events :-/
-        // disable until we fix axes interaction
-        /*
-        result.view.addEventListener('click', (event, item) => {
-          console.log('CLICK', event, item);
-          if (item && item.datum)
-            clipboard_path.value = item.datum.url; 
-        });
-        */
-      }).catch(console.warn);
+        console.log('color categories', color_categories);
+
+        // XXX asserts len(shape_occurring_values) <= len(SYMBOL_ORDER), etc
+        if (shape_variable.value == "system")
+        {
+            shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
+            shape_func = r => r.system;
+        }
+        else if (shape_variable.value == "environment")
+        {      
+            shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
+            shape_func = r => r.environment;
+        }
+        else
+        {
+            shape_categories = sorted_unique_attribute(filtered_records, "tp_"+shape_variable.value);
+            shape_func = r => r["tp_"+shape_variable.value];
+        }
+        
+        console.log('shape categories', shape_categories);
+        if (shape_categories.length > SYMBOL_ORDER.length)
+            console.warn('More shape categories than symbols!');
     }
 
-    function copy_vega_spec_to_clipboard() {
-        navigator.clipboard.writeText(JSON.stringify(currentPlotSpec, null, 2));        
+    function update_plot_time_range(t0, t1)
+    {
+        console.log(`update_plot_time_range(${t0}, ${t1})`);
+
+        x_domain = [t0, t1];
+        x_scale.domain(x_domain);
+        //x_scale.ticks((t1-t0) / 80);
+
+        // Update X axis
+        svg.selectAll(".x-axis").call(x_axis);
+
+        replot_data();
+    }
+
+    function update_y_value_range(y0, y1)
+    {
+        console.log(`update_y_value_range(${y0}, ${y1})`);
+
+        // Update scale
+        y_domain = [y0, y1];
+        y_scale.domain(y_domain);
+
+        // Update Y axis
+        svg.selectAll(".y-axis").call(y_axis);
+
+        replot_data();
+    }
+
+    // XXX need to split into several parts, need more granularity in calling this function
+    function update_plot() 
+    {
+        console.log('update_plot()')
+
+        // XXX Filter the test records based on system, environment and parameter values chosen by the user (if any)
+        filter_data();
+
+        // Title
+
+        title = `${group.value} / ${test.value}`;
+        subtitle = `${y_variable.value} (${y_unit.value})`;
+
+        if (system.value)
+            title += ` • ${toRaw(system.value)}`;
+
+        if (environment.value)
+            title += ` • ${toRaw(environment.value)}`;
+
+        if (selected_parameter_values.value)
+        {
+            Object.keys(selected_parameter_values.value).forEach(param_name => {
+              const param_value = selected_parameter_values.value[param_name];
+              if (param_value != '') {
+                title += ` • ${toRaw(param_name)}=${toRaw(param_value)}`;
+              }
+            });
+        }
+
+        svg.select("#title")
+            .html(title);
+        svg.select("#subtitle")
+            .html(subtitle);
+
+        // Update axes
+        if (x_variable.value == "timestamp")
+        {                    
+            full_x_domain = x_domain = overall_time_extent;
+            console.log('x (time): domain ', x_domain, 'range ', x_range_time);
+
+            x_type = d3.scaleTime;
+            x_scale = x_type(x_domain, x_range_time);//.nice();
+
+            // Needs to be a separate instance for the brush, as we update the plot x_scale/y_scale in response to brushing,
+            // while the brush should always use the full domain/range
+            brush_x_scale = x_type(x_domain, x_range_time);//.nice();            
+
+            // @ts-ignore
+            brush_x_left_label.text(brush_time_format(x_domain[0]));
+            // @ts-ignore
+            brush_x_right_label.text(brush_time_format(x_domain[1]));
+        }
+        else
+        {
+            // Ordinal X scale
+            full_x_domain = x_domain = overall_x_categories;
+            console.log('x (category): domain ', x_domain, 'range ', x_range_category);
+
+            const sep = GRAPH_WIDTH / overall_x_categories.length;
+            x_range_category = [];
+            for (let i = 0; i < overall_x_categories.length; i++)
+                x_range_category.push(PLOT_MARGIN_LEFT+(0.5+i)*sep);
+
+            x_type = d3.scaleOrdinal;
+            x_scale = x_type(x_domain, x_range_category);
+            
+            brush_x_scale = x_type(full_x_domain, x_range_category);            
+
+            // XXX brush?
+        }
+
+        full_y_domain = y_domain = overall_value_extent;
+        console.log('y: domain ', y_domain, 'range ', y_range);
+
+        y_type = y_logscale.value ? d3.scaleLog : d3.scaleLinear;
+        // nice() isn't always "nicer" when using d3.scaleLog (e.g. lots of unused domain space), 
+        // but it can also be much worse when not using nice(), so we always use nice()...
+        y_scale = y_type(y_domain, y_range).nice();
+        //if (!y_logscale.value)
+            //y_scale = y_scale.nice();
+
+        brush_y_scale = y_type(full_y_domain, y_range).nice();        
+        brush_y_low_label.text(brush_y_format.format(brush_y_scale.domain()[0]));
+        brush_y_high_label.text(brush_y_format.format(brush_y_scale.domain()[1]));
+
+        // Axes
+
+        if (x_variable.value == "timestamp")
+        {
+            // Time
+            //const tick_format = d3.timeFormat('%d %b %y');
+            const x_tick_format = d3.timeFormat('%d/%m/%y');
+
+            x_axis = d3.axisBottom(x_scale)
+                //.ticks(PLOT_WIDTH / 80)
+                .tickSize(-GRAPH_HEIGHT)    // Grid lines
+                .tickSizeOuter(0)
+                .tickFormat(d => x_tick_format(d as Date))   // XXX work around typing issue
+                .tickPadding(10)
+                ;
+        }
+        else
+        {
+            // Categorical
+            x_axis = d3.axisBottom(x_scale)
+                .tickSizeOuter(0)            
+                ;      
+        }
+
+        y_axis = d3.axisLeft(y_scale)
+            .tickSize(-GRAPH_WIDTH)     // Grid lines
+            .ticks(10, ",~r")
+            ;
+
+        x_axis.scale(x_scale);
+        y_axis.scale(y_scale);
+
+        g_xaxis.call(x_axis);
+        g_yaxis.call(y_axis);
+
+        // Color and shape mapping
+        // We use a fixed color scheme for system and environment, for meaningful and consistent interpretation
+        
+        let color_map = {};
+        if (color_variable.value == "system")
+        {
+            color_categories.map(function(e,i) {
+                let index = SYSTEM_TYPE_ORDER.indexOf(e);
+                if (index == -1) { console.warn(`Unknown node type "${e}" in determining color map!`); }
+                color_map[SYSTEM_TYPE_ORDER[index]] = SYSTEM_TYPE_COLORS[index];
+            });
+        }
+        else if (color_variable.value == "environment")
+        {
+            color_categories.map(function(e,i) {
+                let index = ENVIRONMENT_TYPE_ORDER.indexOf(e);
+                if (index == -1) { console.warn(`Unknown environment type "${e}" in determining color map!`); }
+                color_map[ENVIRONMENT_TYPE_ORDER[index]] = ENVIRONMENT_TYPE_COLORS[index];
+            });
+        }
+        else
+        {
+            if (color_categories.length > 10) { console.warn(`More than 10 color categories, color map will not work correctly!`); }
+            color_categories.map(function(e,i) {
+                color_map[e] = d3.schemeCategory10[i];
+            });
+        }
+
+        // Symbols    
+        let symbol_generator_map = {};
+        shape_categories.map(function(e,i) {
+            symbol_generator_map[e] = d3.symbol().type(SYMBOL_ORDER[i]).size(SYMBOL_SIZE)
+        });
+
+        console.log('symbol_generator_map', symbol_generator_map);
+
+        // Gather data in lines
+        // XXX Update data?
+
+        if (x_variable.value == "timestamp")
+        {
+            // Line plot
+
+            // Each set of points for a specific (system, environment) pair will become a line.
+            // Group records by system and environment, plus any parameters on the data points
+            let keys = [r => r.system, r => r.environment];
+            occurring_parameters.forEach(function(pname) {
+                keys.push(r => r.test_parameters.find(e => e.name == pname).value);
+            });
+
+            //console.log('GROUPS', d3.flatGroup(filtered_records, ...keys));
+
+            let line_groups = [];
+
+            //@ts-ignore
+            d3.flatGroup(filtered_records, ...keys).forEach(function(group) {
+
+                let line_records = group[group.length-1];
+
+                // Sort by timestamp
+                line_records.sort(function(a, b) {
+                    return a.timestamp - b.timestamp;
+                })
+
+                line_groups.push(line_records);
+                
+            });
+
+            console.log(line_groups.length, 'line groups', line_groups);
+
+            //
+            // Lines
+            //
+
+            // Lines themselves
+            lines_group
+                .selectAll(".plot-line")
+                .data(line_groups)
+                .join("path")
+                  .attr("class", "plot-line")
+                  .attr("stroke", d => color_map[color_func(d[0])])
+                  .attr("fill", "none")
+                  .attr("stroke-width", 2)
+                  .attr("stroke-opacity", 0.9)
+                  .attr("d", 
+                    d3.line()
+                    .x(d => //@ts-ignore
+                        x_scale(d.timestamp)) 
+                    .y(d => //@ts-ignore
+                        y_scale(+d.pv_value))
+                    )
+                  ;
+
+            // Symbol markers for data points
+            markers_group
+                .selectAll(".plot-marker")
+                .data(filtered_records)
+                .join("path")
+                    .attr("class", "plot-marker")
+                    // We use stroke to highlight the current marker in the tooltip handler, but set it to none here.
+                    // In this way we don't have to restore to what it would have been (and thus keep the value somewhere).
+                    .attr("stroke", "none")
+                    .attr("fill", d => color_map[color_func(d)])
+                    .attr("d", d => symbol_generator_map[shape_func(d)]())
+                    .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)
+                    .on("mouseover", marker_mouseover)
+                    .on("mousemove", marker_mousemove)
+                    .on("mouseleave", marker_mouseleave)                
+                ;
+        }
+        else
+        {
+            // Beeswarm plot
+            markers_group
+                .selectAll(".plot-marker")
+                .data(filtered_records)
+                .join("path")            
+                    .attr("class", "plot-marker")
+                    // We use stroke to highlight the current marker in the tooltip handler, and so set it to none here.
+                    // In this way we don't have to restore to what it would have been (and thus store the value somewhere).
+                    .attr("stroke", "none")
+                    .attr("fill", d => color_map[color_func(d)])
+                    .attr("d", d => symbol_generator_map[shape_func(d)]())
+                    .attr("transform", d => `translate(${x_scale(x_func(d))}, ${y_scale(+d.pv_value)})`)
+                    .on("mouseover", marker_mouseover)
+                    .on("mousemove", marker_mousemove)
+                    .on("mouseleave", marker_mouseleave)                
+                ;
+
+            // Hide lines
+            svg.selectAll(".plot-line")
+              .remove()
+              ;
+
+            // XXX make sure system time uses fixed sort order, and not alphabetical
+
+            // Initialize marker target positions
+            filtered_records.forEach(function(d) {
+                // Initial X value, will be altered by layout below in many cases
+                d.x = x_scale(x_func(d));
+                // Y value based on pv_value, will stay fixed
+                d.y = y_scale(+d.pv_value);
+            });
+
+            // For each X category value we create a separate beeswarm plot (group)
+            const num_groups = overall_x_categories.length;
+
+            // Maximum width (in pixels) of each group, to make sure markers of different
+            // groups don't overlap after layout
+            const max_group_width = 0.95 * GRAPH_WIDTH / num_groups;
+
+            // Marker radius in pixels
+            const R = 5, R2 = R*R;
+
+            // Gather statistics for each group
+            let statistics = [];
+
+            // Layout each group separately
+            d3.flatGroup(filtered_records, r => x_func(r)).forEach(function(group, index) {
+
+                //console.log('group', group[0]);
+                const group_value = group[0];
+                let group_records = group[group.length-1];
+
+                // Sort by increasing pv_value, for computing statistics. This is
+                // crucial for d3.quantileSorted() to return correct results!
+                group_records.sort(function(a,b) {
+                    return (+a.pv_value) - (+b.pv_value);
+                });
+                console.log(group_records);
+
+                const min_value = +group_records[0].pv_value;
+                const max_value = +group_records[group_records.length-1].pv_value;              
+                const median_value = d3.median(group_records, 
+                    //@ts-ignore
+                    r => +r.pv_value);
+                const q1_value = d3.quantileSorted(group_records, 0.25, 
+                    //@ts-ignore
+                    r => +r.pv_value);
+                const q3_value = d3.quantileSorted(group_records, 0.75, 
+                    //@ts-ignore
+                    r => +r.pv_value);
+                console.log(`min ${min_value}, q1 ${q1_value}, median ${median_value}, q3 ${q3_value}, max ${max_value}`);
+
+                const stats_center_x = group_records[0].x;
+                const min_y = y_scale(min_value);
+                const max_y = y_scale(max_value);
+                const median_y = y_scale(median_value);
+                const q1_y = y_scale(q1_value);
+                const q3_y = y_scale(q3_value);
+
+                statistics.push([stats_center_x, min_y, q1_y, median_y, q3_y, max_y]);
+
+                // Sort by decreasing Y value, as we build up the beeswarm from
+                // bottom to top in the SVG.
+                // XXX if we end up supporting varying marker sizes this needs
+                // to change to y+radius, to sort by lowest point on the marker
+                group_records.sort(function(a,b) {
+                    return b.y - a.y;
+                });
+
+                //console.log('group records', group_records);
+
+                // Add markers one by one, moving upwards in the plot, checking
+                // for overlap with already placed markers. We don't need to check
+                // against all placed markers, but only those that have overlap in Y. 
+                // We keep track of a small set of "active" markers: the ones placed
+                // last, and most likely to have an overlapping Y range (as we build up
+                // going upwards)
+
+                // Bootstrap with a single marker (stores index in group_records)
+                let active_markers = [0];
+
+                // Insert all the other markers one-by-one, going upwards
+                let placement_options = [];
+                let other_markers = [];
+                let make_inactive = new Set();
+                let overlap = false;
+
+                for (var i = 1; i < group_records.length; i++)
+                {
+                    let n = group_records[i];
+                    const target_x = n.x;
+                    const target_y = n.y;
+
+                    //console.log(`checking ${i}, ${n.pv_value} (${target_x},${target_y})`);
+                    //console.log(`active markers`, active_markers);
+
+                    // Determine potential overlap with active markers
+                    placement_options = [];
+                    other_markers = [];
+                    make_inactive.clear();
+                    overlap = false;
+
+                    active_markers.forEach(function (a_idx)
+                    {
+                        const a = group_records[a_idx];
+                        const a_y = a.y;
+                        const dy = a_y - target_y;
+                        //console.log(`target Y ${target_y}, active marker Y ${a_y}`);
+
+                        if (dy > 2*R)
+                        {
+                            // No overlap possible, Y too far apart, make inactive from now on
+                            //console.log(`no Y overlap, making ${a_idx} inactive`);
+                            make_inactive.add(a_idx);
+                            return;
+                        }
+
+                        const a_x = a.x;
+                        const dx = a_x - target_x;
+
+                        if (dx*dx + dy*dy < 4*R2)
+                        {
+                            // Found an overlapping active marker
+                            //console.log(`actual overlap with ${a_idx} (${a_x},${a_y})`);
+                            overlap = true;
+                        }
+
+                        // Generate two candidate positions based on this active marker's placement:
+                        // just left-of and right-of the active marker, at the target Y value
+                        const cdx = Math.sqrt(4*R2 + 16 - dy*dy);
+                        const cx1 = a_x - cdx;
+                        const cx2 = a_x + cdx;
+                        //console.log(`candidates from ${a_idx}: cx1 ${cx1}, cx2 ${cx2}`);
+
+                        placement_options.push(cx1);
+                        placement_options.push(cx2);
+                    });
+
+                    //console.log(`overlap ${overlap}, placement_options ${placement_options}`);
+
+                    // Remove inactive markers from the active list
+                    make_inactive.forEach(function(idx: any) {
+                        active_markers.splice(active_markers.indexOf(idx), 1);
+                    });
+
+                    if (overlap)
+                    {
+                        // Check all placement options against leftover active markers,
+                        // take non-overlapping placement with lowest X difference from target X
+                        //console.log(`checking ${placement_options.length} options for overlap against active markers`, active_markers);
+
+                        let best_abs_dx = 1000*GRAPH_WIDTH;
+                        let best_cx = 0.0;
+
+                        placement_options.forEach(function(cx)
+                        {
+                            //console.log(`testing cx ${cx}, best_abs_dx = ${best_abs_dx}`, active_markers);
+                            const abs_dx = Math.abs(cx - target_x);
+                            if (abs_dx >= best_abs_dx)
+                            {
+                                // Don't bother, can't improve best found so far
+                                return;
+                            }
+
+                            for (var j = 0; j < active_markers.length; j++)
+                            {
+                                const a_idx = active_markers[j];
+                                const a = group_records[a_idx];
+                                const dx = a.x - cx;
+                                const dy = a.y - target_y;
+
+                                if (dx*dx + dy*dy < 4*R2)
+                                {        
+                                    //console.log('overlaps!', dx, dy);
+                                    // Have at least one active marker overlapping with this
+                                    // placement option, so ignore this placement option further
+                                    return;
+                                }
+                            }
+
+                            //console.log(`new best ${best_cx} (${best_abs_dx})`);
+                            best_abs_dx = abs_dx;
+                            best_cx = cx;
+                        });
+
+                        if (best_abs_dx < 999*GRAPH_WIDTH)
+                        {
+                            // Update marker with best X placement found
+                            //console.log(`best cx ${best_cx} (${best_abs_dx})`);
+
+                            // Enforce maximum group width
+                            if (best_cx < n.x)
+                                n.x = Math.max(best_cx, n.x-0.45*max_group_width);
+                            else
+                                n.x = Math.min(best_cx, n.x+0.45*max_group_width);
+                        }
+                        else
+                        {
+                            // Don't update, keep marker at least in the plot
+                            console.warn(`No valid placement option found!`);
+                        }
+                    }
+                    // else: can leave marker at target location, no overlap
+
+                    // Marker just placed is now active
+                    active_markers.push(i);
+                }
+            });
+
+            // Update final marker positions of all groups
+            svg.selectAll(".plot-marker")
+                .attr("transform", d => `translate(${d.x}, ${d.y})`)        
+                ;
+
+            // Update statistics overlay for all groups
+
+            const box_width = 30;
+            
+            if (y_boxplot.value)
+            {
+                svg.selectAll(".plot-marker")
+                    .remove()
+                    ;
+
+                // XXX there must be a better way to add the different elements of a
+                // single box plot in one go...
+                stats_group
+                    .selectAll(".stats-box")
+                    .data(statistics)
+                    .join("rect")
+                        .attr("class", "stats stats-box")
+                        // [stats_center_x, min_y, q1_y, median_y, q3_y, max_y]
+                        .attr("x", d => d[0]-0.5*box_width)
+                        .attr("y", d => d[4])
+                        .attr("width", box_width)
+                        .attr("height", d => d[2] - d[4])
+                        .style("fill", "none")
+                        .style("stroke", "black")
+                    ;
+
+                stats_group
+                    .selectAll(".stats-median")
+                    .data(statistics)
+                    .join("line")
+                        .attr("class", "stats stats-median")
+                        .attr("x1", d => d[0]-0.5*box_width)
+                        .attr("x2", d => d[0]+0.5*box_width)
+                        .attr("y1", d => d[3])
+                        .attr("y2", d => d[3])
+                        .style("fill", "none")
+                        .style("stroke", "black")
+                    ;
+
+                stats_group
+                    .selectAll(".stats-upper-vline")
+                    .data(statistics)
+                    .join("line")
+                        .attr("class", "stats stats-upper-vline")
+                        .attr("x1", d => d[0])
+                        .attr("x2", d => d[0])
+                        .attr("y1", d => d[4])
+                        .attr("y2", d => d[5])
+                        .style("fill", "none")
+                        .style("stroke", "black")
+                    ;
+
+                stats_group
+                    .selectAll(".stats-lower-vline")
+                    .data(statistics)
+                    .join("line")
+                        .attr("class", "stats stats-lower-vline")
+                        .attr("x1", d => d[0])
+                        .attr("x2", d => d[0])
+                        .attr("y1", d => d[1])
+                        .attr("y2", d => d[2])
+                        .style("fill", "none")
+                        .style("stroke", "black")
+                    ;
+
+                stats_group
+                    .selectAll(".stats-upper-hline")
+                    .data(statistics)
+                    .join("line")
+                        .attr("class", "stats stats-upper-hline")
+                        .attr("x1", d => d[0]-0.5*box_width)
+                        .attr("x2", d => d[0]+0.5*box_width)
+                        .attr("y1", d => d[5])
+                        .attr("y2", d => d[5])
+                        .style("fill", "none")
+                        .style("stroke", "black")
+                    ;
+
+                stats_group
+                    .selectAll(".stats-lower-hline")
+                    .data(statistics)
+                    .join("line")
+                        .attr("class", "stats stats-lower-hline")
+                        .attr("x1", d => d[0]-0.5*box_width)
+                        .attr("x2", d => d[0]+0.5*box_width)
+                        .attr("y1", d => d[1])
+                        .attr("y2", d => d[1])
+                        .style("fill", "none")
+                        .style("stroke", "black")
+                    ;
+            }
+        }
+
+        if (x_variable.value == "timestamp" || !y_boxplot.value)
+        {
+            // Hide any stats box plot
+            stats_group
+                .selectAll("rect")
+                .remove()
+                ;
+
+            stats_group
+                .selectAll("line")
+                .remove()
+                ;
+        }
+
+        // Legend
+        // XXX need to assure system type order is correct, e.g. see OSU/MPIPt2ptBandwidth/Y=bandwidth
+
+        const legend_item_height = 24;
+        const legend_color_block_width = 16;
+        const legend_color_block_height = 5;
+        const legend_symbol_size = 16;
+        
+        let color_legend_entries = [];
+        color_categories.forEach(function(value) {
+            color_legend_entries.push([color_map[value], value]);
+        });
+        //console.log('color_legend_entries', color_legend_entries);
+
+        // Use an array of indices (0..n-1) as data in the d3 calls below, instead of the values directly
+        let color_legend_indices = Array.from(Array(color_legend_entries.length).keys());
+        let shape_indices = Array.from(Array(shape_categories.length).keys());
+
+        console.log('color_categories', color_categories, 'color_indices', color_legend_indices);
+
+        // XXX consistent shape order in legend and shape-node-type pairing?
+
+        let legend_captions = [];
+        let shape_y = 0;
+
+        // Color and shape legend caption
+        let color_legend_variable = color_variable.value;
+        if (color_variable.value)
+        {
+            if (color_variable.value == "system")
+                color_legend_variable = "System";
+            else if (color_variable.value == "environment")
+                color_legend_variable = "Environment";
+
+            legend_captions.push(color_legend_variable);
+            shape_y = (color_legend_indices.length+2)*legend_item_height;
+        }
+
+        let shape_legend_variable = shape_variable.value;
+        if (shape_variable.value)
+        {
+            if (shape_variable.value == "system")
+                shape_legend_variable = "System";
+            else if (shape_variable.value == "environment")
+                shape_legend_variable = "Environment";
+
+            legend_captions.push(shape_legend_variable);
+        }
+
+        // Caption(s)
+        legend_group
+            .selectAll(".legend-caption")
+            // XXX little convoluted to it this way, but okay
+            .data(legend_captions)
+            .join("text")
+                .attr("class", "legend-caption")
+                .attr("x", 0)
+                .attr("y", (d,i) => i*shape_y)
+                .text(d => d)
+            ;
+
+        if (color_variable.value && !y_boxplot.value)
+        {
+            // Color block and text
+            legend_group
+              .selectAll(".legend-color-block")
+              .data(color_legend_indices)
+              .join("rect")
+                  .attr("class", "legend-color-block")
+                  .attr("x", 0)
+                  .attr("y", i => legend_item_height*(i+1) - 0.5*legend_color_block_height)
+                  .attr("width", legend_color_block_width)
+                  .attr("height", legend_color_block_height)
+                  .attr("fill", i => color_legend_entries[i][0])
+              ;
+
+            legend_group
+              .selectAll(".legend-color-text")
+              .data(color_legend_indices)
+              .join("text")
+                  .attr("class", "legend-color-text")
+                  .attr("dominant-baseline", "middle")
+                  .attr("x", legend_color_block_width+8)
+                  .attr("y", i => legend_item_height*(i+1))
+                  .text(i => color_legend_entries[i][1])
+              ;
+        }
+        else
+        {
+            legend_group
+              .selectAll(".legend-color-block")
+              .remove()
+              ;
+
+            legend_group
+              .selectAll(".legend-color-text")
+              .remove()
+              ;
+        }
+
+        // Shape blocks and text
+        if (shape_variable.value && !y_boxplot.value)
+        {
+            legend_group
+              .selectAll(".legend-shape-block")
+              .data(shape_indices)
+              .join("path")
+                  .attr("class", "legend-shape-block")
+                  .attr("transform", i => `translate(10, ${shape_y + (i+1)*legend_item_height})`)
+                  .attr("d", i => symbol_generator_map[shape_categories[i]]())
+                  .attr("stroke", "#999")
+                  .attr("stroke-width", 2)
+                  .attr("fill", "none")
+              ;
+
+            legend_group
+              .selectAll(".legend-shape-text")
+              .data(shape_indices)
+              .join("text")
+                  .attr("class", "legend-shape-text")
+                  .attr("dominant-baseline", "middle")
+                  .attr("x", legend_color_block_width+8)
+                  .attr("y", i => shape_y + legend_item_height*(i+1))
+                  .text(i => shape_categories[i])
+              ;
+        }
+        else
+        {
+            legend_group
+              .selectAll(".legend-shape-block")
+              .remove()
+              ;
+
+            legend_group
+              .selectAll(".legend-shape-text")
+              .remove()
+              ;              
+        }
+    }
+
+    function replot_data()
+    {
+        // Data unchanged, simply replot
+
+        svg.selectAll(".plot-marker")
+            .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)        
+            ;
+
+        svg.selectAll(".plot-line")
+            .attr("d", d3.line()
+              .x(d => //@ts-ignore
+                  x_scale(d.timestamp))
+              .y(d => //@ts-ignore
+                  y_scale(+d.pv_value))
+            )
+            ;
+    }
+
+    function toggle_y_logscale()
+    {
+        y_logscale.value = !y_logscale.value;
+        update_plot();
+    }
+
+    function toggle_y_boxplot()
+    {
+        y_boxplot.value = !y_boxplot.value;
+        update_plot();
+    }
+
+    function serialize_svg() 
+    {
+        // After https://observablehq.com/@mbostock/saving-svg
+        const xmlns = "http://www.w3.org/2000/xmlns/";
+        const xlinkns = "http://www.w3.org/1999/xlink";
+        const svgns = "http://www.w3.org/2000/svg";
+
+        // Assume svg is d3 object
+        let svg_node = svg.node().cloneNode(true);
+
+        // Update some attributes
+        const fragment = window.location.href + "#";
+        const walker = document.createTreeWalker(svg_node, NodeFilter.SHOW_ELEMENT);
+        while (walker.nextNode()) {
+          for (const attr of (walker.currentNode as any).attributes) {
+            if (attr.value.includes(fragment)) {
+              attr.value = attr.value.replace(fragment, "#");
+            }
+          }
+        }
+
+        svg_node.setAttributeNS(xmlns, "xmlns", svgns);
+        svg_node.setAttributeNS(xmlns, "xmlns:xlink", xlinkns);
+
+        // Serialize
+        const serializer = new window.XMLSerializer;
+        const string = serializer.serializeToString(svg_node);
+        console.log(`serialize() returning ${string.length} bytes`);
+        return new Blob([string], {type: "image/svg+xml"});
+    }
+
+    function rasterize(imgtype) 
+    {
+        let resolve, reject;
+        const promise = new Promise((y, n) => (resolve = y, reject = n));
+        const image = new Image;
+        image.onerror = reject;
+        image.onload = () => {
+            const rect = svg.node().getBoundingClientRect();
+            let canvas = document.createElement('canvas');
+            canvas.width = PLOT_WIDTH;
+            canvas.height = PLOT_HEIGHT;
+            const context = canvas.getContext('2d');//rect.width, rect.height);
+            context.drawImage(image, 0, 0, rect.width, rect.height);
+            context.canvas.toBlob(resolve, imgtype);
+        };
+        image.src = URL.createObjectURL(serialize_svg());
+        return promise;
+    }
+
+    function export_name()
+    {
+        const f = d3.timeFormat("%Y%m%d-%H%M%S");
+        return `${f(new Date())}-${group.value}-${test.value}-${y_variable.value}`;
+    }
+
+    function export_svg()
+    {
+        saveAs(serialize_svg(), export_name()+'.svg')
+    }
+
+    function export_png()
+    {
+        rasterize('image/png').then(b => saveAs(b as Blob, export_name()+'.png'))
+    }
+
+    function export_jpg()
+    {
+        rasterize('image/jpeg').then(b => saveAs(b as Blob, export_name()+'.jpg'))
+    }
+
+    // Tooltip mouse handlers
+
+    function marker_mouseover(event, d) {
+        tooltip_div.style("opacity", 1);
+    }
+
+    function marker_mouseleave(event, d) {
+        tooltip_div
+            .style('opacity', 0)
+            .style('left', `3000px`)
+            .style('top', `3000px`)
+            ;
+
+        d3.select(event.currentTarget)
+          .style("stroke", "none")
+          ;        
+    }
+
+    const tooltip_format_time = d3.timeFormat("%a %d/%m/%Y &bull; %H:%M:%S.%L (UTC)");
+
+    function marker_mousemove(event, d) {
+        const [x, y] = d3.pointer(event, svg);
+        
+        let s = '<table>';        
+        s += `
+            <tr><td><b>testcase id</b>   <td>${d.id}</tr>
+            <tr><td><b>timestamp</b>     <td>${tooltip_format_time(d.timestamp)}</tr>            
+            <tr><td><b>${y_variable.value}</b> <td><b>${brush_y_format.format(d.pv_value)} ${y_unit.value}</b></tr>
+            <tr><td><b>system</b>        <td>${d.system}</tr>
+            <tr><td><b>environment</b>     <td>${d.environment}</tr>`;
+
+        // Show all parameter values set on the data point
+        if (d.test_parameters.length > 0)
+            s += `<tr style="border-bottom: 1px solid black"><td colspan="100%"></tr>`;
+
+        d.test_parameters.forEach(p => {            
+            s += `<tr><td><b>${p.name}</b>    <td>${p.value}</tr>`;            
+        })                
+        
+        s += '</table>';
+
+        d3.select('.tooltip-text').html(s);
+        
+        console.log('tooltip', x, y);
+        tooltip_div
+          .style('left', `${x-400}px`)
+          .style('top', `${y-50}px`)
+          ;
+
+        d3.select(event.currentTarget)
+          .style("stroke", "black")
+          .style("stroke-width", 3)
+          .style("opacity", 1)
+          ;
     }
 
     onMounted(() => {
-      store.dispatch(`reframe/get_groups`)
-    })  
+      store.dispatch(`reframe/get_groups`);
+      setup_plot();
+      setup_x_brush();
+      setup_y_brush();
+    })
 
     return {
       store,
@@ -1055,33 +2099,31 @@ export default defineComponent({
       groups,
       tests,
       systems,
-      toolchains,
+      environments,
       variables,
-      parameters,
+      parameters, filtered_parameters,
       group,
       test,
-      system,
-      toolchain,
-      variable,
-      value_name,
-      value_unit,
-      x,
-      y_logscale,
-      y_q1_median_q3,
-      color,
-      shape,
-      visible_def,
-      clipboard_path,
-      groupChanged,
-      testChanged,
-      plot,
-      copy_vega_spec_to_clipboard,
-      parameterValues
-    }
-  },
+      system, environment,
+      x_variable,
+      y_variable, y_unit,
+      color_variable, shape_variable,
+      y_logscale, y_boxplot, 
+      toggle_y_logscale, toggle_y_boxplot,
+      groupChanged, testChanged,
+      setup_plot,
+      update_plot,
+      selected_parameter_values,
+      num_matching_records, num_filtered_records, num_ignored_records,
+      export_svg, export_png, export_jpg,
+      instructions
+    } 
+
+  }, // setup()
 })
 </script>
 
+/* Disabled scoped style, due to issues with D3 elements not picking up the CSS style */
 
 <style>
 *{
@@ -1093,11 +2135,10 @@ html, body{
   overflow: hidden;
   padding: 0;
   margin: 0;
+  font: sans-serif;
 }
-</style>
 
-
-<style scoped>
+/*
 header{
   display: flex;
   justify-content: left; 
@@ -1109,22 +2150,17 @@ header{
   display: flex;
   width: 100%;
   height: 100%;
-}
-
+}*/
+/*
 #app{
   display: flex;
   flex-direction: column;
   width: 100%;
   height: 100%;
 }
+*/
 input{
   width: 100%;
-}
-#viz{
-  overflow: hidden;
-  //background-color: red;  /* For debugging */
-  padding: 0;
-  height: 800px;
 }
 
 input[type="checkbox"]
@@ -1133,5 +2169,142 @@ input[type="checkbox"]
   width: auto;
 }
 
+/* placement of plot + brushes */
+
+.gridlayout-wrapper {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+}
+
+.chart {
+  grid-row: 1;
+  grid-column: 2;
+  width: 1280px;
+  height: 750px;
+  margin-bottom: 0px;  
+}
+
+.x-zoom {
+    grid-row: 2;
+    grid-column: 2;
+}
+
+.y-zoom {
+    grid-row: 1;
+    grid-column: 1;
+}
+
+#x-zoom {
+  width: 1280px;
+  height: 70px;
+  background-color: #fff;
+}
+
+#y-zoom {
+  width: 80px;
+  height: 750px;
+  background-color: #fff;
+}
+
+/* Tooltip */
+
+.tooltip {
+    background-color: white;
+    border: 1px solid black;
+    padding: 5px;
+    filter: drop-shadow(0px 0px 10px #b2b2b2);
+}
+
+.tooltip-text table {
+    font-family: sans-serif;
+    font-size: 14px;
+}
+
+/* Brush */
+
+rect.selection {
+    stroke: black;
+    fill: #ddd;
+    fill-opacity: 1.0;
+}
+
+.brush text {
+    font: 13px sans-serif;
+    -webkit-user-select: none; /* Safari */        
+    -moz-user-select: none; /* Firefox */
+    -ms-user-select: none; /* IE10+/Edge */
+    user-select: none; /* Standard */
+}
+
+/* Statistics in left column */
+
+.record-stats-card {
+    height: 90px;
+}
+
+.record-stats {
+    font: 13px sans-serif;
+}
+
+/* Toggle button */
+
+.toggle-button {
+  max-width: 100px;
+  max-height: 24px;
+  width: 100px;
+  height: 24px;
+  cursor: pointer;
+  border-radius: 5px;  
+  background-color: #ccc;
+  display: inline-block;
+  line-height: 24px;
+  text-align: center;
+  -webkit-user-select: none; /* Safari */        
+  -moz-user-select: none; /* Firefox */
+  -ms-user-select: none; /* IE10+/Edge */
+  user-select: none; /* Standard */
+}
+
+.toggle-button:hover {
+  background-color: rgba(150,150,255,0.7);  
+}
+
+.toggle-button-active {
+  background-color: rgb(40, 167, 69) !important;    
+  color: white;
+}
+
 </style>
 
+<!-- Add "scoped" attribute to limit CSS to this component only -->
+<style scoped lang="scss">
+
+.instructions {
+    position:absolute;
+    top:0rem;
+    right:0px;
+    margin:0.5rem;
+    cursor: pointer;
+    user-select: none;
+}
+
+.instructions.open {
+    background-color: #c0c0c0;
+    border-radius: 6px;
+    color:#111111;
+    z-index:1;
+}
+
+.icon {
+    width: 24px;
+    height: 24px;
+}
+
+.scroll {
+    max-height: 240px;
+    overflow-y: auto;
+    margin: 0.1rem;
+    padding-right: 15px;
+}
+
+</style>
