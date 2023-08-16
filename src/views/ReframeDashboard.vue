@@ -6,13 +6,19 @@
 
       <div class="d-flex flex-column justify-content-start flex-grow-1 w-100 col-3 m-0 p-0">
 
-          <div class="d-flex card shadow flex-grow-0 m-1 p-1">
-            <div class="mr-1">
-              <button class="btn w-100 h-75 m-1" style="width:170px;" :class="[fetchingData ? 'btn-danger' : 'btn-success']" :disabled="fetchingData">{{ fetchingData ? "Fetching data..." : "Idle" }}</button>
+          <div class="d-flex card row shadow m-0 mr-1 p-1">
+              <button class="btn btn-sm flex-grow-0 w-0 m-0" :class="[fetchingData ? 'btn-danger' : 'btn-success']" :disabled="fetchingData">{{ fetchingData ? "Fetching data..." : "Idle" }}</button>
+          </div>
+
+          <div class="d-flex card row shadow m-0 mr-1 p-1">
+            <div class="btn-group" role="group">
+              <button class="btn btn-sm btn-dark m-0 mr-1" @click="export_jpg()">Save to JPG</button>
+              <button class="btn btn-sm btn-dark m-0 mr-1" @click="export_png()">Save to PNG</button>
+              <button class="btn btn-sm btn-dark m-0" @click="export_svg()">Save to SVG</button>
             </div>
           </div>
 
-          <div class="d-flex card shadow m-1 p-1 record-stats record-stats-card">
+          <div class="d-flex card shadow m-0 mr-1 p-1 record-stats record-stats-card">
             <div class="instructions" @click="instructions = 'records'">
                 <img v-if="instructions == 'records'" class="icon" src="@/assets/instructions128active.png"/>
                 <img v-else class="icon" src="@/assets/instructions128.png"/>
@@ -28,12 +34,12 @@
                 <label class="mr-1 p-0 mb-0 mt-0">{{num_filtered_records}} records left after filtering</label>
               </div>
               <div class="row justify-content-center">
-                <label class="mr-1 p-0 mt-0">{{num_ignored_records > 0 ? `(${num_ignored_records} records with a null/NaN value ignored)` : "&nbsp;"}}</label>
+                <label class="mr-1 p-0 mt-0" style="color: red">{{num_ignored_records > 0 ? `(${num_ignored_records} records with a null/NaN value ignored)` : "&nbsp;"}}</label>
               </div>
             </div>
           </div>
 
-          <div class="d-flex card shadow flex-grow-0 m-1 p-1">
+          <div class="d-flex card shadow flex-grow-0 m-0 mr-1 p-1">
             <label class="mr-1"><b>Test selection</b></label>
             <div class="instructions" @click="instructions = 'test selection'">
                 <img v-if="instructions == 'test selection'" class="icon" src="@/assets/instructions128active.png"/>
@@ -61,13 +67,12 @@
             </div>            
           </div>
 
-          <div class="d-flex card shadow flex-grow-0 m-1 p-1">
+          <div class="d-flex card shadow flex-grow-0 m-0 mr-1 p-1">
             <label class="mr-1 mb-0"><b>Plotting</b></label>
             <div class="instructions" @click="instructions = 'plotting'">
                 <img v-if="instructions == 'plotting'" class="icon" src="@/assets/instructions128active.png"/>
                 <img v-else class="icon" src="@/assets/instructions128.png"/>
             </div>
-            <label class="record-stats mr-1 p-0 mb-1 mt-0">{{num_filtered_records}} data points</label>
             <div class="container">
                 <div class="row">
                     <div class="col-4"><label class="mr-1">X</label></div>
@@ -128,7 +133,7 @@
             </div>
           </div>
 
-          <div class="d-flex card shadow flex-grow-0 m-1 p-1">
+          <div class="d-flex card shadow flex-grow-0 m-0 mr-1 p-1">
             <label class="mr-1"><b>Filtering</b></label>
             <div class="instructions" @click="instructions = 'filtering'">
                 <img v-if="instructions == 'filtering'" class="icon" src="@/assets/instructions128active.png"/>
@@ -176,7 +181,7 @@
           </div>
 
           <!-- instructions -->
-          <div v-if="instructions != ''" class="d-flex card shadow flex-grow-0 m-1 p-1 scroll">
+          <div v-if="instructions != ''" class="d-flex card shadow flex-grow-0 m-0 mr-1 p-2 scroll">
               <label class="mr-1"><b>Help</b>: {{instructions}}</label>
               
                 <div v-if="instructions == 'records'">                    
@@ -253,7 +258,7 @@
 
       <div class="d-flex flex-column justify-content-start flex-grow-1 w-100 col-18 m-0 p-0">
 
-        <div class="d-flex card shadow flew-grow-0 m-1 p-1">
+        <div class="d-flex card shadow flew-grow-0 m-0 p-1">
           <div class="instructions" @click="instructions = 'graph'">
               <img v-if="instructions == 'graph'" class="icon" src="@/assets/instructions128active.png"/>
               <img v-else class="icon" src="@/assets/instructions128.png"/>
@@ -265,12 +270,7 @@
           </div>
         </div>
 
-        <div class="d-flex card shadow flex-grow-0 m-1 p-1">
-          <div class="d-flex mt-1 mb-1 mr-0">                            
-              <button class="btn btn-sm w-1 m-0 btn-dark mr-1" style="width:170px;" @click="export_jpg()">Save to JPG</button>
-              <button class="btn btn-sm w-1 m-0 btn-dark mr-1" style="width:170px;" @click="export_png()">Save to PNG</button>
-              <button class="btn btn-sm w-1 m-0 btn-dark mr-1" style="width:170px;" @click="export_svg()">Save to SVG</button>
-          </div>
+        <div class="d-flex card shadow flex-grow-0 m-0 mt-1 p-1">
         </div>
 
       </div>
@@ -322,7 +322,7 @@ export default defineComponent({
     const instructions = ref("");
 
     const PLOT_WIDTH = 1200;    // Also see .chart and #-zoom
-    const PLOT_HEIGHT = 750;
+    const PLOT_HEIGHT = 700;
 
     const PLOT_MARGIN_TOP = 50;
     const PLOT_MARGIN_BOTTOM = 40;
@@ -1227,7 +1227,6 @@ export default defineComponent({
         // Title
 
         title = `${group.value} / ${test.value}`;
-        subtitle = `${y_variable.value} (${y_unit.value})`;
 
         if (system.value)
             title += ` • ${toRaw(system.value)}`;
@@ -1244,6 +1243,10 @@ export default defineComponent({
               }
             });
         }
+
+        subtitle = `${y_variable.value} (${y_unit.value})`;
+        if (y_logscale.value)
+            subtitle += " • logarithmic";
 
         svg.select("#title")
             .html(title);
@@ -1443,7 +1446,8 @@ export default defineComponent({
                     .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)
                     .on("mouseover", marker_mouseover)
                     .on("mousemove", marker_mousemove)
-                    .on("mouseleave", marker_mouseleave)                
+                    .on("mouseleave", marker_mouseleave)
+                    .on("mousedown", marker_mousedown)
                 ;
         }
         else
@@ -1462,7 +1466,8 @@ export default defineComponent({
                     .attr("transform", d => `translate(${x_scale(x_func(d))}, ${y_scale(+d.pv_value)})`)
                     .on("mouseover", marker_mouseover)
                     .on("mousemove", marker_mousemove)
-                    .on("mouseleave", marker_mouseleave)                
+                    .on("mouseleave", marker_mouseleave)
+                    .on("mousedown", marker_mousedown)
                 ;
 
             // Hide lines
@@ -2039,7 +2044,7 @@ export default defineComponent({
     function marker_mouseleave(event, d) {
         tooltip_div
             .style('opacity', 0)
-            .style('left', `3000px`)
+            .style('right', `3000px`)
             .style('top', `3000px`)
             ;
 
@@ -2053,29 +2058,48 @@ export default defineComponent({
     function marker_mousemove(event, d) {
         const [x, y] = d3.pointer(event, svg);
         
-        let s = '<table>';        
+        let s = '<table class="tooltip-table">';
         s += `
-            <tr><td><b>testcase id</b>   <td>${d.id}</tr>
-            <tr><td><b>timestamp</b>     <td>${tooltip_format_time(d.timestamp)}</tr>            
-            <tr><td><b>${y_variable.value}</b> <td><b>${brush_y_format.format(d.pv_value)} ${y_unit.value}</b></tr>
-            <tr><td><b>system</b>        <td>${d.system}</tr>
-            <tr><td><b>environment</b>     <td>${d.environment}</tr>`;
-
+            <tr><td><b>testcase id</b>          <td>${d.id}</tr>
+            <tr><td><b>timestamp</b>            <td>${tooltip_format_time(d.timestamp)}</tr>            
+            <tr><td><b>${y_variable.value}</b>  <td><b>${brush_y_format.format(d.pv_value)} ${y_unit.value}</b></tr>
+            <tr><td><b>system</b>               <td>${d.system}</tr>
+            <tr><td><b>environment</b>          <td>${d.environment}</tr>`;
+                        
         // Show all parameter values set on the data point
-        if (d.test_parameters.length > 0)
-            s += `<tr style="border-bottom: 1px solid black"><td colspan="100%"></tr>`;
-
         d.test_parameters.forEach(p => {            
-            s += `<tr><td><b>${p.name}</b>    <td>${p.value}</tr>`;            
-        })                
+            s += `<tr style="background-color: lightgrey"><td><b>${p.name}</b>    <td>${p.value}</tr>`;            
+        })
+
+        if (d.nodes)
+            s += `<tr><td><b>nodes</b>          <td>${d.nodes.join(", ")}</tr>`;
+        if (d.description)
+            s += `<tr><td><b>description</b>    <td>${d.description}</tr>`;
+        if (d.maintainers)
+            s += `<tr><td><b>maintainers</b>    <td>${d.maintainers.join(", ")}</tr>`;
+        if (d.tags)
+            s += `<tr><td><b>tags</b>           <td>${d.tags.join(", ")}</tr>`;
+        if (d.test_suite_branch)
+            s += `<tr><td><b>test_suite_branch</b>    <td>${d.test_suite_branch}</tr>`;
+        if (d.test_suite_version)
+            s += `<tr><td><b>test_suite_version</b>   <td>${d.test_suite_version}</tr>`;
+        if (d.test_suite_commit)
+            s += `<tr><td><b>test_suite_commit</b>    <td>${d.test_suite_commit}</tr>`;
+        if (d.git_link)
+            s += '<tr><td><b>git_link</b>             <td>(click data point to open in new tab)</tr>';
         
         s += '</table>';
 
+        //console.log('tooltip html', s);
         d3.select('.tooltip-text').html(s);
         
-        console.log('tooltip', x, y);
+        //console.log('tooltip', x, y);
+        const tooltip_width = 500;
+        const right = x - 20;
+        const left = right - tooltip_width;
         tooltip_div
-          .style('left', `${x-400}px`)
+          .style('left', `${left}px`)          
+          .style('width', `${tooltip_width}px`)
           .style('top', `${y-50}px`)
           ;
 
@@ -2084,6 +2108,11 @@ export default defineComponent({
           .style("stroke-width", 3)
           .style("opacity", 1)
           ;
+    }
+
+    function marker_mousedown(event, d) {
+        if (d.git_link)
+            window.open(d.git_link, "_blank");
     }
 
     onMounted(() => {
@@ -2136,6 +2165,7 @@ html, body{
   padding: 0;
   margin: 0;
   font: sans-serif;
+  font-size: 12pt;
 }
 
 /*
@@ -2180,7 +2210,7 @@ input[type="checkbox"]
   grid-row: 1;
   grid-column: 2;
   width: 1280px;
-  height: 750px;
+  height: 700px;
   margin-bottom: 0px;  
 }
 
@@ -2202,7 +2232,7 @@ input[type="checkbox"]
 
 #y-zoom {
   width: 80px;
-  height: 750px;
+  height: 700px;
   background-color: #fff;
 }
 
@@ -2215,9 +2245,13 @@ input[type="checkbox"]
     filter: drop-shadow(0px 0px 10px #b2b2b2);
 }
 
-.tooltip-text table {
+.tooltip-table {
     font-family: sans-serif;
     font-size: 14px;
+}
+
+.tooltip-table tr td {
+    padding: 2px;
 }
 
 /* Brush */
