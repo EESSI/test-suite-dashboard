@@ -2063,8 +2063,8 @@ export default defineComponent({
             <tr><td><b>testcase id</b>          <td>${d.id}</tr>
             <tr><td><b>timestamp</b>            <td>${tooltip_format_time(d.timestamp)}</tr>            
             <tr><td><b>${y_variable.value}</b>  <td><b>${brush_y_format.format(d.pv_value)} ${y_unit.value}</b></tr>
-            <tr><td><b>system</b>               <td>${d.system}</tr>
-            <tr><td><b>environment</b>          <td>${d.environment}</tr>`;
+            <tr style="background-color: lightgrey"><td><b>system</b>               <td>${d.system}</tr>
+            <tr style="background-color: lightgrey"><td><b>environment</b>          <td>${d.environment}</tr>`;
                         
         // Show all parameter values set on the data point
         d.test_parameters.forEach(p => {            
@@ -2247,7 +2247,11 @@ input[type="checkbox"]
 
 .tooltip-table {
     font-family: sans-serif;
-    font-size: 14px;
+    font-size: 14px;    
+}
+
+.tooltip-table tr {
+    vertical-align: top;
 }
 
 .tooltip-table tr td {
