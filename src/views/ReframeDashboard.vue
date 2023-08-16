@@ -2086,7 +2086,7 @@ export default defineComponent({
         if (d.test_suite_commit)
             s += `<tr><td><b>test_suite_commit</b>    <td>${d.test_suite_commit}</tr>`;
         if (d.git_link)
-            s += '<tr><td><b>git_link</b>             <td>(click data point to open in new tab)</tr>';
+            s += '<tr><td><b>git_link</b>             <td>(click data point to open gitlab in new tab)</tr>';
         
         s += '</table>';
 
@@ -2096,11 +2096,12 @@ export default defineComponent({
         //console.log('tooltip', x, y);
         const tooltip_width = 500;
         const right = x - 20;
-        const left = right - tooltip_width;
+        const left = right - tooltip_width;    
+
         tooltip_div
           .style('left', `${left}px`)          
           .style('width', `${tooltip_width}px`)
-          .style('top', `${y-50}px`)
+          .style('top', `${y-70}px`)
           ;
 
         d3.select(event.currentTarget)
