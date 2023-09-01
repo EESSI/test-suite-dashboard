@@ -1317,8 +1317,8 @@ export default defineComponent({
 
             x_axis = d3.axisBottom(x_scale)
                 //.ticks(PLOT_WIDTH / 80)
-                .tickSize(-GRAPH_HEIGHT)    // Vertical grid lines
-                .tickSizeOuter(0)
+                .tickSize(-GRAPH_HEIGHT)        // Vertical grid lines
+                //.tickSizeOuter(0)             // Enabling this causes black border opposite axes to not get rendered
                 .tickFormat(d => x_tick_format(d as Date))   // XXX work around typing issue
                 .tickPadding(10)
                 ;
@@ -1332,7 +1332,8 @@ export default defineComponent({
         }
 
         y_axis = d3.axisLeft(y_scale)
-            .tickSize(-GRAPH_WIDTH)     // Horizontal grid lines, including black border and top plot edges
+            .tickSize(-GRAPH_WIDTH)     // Horizontal grid lines
+            //.tickSizeOuter(0)
             .ticks(10, ",~r")
             ;
 
