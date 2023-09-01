@@ -321,12 +321,14 @@ export default defineComponent({
     const selected_parameter_values = ref(new Map<string,any>());
     const instructions = ref("");
 
-    const PLOT_WIDTH = 1200;    // Also see .chart and #-zoom
-    const PLOT_HEIGHT = 700;
+    // Plot is the full area of the SVG, including axes, ticks and labels, title and subtitle, legends.
+    // Graph is the actual graphical elements, i.e. lines or dots.
 
+    const PLOT_WIDTH = 1280;    // Should match .chart and #x/y-zoom
+    const PLOT_HEIGHT = 700;    // idem
     const PLOT_MARGIN_TOP = 50;
     const PLOT_MARGIN_BOTTOM = 40;
-    const PLOT_MARGIN_LEFT = 50;
+    const PLOT_MARGIN_LEFT = 100;
     const PLOT_MARGIN_RIGHT = 180;
 
     const GRAPH_WIDTH = PLOT_WIDTH - PLOT_MARGIN_LEFT - PLOT_MARGIN_RIGHT;
@@ -1315,7 +1317,7 @@ export default defineComponent({
 
             x_axis = d3.axisBottom(x_scale)
                 //.ticks(PLOT_WIDTH / 80)
-                .tickSize(-GRAPH_HEIGHT)    // Grid lines
+                .tickSize(-GRAPH_HEIGHT)    // Vertical grid lines
                 .tickSizeOuter(0)
                 .tickFormat(d => x_tick_format(d as Date))   // XXX work around typing issue
                 .tickPadding(10)
@@ -1325,12 +1327,12 @@ export default defineComponent({
         {
             // Categorical
             x_axis = d3.axisBottom(x_scale)
-                .tickSizeOuter(0)            
+                .tickSizeOuter(0)
                 ;      
         }
 
         y_axis = d3.axisLeft(y_scale)
-            .tickSize(-GRAPH_WIDTH)     // Grid lines
+            .tickSize(-GRAPH_WIDTH)     // Horizontal grid lines, including black border and top plot edges
             .ticks(10, ",~r")
             ;
 
@@ -1338,6 +1340,7 @@ export default defineComponent({
         y_axis.scale(y_scale);
 
         g_xaxis.call(x_axis);
+        //g_xaxis.style("visibility", "hidden");
         g_yaxis.call(y_axis);
 
         // Color and shape mapping
