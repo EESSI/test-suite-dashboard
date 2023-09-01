@@ -333,9 +333,10 @@ export default defineComponent({
     const GRAPH_HEIGHT = PLOT_HEIGHT - PLOT_MARGIN_BOTTOM - PLOT_MARGIN_TOP;
 
     // Well-defined (and fixed) colors per system node type and environment, for consistency and easy interpretation
-    const SYSTEM_TYPE_ORDER = ['snellius:thin', 'snellius:genoa', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
-    const SYSTEM_TYPE_COLORS = ['#377eb8', '#00cba1', '#984ea3', '#05a400', '#ff8000', '#e41a1c'];
-    // XXX handle colors for other types of data
+    // XXX remove snellius:thin when DB is updated to use snellius:rome only
+    const SYSTEM_TYPE_ORDER = ['snellius:thin', 'snellius:rome', 'snellius:genoa', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
+    const SYSTEM_TYPE_COLORS = ['#377eb8', '#377eb8', '#00cba1', '#984ea3', '#05a400', '#ff8000', '#e41a1c'];
+    // XXX handle colors for other types of data, not present in the list
 
     const ENVIRONMENT_TYPE_ORDER = ['eb-foss', 'eb-intel', 'eb-foss-mpi', 'eb-intel-mpi'];
     // XXX assumes we won't plot eb-foss and eb-foss-mpi in the same graph, as they use the same color
