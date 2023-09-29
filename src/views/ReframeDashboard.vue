@@ -166,17 +166,17 @@
                 </div>
 
                 <!-- available parameters are dynamic per test, possibly further reduced by filtering down to a subset -->
-                <div class="row" v-for="parameter in filtered_parameters" :key=parameter.key>
-                    <div class="col-4"><label class="mr-1">{{parameter.key}}</label></div>
+                <div class="row" v-for="[pname, pvalues] in occurring_parameter_values" :key=pname>
+                    <div class="col-4"><label class="mr-1">{{pname}}</label></div>
                     <div class="col-7">
-                        <select v-if="parameter.values.length > 1" class="custom-select custom-select-sm mr-2" 
-                            :value="selected_parameter_values.get(parameter.key)" @input="parameter_changed(parameter.key, $event.target.value)" >
-                            <option :value="''" v-if="parameter.values.length > 1">*</option>
-                            <option v-for="paramvalue in parameter.values" :key="paramvalue">{{paramvalue}}</option>
+                        <select v-if="pvalues.length > 1" class="custom-select custom-select-sm mr-2" 
+                            :value="selected_parameter_values.get(pname)" @input="parameter_changed(pname, $event.target.value)" >
+                            <option :value="''" v-if="pvalues.length > 1">*</option>
+                            <option v-for="paramvalue in pvalues" :key="paramvalue">{{paramvalue}}</option>
                         </select>
-                        <label v-else>{{parameter.values.length == 1 ? parameter.values[0] : ""}}</label>
+                        <label v-else>{{pvalues.length == 1 ? pvalues[0] : ""}}</label>
                     </div>
-                    <div class="col-1 pl-0"><label>({{parameter.values.length}})</label></div>
+                    <div class="col-1 pl-0"><label>({{pvalues.length}})</label></div>
                 </div>
             </div>
           </div>
@@ -1112,18 +1112,26 @@ export default defineComponent({
           y_unit.value = '(none)';
 
         // Gather which parameters are present in the filtered records and have a non-null value
+        let temp = new Map<string, any>();
         filtered_records.forEach(record => 
         {
             record.test_parameters.forEach(tp => {
                 if (tp.value != null) {
-                    if (occurring_parameter_values.has(tp.name))
-                      occurring_parameter_values.get(tp.name).add(tp.value);
+                    if (temp.has(tp.name))
+                      temp.get(tp.name).add(tp.value);
                     else
-                      occurring_parameter_values.set(tp.name, new Set([tp.value]));
+                      temp.set(tp.name, new Set([tp.value]));
                 }
             })
         });
+        occurring_parameter_values.clear();
+        temp.forEach((pvalues,pname) => {
+          occurring_parameter_values.set(pname, Array.from(pvalues));
+        });
         console.log('occurring_parameter_values', occurring_parameter_values);
+        // XXX we currently cause selection of a filter to reduce the number of
+        // values for that parameter to 1, causing the dropbox to turn into
+        // a static label :-)
 
         console.log('unfiltered_parameters', unfiltered_parameters.value);
         let fp = [];
@@ -2175,7 +2183,7 @@ export default defineComponent({
       systems,
       environments,
       variables,
-      unfiltered_parameters, filtered_parameters,
+      unfiltered_parameters, filtered_parameters, occurring_parameter_values,
       group,
       test,
       fetched_records,
