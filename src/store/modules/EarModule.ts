@@ -11,6 +11,7 @@ interface ApplicationInfo {
   consumption_equivalents: ConsumptionEquivalentsInfo[], 
   job_id: number, 
   step_id: number,
+  start_time: number,
   policy: string, 
   procs: number, 
   threshold: number, 
