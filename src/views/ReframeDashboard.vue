@@ -7,7 +7,7 @@
       <div class="d-flex flex-column justify-content-start flex-grow-1 w-100 col-3 m-0 p-0">
 
           <div class="d-flex card row shadow m-0 mr-1 p-1">
-              <button class="btn btn-sm flex-grow-0 w-0 m-0" :class="[fetchingData ? 'btn-danger' : 'btn-success']" :disabled="fetchingData">{{ fetchingData ? "Fetching data..." : "Idle" }}</button>
+              <button class="btn btn-sm flex-grow-0 w-0 m-0" :class="[fetching_data ? 'btn-danger' : 'btn-success']" :disabled="fetching_data">{{ fetching_data ? "Fetching data..." : "Idle" }}</button>
           </div>
 
           <div class="d-flex card row shadow m-0 mr-1 p-1">
@@ -23,9 +23,9 @@
                 <img v-if="instructions == 'records'" class="icon" src="@/assets/instructions128active.png"/>
                 <img v-else class="icon" src="@/assets/instructions128.png"/>
             </div>
-            <div v-if="!fetchingData" class="container">
+            <div v-if="!fetching_data" class="container">
               <div class="row justify-content-center">
-                <label class="mr-1 p-0 mb-0 mt-1">{{store.state.reframe.currentRecords.length}} records retrieved for selected group+test combination</label>
+                <label class="mr-1 p-0 mb-0 mt-1">{{fetched_records.length}} records retrieved for selected group+test combination</label>
               </div>
               <div class="row justify-content-center">
                 <label class="mr-1 p-0 mb-0 mt-0">{{num_matching_records}} records match Y variable "{{y_variable}}"</label>
@@ -50,7 +50,7 @@
                 <div class="row">
                     <div class="col-4"><label class="mr-1">Group</label></div>
                     <div class="col-7">
-                        <select class="custom-select custom-select-sm mr-2 mr-2" v-model="group" @change="groupChanged">
+                        <select class="custom-select custom-select-sm mr-2 mr-2" v-model="group" @change="group_changed">
                             <option :value="null" disabled>Select a group...</option>
                             <option v-for="item in groups" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
                         </select>
@@ -82,10 +82,10 @@
                         <option value="timestamp">Time</option>
                         <option value="system">System ({{systems.length}})</option>
                         <option value="environment">Environment ({{environments.length}})</option>
-                        <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
+                        <option v-for="item in unfiltered_parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
                       </select>
                     </div>
-                    <div class="col-1 pl-0"><label>({{3+parameters.length}})</label></div>
+                    <div class="col-1 pl-0"><label>({{3+unfiltered_parameters.length}})</label></div>
                 </div>
 
                 <div class="row">
@@ -115,7 +115,7 @@
                         <option :value="null">(unspecified)</option>
                         <option value="system">System ({{systems.length}})</option>
                         <option value="environment">Environment ({{environments.length}})</option>
-                        <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
+                        <option v-for="item in unfiltered_parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
                       </select>
                     </div>
                 </div>
@@ -127,7 +127,7 @@
                         <option :value="null">(unspecified)</option>
                         <option value="system">System ({{systems.length}})</option>
                         <option value="environment">Environment ({{environments.length}})</option>
-                        <option v-for="item in parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
+                        <option v-for="item in unfiltered_parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
                       </select>
                     </div>
                 </div>
@@ -169,8 +169,8 @@
                 <div class="row" v-for="parameter in filtered_parameters" :key=parameter.key>
                     <div class="col-4"><label class="mr-1">{{parameter.key}}</label></div>
                     <div class="col-7">
-                        <select v-if="parameter.values.length > 1" class="custom-select custom-select-sm mr-2" @change="update_plot"
-                            :value="selected_parameter_values.get(parameter.key)" @input="selected_parameter_values.set(parameter.key, $event.target.value)" >
+                        <select v-if="parameter.values.length > 1" class="custom-select custom-select-sm mr-2" 
+                            :value="selected_parameter_values.get(parameter.key)" @input="parameter_changed(parameter.key, $event.target.value)" >
                             <option :value="''" v-if="parameter.values.length > 1">*</option>
                             <option v-for="paramvalue in parameter.values" :key="paramvalue">{{paramvalue}}</option>
                         </select>
@@ -293,18 +293,18 @@ export default defineComponent({
 
   setup(){
     const store = useStore()
-    const fetchingData = computed(()=>store.state.reframe.fetchingData)
+    const fetching_data = computed(()=>store.state.reframe.fetchingData)
     const groups : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.groups)
     const tests : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.tests)
     const systems : ComputedRef<Array<string>> = computed(()=>store.state.reframe.systems)
     const environments : ComputedRef<Array<string>> = computed(()=>store.state.reframe.environments)
     const variables : ComputedRef<Array<string>> = computed(()=>store.state.reframe.variables)
-    // The set of parameters that occurs at least once in *a* record (so some records might not have all of these parameters) 
-    const parameters : ComputedRef<Array<Parameter>> = computed(()=>store.state.reframe.parameters)
+    // The set of parameters that occurs in at least one record, including the values occurring for them. 
+    // Some records might not have all of these parameters set. 
+    const unfiltered_parameters : ComputedRef<Array<Parameter>> = computed(()=>store.state.reframe.parameters)
     // The set of parameters that occurs at least once in *a filtered* record (so some filtered records might not have all of these parameters)
     const filtered_parameters = ref([]);
-    const currentQuery = computed(()=>store.state.reframe.currentQuery)
-    const currentRecords : ComputedRef<Array<Record>> = computed(()=>store.state.reframe.currentRecords)
+    const fetched_records : ComputedRef<Array<Record>> = computed(()=>store.state.reframe.currentRecords)
     const num_matching_records = ref(0);
     const num_filtered_records = ref(0);
     const num_ignored_records = ref(0);
@@ -416,13 +416,13 @@ export default defineComponent({
       update_plot();
     }
 
-    function groupChanged() {
+    function group_changed() {
       store.dispatch(`reframe/get_tests`, {'group':group.value})
       test.value = '';
       clearPlot();
     }
 
-    function testChanged() {      
+    function test_changed() {      
       // get updated records data
       store.dispatch(`reframe/get_parameters`, {'group':group.value, 'test': test.value})
       .then(()=>{
@@ -433,7 +433,7 @@ export default defineComponent({
             // This makes it easier to use those values for plotting, not having to 
             // access the subrecords they're in.
 
-            currentRecords.value.forEach(r => {
+            fetched_records.value.forEach(r => {
                 r.performance_variables.forEach(pv => {
                     r["pv_"+pv.name] = pv.value;
                 });
@@ -470,8 +470,9 @@ export default defineComponent({
             });
 
             // Test parameter selections
+            // A value of '' means any value (i.e. '*' in the UI)
             selected_parameter_values.value.clear();
-            parameters.value.forEach(parameter => {
+            unfiltered_parameters.value.forEach(parameter => {
               selected_parameter_values.value.set(parameter.key, toRaw(parameter.values));
               if (parameter.values.length > 1)
               {
@@ -480,7 +481,7 @@ export default defineComponent({
               }
               else if (parameter.values.length == 1)
               {
-                // Select only entry
+                // Select one entry (first)
                 selected_parameter_values.value.set(parameter.key, parameter.values[0]);
               }
               else
@@ -1025,11 +1026,11 @@ export default defineComponent({
         console.log('filter_data()')
 
         // Keep only records for the selected Y value
-        console.log(`filtering ${currentRecords.value.length} records on variable "${y_variable.value}"`)
-        console.log(currentRecords)
+        console.log(`filtering ${fetched_records.value.length} records on variable "${y_variable.value}"`)
+        console.log(fetched_records)
 
         let matching_records = [];
-        currentRecords.value.forEach((r) => {
+        fetched_records.value.forEach((r) => {
             r.performance_variables.every((pv) => {
                 if (pv.name == y_variable.value) {
                     // Propagate Y value on to record, for use during plotting
@@ -1116,9 +1117,9 @@ export default defineComponent({
         occurring_parameters = Array.from(params_present).sort();
         console.log('occurring_parameters', occurring_parameters);
 
-        console.log('parameters', parameters.value);
+        console.log('unfiltered_parameters', unfiltered_parameters.value);
         let fp = [];
-        parameters.value.forEach(p => {
+        unfiltered_parameters.value.forEach(p => {
             if (occurring_parameters.includes(p.key))
                 fp.push(p);
         });
@@ -1976,6 +1977,17 @@ export default defineComponent({
             ;
     }
 
+    function parameter_changed(param_name, param_value)
+    {
+        console.log(`param ${param_name} changed to ${param_value}`);
+        console.log('selected_parameter_values:');
+        console.log(selected_parameter_values.value);
+        selected_parameter_values.value.set(param_name, param_value);
+        // XXX update other free filters if needed
+        filter_data();
+        update_plot();
+    }
+
     function toggle_y_logscale()
     {
         y_logscale.value = !y_logscale.value;
@@ -2149,22 +2161,22 @@ export default defineComponent({
 
     return {
       store,
-      fetchingData,
-      groups,
-      tests,
+      fetching_data,
+      groups, tests, 
       systems,
       environments,
       variables,
-      parameters, filtered_parameters,
+      unfiltered_parameters, filtered_parameters,
       group,
       test,
+      fetched_records,
       system, environment,
       x_variable,
       y_variable, y_unit,
       color_variable, shape_variable,
       y_logscale, y_boxplot, 
       toggle_y_logscale, toggle_y_boxplot,
-      groupChanged, testChanged,
+      group_changed, test_changed, parameter_changed,
       setup_plot,
       update_plot,
       selected_parameter_values,
