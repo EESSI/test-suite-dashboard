@@ -36,7 +36,7 @@
               <div class="row justify-content-center">
                 <label class="mr-1 p-0 mb-0 mt-0" :style="{color: num_filtered_records == 0 ? 'red' : 'black'}">{{num_filtered_records}} records left after filtering</label>
               </div>
-              <div class="row justify-content-center"><label>&nbsp;</label></div>
+              <div class="row justify-content-center"><label><p/></label></div>
             </div>
           </div>
 
@@ -406,8 +406,20 @@ export default defineComponent({
     let color_categories = [];
     let shape_categories = [];
 
+    function clearPlot() {
+      store.dispatch(`reframe/clear_records`)
+      num_matching_records.value = num_ignored_records.value = num_filtered_records.value = 0;
+      filtered_records = [];
+      filtered_parameters.value = [];
+      color_categories = [];
+      shape_categories = [];
+      update_plot();
+    }
+
     function groupChanged() {
       store.dispatch(`reframe/get_tests`, {'group':group.value})
+      test.value = '';
+      clearPlot();
     }
 
     function testChanged() {      

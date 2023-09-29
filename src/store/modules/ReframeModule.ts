@@ -272,6 +272,12 @@ export default {
           .finally(()=>{
             commit('SET_FETCHING_DATA', false)
           })
+      },
+      clear_records({commit,dispatch}){
+        commit('SET_CURRENT_RECORDS', [])
+        commit('SET_SYSTEMS', [])
+        commit('SET_ENVIRONMENTS', [])
+        commit('SET_VARIABLES', [])
       }
     },
 }
