@@ -1030,13 +1030,15 @@ export default defineComponent({
 
         let matching_records = [];
         currentRecords.value.forEach((r) => {
-            r.performance_variables.forEach((pv) => {
+            r.performance_variables.every((pv) => {
                 if (pv.name == y_variable.value) {
                     // Propagate Y value on to record, for use during plotting
                     r.pv_value = pv.value;
                     r.pv_unit = pv.unit;
                     matching_records.push(r);
+                    return false;
                 }
+                return true;
             })
         });
 
@@ -1101,6 +1103,7 @@ export default defineComponent({
           y_unit.value = '(none)';
 
         // Check which parameters are present in the filtered records and have a non-null value
+        // XXX is the non-null test correct?
         let params_present = new Set();
         filtered_records.forEach(record => 
         {
