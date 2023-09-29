@@ -1842,7 +1842,7 @@ export default defineComponent({
 
         // Color and shape legend caption
         let color_legend_variable = color_variable.value;
-        if (color_variable.value)
+        if (color_variable.value && !y_boxplot.value)
         {
             if (color_variable.value == "system")
                 color_legend_variable = "System";
@@ -1854,7 +1854,7 @@ export default defineComponent({
         }
 
         let shape_legend_variable = shape_variable.value;
-        if (shape_variable.value)
+        if (shape_variable.value && !y_boxplot.value)
         {
             if (shape_variable.value == "system")
                 shape_legend_variable = "System";
