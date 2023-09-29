@@ -31,11 +31,12 @@
                 <label class="mr-1 p-0 mb-0 mt-0">{{num_matching_records}} records match Y variable "{{y_variable}}"</label>
               </div>
               <div class="row justify-content-center">
-                <label class="mr-1 p-0 mb-0 mt-0">{{num_filtered_records}} records left after filtering</label>
+                <label class="mr-1 p-0 mt-0" style="color: red">{{num_ignored_records > 0 ? `${num_ignored_records} records with a null/NaN value ignored`: ""}}</label>
               </div>
               <div class="row justify-content-center">
-                <label class="mr-1 p-0 mt-0" style="color: red">{{num_ignored_records > 0 ? `(${num_ignored_records} records with a null/NaN value ignored)` : "&nbsp;"}}</label>
+                <label class="mr-1 p-0 mb-0 mt-0" :style="{color: num_filtered_records == 0 ? 'red' : 'black'}">{{num_filtered_records}} records left after filtering</label>
               </div>
+              <div class="row justify-content-center"><label>&nbsp;</label></div>
             </div>
           </div>
 
@@ -1082,7 +1083,10 @@ export default defineComponent({
         num_ignored_records.value = matching_records2.length - filtered_records.length;
 
         // Determine value unit by looking at the first filtered record (assumes unit is consistent over all records)
-        y_unit.value = filtered_records[0].pv_unit;
+        if (num_filtered_records.value)
+          y_unit.value = filtered_records[0].pv_unit;
+        else
+          y_unit.value = '(none)';
 
         // Check which parameters are present in the filtered records and have a non-null value
         let params_present = new Set();
