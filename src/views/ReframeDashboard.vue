@@ -59,7 +59,7 @@
                 <div class="row">
                     <div class="col-4"><label class="mr-1">Test</label></div>
                     <div class="col-7">
-                        <select class="custom-select custom-select-sm mr-2" v-model="test" @change="testChanged">
+                        <select class="custom-select custom-select-sm mr-2" v-model="test" @change="test_changed">
                             <option :value="null" disabled>Select a test...</option>
                             <option v-for="item in tests" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
                         </select>
@@ -293,18 +293,19 @@ export default defineComponent({
 
   setup(){
     const store = useStore()
-    const fetching_data = computed(()=>store.state.reframe.fetchingData)
     const groups : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.groups)
     const tests : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.tests)
+    const fetching_data = computed(()=>store.state.reframe.fetchingData)
+    const fetched_records : ComputedRef<Array<Record>> = computed(()=>store.state.reframe.currentRecords)
     const systems : ComputedRef<Array<string>> = computed(()=>store.state.reframe.systems)
     const environments : ComputedRef<Array<string>> = computed(()=>store.state.reframe.environments)
     const variables : ComputedRef<Array<string>> = computed(()=>store.state.reframe.variables)
     // The set of parameters that occurs in at least one record, including the values occurring for them. 
     // Some records might not have all of these parameters set. 
     const unfiltered_parameters : ComputedRef<Array<Parameter>> = computed(()=>store.state.reframe.parameters)
-    // The set of parameters that occurs at least once in *a filtered* record (so some filtered records might not have all of these parameters)
+    // The set of parameters that occurs at least once in *a filtered* record.
+    // Some filtered records might not have all of these parameters set.
     const filtered_parameters = ref([]);
-    const fetched_records : ComputedRef<Array<Record>> = computed(()=>store.state.reframe.currentRecords)
     const num_matching_records = ref(0);
     const num_filtered_records = ref(0);
     const num_ignored_records = ref(0);
@@ -357,7 +358,8 @@ export default defineComponent({
     let title = "", subtitle = "";
 
     let filtered_records = [];
-    let occurring_parameters = [];
+    // Parameters actually occurring in the filtered records, including their values
+    let occurring_parameter_values = new Map<string,any>();
 
     let overall_time_extent = [0,0];
     let overall_x_categories = [];
@@ -429,6 +431,8 @@ export default defineComponent({
         store.dispatch(`reframe/get_record_aggregation`, {'group':group.value, 'test': test.value}) 
           .then(()=>{
 
+            console.log(`fetched ${fetched_records.value.length} records`);
+
             // Propagate performance variables and test parameters onto their records.
             // This makes it easier to use those values for plotting, not having to 
             // access the subrecords they're in.
@@ -469,7 +473,7 @@ export default defineComponent({
                 return true;
             });
 
-            // Test parameter selections
+            // Set up test parameter selections
             // A value of '' means any value (i.e. '*' in the UI)
             selected_parameter_values.value.clear();
             unfiltered_parameters.value.forEach(parameter => {
@@ -1026,8 +1030,9 @@ export default defineComponent({
         console.log('filter_data()')
 
         // Keep only records for the selected Y value
+        console.log('FETCHED', fetched_records.value)
         console.log(`filtering ${fetched_records.value.length} records on variable "${y_variable.value}"`)
-        console.log(fetched_records)
+        
 
         let matching_records = [];
         fetched_records.value.forEach((r) => {
@@ -1093,6 +1098,9 @@ export default defineComponent({
         console.log(`${filtered_records.length} records left with non-null/non-NaN pv_value`);
         console.log(filtered_records);
 
+        // At this point we have a subset of records left, due to the selected filters having
+        // been aplied above, and records with null/NaN values left out
+
         num_matching_records.value = matching_records.length;
         num_filtered_records.value = filtered_records.length;
         num_ignored_records.value = matching_records2.length - filtered_records.length;
@@ -1103,24 +1111,24 @@ export default defineComponent({
         else
           y_unit.value = '(none)';
 
-        // Check which parameters are present in the filtered records and have a non-null value
-        // XXX is the non-null test correct?
-        let params_present = new Set();
+        // Gather which parameters are present in the filtered records and have a non-null value
         filtered_records.forEach(record => 
         {
             record.test_parameters.forEach(tp => {
-                if (tp.value)
-                    params_present.add(tp.name);
+                if (tp.value != null) {
+                    if (occurring_parameter_values.has(tp.name))
+                      occurring_parameter_values.get(tp.name).add(tp.value);
+                    else
+                      occurring_parameter_values.set(tp.name, new Set([tp.value]));
+                }
             })
         });
-
-        occurring_parameters = Array.from(params_present).sort();
-        console.log('occurring_parameters', occurring_parameters);
+        console.log('occurring_parameter_values', occurring_parameter_values);
 
         console.log('unfiltered_parameters', unfiltered_parameters.value);
         let fp = [];
         unfiltered_parameters.value.forEach(p => {
-            if (occurring_parameters.includes(p.key))
+            if (occurring_parameter_values.has(p.key))
                 fp.push(p);
         });
         filtered_parameters.value = fp;
@@ -1410,7 +1418,8 @@ export default defineComponent({
             // Each set of points for a specific (system, environment) pair will become a line.
             // Group records by system and environment, plus any parameters on the data points
             let keys = [r => r.system, r => r.environment];
-            occurring_parameters.forEach(function(pname) {
+            let params = Array.from(occurring_parameter_values.keys());
+            params.forEach(function(pname) {
                 keys.push(r => r.test_parameters.find(e => e.name == pname).value);
             });
 
