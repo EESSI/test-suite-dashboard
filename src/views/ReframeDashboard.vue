@@ -1132,6 +1132,8 @@ export default defineComponent({
         // XXX we currently cause selection of a filter to reduce the number of
         // values for that parameter to 1, causing the dropbox to turn into
         // a static label :-)
+        // Perhaps just flag parameter values not present in the full retrieved set
+        // of records as '(value)'
 
         console.log('unfiltered_parameters', unfiltered_parameters.value);
         let fp = [];
