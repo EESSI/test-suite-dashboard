@@ -166,17 +166,21 @@
                 </div>
 
                 <!-- available parameters are dynamic per test, possibly further reduced by filtering down to a subset -->
-                <div class="row" v-for="[pname, pvalues] in occurring_parameter_values" :key=pname>
-                    <div class="col-4"><label class="mr-1">{{pname}}</label></div>
+                <div class="row" v-for="parameter in unfiltered_parameters" :key=parameter.key>
+                    <div class="col-4"><label class="mr-1">{{parameter.key}}</label></div>
                     <div class="col-7">
-                        <select v-if="pvalues.length > 1" class="custom-select custom-select-sm mr-2" 
-                            :value="selected_parameter_values.get(pname)" @input="parameter_changed(pname, $event.target.value)" >
-                            <option :value="''" v-if="pvalues.length > 1">*</option>
-                            <option v-for="paramvalue in pvalues" :key="paramvalue">{{paramvalue}}</option>
+                        <select v-if="parameter.values.length > 1" class="custom-select custom-select-sm mr-2" 
+                            :value="selected_parameter_values.get(parameter.key)" @input="parameter_changed(parameter.key, $event.target.value)" >
+                            <option :value="''" v-if="parameter.values.length > 1">*</option>
+                            <!-- <option v-for="paramvalue in parameter.values" :key="paramvalue" :value="paramvalue">{{
+                              occurring_parameter_values.has(parameter.key) && occurring_parameter_values.get(parameter.key).includes(paramvalue)
+                              ? `${paramvalue}` : `(${paramvalue})` 
+                            }}</option> -->
+                            <option v-for="paramvalue in parameter.values" :key="paramvalue" :value="paramvalue">{{paramvalue}}</option>
                         </select>
-                        <label v-else>{{pvalues.length == 1 ? pvalues[0] : ""}}</label>
+                        <label v-else>{{parameter.values.length == 1 ? parameter.values[0] : ""}}</label>
                     </div>
-                    <div class="col-1 pl-0"><label>({{pvalues.length}})</label></div>
+                    <div class="col-1 pl-0"><label>({{parameter.values.length}})</label></div>
                 </div>
             </div>
           </div>
@@ -1276,13 +1280,14 @@ export default defineComponent({
             title += ` • ${toRaw(environment.value)}`;
 
         if (selected_parameter_values.value)
-        {
-            Object.keys(selected_parameter_values.value).forEach(param_name => {
-              const param_value = selected_parameter_values.value[param_name];
-              if (param_value != '') {
-                title += ` • ${toRaw(param_name)}=${toRaw(param_value)}`;
-              }
-            });
+        { 
+          console.log('TITLE', selected_parameter_values.value);
+          for (let [param_name, param_value] of selected_parameter_values.value) 
+          {
+            if (param_value != '') {
+              title += ` • ${toRaw(param_name)}=${toRaw(param_value)}`;
+            }
+          }
         }
 
         subtitle = `${y_variable.value} (${y_unit.value})`;
