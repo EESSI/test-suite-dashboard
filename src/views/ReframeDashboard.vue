@@ -2056,6 +2056,7 @@ export default defineComponent({
     {
         y_logscale.value = !y_logscale.value;
         y_zero.value = false;
+        reset_x_zoom();
         reset_y_zoom();
         update_plot();
     }
@@ -2063,6 +2064,7 @@ export default defineComponent({
     function toggle_y_zero()
     {
         y_zero.value = !y_zero.value;
+        reset_x_zoom();
         reset_y_zoom();
         update_plot();
     }
@@ -2070,6 +2072,7 @@ export default defineComponent({
     function toggle_y_nice()
     {
         y_nice.value = !y_nice.value;
+        reset_x_zoom();
         reset_y_zoom();
         update_plot();
     }
