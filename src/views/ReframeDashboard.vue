@@ -98,16 +98,6 @@
                     <div class="col-1 pl-0"><label>({{variables.length}})</label></div>
                 </div>
 
-                <div class="row m-1">
-                    <div class="col-4">&nbsp;</div>
-                    <div class="col-7 align-items-start">
-                        <div class="row m-0 p-0">
-                            <div :class="{ 'toggle-button-active' : y_logscale }" class="ml-0 toggle-button" @click.stop="toggle_y_logscale">Log scale</div>
-                            <div v-if="x_variable != 'timestamp'" :class="{ 'toggle-button-active' : y_boxplot }" class="ml-1 toggle-button" @click.stop="toggle_y_boxplot">Box plot</div>
-                        </div>
-                    </div>
-                </div>
-
                 <div class="row">
                     <div class="col-4"><label class="mr-1">Color</label></div>
                     <div class="col-7">
@@ -131,6 +121,24 @@
                       </select>
                     </div>
                 </div>
+
+                <div class="row m-1">
+                    <div class="d-flex col-12 justify-content-center">
+                        <div class="row m-0 p-0">
+
+                             <div :class="{ 'toggle-button-active' : y_nice }" class="ml-1 toggle-button" @click.stop="toggle_y_nice">Nice</div>
+
+                             <div v-if="y_logscale" class="ml-1 disabled-button">&nbsp;</div>
+                             <div v-else :class="{ 'toggle-button-active' : y_zero }" class="ml-1 toggle-button" @click.stop="toggle_y_zero">Zero</div>
+
+                             <div v-if="x_variable == 'timestamp'" class="ml-1 disabled-button">&nbsp;</div>
+                             <div v-else :class="{ 'toggle-button-active' : y_boxplot }" class="ml-1 toggle-button" @click.stop="toggle_y_boxplot">Box plot</div>
+
+                             <div :class="{ 'toggle-button-active' : y_logscale }" class="ml-1 toggle-button" @click.stop="toggle_y_logscale">Log</div>
+                      </div>
+                    </div>
+                </div>
+
             </div>
           </div>
 
@@ -216,7 +224,11 @@
 
                         <p><b>Y</b> determines the variable that is plotted on the Y axis. The values available are determined by the test data points that are loaded. Note that within the same group+test set the number of data points plotted can be different depending on the Y value chosen.</p>
 
-                        <p>The <b>Log scale</b> option can be enabled to use a logarithmic scale in Y instead of a linear one.</p>
+                        <p>The <b>Log</b> option can be enabled to use a logarithmic scale in Y instead of a linear one.</p>
+
+                        <p>The <b>Nice</b> option is enabled by default and expands the Y value range shown to nice round numbers. When disabled, the actual value range covers the actual data range (but also see Zero below).</p>
+
+                        <p>The <b>Zero</b> option can be enabled to force the minimum value shown on the Y axis to be zero. Note that enabling logarithmic scale will disable the zero option.</p> 
 
                         <p>When an X value other than Time is selected the option <b>Box plot</b> can be used to show overall data point statistics instead of the individual points, in the form of minimum-Q1-median-Q3-maximum.</p>
 
@@ -321,6 +333,8 @@ export default defineComponent({
     const y_unit = ref('');
     const x_variable = ref('timestamp')
     const y_logscale = ref(false)
+    const y_zero = ref(false)
+    const y_nice = ref(true)
     const y_boxplot = ref(false)
     const color_variable = ref('system')
     const shape_variable = ref('environment')
@@ -1010,13 +1024,16 @@ export default defineComponent({
         full_y_domain = y_domain = overall_value_extent;
         y_type = y_logscale.value ? d3.scaleLog : d3.scaleLinear;
 
-        // nice() isn't always "nicer" when using d3.scaleLog (e.g. lots of unused domain space), 
-        // but it can also be much worse when not using nice(), so we always use nice()...
-        y_scale = y_type(y_domain, y_range).nice();
-        //if (!y_logscale.value)
-            //y_scale = y_scale.nice();
+        if (!y_logscale.value && y_zero.value)
+            y_domain[0] = Math.min(y_domain[0], 0.0);
 
-        console.log('y: domain ', y_domain, 'range ', y_range);
+        // nice() isn't always "nicer" when using d3.scaleLog (e.g. lots of unused domain space), 
+        // but it can also be much worse when not using nice(), so we have it enabled by default
+        y_scale = y_type(y_domain, y_range);
+        if (y_nice.value)
+            y_scale = y_scale.nice();
+
+        console.log('y: domain ', y_domain, 'range ', y_range, 'zero?', y_zero.value, 'nice?', y_nice.value);
 
         y_axis.scale(y_scale);
         g_yaxis.call(y_axis);        
@@ -1337,14 +1354,17 @@ export default defineComponent({
         }
 
         full_y_domain = y_domain = overall_value_extent;
-        console.log('y: domain ', y_domain, 'range ', y_range);
+        if (y_zero.value)
+            full_y_domain[0] = y_domain[0] = Math.min(y_domain[0], 0.0);
+
+        console.log('y: domain ', y_domain, 'range ', y_range, 'y_zero?', y_zero.value, 'nice?', y_nice.value);
 
         y_type = y_logscale.value ? d3.scaleLog : d3.scaleLinear;
         // nice() isn't always "nicer" when using d3.scaleLog (e.g. lots of unused domain space), 
-        // but it can also be much worse when not using nice(), so we always use nice()...
-        y_scale = y_type(y_domain, y_range).nice();
-        //if (!y_logscale.value)
-            //y_scale = y_scale.nice();
+        // but it can also be much worse when not using nice(), so we have it enabled by default
+        y_scale = y_type(y_domain, y_range);
+        if (y_nice.value)
+            y_scale = y_scale.nice();
 
         brush_y_scale = y_type(full_y_domain, y_range).nice();        
         brush_y_low_label.text(brush_y_format.format(brush_y_scale.domain()[0]));
@@ -2015,6 +2035,19 @@ export default defineComponent({
     function toggle_y_logscale()
     {
         y_logscale.value = !y_logscale.value;
+        y_zero.value = false;
+        update_plot();
+    }
+
+    function toggle_y_zero()
+    {
+        y_zero.value = !y_zero.value;
+        update_plot();
+    }
+
+    function toggle_y_nice()
+    {
+        y_nice.value = !y_nice.value;
         update_plot();
     }
 
@@ -2198,8 +2231,8 @@ export default defineComponent({
       x_variable,
       y_variable, y_unit,
       color_variable, shape_variable,
-      y_logscale, y_boxplot, 
-      toggle_y_logscale, toggle_y_boxplot,
+      y_logscale, y_zero, y_nice, y_boxplot, 
+      toggle_y_logscale, toggle_y_zero, toggle_y_nice, toggle_y_boxplot,
       group_changed, test_changed, parameter_changed,
       setup_plot,
       update_plot,
@@ -2347,8 +2380,24 @@ rect.selection {
 
 /* Toggle button */
 
+.disabled-button {
+  max-width: 90px;
+  max-height: 24px;
+  width: 100px;
+  height: 24px;
+  border-radius: 5px;  
+  background-color: #eee;
+  display: inline-block;
+  line-height: 24px;
+  text-align: center;
+  -webkit-user-select: none; /* Safari */        
+  -moz-user-select: none; /* Firefox */
+  -ms-user-select: none; /* IE10+/Edge */
+  user-select: none; /* Standard */  
+}
+
 .toggle-button {
-  max-width: 100px;
+  max-width: 90px;
   max-height: 24px;
   width: 100px;
   height: 24px;
