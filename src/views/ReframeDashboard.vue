@@ -367,7 +367,7 @@ export default defineComponent({
 
     const SYMBOL_SIZE = 60; // Area in square pixels
     // d3.symbolTimes
-    const SYMBOL_ORDER = [d3.symbolCircle, d3.symbolTriangle, d3.symbolSquare, d3.symbolDiamond, d3.symbolCross, d3.symbolStar, d3.symbolAsterisk, d3.symbolWye];
+    const SYMBOL_ORDER = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolSquare, d3.symbolDiamond, d3.symbolStar, d3.symbolAsterisk, d3.symbolWye];
 
     // Duplicated in ReframeModule.ts, for consistency
     // XXX use parameter type info from record instead of hard-coding
