@@ -407,6 +407,8 @@ export default defineComponent({
     let y_scale = y_type([0,1], y_range);
     let brush_x_scale = x_type([0,1], x_range_time);
     let brush_y_scale = y_type([0,1], y_range);
+    let brush_x = null, brush_y = null;
+    let g_brush_x = null, g_brush_y = null;
 
     let svg = null;
     let x_axis = null, y_axis = null;
@@ -433,6 +435,8 @@ export default defineComponent({
       filtered_parameters.value = [];
       color_categories = [];
       shape_categories = [];
+      reset_x_zoom();
+      reset_y_zoom();
       update_plot();
     }
 
@@ -509,6 +513,9 @@ export default defineComponent({
               else
                 console.warn(`Parameter ${parameter.key} does not list any values`)
             });
+
+            reset_x_zoom();
+            reset_y_zoom();
 
             // Update the plot
             update_plot();
@@ -755,7 +762,7 @@ export default defineComponent({
             .attr("shape-rendering", "crispEdges")
             ;
 
-        const brush = d3.brushX()        
+        brush_x = d3.brushX()
             .extent([[PLOT_MARGIN_LEFT, margin_top], [PLOT_WIDTH - PLOT_MARGIN_RIGHT, margin_top+bar_height]])        
             .on("brush", function(event) {
                 console.log('X brush brush()', 'type', event.type, 'selection', event.selection, 'sourceEvent', event.sourceEvent, 'mode', event.mode);
@@ -785,13 +792,13 @@ export default defineComponent({
                 svg.node().dispatchEvent(new CustomEvent("input"));
             });
 
-        const g_brush = svg.append("g")
+        g_brush_x = svg.append("g")
             .attr("class", "brush")
-            .call(brush)
+            .call(brush_x)
             ;
 
         // labels
-        brush_x_left_label = g_brush.append('text')
+        brush_x_left_label = g_brush_x.append('text')
             .attr('id', 'left_label')
             .attr('x', 0)
             .attr('y', margin_top+bar_height + 13)
@@ -799,7 +806,7 @@ export default defineComponent({
             .attr("text-anchor", "middle")
             ;
 
-        brush_x_right_label = g_brush.append('text')
+        brush_x_right_label = g_brush_x.append('text')
             .attr('id', 'right_label')
             .attr('x', 0)
             .attr('y', margin_top+bar_height + 25)
@@ -829,7 +836,7 @@ export default defineComponent({
                 `;
         }
 
-        let handle = g_brush.selectAll(".handle--custom")
+        let handle = g_brush_x.selectAll(".handle--custom")
             .data([{type: "w"}, {type: "e"}])
             .join("path")
                 .attr("class", "handle--custom")
@@ -839,14 +846,14 @@ export default defineComponent({
                 .attr("shape-rendering", "crispEdges")
                 .attr("d", brushResizePath);        
         
-        g_brush.selectAll(".overlay")
+        g_brush_x.selectAll(".overlay")
             .each(function(d) {
                 // @ts-ignore
                 d.type = "selection"; 
             })
             .on("mousedown touchstart", function (event) {
                 // Clicking outside current selection will select the full range                
-                g_brush.call(brush.move, [PLOT_MARGIN_LEFT, PLOT_WIDTH-PLOT_MARGIN_RIGHT]);
+                g_brush_x.call(brush_x.move, [PLOT_MARGIN_LEFT, PLOT_WIDTH-PLOT_MARGIN_RIGHT]);
                 // @ts-ignore
                 //d3.select(this.parentNode).call(brush.move, [PLOT_MARGIN_LEFT, PLOT_WIDTH-PLOT_MARGIN_RIGHT]);
                 reset_x_zoom();
@@ -855,7 +862,7 @@ export default defineComponent({
             ;
 
         // Select the entire range initially        
-        g_brush.call(brush.move, [PLOT_MARGIN_LEFT, PLOT_WIDTH-PLOT_MARGIN_RIGHT]);
+        g_brush_x.call(brush_x.move, [PLOT_MARGIN_LEFT, PLOT_WIDTH-PLOT_MARGIN_RIGHT]);
     }
 
     function setup_y_brush()
@@ -885,7 +892,7 @@ export default defineComponent({
             .attr("shape-rendering", "crispEdges")        
             ;
 
-        const brush = d3.brushY()
+        brush_y = d3.brushY()
             .extent([[margin_left, PLOT_MARGIN_TOP], [margin_left+bar_width, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]])        
             .on("brush", function(event) {
                 console.log('Y brush brush');
@@ -916,13 +923,13 @@ export default defineComponent({
                 svg.node().dispatchEvent(new CustomEvent("input"));            
             });
 
-        const g_brush = svg.append("g")
+        g_brush_y = svg.append("g")
             .attr("class", "brush")
-            .call(brush)
+            .call(brush_y)
             ;
 
         // labels
-        brush_y_high_label = g_brush.append('text')
+        brush_y_high_label = g_brush_y.append('text')
             .attr('id', 'high_label')
             .attr('x', brush_plot_width/2)
             .attr('y', PLOT_HEIGHT-PLOT_MARGIN_TOP-2*handle_height)
@@ -931,7 +938,7 @@ export default defineComponent({
             .attr("dominant-baseline", "hanging")
             ;
 
-        brush_y_low_label = g_brush.append('text')
+        brush_y_low_label = g_brush_y.append('text')
             .attr('id', 'low_label')
             .attr('x', brush_plot_width/2)
             .attr('y', PLOT_MARGIN_BOTTOM-2*handle_height)
@@ -960,7 +967,7 @@ export default defineComponent({
                 `;
         }
 
-        let handle = g_brush.selectAll(".handle--custom")
+        let handle = g_brush_y.selectAll(".handle--custom")
             .data([{type: "n"}, {type: "s"}])
             .join("path")
                 .attr("class", "handle--custom")
@@ -970,7 +977,7 @@ export default defineComponent({
                 .attr("shape-rendering", "crispEdges")
                 .attr("d", brushResizePath);        
         
-        g_brush.selectAll(".overlay")            
+        g_brush_y.selectAll(".overlay")
             .each(function(d) { 
                 // @ts-ignore
                 d.type = "selection"; 
@@ -978,14 +985,14 @@ export default defineComponent({
             .on("mousedown touchstart", function (event) {
                 // Clicking outside current selection will select the full range
                 // @ts-ignore
-                d3.select(this.parentNode).call(brush.move, [PLOT_MARGIN_TOP, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]);
+                d3.select(this.parentNode).call(brush_y.move, [PLOT_MARGIN_TOP, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]);
                 reset_y_zoom();
                 replot_data();
             })        
             ;
 
         // Select the entire range initially        
-        g_brush.call(brush.move, [PLOT_MARGIN_TOP, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]);
+        g_brush_y.call(brush_y.move, [PLOT_MARGIN_TOP, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]);
     }
 
     function reset_x_zoom()
@@ -1017,6 +1024,8 @@ export default defineComponent({
 
         x_axis.scale(x_scale);
         g_xaxis.call(x_axis);
+
+        g_brush_x.call(brush_x.move, [PLOT_MARGIN_LEFT, PLOT_WIDTH-PLOT_MARGIN_RIGHT]);
     }
 
     function reset_y_zoom()
@@ -1030,13 +1039,20 @@ export default defineComponent({
         // nice() isn't always "nicer" when using d3.scaleLog (e.g. lots of unused domain space), 
         // but it can also be much worse when not using nice(), so we have it enabled by default
         y_scale = y_type(y_domain, y_range);
+        brush_y_scale = y_type(full_y_domain, y_range);
+
         if (y_nice.value)
+        {
             y_scale = y_scale.nice();
+            brush_y_scale = brush_y_scale.nice();
+        }
 
         console.log('y: domain ', y_domain, 'range ', y_range, 'zero?', y_zero.value, 'nice?', y_nice.value);
 
         y_axis.scale(y_scale);
-        g_yaxis.call(y_axis);        
+        g_yaxis.call(y_axis);
+
+        g_brush_y.call(brush_y.move, [PLOT_MARGIN_TOP, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]);
     }    
 
 
@@ -1363,10 +1379,14 @@ export default defineComponent({
         // nice() isn't always "nicer" when using d3.scaleLog (e.g. lots of unused domain space), 
         // but it can also be much worse when not using nice(), so we have it enabled by default
         y_scale = y_type(y_domain, y_range);
-        if (y_nice.value)
-            y_scale = y_scale.nice();
+        brush_y_scale = y_type(full_y_domain, y_range);
 
-        brush_y_scale = y_type(full_y_domain, y_range).nice();        
+        if (y_nice.value)
+        {
+            y_scale = y_scale.nice();
+            brush_y_scale.nice();
+        }
+
         brush_y_low_label.text(brush_y_format.format(brush_y_scale.domain()[0]));
         brush_y_high_label.text(brush_y_format.format(brush_y_scale.domain()[1]));
 
@@ -2036,18 +2056,21 @@ export default defineComponent({
     {
         y_logscale.value = !y_logscale.value;
         y_zero.value = false;
+        reset_y_zoom();
         update_plot();
     }
 
     function toggle_y_zero()
     {
         y_zero.value = !y_zero.value;
+        reset_y_zoom();
         update_plot();
     }
 
     function toggle_y_nice()
     {
         y_nice.value = !y_nice.value;
+        reset_y_zoom();
         update_plot();
     }
 
