@@ -7,7 +7,10 @@
       <div class="d-flex flex-column justify-content-start flex-grow-1 w-100 col-3 m-0 p-0">
 
           <div class="d-flex card row shadow m-0 mr-1 p-1">
-              <button class="btn btn-sm flex-grow-0 w-0 m-0" :class="[fetching_data ? 'btn-danger' : 'btn-success']" :disabled="fetching_data">{{ fetching_data ? "Fetching data..." : "Idle" }}</button>
+              <div class="text-center" :class="{'status-active' : fetching_data}">
+                <span>{{ fetching_data ? "Fetching data..." : "Idle" }}</span>&nbsp;
+                <div v-if="fetching_data" class="spinner-border spinner-border-sm ml-auto" role="status" aria-hidden="true"></div>
+              </div>
           </div>
 
           <div class="d-flex card row shadow m-0 mr-1 p-1">
@@ -2445,6 +2448,13 @@ rect.selection {
 
 .toggle-button-active {
   background-color: rgb(40, 167, 69) !important;    
+  color: white;
+}
+
+/* Status area */
+
+.status-active {
+  background: orange;
   color: white;
 }
 
