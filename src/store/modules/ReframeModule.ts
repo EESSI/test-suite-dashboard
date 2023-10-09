@@ -16,6 +16,12 @@ interface ReframeItems {
 }
 */
 
+interface ReframeStudy {
+  name: string,
+  startdate: string,
+  user: string
+}
+
 interface ParamConfig {
   query: string
 }
@@ -64,6 +70,8 @@ interface ReframeState {
   tests: ReframeItem[],
   systems: string[],
   environments: string[],
+  software_stacks: string[],
+  studies: string[],
   variables: string[],
   parameters: Parameter[], 
   paramConfigs: ReframeParamConfigs,
@@ -83,6 +91,8 @@ export default {
       tests: [],
       systems: [],
       environments: [],
+      software_stacks: [],
+      studies: [],
       variables: [],
       parameters: [],
       paramConfigs: null,
@@ -102,6 +112,12 @@ export default {
       },
       SET_ENVIRONMENTS(state, payload: string[]){
         state.environments = payload;
+      },
+      SET_SOFTWARE_STACKS(state, payload: string[]) {
+        state.software_stacks = payload;
+      },
+      SET_STUDIES(state, payload: string[]) {
+        state.studies = payload;
       },
       SET_VARIABLES(state, payload: ReframeItem[]){
         state.variables = payload;
@@ -196,6 +212,26 @@ export default {
           })
       },
       */
+      get_software_stacks({commit, dispatch},{group,test}){
+        commit('SET_FETCHING_DATA', true)
+        return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}/_software_stacks`})
+          .then((responseData: any)=>{
+              commit('SET_SOFTWARE_STACKS', responseData.software_stacks)
+          })
+          .finally(()=>{
+              commit('SET_FETCHING_DATA', false)
+            })
+          },
+      get_studies({commit, dispatch},{group,test}){
+        commit('SET_FETCHING_DATA', true)
+          return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}/_studies`})
+        .then((responseData: any)=>{
+          commit('SET_STUDIES', responseData.studies)
+        })
+        .finally(()=>{
+          commit('SET_FETCHING_DATA', false)
+        })
+      },
       get_parameters({commit, dispatch},{group,test}){
         commit('SET_FETCHING_DATA', true)
         return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}/_params`})
@@ -236,9 +272,11 @@ export default {
       },
       // XXX stuck on https://git.ia.surfsara.nl/visalisation/hpc-dashboards/reframe-api/-/issues/14, not getting
       // all pv_value's with this higher level API
-      get_record_aggregation({commit, dispatch},{group, test}){
+      get_record_aggregation({commit, dispatch},{group, test, software_stack, study}){
         commit('SET_FETCHING_DATA', true)
-        return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}/_timeseries`})
+        const params = new URLSearchParams({software_stack: software_stack,
+                                            study: study}).toString();
+        return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}/_timeseries?${params}`})
           .then((recordResponseData: any)=>{
             const records = []
             const occuringSystems = new Set()
@@ -268,6 +306,7 @@ export default {
             commit('SET_SYSTEMS', Array.from(occuringSystems.values()))
             commit('SET_ENVIRONMENTS', Array.from(occuringEnvironments.values()))
             commit('SET_VARIABLES', Array.from(occuringVariables.values()))
+  
           })
           .finally(()=>{
             commit('SET_FETCHING_DATA', false)
@@ -282,4 +321,4 @@ export default {
     },
 }
 
-export {ReframeState, ReframeItem, Record, Parameter}
+export {ReframeState, ReframeItem,  ReframeStudy, Record, Parameter}

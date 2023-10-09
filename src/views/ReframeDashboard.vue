@@ -68,6 +68,22 @@
                         </select>
                     </div>
                 </div>
+                <div class="row">
+                    <div class="col-4"><label class="mr-1">Software Stack</label></div>
+                    <div class="col-7">
+                        <select class="custom-select custom-select-sm mr-2" v-model="software_stack" @change="test_changed">
+                            <option v-for="item in software_stacks" :key="item" v-bind:value="item">{{item}}</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-4"><label class="mr-1">Study</label></div>
+                    <div class="col-7">
+                        <select class="custom-select custom-select-sm mr-2" v-model="study" @change="test_changed">
+                            <option v-for="item in studies" :key="item.name" v-bind:value="item.name">{{item.name}}</option>
+                        </select>
+                    </div>
+                </div>
             </div>            
           </div>
 
@@ -305,7 +321,7 @@ import { Spec, Axis, Scale, Signal, Transforms, ValuesData } from 'vega-typings'
 import * as d3 from "d3";
 import { saveAs } from "file-saver";
 import { useStore } from 'vuex';
-import { ReframeItem, Record, Parameter } from '../store/modules/ReframeModule'
+import { ReframeItem,  ReframeStudy, Record, Parameter } from '../store/modules/ReframeModule'
 
 export default defineComponent({
   name: 'ReframeDashboard',
@@ -318,6 +334,8 @@ export default defineComponent({
     const fetched_records : ComputedRef<Array<Record>> = computed(()=>store.state.reframe.currentRecords)
     const systems : ComputedRef<Array<string>> = computed(()=>store.state.reframe.systems)
     const environments : ComputedRef<Array<string>> = computed(()=>store.state.reframe.environments)
+    const software_stacks : ComputedRef<Array<string>> = computed(()=>store.state.reframe.software_stacks)
+    const studies : ComputedRef<Array<ReframeStudy>> = computed(()=>store.state.reframe.studies)
     const variables : ComputedRef<Array<string>> = computed(()=>store.state.reframe.variables)
     // The set of parameters that occurs in at least one record, including the values occurring for them. 
     // Some records might not have all of these parameters set. 
@@ -332,6 +350,8 @@ export default defineComponent({
     const test = ref(null)
     const system = ref(null)
     const environment = ref(null)
+    const software_stack = ref('production')
+    const study = ref('default')
     const y_variable = ref(null)
     const y_unit = ref('');
     const x_variable = ref('timestamp')
@@ -453,7 +473,17 @@ export default defineComponent({
       // get updated records data
       store.dispatch(`reframe/get_parameters`, {'group':group.value, 'test': test.value})
       .then(()=>{
-        store.dispatch(`reframe/get_record_aggregation`, {'group':group.value, 'test': test.value}) 
+        store.dispatch(`reframe/get_software_stacks`, {'group':group.value, 'test': test.value})
+       })
+       .then(()=>{
+        store.dispatch(`reframe/get_studies`, {'group':group.value, 'test': test.value})
+       })
+       .then(()=>{
+        store.dispatch(`reframe/get_record_aggregation`,{'group':group.value,
+                                                          'test': test.value,
+                                                          'software_stack': software_stack.value ? software_stack.value : "production",
+                                                          'study': study.value ? study.value : "default"
+                                                        })
           .then(()=>{
 
             console.log(`fetched ${fetched_records.value.length} records`);
@@ -2251,10 +2281,14 @@ export default defineComponent({
       groups, tests, 
       systems,
       environments,
+      software_stacks,
+      studies,
       variables,
       unfiltered_parameters, filtered_parameters, occurring_parameter_values,
       group,
       test,
+      software_stack,
+      study,
       fetched_records,
       system, environment,
       x_variable,
