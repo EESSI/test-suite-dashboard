@@ -156,9 +156,10 @@ export default {
               })
               
       },
-      get_groups({commit, dispatch}){
+      get_groups({commit, dispatch},{study}){
         commit('SET_FETCHING_DATA', true)
-        return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests`})
+        const params = new URLSearchParams({study: study}).toString();
+        return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests?${params}`})
           .then((responseData: any)=>{
               commit('SET_GROUPS', responseData.tests.tests)
           })
@@ -221,10 +222,10 @@ export default {
           .finally(()=>{
               commit('SET_FETCHING_DATA', false)
             })
-          },
-      get_studies({commit, dispatch},{group,test}){
+      },
+      get_studies({commit, dispatch}){
         commit('SET_FETCHING_DATA', true)
-          return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}/_studies`})
+          return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/_studies`})
         .then((responseData: any)=>{
           commit('SET_STUDIES', responseData.studies)
         })
@@ -272,10 +273,9 @@ export default {
       },
       // XXX stuck on https://git.ia.surfsara.nl/visalisation/hpc-dashboards/reframe-api/-/issues/14, not getting
       // all pv_value's with this higher level API
-      get_record_aggregation({commit, dispatch},{group, test, software_stack, study}){
+      get_record_aggregation({commit, dispatch},{group, test, study}){
         commit('SET_FETCHING_DATA', true)
-        const params = new URLSearchParams({software_stack: software_stack,
-                                            study: study}).toString();
+        const params = new URLSearchParams({study: study}).toString();
         return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}/_timeseries?${params}`})
           .then((recordResponseData: any)=>{
             const records = []
