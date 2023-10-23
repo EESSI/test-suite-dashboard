@@ -476,10 +476,6 @@ export default defineComponent({
       test.value = '';
       clearPlot();
     }
-//    .then(()=>{
-//        store.dispatch(`reframe/get_groups`, {'group':group.value, 'test': test.value})
-//       })
-
 
     function group_changed() {
       store.dispatch(`reframe/get_tests`, {'group':group.value})
@@ -2323,7 +2319,9 @@ export default defineComponent({
     }
 
     onMounted(() => {
-      store.dispatch(`reframe/get_studies`);
+      store.dispatch(`reframe/get_studies`).then(()=>{
+            store.dispatch(`reframe/get_groups`, {'study': 'default'})
+        })
       setup_plot();
       setup_x_brush();
       setup_y_brush();
