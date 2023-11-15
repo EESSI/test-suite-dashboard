@@ -386,8 +386,18 @@ export default defineComponent({
 
     // Well-defined (and fixed) colors per system node type and environment, for consistency and easy interpretation
     // XXX remove snellius:thin when DB is updated to use snellius:rome only
-    const SYSTEM_TYPE_ORDER = ['snellius:thin', 'snellius:rome', 'snellius:genoa', 'snellius:fat', 'snellius:gpu', 'snellius:himem_4tb', 'snellius:himem_8tb'];
-    const SYSTEM_TYPE_COLORS = ['#377eb8', '#377eb8', '#00cba1', '#984ea3', '#05a400', '#ff8000', '#e41a1c'];
+    const SYSTEM_TYPE_ORDER = [
+        'snellius:thin', 'snellius:rome', 'snellius:genoa',
+        'snellius:fat',
+        'snellius:gpu',
+        'snellius:himem_4tb', 'snellius:himem_8tb',
+        'lumi:standard'];
+    const SYSTEM_TYPE_COLORS = [
+        '#377eb8', '#377eb8', '#00cba1',
+        '#984ea3',
+        '#05a400',
+        '#ff8000', '#e41a1c',
+        '#da008c'];
     // XXX handle colors for other types of data, not present in the list
 
     const ENVIRONMENT_TYPE_ORDER = ['eb-foss', 'eb-intel', 'eb-foss-mpi', 'eb-intel-mpi'];
@@ -401,6 +411,8 @@ export default defineComponent({
     const SYMBOL_SIZE = 60; // Area in square pixels
     // d3.symbolTimes
     const SYMBOL_ORDER = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolSquare, d3.symbolDiamond, d3.symbolStar, d3.symbolAsterisk, d3.symbolWye];
+
+    const MISSING_COLOR = '#ff00ff'
 
     // Duplicated in ReframeModule.ts, for consistency
     // XXX use parameter type info from record instead of hard-coding
@@ -493,11 +505,11 @@ export default defineComponent({
         store.dispatch(`reframe/get_software_stacks`, {'group':group.value, 'test': test.value})
        })
        .then(()=>{
+        // //'software_stack': software_stack.value ? software_stack.value : "production",
+        if (!study.value) { console.error('study.value is not valid'); }
         store.dispatch(`reframe/get_record_aggregation`,{'group':group.value,
                                                           'test': test.value,
-                                                          //'software_stack': software_stack.value ? software_stack.value : "production",
-                                                          // XXX why can study be undefined?
-                                                          'study': study.value ? study.value : "default"
+                                                          'study': study.value
                                                         })
           .then(()=>{
 
@@ -1153,7 +1165,7 @@ export default defineComponent({
             parameter_value_filters.push(r => r.environment == toRaw(environment.value));
         }
 
-        if(software_stack.value !== null)
+        if (software_stack.value !== null)
         {
             console.log(`filtering on software_stack equal to ${software_stack.value}`);
             if(software_stack.value == "production") {
@@ -1163,6 +1175,7 @@ export default defineComponent({
                 parameter_value_filters.push(r => r.software_stack == toRaw(software_stack.value));
             }
         }
+
         console.log('selected_parameter_values', selected_parameter_values.value);
         selected_parameter_values.value.forEach((param_value, param_name, map) => {            
             if (param_value != '') 
@@ -1263,7 +1276,7 @@ export default defineComponent({
             }
             else if (x_variable.value == "software_stack")
             {
-                // Order categories by the fixed environment type order
+                // Order categories by the fixed software stack order
                 overall_x_categories = sorted_unique_attribute(filtered_records, "software_stack");
                 overall_x_categories.sort((a,b) => SOFTWARE_STACK_ORDER.indexOf(a) - SOFTWARE_STACK_ORDER.indexOf(b));
                 x_func = r => r.software_stack;
@@ -1511,24 +1524,39 @@ export default defineComponent({
         {
             color_categories.map(function(e,i) {
                 let index = SYSTEM_TYPE_ORDER.indexOf(e);
-                if (index == -1) { console.warn(`Unknown node type "${e}" in determining color map!`); }
-                color_map[SYSTEM_TYPE_ORDER[index]] = SYSTEM_TYPE_COLORS[index];
+                if (index == -1)
+                {
+                    console.warn(`Unknown node type "${e}" in determining color map!`);
+                    color_map[e] = MISSING_COLOR;
+                }
+                else
+                    color_map[SYSTEM_TYPE_ORDER[index]] = SYSTEM_TYPE_COLORS[index];
             });
         }
         else if (color_variable.value == "environment")
         {
             color_categories.map(function(e,i) {
                 let index = ENVIRONMENT_TYPE_ORDER.indexOf(e);
-                if (index == -1) { console.warn(`Unknown environment type "${e}" in determining color map!`); }
-                color_map[ENVIRONMENT_TYPE_ORDER[index]] = ENVIRONMENT_TYPE_COLORS[index];
+                if (index == -1)
+                {
+                    console.warn(`Unknown environment type "${e}" in determining color map!`);
+                    color_map[e] = MISSING_COLOR;
+                }
+                else
+                    color_map[ENVIRONMENT_TYPE_ORDER[index]] = ENVIRONMENT_TYPE_COLORS[index];
             });
         }
         else if (color_variable.value == "software_stack")
         {
             color_categories.map(function(e,i) {
                 let index = SOFTWARE_STACK_ORDER.indexOf(e);
-                if (index == -1) { console.warn(`Unknown software stack "${e}" in determining color map!`); }
-                color_map[SOFTWARE_STACK_ORDER[index]] = SOFTWARE_STACK_COLORS[index];
+                if (index == -1)
+                {
+                    console.warn(`Unknown software stack "${e}" in determining color map!`);
+                    color_map[e] = MISSING_COLOR;
+                }
+                else
+                    color_map[SOFTWARE_STACK_ORDER[index]] = SOFTWARE_STACK_COLORS[index];
             });
         }
         else
@@ -1969,6 +1997,7 @@ export default defineComponent({
 
         // Legend
         // XXX need to assure system type order is correct, e.g. see OSU/MPIPt2ptBandwidth/Y=bandwidth
+        //     We don't use SYSTEM_TYPE_ORDER for the legend
 
         const legend_item_height = 24;
         const legend_color_block_width = 16;
@@ -2268,7 +2297,7 @@ export default defineComponent({
             <tr><td><b>${y_variable.value}</b>  <td><b>${brush_y_format.format(d.pv_value)} ${y_unit.value}</b></tr>
             <tr style="background-color: lightgrey"><td><b>system</b>               <td>${d.system}</tr>
             <tr style="background-color: lightgrey"><td><b>environment</b>          <td>${d.environment}</tr>
-            <tr style="background-color: lightgrey"><td><b>software stack</b>          <td>${d.software_stack}</tr>
+            <tr style="background-color: lightgrey"><td><b>software stack</b>       <td>${d.software_stack}</tr>
             <tr style="background-color: lightgrey"><td><b>study</b>                <td>${d.study}</tr>    
             `;
                         
