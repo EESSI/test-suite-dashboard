@@ -51,6 +51,14 @@
             </div>
             <div class="container">
                 <div class="row">
+                    <div class="col-4"><label class="mr-1">Study</label></div>
+                    <div class="col-7">
+                        <select class="custom-select custom-select-sm mr-2" v-model="study" @change="study_changed">
+                            <option v-for="item in studies" :key="item.name" v-bind:value="item.name">{{item.name}}</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row">
                     <div class="col-4"><label class="mr-1">Group</label></div>
                     <div class="col-7">
                         <select class="custom-select custom-select-sm mr-2 mr-2" v-model="group" @change="group_changed">
@@ -85,6 +93,7 @@
                         <option value="timestamp">Time</option>
                         <option value="system">System ({{systems.length}})</option>
                         <option value="environment">Environment ({{environments.length}})</option>
+                        <option value="software_stack">Software stack ({{software_stacks.length}})</option>
                         <option v-for="item in unfiltered_parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
                       </select>
                     </div>
@@ -108,6 +117,7 @@
                         <option :value="null">(unspecified)</option>
                         <option value="system">System ({{systems.length}})</option>
                         <option value="environment">Environment ({{environments.length}})</option>
+                        <option value="software_stack">Software stack ({{software_stacks.length}})</option>
                         <option v-for="item in unfiltered_parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
                       </select>
                     </div>
@@ -120,6 +130,7 @@
                         <option :value="null">(unspecified)</option>
                         <option value="system">System ({{systems.length}})</option>
                         <option value="environment">Environment ({{environments.length}})</option>
+                        <option value="software_stack">Software stack ({{software_stacks.length}})</option>
                         <option v-for="item in unfiltered_parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
                       </select>
                     </div>
@@ -174,6 +185,18 @@
                       <label v-else>{{environments.length == 1 ? environments[0] : ""}}</label>                        
                     </div>
                     <div class="col-1 pl-0"><label>({{environments.length}})</label></div>
+                </div>
+
+                <div class="row">
+                    <div class="col-4"><label class="mr-1">Software Stack</label></div>
+                    <div class="col-7">
+                      <select v-if="software_stacks.length > 1" class="custom-select custom-select-sm mr-2" v-model="software_stack" @change="update_plot">
+                        <option :value="null">*</option>
+                        <option v-for="item in software_stacks" :key="item">{{item}}</option>
+                      </select>
+                      <label v-else>{{software_stacks.length == 1 ? software_stacks[0] : ""}}</label>                        
+                    </div>
+                    <div class="col-1 pl-0"><label>({{software_stacks.length}})</label></div>
                 </div>
 
                 <!-- available parameters are dynamic per test, possibly further reduced by filtering down to a subset -->
@@ -305,7 +328,7 @@ import { Spec, Axis, Scale, Signal, Transforms, ValuesData } from 'vega-typings'
 import * as d3 from "d3";
 import { saveAs } from "file-saver";
 import { useStore } from 'vuex';
-import { ReframeItem, Record, Parameter } from '../store/modules/ReframeModule'
+import { ReframeItem,  ReframeStudy, Record, Parameter } from '../store/modules/ReframeModule'
 
 export default defineComponent({
   name: 'ReframeDashboard',
@@ -318,6 +341,8 @@ export default defineComponent({
     const fetched_records : ComputedRef<Array<Record>> = computed(()=>store.state.reframe.currentRecords)
     const systems : ComputedRef<Array<string>> = computed(()=>store.state.reframe.systems)
     const environments : ComputedRef<Array<string>> = computed(()=>store.state.reframe.environments)
+    const software_stacks : ComputedRef<Array<string>> = computed(()=>store.state.reframe.software_stacks)
+    const studies : ComputedRef<Array<ReframeStudy>> = computed(()=>store.state.reframe.studies)
     const variables : ComputedRef<Array<string>> = computed(()=>store.state.reframe.variables)
     // The set of parameters that occurs in at least one record, including the values occurring for them. 
     // Some records might not have all of these parameters set. 
@@ -332,6 +357,8 @@ export default defineComponent({
     const test = ref(null)
     const system = ref(null)
     const environment = ref(null)
+    const software_stack = ref('production')
+    const study = ref('default')
     const y_variable = ref(null)
     const y_unit = ref('');
     const x_variable = ref('timestamp')
@@ -443,6 +470,13 @@ export default defineComponent({
       update_plot();
     }
 
+    function study_changed() {
+      store.dispatch(`reframe/get_groups`, {'study':study.value})
+      group.value = '';
+      test.value = '';
+      clearPlot();
+    }
+
     function group_changed() {
       store.dispatch(`reframe/get_tests`, {'group':group.value})
       test.value = '';
@@ -453,7 +487,14 @@ export default defineComponent({
       // get updated records data
       store.dispatch(`reframe/get_parameters`, {'group':group.value, 'test': test.value})
       .then(()=>{
-        store.dispatch(`reframe/get_record_aggregation`, {'group':group.value, 'test': test.value}) 
+        store.dispatch(`reframe/get_software_stacks`, {'group':group.value, 'test': test.value})
+       })
+       .then(()=>{
+        store.dispatch(`reframe/get_record_aggregation`,{'group':group.value,
+                                                          'test': test.value,
+                                                          //'software_stack': software_stack.value ? software_stack.value : "production",
+                                                          'study': study.value ? study.value : "default"
+                                                        })
           .then(()=>{
 
             console.log(`fetched ${fetched_records.value.length} records`);
@@ -1108,6 +1149,16 @@ export default defineComponent({
             parameter_value_filters.push(r => r.environment == toRaw(environment.value));
         }
 
+        if(software_stack.value !== null)
+        {
+            console.log(`filtering on software_stack equal to ${software_stack.value}`);
+            if(software_stack.value == "production") {
+                parameter_value_filters.push(r => r.is_production_software_stack ? true : false);
+            }
+            else {
+                parameter_value_filters.push(r => r.software_stack == toRaw(software_stack.value));
+            }
+        }
         console.log('selected_parameter_values', selected_parameter_values.value);
         selected_parameter_values.value.forEach((param_value, param_name, map) => {            
             if (param_value != '') 
@@ -1206,6 +1257,13 @@ export default defineComponent({
                 overall_x_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
                 x_func = r => r.environment;
             }
+            else if (x_variable.value == "software_stack")
+            {
+                // Order categories by the fixed environment type order
+                overall_x_categories = sorted_unique_attribute(filtered_records, "software_stack");
+                overall_x_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
+                x_func = r => r.software_stack;
+            }
             else 
             {
                 // Order by value
@@ -1236,6 +1294,12 @@ export default defineComponent({
             color_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
             color_func = r => r.environment;
         }
+        else if (color_variable.value == "software_stack")
+        {
+            color_categories = sorted_unique_attribute(filtered_records, "software_stack");
+            color_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
+            color_func = r => r.software_stack;
+        }
         else
         {            
             // Order by value
@@ -1257,6 +1321,11 @@ export default defineComponent({
         {      
             shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
             shape_func = r => r.environment;
+        }
+        else if (shape_variable.value == "software_stack")
+        {      
+            shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
+            shape_func = r => r.software_stack;
         }
         else
         {
@@ -1443,6 +1512,14 @@ export default defineComponent({
             });
         }
         else if (color_variable.value == "environment")
+        {
+            color_categories.map(function(e,i) {
+                let index = ENVIRONMENT_TYPE_ORDER.indexOf(e);
+                if (index == -1) { console.warn(`Unknown environment type "${e}" in determining color map!`); }
+                color_map[ENVIRONMENT_TYPE_ORDER[index]] = ENVIRONMENT_TYPE_COLORS[index];
+            });
+        }
+        else if (color_variable.value == "software_stack")
         {
             color_categories.map(function(e,i) {
                 let index = ENVIRONMENT_TYPE_ORDER.indexOf(e);
@@ -2186,7 +2263,10 @@ export default defineComponent({
             <tr><td><b>timestamp</b>            <td>${tooltip_format_time(d.timestamp)}</tr>            
             <tr><td><b>${y_variable.value}</b>  <td><b>${brush_y_format.format(d.pv_value)} ${y_unit.value}</b></tr>
             <tr style="background-color: lightgrey"><td><b>system</b>               <td>${d.system}</tr>
-            <tr style="background-color: lightgrey"><td><b>environment</b>          <td>${d.environment}</tr>`;
+            <tr style="background-color: lightgrey"><td><b>environment</b>          <td>${d.environment}</tr>
+            <tr style="background-color: lightgrey"><td><b>software stack</b>          <td>${d.software_stack}</tr>
+            <tr style="background-color: lightgrey"><td><b>study</b>                <td>${d.study}</tr>    
+            `;
                         
         // Show all parameter values set on the data point
         d.test_parameters.forEach(p => {            
@@ -2239,7 +2319,9 @@ export default defineComponent({
     }
 
     onMounted(() => {
-      store.dispatch(`reframe/get_groups`);
+      store.dispatch(`reframe/get_studies`).then(()=>{
+            store.dispatch(`reframe/get_groups`, {'study': 'default'})
+        })
       setup_plot();
       setup_x_brush();
       setup_y_brush();
@@ -2251,10 +2333,14 @@ export default defineComponent({
       groups, tests, 
       systems,
       environments,
+      software_stacks,
+      studies,
       variables,
       unfiltered_parameters, filtered_parameters, occurring_parameter_values,
       group,
       test,
+      software_stack,
+      study,
       fetched_records,
       system, environment,
       x_variable,
@@ -2262,7 +2348,7 @@ export default defineComponent({
       color_variable, shape_variable,
       y_logscale, y_zero, y_nice, y_boxplot, 
       toggle_y_logscale, toggle_y_zero, toggle_y_nice, toggle_y_boxplot,
-      group_changed, test_changed, parameter_changed,
+      study_changed, group_changed, test_changed, parameter_changed,
       setup_plot,
       update_plot,
       selected_parameter_values,
