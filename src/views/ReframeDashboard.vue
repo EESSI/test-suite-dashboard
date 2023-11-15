@@ -395,6 +395,9 @@ export default defineComponent({
     const ENVIRONMENT_TYPE_COLORS = ['#5cb200', '#0068b5', '#5cb200', '#0068b5'];
     // XXX handle other environments, if any
 
+    const SOFTWARE_STACK_ORDER = ['production', '2021', '2022', '2023', '2024'];
+    const SOFTWARE_STACK_COLORS = ['#e41a1c', '#377eb8', '#00cba1', '#984ea3', '#05a400']
+
     const SYMBOL_SIZE = 60; // Area in square pixels
     // d3.symbolTimes
     const SYMBOL_ORDER = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolSquare, d3.symbolDiamond, d3.symbolStar, d3.symbolAsterisk, d3.symbolWye];
@@ -493,6 +496,7 @@ export default defineComponent({
         store.dispatch(`reframe/get_record_aggregation`,{'group':group.value,
                                                           'test': test.value,
                                                           //'software_stack': software_stack.value ? software_stack.value : "production",
+                                                          // XXX why can study be undefined?
                                                           'study': study.value ? study.value : "default"
                                                         })
           .then(()=>{
@@ -1261,7 +1265,7 @@ export default defineComponent({
             {
                 // Order categories by the fixed environment type order
                 overall_x_categories = sorted_unique_attribute(filtered_records, "software_stack");
-                overall_x_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
+                overall_x_categories.sort((a,b) => SOFTWARE_STACK_ORDER.indexOf(a) - SOFTWARE_STACK_ORDER.indexOf(b));
                 x_func = r => r.software_stack;
             }
             else 
@@ -1297,7 +1301,7 @@ export default defineComponent({
         else if (color_variable.value == "software_stack")
         {
             color_categories = sorted_unique_attribute(filtered_records, "software_stack");
-            color_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
+            color_categories.sort((a,b) => SOFTWARE_STACK_ORDER.indexOf(a) - SOFTWARE_STACK_ORDER.indexOf(b));
             color_func = r => r.software_stack;
         }
         else
@@ -1522,9 +1526,9 @@ export default defineComponent({
         else if (color_variable.value == "software_stack")
         {
             color_categories.map(function(e,i) {
-                let index = ENVIRONMENT_TYPE_ORDER.indexOf(e);
-                if (index == -1) { console.warn(`Unknown environment type "${e}" in determining color map!`); }
-                color_map[ENVIRONMENT_TYPE_ORDER[index]] = ENVIRONMENT_TYPE_COLORS[index];
+                let index = SOFTWARE_STACK_ORDER.indexOf(e);
+                if (index == -1) { console.warn(`Unknown software stack "${e}" in determining color map!`); }
+                color_map[SOFTWARE_STACK_ORDER[index]] = SOFTWARE_STACK_COLORS[index];
             });
         }
         else
