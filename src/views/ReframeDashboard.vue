@@ -454,6 +454,7 @@ export default defineComponent({
     let brush_y_scale = y_type([0,1], y_range);
     let brush_x = null, brush_y = null;
     let g_brush_x = null, g_brush_y = null;
+    let g_brush_x_background_rect = null;
 
     let svg = null;
     let x_axis = null, y_axis = null;
@@ -794,6 +795,7 @@ export default defineComponent({
     // https://observablehq.com/@sarah37/snapping-range-slider-with-d3-brush
     function setup_x_brush()
     {
+        console.log('setup_x_brush()')
         // XXX assumes x value is time, should hide brush if x is different value
 
         const brush_plot_height = 60;
@@ -812,7 +814,7 @@ export default defineComponent({
 
         // Background outlining full brush area, drawn *after* the brush selection,
         // to make sure stroke outline is visible
-        svg.append("rect")    
+        g_brush_x_background_rect = svg.append("rect")
             .attr("width", GRAPH_WIDTH)
             .attr("height", bar_height)
             .attr("x", PLOT_MARGIN_LEFT)
@@ -825,11 +827,18 @@ export default defineComponent({
         brush_x = d3.brushX()
             .extent([[PLOT_MARGIN_LEFT, margin_top], [PLOT_WIDTH - PLOT_MARGIN_RIGHT, margin_top+bar_height]])        
             .on("brush", function(event) {
+
+                if (x_variable.value != "timestamp")
+                {
+                    // Beeswarm mode, no brushing possible
+                    return;
+                }
+
                 console.log('X brush brush()', 'type', event.type, 'selection', event.selection, 'sourceEvent', event.sourceEvent, 'mode', event.mode);
                 const selection = event.selection;
 
                 console.log('X brush scale: domain', brush_x_scale.domain(), 'range', brush_x_scale.range());
-                const [t0, t1] = selection.map(brush_x_scale.invert);            
+                const [t0, t1] = selection.map(brush_x_scale.invert);
                 console.log('X selection', selection, t0, t1);
                 
                 if (event.sourceEvent)
@@ -1438,6 +1447,9 @@ export default defineComponent({
             brush_x_left_label.text(brush_time_format(x_domain[0]));
             // @ts-ignore
             brush_x_right_label.text(brush_time_format(x_domain[1]));
+
+            g_brush_x.style('visibility', 'visible');
+            g_brush_x_background_rect.style('visibility', 'visible');
         }
         else
         {
@@ -1452,10 +1464,9 @@ export default defineComponent({
 
             x_type = d3.scaleOrdinal;
             x_scale = x_type(x_domain, x_range_category);
-            
-            brush_x_scale = x_type(full_x_domain, x_range_category);            
 
-            // XXX brush?
+            g_brush_x.style('visibility', 'hidden');
+            g_brush_x_background_rect.style('visibility', 'hidden');
         }
 
         full_y_domain = y_domain = overall_value_extent;
@@ -2029,6 +2040,8 @@ export default defineComponent({
                 color_legend_variable = "System";
             else if (color_variable.value == "environment")
                 color_legend_variable = "Environment";
+            else if (color_variable.value == "software_stack")
+                color_legend_variable = "Software stack";
 
             legend_captions.push(color_legend_variable);
             shape_y = (color_legend_indices.length+2)*legend_item_height;
@@ -2041,6 +2054,8 @@ export default defineComponent({
                 shape_legend_variable = "System";
             else if (shape_variable.value == "environment")
                 shape_legend_variable = "Environment";
+            else if (shape_variable.value == "software_stack")
+                shape_legend_variable = "Software stack";
 
             legend_captions.push(shape_legend_variable);
         }
@@ -2169,7 +2184,7 @@ export default defineComponent({
     {
         y_logscale.value = !y_logscale.value;
         y_zero.value = false;
-        reset_x_zoom();
+        reset_x_zoom(); // Call to update_plot() will screw up X zoom if we don't call this, see #57
         reset_y_zoom();
         update_plot();
     }
@@ -2177,7 +2192,7 @@ export default defineComponent({
     function toggle_y_zero()
     {
         y_zero.value = !y_zero.value;
-        reset_x_zoom();
+        reset_x_zoom(); // Call to update_plot() will screw up X zoom if we don't call this, see #57
         reset_y_zoom();
         update_plot();
     }
@@ -2185,7 +2200,7 @@ export default defineComponent({
     function toggle_y_nice()
     {
         y_nice.value = !y_nice.value;
-        reset_x_zoom();
+        reset_x_zoom(); // Call to update_plot() will screw up X zoom if we don't call this, see #57
         reset_y_zoom();
         update_plot();
     }
