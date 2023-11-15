@@ -1157,7 +1157,7 @@ export default defineComponent({
         {
             console.log(`filtering on software_stack equal to ${software_stack.value}`);
             if(software_stack.value == "production") {
-                parameter_value_filters.push(r => r.is_production_software_stack ? true : false);
+                parameter_value_filters.push(r => r.is_production_software_stack);
             }
             else {
                 parameter_value_filters.push(r => r.software_stack == toRaw(software_stack.value));
