@@ -416,7 +416,7 @@ export default defineComponent({
 
     // Duplicated in ReframeModule.ts, for consistency
     // XXX use parameter type info from record instead of hard-coding
-    const INT_PARAMETERS = ['array_size', 'messagesize', 'N', 'nnodes', 'num_subdomains', 'omp_threads', 'size']
+    const INT_PARAMETERS = ['array_size', 'messagesize', 'N', 'nnodes', 'n_processes', 'num_subdomains', 'omp_threads', 'size']
 
     let title = "", subtitle = "";
 

@@ -81,7 +81,7 @@ interface ReframeState {
 }
 
 const REFRAME_API_URL = `${process.env.VUE_APP_REFRAME_API_URL}`;
-const INT_PARAMETERS = ['array_size', 'messagesize', 'N', 'nnodes', 'num_subdomains', 'omp_threads', 'size']
+const INT_PARAMETERS = ['array_size', 'messagesize', 'N', 'nnodes', 'n_processes', 'num_subdomains', 'omp_threads', 'size']
 const parse_timestamp = d3.utcParse("%Y-%m-%dT%H:%M:%S")
 
 export default {
