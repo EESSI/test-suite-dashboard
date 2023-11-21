@@ -314,6 +314,7 @@
         </div>
 
         <div class="d-flex card shadow flex-grow-0 m-0 mt-1 p-1">
+        $Id$
         </div>
 
       </div>
