@@ -490,6 +490,7 @@ export default defineComponent({
       store.dispatch(`reframe/get_groups`, {'study':study.value})
       group.value = '';
       test.value = '';
+      software_stack.value = study.value == 'default' ? 'production' : null;
       clearPlot();
     }
 
@@ -1402,13 +1403,20 @@ export default defineComponent({
 
         // Title
 
-        title = `${group.value} / ${test.value}`;
+        title = '';
+        if (study.value)
+            title = `Study "${study.value}" &bullet; `;
+
+        title += `${group.value} / ${test.value}`;
 
         if (system.value)
             title += ` • ${toRaw(system.value)}`;
 
         if (environment.value)
             title += ` • ${toRaw(environment.value)}`;
+
+        if (software_stack.value)
+            title += ` • Software stack ${toRaw(software_stack.value)}`;
 
         if (selected_parameter_values.value)
         { 
@@ -1421,9 +1429,9 @@ export default defineComponent({
           }
         }
 
-        subtitle = `${y_variable.value} (${y_unit.value})`;
+        subtitle = `X: ${x_variable.value} &nbsp; &nbsp; Y: ${y_variable.value} (${y_unit.value})`;
         if (y_logscale.value)
-            subtitle += " • logarithmic";
+            subtitle += ", &nbsp;logarithmic";
 
         svg.select("#title")
             .html(title);
