@@ -375,9 +375,10 @@ export default defineComponent({
     // Graph is the actual graphical elements, i.e. lines or dots.
 
     const PLOT_WIDTH = 1280;    // Should match .chart and #x/y-zoom
-    const PLOT_HEIGHT = 700;    // idem
+    const PLOT_HEIGHT = 800;    // idem
+
     const PLOT_MARGIN_TOP = 50;
-    const PLOT_MARGIN_BOTTOM = 40;
+    const PLOT_MARGIN_BOTTOM = 80;
     const PLOT_MARGIN_LEFT = 100;
     const PLOT_MARGIN_RIGHT = 200;
 
@@ -651,6 +652,17 @@ export default defineComponent({
                 user-select: none; /* Standard */
             }
 
+            /* X and Y labels */
+            text.x_label, text.y_label {
+                font-family: sans-serif;
+                font-size: 16px;
+                //font-weight: bold;
+                -webkit-user-select: none; /* Safari */
+                -moz-user-select: none; /* Firefox */
+                -ms-user-select: none; /* IE10+/Edge */
+                user-select: none; /* Standard */
+            }
+
             /* Legend */
 
             .legend text {
@@ -790,6 +802,29 @@ export default defineComponent({
             .attr("x", PLOT_MARGIN_LEFT+GRAPH_WIDTH/2)
             .attr("y", 40)
             ;
+
+        // X and Y labels
+
+        svg.append("text")
+            .attr("id", "x-label")
+            .attr("class", "x_label")
+            .attr("text-anchor", "middle")
+            .attr("x", PLOT_MARGIN_LEFT+GRAPH_WIDTH/2)
+            .attr("y", PLOT_MARGIN_TOP+GRAPH_HEIGHT+75)
+            ;
+
+        let yl_x = 12;
+        let yl_y = GRAPH_HEIGHT/2;
+        svg.append("text")
+            .attr("id", "y-label")
+            .attr("class", "y_label")
+            .attr("text-anchor", "middle")
+            .attr("x", yl_x)
+            .attr("y", yl_y)
+            .attr("transform", `translate(${yl_x},${yl_y}) rotate(-90) translate(${-yl_x},${-yl_y})`) 
+           ;
+
+
     }
 
     // https://observablehq.com/@d3/click-to-recenter-brush?collection=@d3/d3-brush
@@ -1404,20 +1439,33 @@ export default defineComponent({
 
         // Title
 
-        title = '';
+        title = `${group.value} / ${test.value} `;
         if (study.value)
-            title = `Study "${study.value}" &bullet; `;
+            title += `(study "${study.value}")`;
 
-        title += `${group.value} / ${test.value}`;
-
+        subtitle = "";
+        let first = true;
         if (system.value)
-            title += ` • ${toRaw(system.value)}`;
+        {
+            subtitle += `System ${toRaw(system.value)}`;
+            first = false;
+        }
 
         if (environment.value)
-            title += ` • ${toRaw(environment.value)}`;
+        {
+            if (!first)
+                subtitle += " • ";
+            subtitle += `Environment ${toRaw(environment.value)}`;
+            first = false;
+        }
 
         if (software_stack.value)
-            title += ` • Software stack ${toRaw(software_stack.value)}`;
+        {
+            if (!first)
+                subtitle += " • ";
+            subtitle += `Software stack ${toRaw(software_stack.value)}`;
+            first = false;
+        }
 
         if (selected_parameter_values.value)
         { 
@@ -1425,19 +1473,25 @@ export default defineComponent({
           for (let [param_name, param_value] of selected_parameter_values.value) 
           {
             if (param_value != '') {
-              title += ` • ${toRaw(param_name)}=${toRaw(param_value)}`;
+              subtitle += ` • ${toRaw(param_name)}=${toRaw(param_value)}`;
             }
           }
         }
-
-        subtitle = `X: ${x_variable.value} &nbsp; &nbsp; Y: ${y_variable.value} (${y_unit.value})`;
-        if (y_logscale.value)
-            subtitle += ", &nbsp;logarithmic";
 
         svg.select("#title")
             .html(title);
         svg.select("#subtitle")
             .html(subtitle);
+
+        svg.select("#x-label")
+            .html(`${x_variable.value}`);
+
+        let y_label = `${y_variable.value} (${y_unit.value})`;
+        if (y_logscale.value)
+            y_label += " &bull; logarithmic";
+
+        svg.select("#y-label")
+            .html(y_label);
 
         // Update axes
         if (x_variable.value == "timestamp")
@@ -1532,7 +1586,25 @@ export default defineComponent({
         x_axis.scale(x_scale);
         y_axis.scale(y_scale);
 
-        g_xaxis.call(x_axis);
+        // Heuristic for deciding when to switch to staggered X labels
+        const max_category_length = Math.max(...(overall_x_categories.map(el => el.length)));
+        if (x_variable.value != "timestamp" && max_category_length > 10 && overall_x_categories.length > 4)
+        {
+            g_xaxis.call(x_axis)
+                .selectAll("text")
+                    // Staggered Y position, blegh
+                    .attr("transform", function (d, i) { return `translate(0,${i%3*20})`; })
+                    //.style("text-anchor", "start")
+                    // Slightly rotated. Not great, not terrible.
+                    /*.style("text-anchor", "end")
+                        //.attr("dx", "-.8em")
+                        .attr("dy", ".15em")
+                        .attr("transform", "rotate(-20)")*/
+                    ;
+        }
+        else
+            g_xaxis.call(x_axis);
+
         //g_xaxis.style("visibility", "hidden");
         g_yaxis.call(y_axis);
 
@@ -2300,10 +2372,13 @@ export default defineComponent({
 
     function marker_mouseleave(event, d) {
         tooltip_div
-            .style('opacity', 0)
-            .style('right', `3000px`)
-            .style('top', `3000px`)
-            ;
+            //.transition()
+                //.duration(150)
+                .style('opacity', 0)
+                .style('pointer-events', 'none')
+                //.style('right', `3000px`)
+                //.style('top', `3000px`)
+                ;
 
         d3.select(event.currentTarget)
           .style("stroke", "none")
@@ -2470,15 +2545,14 @@ input[type="checkbox"]
 
 .gridlayout-wrapper {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-}
+    grid-template-columns: repeat(2, 1fr);    }
 
 .chart {
   grid-row: 1;
   grid-column: 2;
   width: 1280px;
-  height: 700px;
-  margin-bottom: 0px;  
+  height: 800px;
+  margin-bottom: 0px;
 }
 
 .x-zoom {
@@ -2499,7 +2573,7 @@ input[type="checkbox"]
 
 #y-zoom {
   width: 80px;
-  height: 700px;
+  height: 800px;
   background-color: #fff;
 }
 
