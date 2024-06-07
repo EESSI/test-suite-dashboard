@@ -1187,6 +1187,7 @@ export default defineComponent({
         }
 
         console.log('selected_parameter_values', selected_parameter_values.value);
+
         selected_parameter_values.value.forEach((param_value, param_name, map) => {            
             if (param_value != '') 
             {
@@ -1539,6 +1540,7 @@ export default defineComponent({
         // We use a fixed color scheme for system and environment, for meaningful and consistent interpretation
         
         let color_map = {};
+        let next_missing_color_index = 0;
         if (color_variable.value == "system")
         {
             color_categories.map(function(e,i) {
@@ -1546,7 +1548,7 @@ export default defineComponent({
                 if (index == -1)
                 {
                     console.warn(`Unknown node type "${e}" in determining color map!`);
-                    color_map[e] = MISSING_COLOR;
+                    color_map[e] = d3.schemePaired[next_missing_color_index++];
                 }
                 else
                     color_map[SYSTEM_TYPE_ORDER[index]] = SYSTEM_TYPE_COLORS[index];
@@ -1559,7 +1561,7 @@ export default defineComponent({
                 if (index == -1)
                 {
                     console.warn(`Unknown environment type "${e}" in determining color map!`);
-                    color_map[e] = MISSING_COLOR;
+                    color_map[e] = d3.schemePaired[next_missing_color_index++];
                 }
                 else
                     color_map[ENVIRONMENT_TYPE_ORDER[index]] = ENVIRONMENT_TYPE_COLORS[index];
@@ -1572,7 +1574,7 @@ export default defineComponent({
                 if (index == -1)
                 {
                     console.warn(`Unknown software stack "${e}" in determining color map!`);
-                    color_map[e] = MISSING_COLOR;
+                    color_map[e] = d3.schemePaired[next_missing_color_index++];
                 }
                 else
                     color_map[SOFTWARE_STACK_ORDER[index]] = SOFTWARE_STACK_COLORS[index];
