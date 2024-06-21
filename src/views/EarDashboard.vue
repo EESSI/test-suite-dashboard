@@ -2,7 +2,7 @@
   <div class="d-flex w-100 h-100 flex-column flex-grow-1 justify-content-between">
     <div class="d-flex w-100 vh-50 flex-row flex-grow-1 justify-content-between">
       <div class="h-100 d-flex flex-column col-10 px-0">
-          <div class="vh-16 w-100 d-flex flex-row px-0">
+          <div class="vh-10 w-100 d-flex flex-row px-0">
             <div class="w-100 card m-1 p-2 shadow d-flex justify-content-start align-items-center flex-column">
               <h6>Energy consumption</h6>
               <small v-if="activeApplication" class="position-absolute text-right text-corner">Job id: {{ activeApplication.job_id }}, Step id: {{ activeApplication.step_id }}</small>
@@ -36,6 +36,7 @@
               <NormalizedPercentageBar :percentage-data="percentageData" v-if="percentageData"/>
             </div>
           </div>
+
           <div class="h-1 d-flex flex-row flex-grow-2">
             <div class="card m-1 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
               <GraphPlot v-if="graphData.length > 0" ylabel="Total energy in kWh" xlabel="Time" :graphData="graphData"/>
@@ -47,6 +48,11 @@
       </div>
 
       <div class="h-100 d-flex flex-column col-2 px-0">
+          <div class="my-2 d-flex h-small justify-content-around">
+            <img class="mr-2 h-100 me-2" alt="EAR logo" src="../assets/ear.png">
+            <img class="mr-2" alt="SURF logo" src="../assets/surf.svg">
+          </div>
+
           <div class="vh-16 card m-1 p-2 shadow d-flex  align-items-center flex-column flex-shrink-1">
             <h6>Query application information</h6>
             <form class="mt-2 w-100" v-on:submit.prevent="submitQuery">
@@ -62,14 +68,14 @@
             </form>
           </div>
 
-          <div class="card m-1 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column vh-34 ">
+          <div class="card m-1 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1 ">
             <h6 clas="align-self-start">Application information</h6>
             <small v-if="activeApplication" class="position-absolute text-right text-corner">Job id: {{ activeApplication.job_id }}, Step id: {{ activeApplication.step_id }}</small>
             <div v-if="!activeApplication" class="d-flex justify-content-center align-items-center flex-column h-100">
               <strong v-if="activeApplication"> No application characteristics available for the selected application! </strong>
               <strong v-else> No application selected! </strong>
             </div>
-            <div class="d-flex justify-content-between align-items-start flex-column w-100 h-100 add-y-scroll-only " v-if="activeApplicationInformation">
+            <div class="d-flex justify-content-between align-items-start flex-column w-100 h-100 add-y-scroll-only" v-if="activeApplicationInformation">
               <div class="d-flex justify-content-between align-items-start flex-row w-100" 
                    v-for="(content, attribute) in activeApplicationInformation?activeApplicationInformation:{}" :key="attribute">
                 <div :class="[content.indent ? 'pl-4' : 'pl-0']" class="d-flex col-8 pr-1 justify-content-start">
@@ -86,7 +92,10 @@
 
     <div class="vh-50 w-100 d-flex flex-row px-0">
       <div class="h-1 d-flex flex-row flex-grow-1">
-        <div class="card m-1 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
+        <div class="card m-1 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1 position-relative">
+          <div v-if="performanceRoofLineData.length == 0" class="d-flex align-items-center justify-content-center flex-column w-100 h-100 position-absolute top-0 start-0">
+            <strong>No data to show, please query on the top right!</strong>
+          </div>
           <ScatterPlot :scatter-data="performanceRoofLineData" ylabel="Performance [GFLOP/s]" xlabel="Operational intensity [FLOPS/Byte]"  :xrange="[1.1213085749082416e-9,2600000]" :yrange="[1.1076100037143988e-8, 260000]"  :limitline="true" :rpeak="2300" :limitlinecurve="(x)=>208*x" :limitlinecurveinverse="(y)=>y/208"/>
         </div>
       </div>
@@ -105,12 +114,6 @@
 
       </div>
     </div>
-
-    <div class="position-absolute bottom-right my-2 d-flex h-small justify-content-end">
-        <img class="mr-2 h-100" alt="EAR logo" src="../assets/ear.png">
-        <img class="mr-2" alt="SURF logo" src="../assets/surf.svg">
-    </div>
-
     <Tooltip :title="'Application information'" :class="[hoverApplicationInformation ? 'd-flex' : 'd-none']" :toolTipData="hoverApplicationInformation" :position="tooltipPos"/>
   </div>
 </template>
@@ -123,8 +126,9 @@ import HorizontalBarPlot from '@/components/HorizontalBarPlot.vue';
 import GraphPlot from '@/components/GraphPlot.vue';
 import Tooltip from '@/components/Tooltip.vue';
 import { useStore } from 'vuex'
-import { ApplicationInfo, ApplicationRoofData } from '../store/modules/EarModule'
+import { ApplicationInfo } from '../store/modules/EarModule'
 import numeral from 'numeral'
+import { useRoute } from 'vue-router'
 
 const BACKEND_URL = `${process.env.VUE_APP_EAR_BACKEND_URL}`;
 
@@ -273,6 +277,8 @@ export default defineComponent({
   setup(){
     const store = useStore()
 
+    const route = useRoute()
+
     const ids = ref("");
     const username = ref("");
 
@@ -311,7 +317,7 @@ export default defineComponent({
     })
 
     const percentageData = computed(() => {
-      if(activeApplication.value && activeApplication.value.owned){
+      if(activeApplication.value){
         let app = applicationData.value.find(app=>app.job_id == activeApplication.value.job_id && app.step_id == activeApplication.value.step_id)
         return app && !(app.total_pck_power == 0 
                           && app.total_gpu_power == 0 
@@ -328,14 +334,14 @@ export default defineComponent({
     })
 
     const performanceRoofLineData = computed(() => {
-      return store.state.ear.roofLineData.map((d : ApplicationRoofData)=>{
-        return {'name':d.job_id, 'x':d.avg_intensity, 'x-std': d.std_intensity, 'y':d.avg_gflops_per_second, 'y-std': d.std_gflops_per_second, 'owned':d.owned, 'metaData': d}
-      });
+      return Object.freeze(store.state.ear.applicationData.map((d : ApplicationInfo)=>{
+        return {'name':d.job_id, 'x':d.avg_intensity, 'x-std': d.std_intensity, 'y':d.avg_gflops_per_second, 'y-std': d.std_gflops_per_second, 'metaData': d}
+      }));
     })
 
     const horizontalBarData = computed(() => {
       let horBarData = undefined
-      if(activeApplication.value && activeApplication.value?.owned){
+      if(activeApplication.value){
         let app = applicationData.value.find((d:ApplicationInfo)=>d.job_id==activeApplication.value.job_id && d.step_id==activeApplication.value.step_id)
         // ADD GIGAFLOPS, GBS, IO_MBS, GFLOPS/WATT
         horBarData = [
@@ -354,15 +360,21 @@ export default defineComponent({
     function submitQuery(){
       let idsArr : string[] = ids.value.split(',')
       if(username.value.length != 0){
-        store.dispatch('ear/get_applicationData', {'queryData':{'user':username.value, 'get_gpu': false}})
+        store.dispatch('ear/get_applicationData', {'queryData':{'user':username.value, 'get_gpu': true}})
       }
       else{
-        store.dispatch('ear/get_applicationData', {'queryData':{'ids':idsArr, 'get_gpu': false}})
+        store.dispatch('ear/get_applicationData', {'queryData':{'ids':idsArr, 'get_gpu': true}})
       }
     }
 
     onMounted(() => {
-      store.dispatch('ear/get_roofline_data')
+      if('username' in route.query){
+        store.dispatch('ear/get_applicationData', {'queryData':{'user':route.query.username, 'get_gpu': true}})
+      }
+      else if('jobid' in route.query){
+        store.dispatch('ear/get_applicationData', {'queryData':{'ids':[route.query.jobid], 'get_gpu': true}})
+      }
+      
     })    
 
     const hoverApplicationInformation = computed(()=> {
@@ -380,7 +392,6 @@ export default defineComponent({
         let step_id = app.step_id
         formattedApplicationData = {}
         let appd = applicationData.value.find((d:ApplicationInfo)=>d.job_id==job_id&&d.step_id==step_id)
-        let rld = store.state.ear.roofLineData.find((d:ApplicationRoofData)=>d.job_id==job_id&&d.step_id==step_id)
 
         Object.entries(userFaceValueUnitMapping).forEach(([key, mapping])=>{
           if(appd && appd[key] != null){
@@ -389,12 +400,6 @@ export default defineComponent({
                                          numeral(appd[key]/mapping.factor).format('0.[000]') : appd[key],
                                  'indent': mapping.indent}
 
-          }
-          else if(rld && rld[key] != null){
-            formattedApplicationData[mapping.name] = {'text': rld[key] == mapping.exceptionMapping.value ?
-                                         mapping.exceptionMapping.replacement : typeof rld[key] == 'number' ? 
-                                         numeral(rld[key]/mapping.factor).format('0.[000]'): rld[key],
-                                'indent': mapping.indent}
           }
         })
       }
@@ -480,6 +485,11 @@ export default defineComponent({
 .w-70 {
   width: 70% !important;
   max-width: 70% !important; 
+}
+
+.vh-10 {
+  height: 10vh !important;
+  max-height: 10vh !important;
 }
 
 .vh-15 {

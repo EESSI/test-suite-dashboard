@@ -40,17 +40,17 @@ export default defineComponent({
     const store = useStore()
 
     const activeApplication = computed(()=> {
-      return store.state.activeApplication      
+      return store.state.ear.activeApplication      
     })
 
     const hoverApplication = computed(()=> {
-      return store.state.hoverApplication      
+      return store.state.ear.hoverApplication      
     })
 
     let width = 1200
     let height = 450
 
-    let pointSize = 2
+    let pointSize = 3
 
     const plotRoot = ref(null)
 
@@ -88,6 +88,7 @@ export default defineComponent({
 
     let svg : d3.Selection<SVGSVGElement, unknown, HTMLElement, unknown> = undefined;
     let points : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
+    let paths : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
 
     onMounted(() => {
       width = plotRoot.value.offsetWidth
@@ -106,90 +107,142 @@ export default defineComponent({
         .classed('svg-content',true);
 
       svg.append("g")
-        .attr("transform", `translate(${width-100},5)`)
+        .attr("transform", `translate(${width-150},5)`)
         .classed("plot-text-legend", true)
-        .call(g => g.append("text")
-          .attr("text-anchor", "end")
-          .attr("dominant-baseline", "hanging")
-          .attr("fill", "currentColor")
-          .text("Click the point to select the application."))
         .call(g => g.append("g")
           .attr("transform", "translate(5,0)")
           .call(g=> g.append("text")
-            .attr("transform", "translate(17,3)")
+            .attr("transform", "translate(17,-4)")
             .attr("dominant-baseline", "hanging")
             .attr("fill", "currentColor")
             .text("Selected"))
           .call(g=> g.append("circle")
+            .attr("stroke-width", 1)
+            .attr("fill", colors.active)
+            .attr("fill-opacity", 0.1)
             .attr("r", pointSize)
-            .attr("fill",colors.active)))
+            .attr("stroke",colors.active)))
         .call(g => g.append("g")
           .attr("transform", "translate(5,17)")
           .call(g=> g.append("text")
-            .attr("transform", "translate(17,3)")
+            .attr("transform", "translate(17,-4)")
             .attr("dominant-baseline", "hanging")
             .attr("fill", "currentColor")
-            .text("Un-selected"))
+            .text("Queried jobs"))
           .call(g=> g.append("circle")
+            .attr("stroke-width", 1)
+            .attr("fill", colors.other)
+            .attr("fill-opacity", 0.1)
             .attr("r", pointSize)
-            .attr("fill",colors.owned)))
+            .attr("stroke",colors.other)))
         .call(g => g.append("g")
           .attr("transform", "translate(5,34)")
           .call(g=> g.append("text")
-            .attr("transform", "translate(17,3)")
+            .attr("transform", "translate(17,-4)")
             .attr("dominant-baseline", "hanging")
             .attr("fill", "currentColor")
             .text("Highlighted"))
           .call(g=> g.append("circle")
+            .attr("stroke-width", 1)
+            .attr("fill", colors.highlighted)
+            .attr("fill-opacity", 0.1)
             .attr("r", pointSize)
-            .attr("fill",colors.highlighted)))           
+            .attr("stroke",colors.highlighted)))
+        .call(g => g.append("g")
+          .attr("transform", "translate(5,52)")
+          .call(g=> g.append("text")
+            .attr("transform", "translate(17,-4)")
+            .attr("dominant-baseline", "hanging")
+            .attr("fill", "currentColor")
+            .text("Possible erroneous value"))
+          .call(g=> g.append("circle")
+            .attr("stroke-width", 1)
+            .attr("fill", colors.erroneous)
+            .attr("fill-opacity", 0.1)
+            .attr("r", pointSize)
+            .attr("stroke",colors.erroneous)))
 
       points = svg.append("g")
+
+      paths = svg.append('g')
 
       updatePlot(props.graphData as Array<DataFormat>)
     })
 
-    watch(()=> activeApplication.value, ()=>{
-      let bd = props.graphData as Array<DataFormat>
-      if(bd.length != 0 && activeApplication.value?.owned){
+    watch(()=> activeApplication.value, colorPoints)
+
+    watch(()=> hoverApplication.value, colorPoints)
+
+    function colorPoints(){
+      let gd = props.graphData as Array<DataFormat>
+      if(gd.length != 0){
         points
           .selectAll<SVGCircleElement, DataFormat>("circle")
-          .attr('fill', (d: DataFormat,i)=>d.name==activeApplication.value?.job_id?colors.active:colors.owned);  
-      }
-    })
+          .classed("focus",(d: DataFormat)=>d.name==activeApplication.value?.job_id || d.name==hoverApplication.value?.job_id)
+          .attr('stroke', (d: DataFormat,i)=>d.name==activeApplication.value?.job_id ?
+                                             colors.active : d.name==hoverApplication.value?.job_id ? 
+                                             colors.highlighted : colors.other)
+          .attr('fill', (d: DataFormat,i)=>d.name==activeApplication.value?.job_id ?
+                                             colors.active : d.name==hoverApplication.value?.job_id ? 
+                                             colors.highlighted : colors.other)
+          .attr("stroke-width", (d: DataFormat,i)=>d.name==hoverApplication.value?.job_id || d.name==activeApplication.value?.job_id?3:1.5);
 
-    watch(()=> hoverApplication.value, ()=>{
-      let bd = props.graphData as Array<DataFormat>
-      if(bd.length != 0 && activeApplication.value?.owned){
         points
           .selectAll<SVGCircleElement, DataFormat>("circle")
-          .attr('fill', (d: DataFormat,i)=>d.name==activeApplication.value?.job_id ? colors.active : d.name==hoverApplication.value?.job_id ? colors.highlighted : colors.owned);
+          .filter((d:DataFormat)=>d.name==activeApplication.value?.job_id)
+          .raise()
 
-        svg.selectAll('.xaxis .tick')
-          .classed('font-weight-bold text-warning plot-text-tick', (d,i)=>props.graphData[i].name==hoverApplication.value?.job_id);          
-
+        points
+          .selectAll<SVGCircleElement, DataFormat>("circle")
+          .filter((d:DataFormat)=>d.name==hoverApplication.value?.job_id)
+          .raise()
       }
-    })
+    }
 
     watch(()=> props.graphData as Array<DataFormat>, updatePlot)
 
-    function updatePlot(bd : Array<DataFormat>){
+    function updatePlot(gd : Array<DataFormat>){
 
+      gd = gd.sort((a:any,b:any)=>{
+        return a.time - b.time;
+      })
       svg.selectAll('.axes').remove()
 
-      //x.domain(d3.extent(bd, d=>d.time))
-      x.domain([new Date('April 12, 2023 17:00:00'),new Date('April 13, 2023 00:00:00')]) 
-      y.domain([0,1]).nice()
-      //d3.max(bd.map(d=>d.value))
+      let currenDate = new Date('October 25, 2023 00:00:00')
+      let pastDate = new Date('October 23, 2023 12:00:00')
+      //pastDate.setMonth(pastDate.getMonth() - 1); 
+
+      //x.domain(d3.extent(gd, d=>d.time))
+      x.domain([pastDate,currenDate]) 
+      y.domain([0,2]).nice()
+      //y.domain(d3.extent(gd.map(d=>d.value))).nice()
+
+      let line = d3.line()
+            //.curve(d3.curveBumpX)
+            .x(function(d:any) { return x(d.time) })
+            .y(function(d:any) { return y(d.value) })
+
+      paths
+        .selectAll("path")
+        .data([gd])
+        .join('path')
+          .attr("fill", "none")
+          .attr("stroke", "lightgrey")
+          .attr("stroke-width", 1.5)
+          .attr("d", (d:any) => line(d))
+      
       points
         .selectAll("circle")
-        .data(bd)
+        .data(gd)
         .join("circle")
           .filter(d=>d.value!=0)
           .attr("cx", (d, i) => x(d.time))
           .attr("cy", d => y(d.value ? d.value : 0))
+          .attr("stroke-width", 1)
+          .attr("stroke", (d,i)=>d.name==activeApplication.value?.job_id?colors.active:colors.other)
           .attr("r", pointSize)
-          .attr('fill', (d,i)=>d.name==activeApplication.value?.job_id?colors.active:colors.owned)
+          .attr('fill', (d,i)=>d.name==activeApplication.value?.job_id?colors.active:colors.other)
+          .attr("fill-opacity", 0.1)
           .style('cursor', "pointer")
           .on("click", (e,d)=>{store.commit("ear/SET_ACTIVE_APPLICATION", d.metaData)})
           .on("mouseover", (e,d)=>{
@@ -227,5 +280,23 @@ export default defineComponent({
 </script>
 
 <style lang="scss">
+
+.focus {
+    fill-opacity: 0.1;
+    animation-name: focus-animation;
+    animation-duration: 1s;
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+    animation-timing-function: ease-in-out
+  }
+
+  @keyframes focus-animation {
+    from {
+      fill-opacity: 1.0;
+    }
+    to {
+      fill-opacity: 0.1;
+    }
+  }
 
 </style>

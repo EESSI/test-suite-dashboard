@@ -152,7 +152,7 @@ export default defineComponent({
 
     watch(()=> activeApplication.value, ()=>{
       let bd = props.barData as Array<DataFormat>
-      if(bd.length != 0 && activeApplication.value?.owned){
+      if(bd.length != 0){
         bars
           .selectAll<SVGRectElement, DataFormat>("rect")
           .attr('fill', (d: DataFormat,i)=>d.name==activeApplication.value?.job_id?colors.active:colors.owned);
@@ -165,7 +165,7 @@ export default defineComponent({
 
     watch(()=> hoverApplication.value, ()=>{
       let bd = props.barData as Array<DataFormat>
-      if(bd.length != 0 && activeApplication.value?.owned){
+      if(bd.length != 0){
         bars
           .selectAll<SVGRectElement, DataFormat>("rect")
           .attr('fill', (d: DataFormat,i)=>d.name==activeApplication.value?.job_id ? colors.active : d.name==hoverApplication.value?.job_id ? colors.highlighted : colors.owned);

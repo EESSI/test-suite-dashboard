@@ -2,7 +2,7 @@
   <div class="d-flex justify-content-center align-items-center flex-column w-100 h-100">
     <div ref="plotRoot" class="d-flex position-relative justify-content-center align-items-center flex-column w-100 h-100">
       <img src="@/assets/home.png" class="img-button" @click="resetView"/>
-      <div class="xyindicator">{{xyinfo}}</div>
+      <div class="xyindicator"><pre>{{xyinfo}}</pre></div>
       <svg :id="`svg-content-${plotuuid}`"></svg>
     </div>
   </div>
@@ -20,7 +20,6 @@ interface DataFormat {
   metaData: any,
   x:number,
   y:number,
-  owned:boolean
 }
 
 export default defineComponent({
@@ -160,7 +159,7 @@ export default defineComponent({
         .attr("viewBox", `0, 0, ${width}, ${height}`)
         .attr("preserveAspectRatio", "xMinYMin meet")
         .on('mousemove',(e)=>{
-          xyinfo.value = `xclient: ${e.offsetX}, yclient: ${e.offsetY}, x: ${xzoom.invert(e.offsetX)}, y: ${yzoom.invert(e.offsetY)}`
+          xyinfo.value = `x: ${String(xzoom.invert(e.offsetX)).padStart(25, " ")}\ny: ${String(yzoom.invert(e.offsetY)).padStart(25, " ")}`
         })
         .classed('svg-content',true);      
 
@@ -171,8 +170,7 @@ export default defineComponent({
           .selectAll("g")
           .data([{text:'Selected', color:colors.active, x:0, y:0},
                  {text:'Highlighted', color:colors.highlighted, x:70, y:0},
-                 {text:'Owned',    color:colors.owned,  x:150, y:0},
-                 {text:'Others',   color:colors.other,x:210, y:0}])
+                 {text:'Queried jobs', color:colors.other,x:150, y:0}])
           .join("g")
             .attr("transform", (d,i)=>`translate(${d.x},${d.y})`)
             .call(g=> g.append("text")
@@ -415,20 +413,13 @@ export default defineComponent({
           .classed("focus",(d: DataFormat)=>d.name==activeApplication.value?.job_id || d.name==hoverApplication.value?.job_id)
           .attr('stroke', (d: DataFormat,i)=>d.name==activeApplication.value?.job_id ?
                                              colors.active : d.name==hoverApplication.value?.job_id ? 
-                                             colors.highlighted : d.owned ?
-                                             colors.owned : colors.other)
+                                             colors.highlighted : colors.other)
           .attr('fill', (d: DataFormat,i)=>d.name==activeApplication.value?.job_id ?
                                              colors.active : d.name==hoverApplication.value?.job_id ? 
-                                             colors.highlighted : d.owned ?
-                                             colors.owned : colors.other)
-          .attr('stroke-opacity', (d: DataFormat,i)=>d.name==activeApplication.value?.job_id || d.name==hoverApplication.value?.job_id || d.owned ?
+                                             colors.highlighted : colors.other)
+          .attr('stroke-opacity', (d: DataFormat,i)=>d.name==activeApplication.value?.job_id || d.name==hoverApplication.value?.job_id ?
                                              pointOpacity : pointOpacityTransparent)
           .attr("stroke-width", (d: DataFormat,i)=>d.name==hoverApplication.value?.job_id || d.name==activeApplication.value?.job_id?3.0/transform.k:1.5/transform.k);
-
-        scatterpoints
-          .selectAll<SVGCircleElement, DataFormat>("circle")
-          .filter((d:DataFormat)=>d.owned)
-          .raise()
 
         scatterpoints
           .selectAll<SVGCircleElement, DataFormat>("circle")
@@ -458,9 +449,7 @@ export default defineComponent({
             .attr("cx", d => x(d.x))
             .attr("cy", d => d.y != 0 ? y(d.y) : y(Number.MIN_VALUE))
             .on("click", (e,d)=>{
-              if(d.owned){
-                store.commit("ear/SET_ACTIVE_APPLICATION", d.metaData)
-              }
+              store.commit("ear/SET_ACTIVE_APPLICATION", d.metaData)
             })
             .on("mouseover", (e,d)=>{
               store.commit("ear/SET_TOOLTIP_POS", [e.pageX, e.pageY])
