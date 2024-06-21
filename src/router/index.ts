@@ -7,17 +7,17 @@ import About from '../views/About.vue'
 const routes: Array<RouteRecordRaw> = [
   {
     path: '/',
-    name: 'Ear',
+    name: 'EAR',
     component: EarDashboard
   },
   {
     path: '/reframe',
-    name: 'Reframe',
+    name: 'ReFrame',
     component: ReframeDashboard
   },
   {
     path: '/xalt',
-    name: 'Xalt',
+    name: 'XALT',
     component: XaltDashboard
   },
   {
@@ -31,5 +31,10 @@ const router = createRouter({
   history: createWebHistory(process.env.BASE_URL),
   routes
 })
+
+router.beforeEach((to, from, next) => {
+  document.title = `${to.name as string} - SURF HPC Dashboard`;
+  next();
+});
 
 export default router
