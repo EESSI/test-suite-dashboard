@@ -1213,7 +1213,7 @@ export default defineComponent({
         if (software_stack.value !== null)
         {
             console.log(`filtering on software_stack equal to ${software_stack.value}`);
-            if(software_stack.value == "production") {
+            if (software_stack.value == "production") {
                 parameter_value_filters.push(r => r.is_production_software_stack);
             }
             else {
@@ -1678,6 +1678,11 @@ export default defineComponent({
             // Each set of points for a specific (system, environment) pair will become a line.
             // Group records by system and environment, plus any parameters on the data points
             let keys = [r => r.system, r => r.environment];
+            if (software_stack.value == "production")
+                keys.push(r => r.is_production_software_stack);
+            else
+                keys.push(r => r.software_stack);
+
             let params = Array.from(occurring_parameter_values.keys());
             params.forEach(function(pname) {
                 keys.push(r => r.test_parameters.find(e => e.name == pname).value);
