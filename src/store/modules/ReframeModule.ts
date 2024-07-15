@@ -167,9 +167,10 @@ export default {
             commit('SET_FETCHING_DATA', false)
           })
       },
-      get_tests({commit, dispatch},{group}){
+      get_tests({commit, dispatch},{study, group}){
         commit('SET_FETCHING_DATA', true)
-        return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}`})
+        const params = new URLSearchParams({study: study}).toString();
+        return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}?${params}`})
           .then((responseData: any)=>{
               commit('SET_TESTS', responseData.tests.tests)
           })
@@ -213,9 +214,10 @@ export default {
           })
       },
       */
-      get_software_stacks({commit, dispatch},{group,test}){
+      get_software_stacks({commit, dispatch},{group,test,study}){
         commit('SET_FETCHING_DATA', true)
-        return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}/_software_stacks`})
+        const params = new URLSearchParams({study: study}).toString();
+        return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}/_software_stacks?${params}`})
           .then((responseData: any)=>{
               commit('SET_SOFTWARE_STACKS', responseData.software_stacks)
           })
@@ -233,9 +235,10 @@ export default {
           commit('SET_FETCHING_DATA', false)
         })
       },
-      get_parameters({commit, dispatch},{group,test}){
+      get_parameters({commit, dispatch},{group,test,study}){
         commit('SET_FETCHING_DATA', true)
-        return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}/_params`})
+        const params = new URLSearchParams({study: study}).toString();
+        return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}/_params?${params}`})
           .then((responseData: any)=>{
               commit('SET_PARAMCONFIGS', responseData)
               const occuringParams = {}

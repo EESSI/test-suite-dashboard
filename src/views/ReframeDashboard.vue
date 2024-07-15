@@ -496,16 +496,16 @@ export default defineComponent({
     }
 
     function group_changed() {
-      store.dispatch(`reframe/get_tests`, {'group':group.value})
+      store.dispatch(`reframe/get_tests`, {'study':study.value, 'group':group.value})
       test.value = '';
       clearPlot();
     }
 
     function test_changed() {      
       // get updated records data
-      store.dispatch(`reframe/get_parameters`, {'group':group.value, 'test': test.value})
+      store.dispatch(`reframe/get_parameters`, {'group':group.value, 'test': test.value, 'study': study.value})
       .then(()=>{
-        store.dispatch(`reframe/get_software_stacks`, {'group':group.value, 'test': test.value})
+        store.dispatch(`reframe/get_software_stacks`, {'group':group.value, 'test': test.value, 'study': study.value})
        })
        .then(()=>{
         // //'software_stack': software_stack.value ? software_stack.value : "production",
