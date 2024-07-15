@@ -54,6 +54,7 @@
                     <div class="col-4"><label class="mr-1">Study</label></div>
                     <div class="col-7">
                         <select class="custom-select custom-select-sm mr-2" v-model="study" @change="study_changed">
+                            <option :value="null">*</option>
                             <option v-for="item in studies" :key="item.name" v-bind:value="item.name">{{item.name}}</option>
                         </select>
                     </div>
@@ -506,14 +507,12 @@ export default defineComponent({
       store.dispatch(`reframe/get_parameters`, {'group':group.value, 'test': test.value, 'study': study.value})
       .then(()=>{
         store.dispatch(`reframe/get_software_stacks`, {'group':group.value, 'test': test.value, 'study': study.value})
-       })
-       .then(()=>{
-        // //'software_stack': software_stack.value ? software_stack.value : "production",
-        if (!study.value) { console.error('study.value is not valid'); }
-        store.dispatch(`reframe/get_record_aggregation`,{'group':group.value,
-                                                          'test': test.value,
-                                                          'study': study.value
-                                                        })
+      })
+      .then(()=>{
+        store.dispatch(
+            `reframe/get_record_aggregation`,
+            {'group':group.value, 'test': test.value, 'study': study.value}
+        )
           .then(()=>{
 
             console.log(`fetched ${fetched_records.value.length} records`);
@@ -1654,10 +1653,20 @@ export default defineComponent({
         }
         else
         {
-            if (color_categories.length > 10) { console.warn(`More than 10 color categories, color map will not work correctly!`); }
-            color_categories.map(function(e,i) {
-                color_map[e] = d3.schemeCategory10[i];
-            });
+            if (color_categories.length > 10)
+            {
+                console.warn(`More than 10 color categories, switching to rainbow color map`);
+                const N = color_categories.length;
+                color_categories.map(function(e,i) {
+                    color_map[e] = d3.interpolateRainbow(i/N);
+                });
+            }
+            else
+            {
+                color_categories.map(function(e,i) {
+                    color_map[e] = d3.schemeCategory10[i];
+                });
+            }
         }
 
         // Symbols    
@@ -1685,10 +1694,12 @@ export default defineComponent({
 
             let params = Array.from(occurring_parameter_values.keys());
             params.forEach(function(pname) {
-                keys.push(r => r.test_parameters.find(e => e.name == pname).value);
+                console.log(pname);
+                //keys.push(r => r.test_parameters.find(e => e.name == pname).value);
+                keys.push(function(r) {
+                    return r.test_parameters.find(e => e.name == pname).value;
+                });
             });
-
-            //console.log('GROUPS', d3.flatGroup(filtered_records, ...keys));
 
             let line_groups = [];
 
