@@ -26,6 +26,7 @@
                 <ul>
                     <li><a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/78">#78</a> The zoom bars sometimes do not match the actual zoom</li>
                     <li><a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/20">#20</a> The UI scalability is not optimal</li>
+                    <li><a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/73">#73</a> The busy/idle indicator isn't always correct, especially during plots taking a longer time</li>
                     <li>See <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues">here</a> for full list</li>
                 </ul>
             </div>
