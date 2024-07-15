@@ -390,13 +390,13 @@ export default defineComponent({
     const SYSTEM_TYPE_ORDER = [
         'snellius:thin', 'snellius:rome', 'snellius:genoa',
         'snellius:fat',
-        'snellius:gpu',
+        'snellius:gpu_a100', 'snellius:gpu_h100',
         'snellius:himem_4tb', 'snellius:himem_8tb',
         'lumi:standard'];
     const SYSTEM_TYPE_COLORS = [
-        '#377eb8', '#377eb8', '#00cba1',
+        '#377eb8', '#377eb8', '#00cbcc',
         '#984ea3',
-        '#05a400',
+        '#049000', '#19e81b',
         '#ff8000', '#e41a1c',
         '#da008c'];
     // XXX handle colors for other types of data, not present in the list
