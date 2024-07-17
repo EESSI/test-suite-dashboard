@@ -7,14 +7,19 @@
     <!-- Left column EAR, middle column Reframe, right XALT (future) -->
     <div class="d-flex w-100 justify-content-between align-items-left add-y-scroll-only align-top">
         <div class="col-sm text-left">
-            <h4>EAR dashboard</h4>
+            <hr/>
+            <h4 style="text-align: center">EAR dashboard</h4>
+            <hr/>
             <p>Updates to be listed</p>
         </div>
         <div class="col-sm text-left">
-            <h4>Reframe dashboard</h4>
+            <hr/>
+            <h4 style="text-align: center">Reframe dashboard</h4>
+            <hr/>
             <b>Updates 15 July 2024</b>
             <ul>
                 <li>Corrected the group and test record counts shown in the dropdown menus</li>
+                <li>Improved ticks on the X axis, which sometimes showed way too many</li>
                 <li>Fixed color for gpu_a100 and gpu_h100</li>
                 <li>Fixed incorrect lines when production=*</li>
                 <li>Some queries in the backend API have been optimized a bit</li>
@@ -23,8 +28,9 @@
                 distribute the categories evenly over the scale. This might cause some categories to have similar
                 colors, but with so many categories there is only so much we can do (looking at you, CUSOLVER/DGETRF_A100 showing size...)</li>
             </ul>
-            <h4>Known issues</h4>
+            <b>Known issues</b>
             <ul>
+                <li>The timestamp of a test shown is not the precise time at which the test ran. Instead, a test has the <i>timestamp of when the Reframe run executing the test started</i>. This is a consequence of lack of detail that Reframe outputs and the data importing process.</li>
                 <li><a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/78">#78</a> The zoom bars sometimes do not match the actual zoom</li>
                 <li><a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/20">#20</a> The UI scalability is not optimal</li>
                 <li><a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/73">#73</a> The busy/idle indicator isn't always correct, especially during plots taking a longer time</li>

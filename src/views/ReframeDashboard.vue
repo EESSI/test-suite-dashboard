@@ -1107,6 +1107,7 @@ export default defineComponent({
 
             x_type = d3.scaleTime;
             x_scale = x_type(x_domain, x_range_time);//.nice();
+            update_x_ticks(full_x_domain[0], full_x_domain[1]);
 
             console.log('x (time): domain ', x_domain, 'range ', x_range_time);
         }
@@ -1400,13 +1401,86 @@ export default defineComponent({
             console.warn('More shape categories than symbols!');
     }
 
+    // Datetime range in UTC
+    function update_x_ticks(t0, t1)
+    {
+        // XXX Sigh, from https://d3js.org/d3-scale/time
+        // The specified count is only a hint; the scale may return *more or fewer values* depending on the domain.
+        // console.log(x_scale.ticks(10));
+
+        // From https://d3js.org/d3-time
+        // The d3-time module does not implement its own calendaring system; it merely implements a convenient API 
+        // for calendar math on top of ECMAScript Date. Thus, it ignores leap seconds and can only work with the 
+        // local time zone and Coordinated Universal Time (UTC).
+
+        let tdiff_days = d3.timeDay.count(t0, t1);
+        //console.log('tdiff_days', tdiff_days);
+
+        // XXX should depend on plot width as well?
+        if (tdiff_days < 10)
+        {
+            // Show a tick at each day
+            x_axis.tickValues(null);
+            x_axis.ticks(d3.timeDay);
+        }
+        else
+        {
+            /*
+            // Show scale end points, date + time.
+            // Show a fixed number of days (at 0:00) in between
+            // XXX dang, time zones make this actually hard. 
+            // If we place ticks at 0:00 for each UTC date they actually end up at 1:00 or 2:00 in local time.
+            // While we want the ticks to represent *the start of the day in local time*.
+            // But if we use ticks at 0:00 local time, then we run into DST handling. As e.g.
+            // the segment 2:00-3:00 on 27/10/2024 "happens twice" (due to wintertijd activating).
+            // We could show a true localtime value, i.e. what's on the wall clock, even when DST gets (de)activated.
+            // But that requires knowing the moment that DST had an impact.
+            // But then again, even with DST the 0:00 moment in local time only happens once
+            // The formatted time is in local time
+            const endpoint_format = d3.timeFormat('%d/%m/%y %H:%M');
+            const midpoint_format = d3.timeFormat('%d/%m/%y');
+            const NUM_MIDPOINT = 8;
+            let values = [t0];
+            values.push(t1);
+            x_axis
+                .tickValues(values)
+                .tickFormat((d, i) => {
+                    if (i == 0 || i == (NUM_MIDPOINT+2)-1)
+                        return endpoint_format(d);
+                    else
+                        return midpoint_format(d);
+                })
+                ;
+            */
+
+            // Okay, let's be pragmatic. The real issue we're trying to solve is
+            // that d3.timeTicks(..., n) does not guarantee to return exactly n ticks.
+            // So let's just enforce that if it does return more ticks that we reduce
+            // the number used.
+            let ticks = d3.timeTicks(t0, t1, 10);
+            if (ticks.length > 10)
+            {
+                // Subsample
+                let tmp = [];
+                for (let i = 0; i < ticks.length; i += 2)
+                    tmp.push(ticks[i]);
+                ticks = tmp;
+            }
+            x_axis.tickValues(ticks);
+        }
+    }
+
     function update_plot_time_range(t0, t1)
     {
         console.log(`update_plot_time_range(${t0}, ${t1})`);
 
         x_domain = [t0, t1];
+
         x_scale.domain(x_domain);
-        //x_scale.ticks((t1-t0) / 80);
+        // Is this really needed, as the same scale is already set?
+        x_axis.scale(x_scale);
+
+        update_x_ticks(t0, t1);
 
         // Update X axis
         svg.selectAll(".x-axis").call(x_axis);
@@ -1561,12 +1635,13 @@ export default defineComponent({
             const x_tick_format = d3.timeFormat('%d/%m/%y');
 
             x_axis = d3.axisBottom(x_scale)
-                //.ticks(PLOT_WIDTH / 80)
                 .tickSize(-GRAPH_HEIGHT)        // Vertical grid lines
                 //.tickSizeOuter(0)             // Enabling this causes black border opposite axes to not get rendered
                 .tickFormat(d => x_tick_format(d as Date))   // XXX work around typing issue
-                .tickPadding(10)
+                .tickPadding(16)                // Space above the ticks, to place them further from the plot edge
                 ;
+
+            update_x_ticks(full_x_domain[0], full_x_domain[1]);
         }
         else
         {
@@ -2401,7 +2476,7 @@ export default defineComponent({
           ;        
     }
 
-    const tooltip_format_time = d3.timeFormat("%a %d/%m/%Y &bull; %H:%M:%S.%L (UTC)");
+    const tooltip_format_time = d3.timeFormat("%a %d/%m/%Y &bull; %H:%M:%S.%L (local)");
 
     function marker_mousemove(event, d) {
         const [x, y] = d3.pointer(event, svg);
