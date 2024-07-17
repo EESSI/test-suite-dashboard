@@ -81,7 +81,6 @@ interface ReframeState {
 }
 
 const REFRAME_API_URL = `${process.env.VUE_APP_REFRAME_API_URL}`;
-const INT_PARAMETERS = ['array_size', 'messagesize', 'N', 'nnodes', 'n_processes', 'num_subdomains', 'omp_threads', 'size']
 const parse_timestamp = d3.utcParse("%Y-%m-%dT%H:%M:%S")
 
 export default {
@@ -308,15 +307,8 @@ export default {
 
             recordResponseData.timeseries.forEach((record) => {                
                 const r = record;
-                // String to Date
+                // String (assumted to be in UTC) to Date 
                 r.timestamp = parse_timestamp(r.timestamp)
-                /*
-                // Convert string to int
-                INT_PARAMETERS.forEach(varname => {
-                    if (varname in r)
-                        r[varname] = parseInt(r[varname]);
-                })
-                */
                 occuringSystems.add(r.system)
                 occuringEnvironments.add(r.environment)
                 r.performance_variables.forEach((pv) => {
