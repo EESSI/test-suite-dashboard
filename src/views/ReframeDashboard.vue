@@ -2297,7 +2297,7 @@ export default defineComponent({
                   .attr("dominant-baseline", "middle")
                   .attr("x", legend_color_block_width+8)
                   .attr("y", i => legend_item_height*(i+1))
-                  .text(i => color_legend_entries[i][1])
+                  .text(i => color_legend_entries[i][1] ? color_legend_entries[i][1] : "(missing)")
               ;
         }
         else
@@ -2336,7 +2336,7 @@ export default defineComponent({
                   .attr("dominant-baseline", "middle")
                   .attr("x", legend_color_block_width+8)
                   .attr("y", i => shape_y + legend_item_height*(i+1))
-                  .text(i => shape_categories[i])
+                  .text(i => shape_categories[i] ? shape_categories[i] : "(missing)")
               ;
         }
         else

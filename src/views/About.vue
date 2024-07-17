@@ -22,13 +22,16 @@
                 <li>Improved ticks on the X axis, which sometimes showed way too many (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/45">#45</a>)</li>
                 <li>Fixed color for gpu_a100 and gpu_h100 (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/76">#76</a>)</li>
                 <li>Fixed incorrect lines when production=* (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/74">#74</a>)</li>
-                <li>Fixed incorrect shape legend sorting when using a integer parameter (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/81">#81</a>)</li>
+                <li>Fixed incorrect shape legend sorting when using an integer parameter (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/81">#81</a>)</li>
+                <li>Fixed Y zooming when X != timestamp (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/82">#82</a>).</li>
+                <li>When enabling the box-plot overlay, Y zooming is now disabled (as it doesn't make much sense).</li>
+                <li>Fixed color/shape legend not showing a label for "missing" values (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/83">#83</a>).</li>
                 <li>The tooltip incorrectly labeled timestamps as UTC, while they are in local time (as are the ticks on the X axis) (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/75">#75</a>)</li>
-                <li>Some queries in the backend API have been optimized a bit</li>
                 <li>Added option to select study=*, to see all groups and tests over all studies (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/79">#79</a>)</li>
                 <li>When having to show more than 10 color categories switch to a rainbow color scale and
                 distribute the categories evenly over the scale. This might cause some categories to have similar
                 colors, but with so many categories there is only so much we can do (looking at you, CUSOLVER/DGETRF_A100 showing size...)</li>
+                <li>Some queries in the backend API have been optimized a bit</li>
             </ul>
             <b>Known issues</b>
             <ul>
