@@ -18,23 +18,24 @@
             <hr/>
             <b>Updates 15-17 July 2024</b>
             <ul>
-                <li>Corrected the group and test record counts shown in the dropdown menus</li>
-                <li>Improved ticks on the X axis, which sometimes showed way too many</li>
-                <li>Fixed color for gpu_a100 and gpu_h100</li>
-                <li>Fixed incorrect lines when production=*</li>
+                <li>Corrected the group and test record counts shown in the dropdown menus (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/77">#77</a>)</li>
+                <li>Improved ticks on the X axis, which sometimes showed way too many (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/45">#45</a>)</li>
+                <li>Fixed color for gpu_a100 and gpu_h100 (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/76">#76</a>)</li>
+                <li>Fixed incorrect lines when production=* (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/74">#74</a>)</li>
                 <li>Fixed incorrect shape legend sorting when using a integer parameter (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/81">#81</a>)</li>
+                <li>The tooltip incorrectly labeled timestamps as UTC, while they are in local time (as are the ticks on the X axis) (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/75">#75</a>)</li>
                 <li>Some queries in the backend API have been optimized a bit</li>
-                <li>Added option to select study=*, to see all groups and tests over all studies</li>
+                <li>Added option to select study=*, to see all groups and tests over all studies (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/79">#79</a>)</li>
                 <li>When having to show more than 10 color categories switch to a rainbow color scale and
                 distribute the categories evenly over the scale. This might cause some categories to have similar
                 colors, but with so many categories there is only so much we can do (looking at you, CUSOLVER/DGETRF_A100 showing size...)</li>
             </ul>
             <b>Known issues</b>
             <ul>
-                <li>The timestamp of a test shown is not the precise time at which the test ran. Instead, a test has the <i>timestamp of when the Reframe run executing the test started</i>. This is a consequence of lack of detail that Reframe outputs and the data importing process.</li>
-                <li><a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/78">#78</a> The zoom bars sometimes do not match the actual zoom</li>
-                <li><a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/20">#20</a> The UI scalability is not optimal</li>
-                <li><a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/73">#73</a> The busy/idle indicator isn't always correct, especially during plots taking a longer time</li>
+                <li><b>The timestamp of a test shown is not the precise time at which the test ran</b>. Instead, a test has the <i>timestamp of when the Reframe run executing the test started</i>. This is a consequence of lack of detail that Reframe outputs and the data importing process.</li>
+                <li>The zoom bars sometimes do not match the actual zoom (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/78">#78</a>)</li>
+                <li>The UI scalability is not optimal (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/20">#20</a>)</li>
+                <li>The busy/idle indicator isn't always correct, especially during plots taking a longer time (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/73">#73</a>)</li>
                 <li>See <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues">here</a> for full list</li>
             </ul>
         </div>
