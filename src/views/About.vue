@@ -16,12 +16,13 @@
             <hr/>
             <h4 style="text-align: center">Reframe dashboard</h4>
             <hr/>
-            <b>Updates 15 July 2024</b>
+            <b>Updates 15-17 July 2024</b>
             <ul>
                 <li>Corrected the group and test record counts shown in the dropdown menus</li>
                 <li>Improved ticks on the X axis, which sometimes showed way too many</li>
                 <li>Fixed color for gpu_a100 and gpu_h100</li>
                 <li>Fixed incorrect lines when production=*</li>
+                <li>Fixed incorrect shape legend sorting when using a integer parameter (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/81">#81</a>)</li>
                 <li>Some queries in the backend API have been optimized a bit</li>
                 <li>Added option to select study=*, to see all groups and tests over all studies</li>
                 <li>When having to show more than 10 color categories switch to a rainbow color scale and

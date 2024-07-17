@@ -1392,7 +1392,10 @@ export default defineComponent({
         }
         else
         {
+            // Order by value
             shape_categories = sorted_unique_attribute(filtered_records, "tp_"+shape_variable.value);
+            if (INT_PARAMETERS.includes(shape_variable.value))
+                shape_categories.sort((a,b) => a-b);
             shape_func = r => r["tp_"+shape_variable.value];
         }
         
