@@ -1119,7 +1119,7 @@ export default defineComponent({
         }
         else
         {
-            // Ordinal X scale
+            // Ordinal X scale (beeswarm plot)
             full_x_domain = x_domain = overall_x_categories;
 
             const sep = GRAPH_WIDTH / overall_x_categories.length;
@@ -1608,12 +1608,13 @@ export default defineComponent({
 
             // Ordinal X scale
             full_x_domain = x_domain = overall_x_categories;
-            console.log('x (category): domain ', x_domain, 'range ', x_range_category);
 
             const sep = GRAPH_WIDTH / overall_x_categories.length;
             x_range_category = [];
             for (let i = 0; i < overall_x_categories.length; i++)
                 x_range_category.push(PLOT_MARGIN_LEFT+(0.5+i)*sep);
+
+            console.log('x (category): domain ', x_domain, 'range ', x_range_category);
 
             x_type = d3.scaleOrdinal;
             x_scale = x_type(x_domain, x_range_category);
@@ -1674,9 +1675,10 @@ export default defineComponent({
         }
         else
         {
-            // Categorical
+            // Categorical (beeswarm)
             x_axis = d3.axisBottom(x_scale)
                 .tickSizeOuter(0)
+                .tickFormat(v => v ? (v as string) : "(missing)")
                 ;      
         }
 
@@ -1690,7 +1692,8 @@ export default defineComponent({
         y_axis.scale(y_scale);
 
         // Heuristic for deciding when to switch to staggered X labels
-        const max_category_length = Math.max(...(overall_x_categories.map(el => el.length)));
+        // We use length 5 for "missing", to have some width for that group
+        const max_category_length = Math.max(...(overall_x_categories.map(el => el ? el.length : 5)));
         if (x_variable.value != "timestamp" && max_category_length > 10 && overall_x_categories.length > 4)
         {
             g_xaxis.call(x_axis)
@@ -1801,6 +1804,7 @@ export default defineComponent({
                 console.log(pname);
                 //keys.push(r => r.test_parameters.find(e => e.name == pname).value);
                 keys.push(function(r) {
+                    //console.log('find tp', pname);
                     return r.test_parameters.find(e => e.name == pname).value;
                 });
             });
