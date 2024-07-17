@@ -1791,8 +1791,8 @@ export default defineComponent({
         {
             // Line plot
 
-            // Each set of points for a specific (system, environment) pair will become a line.
-            // Group records by system and environment, plus any parameters on the data points
+            // Each set of points for a specific (system, environment, software stack, ...) pair will become a line.
+            // Group records by system, environment and software stack, plus any test parameters on the data points
             let keys = [r => r.system, r => r.environment];
             if (software_stack.value == "production")
                 keys.push(r => r.is_production_software_stack);
@@ -1802,10 +1802,15 @@ export default defineComponent({
             let params = Array.from(occurring_parameter_values.keys());
             params.forEach(function(pname) {
                 console.log(pname);
-                //keys.push(r => r.test_parameters.find(e => e.name == pname).value);
                 keys.push(function(r) {
-                    //console.log('find tp', pname);
-                    return r.test_parameters.find(e => e.name == pname).value;
+                    let val = r.test_parameters.find(e => e.name == pname);
+                    if (val)
+                        return val.value;
+                    else
+                    {
+                        // Missing value
+                        return undefined;
+                    }
                 });
             });
 
