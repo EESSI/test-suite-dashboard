@@ -7,8 +7,9 @@
       <div class="d-flex flex-column justify-content-start flex-grow-1 w-100 col-3 m-0 p-0">
 
           <div class="d-flex card row shadow m-0 mr-1 p-1">
-              <div class="text-center" :class="{'status-active' : fetching_data}">
-                <span>{{ fetching_data ? "Fetching data..." : "Idle" }}</span>&nbsp;
+              <div class="text-center" :class="{'status-active' : fetching_data || processing_data}">
+                <span>{{ fetching_data ? "Fetching data..." :
+                    (processing_data ? "Processing records..." : "Idle") }}</span>&nbsp;
                 <div v-if="fetching_data" class="spinner-border spinner-border-sm ml-auto" role="status" aria-hidden="true"></div>
               </div>
           </div>
@@ -354,6 +355,7 @@ export default defineComponent({
     const num_matching_records = ref(0);
     const num_filtered_records = ref(0);
     const num_ignored_records = ref(0);
+    const processing_data = ref(false);
     const group = ref(null)
     const test = ref(null)
     const system = ref(null)
@@ -502,20 +504,21 @@ export default defineComponent({
       clearPlot();
     }
 
-    function test_changed() {      
+    function test_changed() {
       // get updated records data
       store.dispatch(`reframe/get_parameters`, {'group':group.value, 'test': test.value, 'study': study.value})
       .then(()=>{
         store.dispatch(`reframe/get_software_stacks`, {'group':group.value, 'test': test.value, 'study': study.value})
       })
       .then(()=>{
+        console.log(new Date(), 'dispatching reframe/get_record_aggregation');
         store.dispatch(
             `reframe/get_record_aggregation`,
             {'group':group.value, 'test': test.value, 'study': study.value}
         )
           .then(()=>{
 
-            console.log(`fetched ${fetched_records.value.length} records`);
+            console.log(new Date(), `fetched ${fetched_records.value.length} records`);
 
             // Propagate performance variables and test parameters onto their records.
             // This makes it easier to use those values for plotting, not having to 
@@ -1101,6 +1104,8 @@ export default defineComponent({
 
     function reset_x_zoom()
     {
+        console.log(new Date(), 'reset_x_zoom()');
+
         if (x_variable.value == "timestamp")
         {                    
             full_x_domain = x_domain = overall_time_extent;
@@ -1135,6 +1140,8 @@ export default defineComponent({
 
     function reset_y_zoom()
     {
+        console.log(new Date(), 'reset_y_zoom()');
+
         full_y_domain = y_domain = overall_value_extent;
         y_type = y_logscale.value ? d3.scaleLog : d3.scaleLinear;
 
@@ -1170,6 +1177,7 @@ export default defineComponent({
     function filter_data()
     {
         console.log('filter_data()')
+        processing_data.value = true;
 
         // Keep only records for the selected Y value
         console.log('FETCHED', fetched_records.value)
@@ -1402,6 +1410,8 @@ export default defineComponent({
         console.log('shape categories', shape_categories);
         if (shape_categories.length > SYMBOL_ORDER.length)
             console.warn('More shape categories than symbols!');
+
+        processing_data.value = false;
     }
 
     // Datetime range in UTC
@@ -1508,7 +1518,8 @@ export default defineComponent({
     // XXX need to split into several parts, need more granularity in calling this function
     function update_plot() 
     {
-        console.log('update_plot()')
+        console.log(new Date(), 'update_plot()')
+        processing_data.value = true;
 
         // XXX Filter the test records based on system, environment and parameter values chosen by the user (if any)
         filter_data();
@@ -2325,11 +2336,15 @@ export default defineComponent({
               .remove()
               ;              
         }
+
+        processing_data.value = false;
+        console.log(new Date(), 'update_plot() done');
     }
 
     function replot_data()
     {
         // Data unchanged, simply replot
+        console.log(new Date(), 'replot_data()');
 
         svg.selectAll(".plot-marker")
             .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)        
@@ -2556,7 +2571,7 @@ export default defineComponent({
 
     return {
       store,
-      fetching_data,
+      fetching_data, processing_data,
       groups, tests, 
       systems,
       environments,
