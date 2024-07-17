@@ -1801,16 +1801,15 @@ export default defineComponent({
 
             let params = Array.from(occurring_parameter_values.keys());
             params.forEach(function(pname) {
-                console.log(pname);
                 keys.push(function(r) {
-                    let val = r.test_parameters.find(e => e.name == pname);
-                    if (val)
-                        return val.value;
-                    else
+                    let tp = r.test_parameters.find(e => e.name == pname);
+                    if (!tp)
                     {
                         // Missing value
                         return undefined;
                     }
+                    else
+                        return tp.value;
                 });
             });
 
