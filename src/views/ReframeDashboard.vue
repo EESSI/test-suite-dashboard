@@ -459,6 +459,7 @@ export default defineComponent({
     let brush_x = null, brush_y = null;
     let g_brush_x = null, g_brush_y = null;
     let g_brush_x_background_rect = null;
+    let g_brush_y_background_rect = null;
 
     let svg = null;
     let x_axis = null, y_axis = null;
@@ -989,7 +990,7 @@ export default defineComponent({
               ;
 
         // Background outlining full brush area
-        svg.append("rect")    
+        g_brush_y_background_rect = svg.append("rect")
             .attr("width", bar_width)
             .attr("height", GRAPH_HEIGHT)
             .attr("x", margin_left)
@@ -1603,6 +1604,8 @@ export default defineComponent({
         }
         else
         {
+            // Beeswarm plot
+
             // Ordinal X scale
             full_x_domain = x_domain = overall_x_categories;
             console.log('x (category): domain ', x_domain, 'range ', x_range_category);
@@ -1617,6 +1620,18 @@ export default defineComponent({
 
             g_brush_x.style('visibility', 'hidden');
             g_brush_x_background_rect.style('visibility', 'hidden');
+
+            if (y_boxplot.value)
+            {
+                // Don't allow Y zooming in boxplot mode
+                g_brush_y.style('visibility', 'hidden');
+                g_brush_y_background_rect.style('visibility', 'hidden');
+            }
+            else
+            {
+                g_brush_y.style('visibility', 'visible');
+                g_brush_y_background_rect.style('visibility', 'visible');
+            }
         }
 
         full_y_domain = y_domain = overall_value_extent;
@@ -1909,7 +1924,7 @@ export default defineComponent({
                 group_records.sort(function(a,b) {
                     return (+a.pv_value) - (+b.pv_value);
                 });
-                console.log(group_records);
+                console.log('group_records', group_records);
 
                 const min_value = +group_records[0].pv_value;
                 const max_value = +group_records[group_records.length-1].pv_value;              
@@ -2346,18 +2361,30 @@ export default defineComponent({
         // Data unchanged, simply replot
         console.log(new Date(), 'replot_data()');
 
-        svg.selectAll(".plot-marker")
-            .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)        
-            ;
+        if (x_variable.value == "timestamp")
+        {
+            svg.selectAll(".plot-marker")
+                .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)
+                ;
 
-        svg.selectAll(".plot-line")
-            .attr("d", d3.line()
-              .x(d => //@ts-ignore
-                  x_scale(d.timestamp))
-              .y(d => //@ts-ignore
-                  y_scale(+d.pv_value))
-            )
-            ;
+            svg.selectAll(".plot-line")
+                .attr("d", d3.line()
+                  .x(d => //@ts-ignore
+                      x_scale(d.timestamp))
+                  .y(d => //@ts-ignore
+                      y_scale(+d.pv_value))
+                )
+                ;
+        }
+        else
+        {
+            // Beeswarm plot
+            svg.selectAll(".plot-marker")
+                .attr("transform", d => `translate(${d.x}, ${y_scale(+d.pv_value)})`)
+                ;
+        }
+
+        console.log(new Date(), 'replot_data() done');
     }
 
     function parameter_changed(param_name, param_value)
@@ -2399,6 +2426,8 @@ export default defineComponent({
     function toggle_y_boxplot()
     {
         y_boxplot.value = !y_boxplot.value;
+        if (y_boxplot.value)
+            reset_y_zoom();
         update_plot();
     }
 
