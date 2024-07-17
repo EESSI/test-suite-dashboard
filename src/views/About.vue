@@ -33,17 +33,19 @@
                 colors, but with so many categories there is only so much we can do (looking at you, CUSOLVER/DGETRF_A100 showing size...)</li>
                 <li>Some queries in the backend API have been optimized a bit</li>
             </ul>
-            <b>Known issues</b>
+        </div>
+        <div class="col-sm text-left">
+            <hr/>
+            <h4 style="text-align: center">Known issues</h4>
+            <hr/>
+            <b>Reframe dashboard</b>
             <ul>
-                <li><b>The timestamp of a test shown is not the precise time at which the test ran</b>. Instead, a test has the <i>timestamp of when the Reframe run executing the test started</i>. This is a consequence of lack of detail that Reframe outputs and the data importing process.</li>
+                <li><b><i>The timestamp of a test shown is not the precise time at which the test ran</i></b>. Instead, a test has the <i>timestamp of when the Reframe run executing the test started</i>. This is a consequence of lack of detail in the Reframe output, and the data importing process.</li>
                 <li>The zoom bars sometimes do not match the actual zoom (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/78">#78</a>)</li>
                 <li>The UI scalability is not optimal (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/20">#20</a>)</li>
                 <li>The busy/idle indicator isn't always correct, especially during plots taking a longer time (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/73">#73</a>)</li>
                 <li>See <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues">here</a> for full list</li>
             </ul>
-        </div>
-        <div class="col-sm text-left">
-            <!-- XALT -->                
         </div>
   </div>
 </div>
