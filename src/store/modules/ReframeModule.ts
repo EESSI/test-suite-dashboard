@@ -324,11 +324,19 @@ export default {
                 })
                 records.push(r)
             })
-            commit('SET_CURRENT_RECORDS', records)
+            commit('SET_CURRENT_RECORDS', records)        
 
-            commit('SET_SYSTEMS', Array.from(occuringSystems.values()))
-            commit('SET_ENVIRONMENTS', Array.from(occuringEnvironments.values()))
-            commit('SET_VARIABLES', Array.from(occuringVariables.values()))
+            const systems = Array.from(occuringSystems.values())
+            const environments = Array.from(occuringEnvironments.values())
+            const vars = Array.from(occuringVariables.values())
+
+            systems.sort()
+            environments.sort()
+            vars.sort()
+
+            commit('SET_SYSTEMS', systems)
+            commit('SET_ENVIRONMENTS', environments)
+            commit('SET_VARIABLES', vars)
   
           })
           .finally(()=>{
