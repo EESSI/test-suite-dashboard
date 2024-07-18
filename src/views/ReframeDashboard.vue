@@ -201,7 +201,9 @@
                     <div class="col-1 pl-0"><label>({{software_stacks.length}})</label></div>
                 </div>
 
-                <!-- available parameters are dynamic per test, possibly further reduced by filtering down to a subset -->
+                <!-- Available parameters are dynamic per test, possibly further reduced by filtering down to a subset. But currently
+                we always show all parameters from the unfiltered records, even if some parameters (or parameter values) might not
+                be present in the record subset shown. -->
                 <div class="row" v-for="parameter in unfiltered_parameters" :key=parameter.key>
                     <div class="col-4"><label class="mr-1">{{parameter.key}}</label></div>
                     <div class="col-7">
@@ -374,6 +376,9 @@ export default defineComponent({
     const selected_parameter_values = ref(new Map<string,any>());
     const instructions = ref("");
 
+    // Sentinel value to indicate a missing test parameter on a record
+    const missing = {};
+
     // Plot is the full area of the SVG, including axes, ticks and labels, title and subtitle, legends.
     // Graph is the actual graphical elements, i.e. lines or dots.
 
@@ -506,24 +511,22 @@ export default defineComponent({
     }
 
     function test_changed() {
-      // get updated records data
-      store.dispatch(`reframe/get_parameters`, {'group':group.value, 'test': test.value, 'study': study.value})
+      // Get records for the chosen selection
+      let selection = {'group':group.value, 'test': test.value, 'study': study.value};
+      store.dispatch(`reframe/get_parameters`, selection)
       .then(()=>{
-        store.dispatch(`reframe/get_software_stacks`, {'group':group.value, 'test': test.value, 'study': study.value})
+        store.dispatch(`reframe/get_software_stacks`, selection)
       })
       .then(()=>{
         console.log(new Date(), 'dispatching reframe/get_record_aggregation');
-        store.dispatch(
-            `reframe/get_record_aggregation`,
-            {'group':group.value, 'test': test.value, 'study': study.value}
-        )
+        store.dispatch(`reframe/get_record_aggregation`, selection)
           .then(()=>{
 
-            console.log(new Date(), `fetched ${fetched_records.value.length} records`);
+            console.log(new Date(), `Fetched ${fetched_records.value.length} records`);
 
-            // Propagate performance variables and test parameters onto their records.
-            // This makes it easier to use those values for plotting, not having to 
-            // access the subrecords they're in.
+            // Propagate performance variables and test parameters onto their records,
+            // with pv_ respectively tp_ prefix. This makes it easier to use those values 
+            // for plotting, not having to access the subrecords they're in.
 
             fetched_records.value.forEach(r => {
                 r.performance_variables.forEach(pv => {
@@ -538,17 +541,18 @@ export default defineComponent({
 
             system.value = null;
             if (systems.value.length == 1)
-              system.value = systems.value[0];
+                system.value = systems.value[0];
 
             environment.value = null;
             if (environments.value.length == 1)
-              environment.value = environments.value[0];
+                environment.value = environments.value[0];
 
-            // Default Y value. If available, pick first variable that's not a time_... one
+            // Default Y value. If available, pick first variable that's not a time_... one.
+            // If no such variable is available, pick time_run. Otherwise, pick first.
             if (variables.value.find((e) => e == "time_run"))
-              y_variable.value = "time_run";
+                y_variable.value = "time_run";
             else
-              y_variable.value = variables.value[0];
+                y_variable.value = variables.value[0];
 
             console.log('variables', variables.value)
             
@@ -564,20 +568,21 @@ export default defineComponent({
             // Set up test parameter selections
             // A value of '' means any value (i.e. '*' in the UI)
             selected_parameter_values.value.clear();
+            
             unfiltered_parameters.value.forEach(parameter => {
-              selected_parameter_values.value.set(parameter.key, toRaw(parameter.values));
-              if (parameter.values.length > 1)
-              {
-                // Select * entry
-                selected_parameter_values.value.set(parameter.key, '');
-              }
-              else if (parameter.values.length == 1)
-              {
-                // Select one entry (first)
-                selected_parameter_values.value.set(parameter.key, parameter.values[0]);
-              }
-              else
-                console.warn(`Parameter ${parameter.key} does not list any values`)
+                selected_parameter_values.value.set(parameter.key, toRaw(parameter.values));
+                if (parameter.values.length > 1)
+                {
+                    // Select * entry
+                    selected_parameter_values.value.set(parameter.key, '');
+                }
+                else if (parameter.values.length == 1)
+                {
+                    // Select one entry (first)
+                    selected_parameter_values.value.set(parameter.key, parameter.values[0]);
+                }
+                else
+                    console.warn(`Parameter ${parameter.key} does not list any values`)
             });
 
             reset_x_zoom();
@@ -1182,8 +1187,7 @@ export default defineComponent({
 
         // Keep only records for the selected Y value
         console.log('FETCHED', fetched_records.value)
-        console.log(`filtering ${fetched_records.value.length} records on variable "${y_variable.value}"`)
-        
+        console.log(`filtering ${fetched_records.value.length} records on variable "${y_variable.value}"`)        
 
         let matching_records = [];
         fetched_records.value.forEach((r) => {
@@ -1281,10 +1285,11 @@ export default defineComponent({
             record.test_parameters.forEach(tp => {
                 if (tp.value != null) {
                     if (temp.has(tp.name))
-                      temp.get(tp.name).add(tp.value);
+                        temp.get(tp.name).add(tp.value);
                     else
-                      temp.set(tp.name, new Set([tp.value]));
-                }
+                        temp.set(tp.name, new Set([tp.value]));
+                } else
+                    console.log(`Record ${record.id} parameter ${tp.name} has value null, ignoring parameter value`);
             })
         });
         occurring_parameter_values.clear();
