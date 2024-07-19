@@ -423,7 +423,6 @@ export default defineComponent({
 
     const MISSING_COLOR = '#ff00ff'
 
-    // Duplicated in ReframeModule.ts, for consistency
     // XXX use parameter type info from record instead of hard-coding
     const INT_PARAMETERS = ['array_size', 'messagesize', 'N', 'nnodes', 'n_processes', 'num_subdomains', 'omp_threads', 'size']
 
@@ -484,7 +483,8 @@ export default defineComponent({
     let color_categories = [];
     let shape_categories = [];
 
-    function clearPlot() {
+    function clearPlot()
+    {
       store.dispatch(`reframe/clear_records`)
       num_matching_records.value = num_ignored_records.value = num_filtered_records.value = 0;
       filtered_records = [];
@@ -496,7 +496,8 @@ export default defineComponent({
       update_plot();
     }
 
-    function study_changed() {
+    function study_changed()
+    {
       store.dispatch(`reframe/get_groups`, {'study':study.value})
       group.value = '';
       test.value = '';
@@ -504,13 +505,15 @@ export default defineComponent({
       clearPlot();
     }
 
-    function group_changed() {
+    function group_changed()
+    {
       store.dispatch(`reframe/get_tests`, {'study':study.value, 'group':group.value})
       test.value = '';
       clearPlot();
     }
 
-    function test_changed() {
+    function test_changed()
+    {
       // Get records for the chosen selection
       let selection = {'group':group.value, 'test': test.value, 'study': study.value};
       store.dispatch(`reframe/get_parameters`, selection)
@@ -521,77 +524,321 @@ export default defineComponent({
         console.log(new Date(), 'dispatching reframe/get_record_aggregation');
         store.dispatch(`reframe/get_record_aggregation`, selection)
           .then(()=>{
-
             console.log(new Date(), `Fetched ${fetched_records.value.length} records`);
+            process_fetched_records();
+          })
+      });
+    }
 
-            // Propagate performance variables and test parameters onto their records,
-            // with pv_ respectively tp_ prefix. This makes it easier to use those values 
-            // for plotting, not having to access the subrecords they're in.
+    function process_fetched_records()
+    {
+        // Propagate performance variables and test parameters onto their records,
+        // with pv_ respectively tp_ prefix. This makes it easier to use those values
+        // for plotting, not having to access the subrecords they're in.
 
-            fetched_records.value.forEach(r => {
-                r.performance_variables.forEach(pv => {
-                    r["pv_"+pv.name] = pv.value;
-                });
-                r.test_parameters.forEach(tp => {
-                    r["tp_"+tp.name] = tp.value;
-                });
+        fetched_records.value.forEach(r => {
+            r.performance_variables.forEach(pv => {
+                r["pv_"+pv.name] = pv.value;
             });
+            r.test_parameters.forEach(tp => {
+                r["tp_"+tp.name] = tp.value;
+            });
+        });
 
-            // Reset current plot selection
+        // Reset current plot selection
 
-            system.value = null;
-            if (systems.value.length == 1)
-                system.value = systems.value[0];
+        system.value = null;
+        if (systems.value.length == 1)
+            system.value = systems.value[0];
 
-            environment.value = null;
-            if (environments.value.length == 1)
-                environment.value = environments.value[0];
+        environment.value = null;
+        if (environments.value.length == 1)
+            environment.value = environments.value[0];
 
-            // Default Y value. If available, pick first variable that's not a time_... one.
-            // If no such variable is available, pick time_run. Otherwise, pick first.
-            if (variables.value.find((e) => e == "time_run"))
-                y_variable.value = "time_run";
+        // Default Y value. If available, pick first variable that's not a time_... one.
+        // If no such variable is available, pick time_run. Otherwise, pick first.
+        if (variables.value.find((e) => e == "time_run"))
+            y_variable.value = "time_run";
+        else
+            y_variable.value = variables.value[0];
+
+        console.log('variables', variables.value)
+
+        variables.value.every(v => {
+            if (!v.startsWith("time_"))
+            {
+                y_variable.value = v;
+                return false;
+            }
+            return true;
+        });
+
+        // Set up test parameter selections
+        // A value of '' means any value (i.e. '*' in the UI)
+        selected_parameter_values.value.clear();
+
+        unfiltered_parameters.value.forEach(parameter => {
+            selected_parameter_values.value.set(parameter.key, toRaw(parameter.values));
+            if (parameter.values.length > 1)
+            {
+                // Select * entry
+                selected_parameter_values.value.set(parameter.key, '');
+            }
+            else if (parameter.values.length == 1)
+            {
+                // Select one entry (first)
+                selected_parameter_values.value.set(parameter.key, parameter.values[0]);
+            }
             else
-                y_variable.value = variables.value[0];
+                console.warn(`Parameter ${parameter.key} does not list any values`)
+        });
 
-            console.log('variables', variables.value)
-            
-            variables.value.every(v => {
-                if (!v.startsWith("time_"))
-                {
-                    y_variable.value = v;
+        reset_x_zoom();
+        reset_y_zoom();
+
+        // Update the plot
+        update_plot();
+    }
+
+    // Filter data, based on user selection (X selection, Y selection, filters)
+    function filter_data()
+    {
+        console.log('filter_data()')
+        processing_data.value = true;
+
+        // Keep only records for the selected Y value
+        console.log('FETCHED', fetched_records.value)
+        console.log(`filtering ${fetched_records.value.length} records on variable "${y_variable.value}"`)
+
+        let matching_records = [];
+        fetched_records.value.forEach((r) => {
+            r.performance_variables.every((pv) => {
+                if (pv.name == y_variable.value) {
+                    // Propagate Y value on to record, for use during plotting
+                    r.pv_value = pv.value;
+                    r.pv_unit = pv.unit;
+                    matching_records.push(r);
                     return false;
                 }
                 return true;
-            });
+            })
+        });
 
-            // Set up test parameter selections
-            // A value of '' means any value (i.e. '*' in the UI)
-            selected_parameter_values.value.clear();
-            
-            unfiltered_parameters.value.forEach(parameter => {
-                selected_parameter_values.value.set(parameter.key, toRaw(parameter.values));
-                if (parameter.values.length > 1)
-                {
-                    // Select * entry
-                    selected_parameter_values.value.set(parameter.key, '');
-                }
-                else if (parameter.values.length == 1)
-                {
-                    // Select one entry (first)
-                    selected_parameter_values.value.set(parameter.key, parameter.values[0]);
-                }
-                else
-                    console.warn(`Parameter ${parameter.key} does not list any values`)
-            });
+        // XXX at this point the individual records are Proxy's, which isn't really needed,
+        // but don't see a good way around that
+        console.log(`${matching_records.length} records for variable ${y_variable.value}`);
+        console.log(matching_records);
 
-            reset_x_zoom();
-            reset_y_zoom();
+        // Filter on parameter values chosen, if any
+        let parameter_value_filters = [];
 
-            // Update the plot
-            update_plot();
-          })
-      });
+        if (system.value)
+        {
+            console.log(`filtering on system equal to ${system.value}`);
+            parameter_value_filters.push(r => r.system == toRaw(system.value));
+        }
+
+        if (environment.value)
+        {
+            console.log(`filtering on environment equal to ${environment.value}`);
+            parameter_value_filters.push(r => r.environment == toRaw(environment.value));
+        }
+
+        if (software_stack.value !== null)
+        {
+            console.log(`filtering on software_stack equal to ${software_stack.value}`);
+            if (software_stack.value == "production") {
+                parameter_value_filters.push(r => r.is_production_software_stack);
+            }
+            else {
+                parameter_value_filters.push(r => r.software_stack == toRaw(software_stack.value));
+            }
+        }
+
+        console.log('selected_parameter_values', selected_parameter_values.value);
+
+        selected_parameter_values.value.forEach((param_value, param_name, map) => {
+            if (param_value != '')
+            {
+                console.log(`selected test parameter value for ${param_name}: ${param_value}`);
+                console.log(`filtering on test parameter '${toRaw(param_name)}' equal to ${toRaw(param_value)}`);
+                parameter_value_filters.push(r => r["tp_"+toRaw(param_name)] == toRaw(param_value));
+            }
+        });
+
+        let matching_records2 = matching_records;
+
+        function all_true(r) {
+            return !parameter_value_filters.some(f => !f(r));
+        }
+
+        if (parameter_value_filters.length > 0)
+        {
+            console.log('filtering on chosen parameter values');
+            matching_records2 = matching_records.filter(r => all_true(r));
+            console.log(`${matching_records2.length} records left`);
+        }
+
+        // Throw out all records with null or NaN values
+        console.log('filtering on null/NaN values');
+
+        filtered_records = matching_records2.filter(r => r.pv_value != null && !isNaN(+r.pv_value));
+        console.log(`${filtered_records.length} records left with non-null/non-NaN pv_value`);
+        console.log(filtered_records);
+
+        // At this point we have a subset of records left, due to the selected filters having
+        // been aplied above, and records with null/NaN values left out
+
+        num_matching_records.value = matching_records.length;
+        num_filtered_records.value = filtered_records.length;
+        num_ignored_records.value = matching_records2.length - filtered_records.length;
+
+        // Determine value unit by looking at the first filtered record (assumes unit is consistent over all records)
+        if (num_filtered_records.value)
+          y_unit.value = filtered_records[0].pv_unit;
+        else
+          y_unit.value = '(none)';
+
+        // Gather which parameters are present in the filtered records and have a non-null value
+        let temp = new Map<string, any>();
+        filtered_records.forEach(record =>
+        {
+            record.test_parameters.forEach(tp => {
+                if (tp.value != null) {
+                    if (temp.has(tp.name))
+                        temp.get(tp.name).add(tp.value);
+                    else
+                        temp.set(tp.name, new Set([tp.value]));
+                } else
+                    console.log(`Record ${record.id} parameter ${tp.name} has value null, ignoring parameter value`);
+            })
+        });
+        occurring_parameter_values.clear();
+        temp.forEach((pvalues,pname) => {
+          occurring_parameter_values.set(pname, Array.from(pvalues));
+        });
+        console.log('occurring_parameter_values', occurring_parameter_values);
+        // XXX we currently cause selection of a filter to reduce the number of
+        // values for that parameter to 1, causing the dropbox to turn into
+        // a static label :-)
+        // Perhaps just flag parameter values not present in the full retrieved set
+        // of records as '(value)'
+
+        console.log('unfiltered_parameters', unfiltered_parameters.value);
+        let fp = [];
+        unfiltered_parameters.value.forEach(p => {
+            if (occurring_parameter_values.has(p.key))
+                fp.push(p);
+        });
+        filtered_parameters.value = fp;
+        console.log('filtered_parameters', filtered_parameters.value);
+
+        // Extents
+
+        overall_time_extent = d3.extent(filtered_records.map(r => r.timestamp));
+        console.log('overall time extent', overall_time_extent);
+
+        console.log(`X variable is ${x_variable.value}`)
+        if (x_variable.value != "timestamp")
+        {
+            if (x_variable.value == "system")
+            {
+                // Order categories by the fixed system type order
+                overall_x_categories = sorted_unique_attribute(filtered_records, "system");
+                overall_x_categories.sort((a,b) => SYSTEM_TYPE_ORDER.indexOf(a) - SYSTEM_TYPE_ORDER.indexOf(b));
+                x_func = r => r.system;
+            }
+            else if (x_variable.value == "environment")
+            {
+                // Order categories by the fixed environment type order
+                overall_x_categories = sorted_unique_attribute(filtered_records, "environment");
+                overall_x_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
+                x_func = r => r.environment;
+            }
+            else if (x_variable.value == "software_stack")
+            {
+                // Order categories by the fixed software stack order
+                overall_x_categories = sorted_unique_attribute(filtered_records, "software_stack");
+                overall_x_categories.sort((a,b) => SOFTWARE_STACK_ORDER.indexOf(a) - SOFTWARE_STACK_ORDER.indexOf(b));
+                x_func = r => r.software_stack;
+            }
+            else
+            {
+                // Order by value
+                overall_x_categories = sorted_unique_attribute(filtered_records, "tp_"+x_variable.value);
+                // Why oh why, javascript, do you sort alphabetically by default...
+                if (INT_PARAMETERS.includes(x_variable.value))
+                    overall_x_categories.sort((a,b) => a-b);
+                x_func = r => r["tp_"+x_variable.value];
+            }
+
+            console.log('overall_x_categories', overall_x_categories);
+        } else
+            x_func = r => r.timestamp;
+
+        overall_value_extent = d3.extent(filtered_records.map(r => +r.pv_value));
+        console.log('overall value extent', overall_value_extent);
+
+        if (color_variable.value == "system")
+        {
+            // Order categories by the fixed system type order
+            color_categories = sorted_unique_attribute(filtered_records, "system");
+            color_categories.sort((a,b) => SYSTEM_TYPE_ORDER.indexOf(a) - SYSTEM_TYPE_ORDER.indexOf(b));
+            color_func = r => r.system;
+        }
+        else if (color_variable.value == "environment")
+        {
+            color_categories = sorted_unique_attribute(filtered_records, "environment");
+            color_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
+            color_func = r => r.environment;
+        }
+        else if (color_variable.value == "software_stack")
+        {
+            color_categories = sorted_unique_attribute(filtered_records, "software_stack");
+            color_categories.sort((a,b) => SOFTWARE_STACK_ORDER.indexOf(a) - SOFTWARE_STACK_ORDER.indexOf(b));
+            color_func = r => r.software_stack;
+        }
+        else
+        {
+            // Order by value
+            color_categories = sorted_unique_attribute(filtered_records, "tp_"+color_variable.value);
+            if (INT_PARAMETERS.includes(color_variable.value))
+                color_categories.sort((a,b) => a-b);
+            color_func = r => r["tp_"+color_variable.value];
+        }
+
+        console.log('color categories', color_categories);
+
+        // XXX asserts len(shape_occurring_values) <= len(SYMBOL_ORDER), etc
+        if (shape_variable.value == "system")
+        {
+            shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
+            shape_func = r => r.system;
+        }
+        else if (shape_variable.value == "environment")
+        {
+            shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
+            shape_func = r => r.environment;
+        }
+        else if (shape_variable.value == "software_stack")
+        {
+            shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
+            shape_func = r => r.software_stack;
+        }
+        else
+        {
+            // Order by value
+            shape_categories = sorted_unique_attribute(filtered_records, "tp_"+shape_variable.value);
+            if (INT_PARAMETERS.includes(shape_variable.value))
+                shape_categories.sort((a,b) => a-b);
+            shape_func = r => r["tp_"+shape_variable.value];
+        }
+        
+        console.log('shape categories', shape_categories);
+        if (shape_categories.length > SYMBOL_ORDER.length)
+            console.warn('More shape categories than symbols!');
+
+        processing_data.value = false;
     }
 
     // Create the D3 elements that make up the plot. These will get updated with
@@ -1173,251 +1420,25 @@ export default defineComponent({
         g_brush_y.call(brush_y.move, [PLOT_MARGIN_TOP, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]);
     }    
 
-
     function sorted_unique_attribute(records, attribute)
     {
-        return [...new Set(records.map(r => r[attribute]))].sort();   
-    }
+        let set = new Set();
+        let have_missing = false;
 
-    // Filter data, based on user selection
-    function filter_data()
-    {
-        console.log('filter_data()')
-        processing_data.value = true;
-
-        // Keep only records for the selected Y value
-        console.log('FETCHED', fetched_records.value)
-        console.log(`filtering ${fetched_records.value.length} records on variable "${y_variable.value}"`)        
-
-        let matching_records = [];
-        fetched_records.value.forEach((r) => {
-            r.performance_variables.every((pv) => {
-                if (pv.name == y_variable.value) {
-                    // Propagate Y value on to record, for use during plotting
-                    r.pv_value = pv.value;
-                    r.pv_unit = pv.unit;
-                    matching_records.push(r);
-                    return false;
-                }
-                return true;
-            })
+        records.forEach((r) => {
+            if (attribute in r)
+                set.add(r[attribute]);
+            else
+                have_missing = true;
         });
 
-        // XXX at this point the individual records are Proxy's, which isn't really needed,
-        // but don't see a good way around that
-        console.log(`${matching_records.length} records for variable ${y_variable.value}`);
-        console.log(matching_records);
+        // Put missing at the end
+        let res = [...set].sort();
+        if (have_missing)
+            res.push(missing);
 
-        // Filter on parameter values chosen, if any
-        let parameter_value_filters = [];
-
-        if (system.value)
-        {
-            console.log(`filtering on system equal to ${system.value}`);
-            parameter_value_filters.push(r => r.system == toRaw(system.value));
-        }
-
-        if (environment.value)
-        {
-            console.log(`filtering on environment equal to ${environment.value}`);
-            parameter_value_filters.push(r => r.environment == toRaw(environment.value));
-        }
-
-        if (software_stack.value !== null)
-        {
-            console.log(`filtering on software_stack equal to ${software_stack.value}`);
-            if (software_stack.value == "production") {
-                parameter_value_filters.push(r => r.is_production_software_stack);
-            }
-            else {
-                parameter_value_filters.push(r => r.software_stack == toRaw(software_stack.value));
-            }
-        }
-
-        console.log('selected_parameter_values', selected_parameter_values.value);
-
-        selected_parameter_values.value.forEach((param_value, param_name, map) => {            
-            if (param_value != '') 
-            {
-                console.log(`selected test parameter value for ${param_name}: ${param_value}`);
-                console.log(`filtering on test parameter '${toRaw(param_name)}' equal to ${toRaw(param_value)}`);
-                parameter_value_filters.push(r => r["tp_"+toRaw(param_name)] == toRaw(param_value));
-            }
-        });
-
-        let matching_records2 = matching_records;
-
-        function all_true(r) {
-            return !parameter_value_filters.some(f => !f(r));
-        }
-
-        if (parameter_value_filters.length > 0)
-        {
-            console.log('filtering on chosen parameter values');
-            matching_records2 = matching_records.filter(r => all_true(r));
-            console.log(`${matching_records2.length} records left`);
-        }
-
-        // Throw out all records with null or NaN values
-        console.log('filtering on null/NaN values');
-
-        filtered_records = matching_records2.filter(r => r.pv_value != null && !isNaN(+r.pv_value));
-        console.log(`${filtered_records.length} records left with non-null/non-NaN pv_value`);
-        console.log(filtered_records);
-
-        // At this point we have a subset of records left, due to the selected filters having
-        // been aplied above, and records with null/NaN values left out
-
-        num_matching_records.value = matching_records.length;
-        num_filtered_records.value = filtered_records.length;
-        num_ignored_records.value = matching_records2.length - filtered_records.length;
-
-        // Determine value unit by looking at the first filtered record (assumes unit is consistent over all records)
-        if (num_filtered_records.value)
-          y_unit.value = filtered_records[0].pv_unit;
-        else
-          y_unit.value = '(none)';
-
-        // Gather which parameters are present in the filtered records and have a non-null value
-        let temp = new Map<string, any>();
-        filtered_records.forEach(record => 
-        {
-            record.test_parameters.forEach(tp => {
-                if (tp.value != null) {
-                    if (temp.has(tp.name))
-                        temp.get(tp.name).add(tp.value);
-                    else
-                        temp.set(tp.name, new Set([tp.value]));
-                } else
-                    console.log(`Record ${record.id} parameter ${tp.name} has value null, ignoring parameter value`);
-            })
-        });
-        occurring_parameter_values.clear();
-        temp.forEach((pvalues,pname) => {
-          occurring_parameter_values.set(pname, Array.from(pvalues));
-        });
-        console.log('occurring_parameter_values', occurring_parameter_values);
-        // XXX we currently cause selection of a filter to reduce the number of
-        // values for that parameter to 1, causing the dropbox to turn into
-        // a static label :-)
-        // Perhaps just flag parameter values not present in the full retrieved set
-        // of records as '(value)'
-
-        console.log('unfiltered_parameters', unfiltered_parameters.value);
-        let fp = [];
-        unfiltered_parameters.value.forEach(p => {
-            if (occurring_parameter_values.has(p.key))
-                fp.push(p);
-        });
-        filtered_parameters.value = fp;
-        console.log('filtered_parameters', filtered_parameters.value);
-
-        // Extents
-
-        overall_time_extent = d3.extent(filtered_records.map(r => r.timestamp));
-        console.log('overall time extent', overall_time_extent);
-
-        console.log(`X variable is ${x_variable.value}`)
-        if (x_variable.value != "timestamp")
-        {
-            if (x_variable.value == "system")
-            {
-                // Order categories by the fixed system type order
-                overall_x_categories = sorted_unique_attribute(filtered_records, "system");
-                overall_x_categories.sort((a,b) => SYSTEM_TYPE_ORDER.indexOf(a) - SYSTEM_TYPE_ORDER.indexOf(b));
-                x_func = r => r.system;
-            }
-            else if (x_variable.value == "environment")
-            {
-                // Order categories by the fixed environment type order
-                overall_x_categories = sorted_unique_attribute(filtered_records, "environment");
-                overall_x_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
-                x_func = r => r.environment;
-            }
-            else if (x_variable.value == "software_stack")
-            {
-                // Order categories by the fixed software stack order
-                overall_x_categories = sorted_unique_attribute(filtered_records, "software_stack");
-                overall_x_categories.sort((a,b) => SOFTWARE_STACK_ORDER.indexOf(a) - SOFTWARE_STACK_ORDER.indexOf(b));
-                x_func = r => r.software_stack;
-            }
-            else 
-            {
-                // Order by value
-                overall_x_categories = sorted_unique_attribute(filtered_records, "tp_"+x_variable.value);
-                // Why oh why, javascript, do you sort alphabetically by default...                
-                if (INT_PARAMETERS.includes(x_variable.value))
-                    overall_x_categories.sort((a,b) => a-b);
-                x_func = r => r["tp_"+x_variable.value];
-            }
-
-            console.log('overall_x_categories', overall_x_categories);
-        } else
-            x_func = r => r.timestamp;
-
-        overall_value_extent = d3.extent(filtered_records.map(r => +r.pv_value));
-        console.log('overall value extent', overall_value_extent);
-        
-        if (color_variable.value == "system")
-        {
-            // Order categories by the fixed system type order
-            color_categories = sorted_unique_attribute(filtered_records, "system");
-            color_categories.sort((a,b) => SYSTEM_TYPE_ORDER.indexOf(a) - SYSTEM_TYPE_ORDER.indexOf(b));
-            color_func = r => r.system;
-        }
-        else if (color_variable.value == "environment")
-        {
-            color_categories = sorted_unique_attribute(filtered_records, "environment");
-            color_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
-            color_func = r => r.environment;
-        }
-        else if (color_variable.value == "software_stack")
-        {
-            color_categories = sorted_unique_attribute(filtered_records, "software_stack");
-            color_categories.sort((a,b) => SOFTWARE_STACK_ORDER.indexOf(a) - SOFTWARE_STACK_ORDER.indexOf(b));
-            color_func = r => r.software_stack;
-        }
-        else
-        {            
-            // Order by value
-            color_categories = sorted_unique_attribute(filtered_records, "tp_"+color_variable.value);
-            if (INT_PARAMETERS.includes(color_variable.value))
-                color_categories.sort((a,b) => a-b);
-            color_func = r => r["tp_"+color_variable.value];
-        }
-
-        console.log('color categories', color_categories);
-
-        // XXX asserts len(shape_occurring_values) <= len(SYMBOL_ORDER), etc
-        if (shape_variable.value == "system")
-        {
-            shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
-            shape_func = r => r.system;
-        }
-        else if (shape_variable.value == "environment")
-        {      
-            shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
-            shape_func = r => r.environment;
-        }
-        else if (shape_variable.value == "software_stack")
-        {      
-            shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
-            shape_func = r => r.software_stack;
-        }
-        else
-        {
-            // Order by value
-            shape_categories = sorted_unique_attribute(filtered_records, "tp_"+shape_variable.value);
-            if (INT_PARAMETERS.includes(shape_variable.value))
-                shape_categories.sort((a,b) => a-b);
-            shape_func = r => r["tp_"+shape_variable.value];
-        }
-        
-        console.log('shape categories', shape_categories);
-        if (shape_categories.length > SYMBOL_ORDER.length)
-            console.warn('More shape categories than symbols!');
-
-        processing_data.value = false;
+        //console.log('sorted_unique_attribute(..., ', attribute, ' -> ', res);
+        return res;
     }
 
     // Datetime range in UTC
@@ -1683,7 +1704,7 @@ export default defineComponent({
             // Categorical (beeswarm)
             x_axis = d3.axisBottom(x_scale)
                 .tickSizeOuter(0)
-                .tickFormat(v => v ? (v as string) : "(missing)")
+                .tickFormat(v => v != missing ? (v as string) : "(missing)")
                 ;      
         }
 
@@ -1698,7 +1719,7 @@ export default defineComponent({
 
         // Heuristic for deciding when to switch to staggered X labels
         // We use length 5 for "missing", to have some width for that group
-        const max_category_length = Math.max(...(overall_x_categories.map(el => el ? el.length : 5)));
+        const max_category_length = Math.max(...(overall_x_categories.map(el => el != missing ? el.length : 5)));
         if (x_variable.value != "timestamp" && max_category_length > 10 && overall_x_categories.length > 4)
         {
             g_xaxis.call(x_axis)
@@ -1809,10 +1830,7 @@ export default defineComponent({
                 keys.push(function(r) {
                     let tp = r.test_parameters.find(e => e.name == pname);
                     if (!tp)
-                    {
-                        // Missing value
-                        return undefined;
-                    }
+                        return missing;
                     else
                         return tp.value;
                 });
@@ -2310,7 +2328,7 @@ export default defineComponent({
                   .attr("dominant-baseline", "middle")
                   .attr("x", legend_color_block_width+8)
                   .attr("y", i => legend_item_height*(i+1))
-                  .text(i => color_legend_entries[i][1] ? color_legend_entries[i][1] : "(missing)")
+                  .text(i => color_legend_entries[i][1] != missing ? color_legend_entries[i][1] : "(missing)")
               ;
         }
         else
@@ -2349,7 +2367,7 @@ export default defineComponent({
                   .attr("dominant-baseline", "middle")
                   .attr("x", legend_color_block_width+8)
                   .attr("y", i => shape_y + legend_item_height*(i+1))
-                  .text(i => shape_categories[i] ? shape_categories[i] : "(missing)")
+                  .text(i => shape_categories[i] != missing ? shape_categories[i] : "(missing)")
               ;
         }
         else
