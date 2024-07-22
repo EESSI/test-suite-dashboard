@@ -332,7 +332,7 @@ import { Spec, Axis, Scale, Signal, Transforms, ValuesData } from 'vega-typings'
 import * as d3 from "d3";
 import { saveAs } from "file-saver";
 import { useStore } from 'vuex';
-import { ReframeItem,  ReframeStudy, Record, Parameter } from '../store/modules/ReframeModule'
+import { ReframeItem,  ReframeStudy, Record, ParameterConfig } from '../store/modules/ReframeModule'
 
 export default defineComponent({
   name: 'ReframeDashboard',
@@ -350,7 +350,7 @@ export default defineComponent({
     const variables : ComputedRef<Array<string>> = computed(()=>store.state.reframe.variables)
     // The set of parameters that occurs in at least one record, including the values occurring for them. 
     // Some records might not have all of these parameters set. 
-    const unfiltered_parameters : ComputedRef<Array<Parameter>> = computed(()=>store.state.reframe.parameters)
+    const unfiltered_parameters : ComputedRef<Array<ParameterConfig>> = computed(()=>store.state.reframe.parameters)
     // The set of parameters that occurs at least once in *a filtered* record.
     // Some filtered records might not have all of these parameters set.
     const filtered_parameters = ref([]);
@@ -377,7 +377,11 @@ export default defineComponent({
     const instructions = ref("");
 
     // Sentinel value to indicate a missing test parameter on a record
-    const missing = {};
+    function Missing() { void 0; }
+    Missing.prototype.toString = function() {
+        return "(missing)";
+    }
+    const missing = new Missing();
 
     // Plot is the full area of the SVG, including axes, ticks and labels, title and subtitle, legends.
     // Graph is the actual graphical elements, i.e. lines or dots.
@@ -516,32 +520,68 @@ export default defineComponent({
     {
       // Get records for the chosen selection
       let selection = {'group':group.value, 'test': test.value, 'study': study.value};
-      store.dispatch(`reframe/get_parameters`, selection)
-      .then(()=>{
-        store.dispatch(`reframe/get_software_stacks`, selection)
-      })
-      .then(()=>{
-        console.log(new Date(), 'dispatching reframe/get_record_aggregation');
-        store.dispatch(`reframe/get_record_aggregation`, selection)
-          .then(()=>{
-            console.log(new Date(), `Fetched ${fetched_records.value.length} records`);
-            process_fetched_records();
-          })
+
+      store.dispatch(`reframe/get_parameters`, selection).then(()=>
+      {
+        store.dispatch(`reframe/get_software_stacks`, selection).then(()=>
+        {
+            console.log(new Date(), 'dispatching reframe/get_record_aggregation');
+            store.dispatch(`reframe/get_record_aggregation`, selection).then(()=>
+            {
+                console.log(new Date(), `Fetched ${fetched_records.value.length} records`);
+                process_fetched_records();
+            });
+        });
       });
     }
 
     function process_fetched_records()
     {
+        console.log(new Date(), 'process_fetched_records()');
+
         // Propagate performance variables and test parameters onto their records,
         // with pv_ respectively tp_ prefix. This makes it easier to use those values
         // for plotting, not having to access the subrecords they're in.
 
+        let occurring_performance_variables = new Set();
+        let occurring_test_parameters = new Set();
+
         fetched_records.value.forEach(r => {
             r.performance_variables.forEach(pv => {
                 r["pv_"+pv.name] = pv.value;
+                occurring_performance_variables.add(pv.name);
             });
             r.test_parameters.forEach(tp => {
                 r["tp_"+tp.name] = tp.value;
+                occurring_test_parameters.add(tp.name);
+            });
+        });
+
+        console.log('occurring_performance_variables', occurring_performance_variables);
+        console.log('occurring_test_parameters', occurring_test_parameters);
+
+        // Flag missing performance variables and test parameters on records without those
+
+        fetched_records.value.forEach(r => {
+            occurring_performance_variables.forEach(pv => {
+                const pv_name = "pv_"+pv;
+                if (!(pv_name in r))
+                {
+                    r.performance_variables.push({
+                        'name': pv as string, 'value': missing, 'unit': null, 'reference': null, 'thres_lower': null, 'thres_upper': null
+                    });
+                    r[pv_name] = missing;
+                }
+            });
+            occurring_test_parameters.forEach(tp => {
+                const tp_name = "tp_"+tp;
+                if (!(tp_name in r))
+                {
+                    r.test_parameters.push({
+                        'name': tp as string, 'value': missing
+                    });
+                    r[tp_name] = missing;
+                }
             });
         });
 
@@ -657,7 +697,8 @@ export default defineComponent({
 
         console.log('selected_parameter_values', selected_parameter_values.value);
 
-        selected_parameter_values.value.forEach((param_value, param_name, map) => {
+        selected_parameter_values.value.forEach((param_value, param_name, map) =>
+        {
             if (param_value != '')
             {
                 console.log(`selected test parameter value for ${param_name}: ${param_value}`);
@@ -687,7 +728,7 @@ export default defineComponent({
         console.log(filtered_records);
 
         // At this point we have a subset of records left, due to the selected filters having
-        // been aplied above, and records with null/NaN values left out
+        // been applied above, and records with null/NaN values left out
 
         num_matching_records.value = matching_records.length;
         num_filtered_records.value = filtered_records.length;
@@ -695,9 +736,9 @@ export default defineComponent({
 
         // Determine value unit by looking at the first filtered record (assumes unit is consistent over all records)
         if (num_filtered_records.value)
-          y_unit.value = filtered_records[0].pv_unit;
+            y_unit.value = filtered_records[0].pv_unit;
         else
-          y_unit.value = '(none)';
+            y_unit.value = '(none)';
 
         // Gather which parameters are present in the filtered records and have a non-null value
         let temp = new Map<string, any>();
@@ -1423,21 +1464,19 @@ export default defineComponent({
     function sorted_unique_attribute(records, attribute)
     {
         let set = new Set();
-        let have_missing = false;
 
         records.forEach((r) => {
-            if (attribute in r)
-                set.add(r[attribute]);
-            else
-                have_missing = true;
+            if (!(attribute in r))
+                console.warn(`Attribute ${attribute} not defined on record ${r}`);
+            set.add(r[attribute]);
         });
 
         // Put missing at the end
         let res = [...set].sort();
-        if (have_missing)
-            res.push(missing);
+        //if (have_missing)
+            //res.push(missing);
 
-        //console.log('sorted_unique_attribute(..., ', attribute, ' -> ', res);
+        console.log('sorted_unique_attribute(..., ', attribute, ' -> ', res);
         return res;
     }
 

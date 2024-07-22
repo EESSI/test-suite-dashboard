@@ -7,29 +7,22 @@ interface ReframeItem {
   url: string
 }
 
-/*
-interface ReframeItems {
-  current_url: string,
-  parent_url: string,
-  size: number,
-  tests: ReframeItem[]
-}
-*/
-
 interface ReframeStudy {
   name: string,
   startdate: string,
   user: string
 }
 
-interface ParamConfig {
-  query: string
+interface ParameterConfig {
+  key: string,
+  types: string[],
+  values: string[]
 }
 
-interface ReframeParamConfigs{
+interface ReframeParamConfigs {
   current_url: string,
   doc_count: number,
-  parameter_config: ParamConfig[],
+  parameter_configs: ParameterConfig[],
   parent_url: string,
 }
 
@@ -39,7 +32,7 @@ interface PerformanceVariable {
   thres_lower: string,
   thres_upper: string,
   unit: string,
-  value: string,
+  value: any,
 }
 
 interface TestParameter {
@@ -59,12 +52,6 @@ interface Record{
   pv_value: string,
 }
 
-interface Parameter {
-  key: string,
-  type: string,
-  values: string[]
-}
-
 interface ReframeState {
   groups: ReframeItem[],
   tests: ReframeItem[],
@@ -73,8 +60,7 @@ interface ReframeState {
   software_stacks: string[],
   studies: string[],
   variables: string[],
-  parameters: Parameter[], 
-  paramConfigs: ReframeParamConfigs,
+  parameters: ReframeParamConfigs[],
   fetchingData: boolean,
   currentQuery: string,
   currentRecords: Record[],
@@ -94,7 +80,6 @@ export default {
       studies: [],
       variables: [],
       parameters: [],
-      paramConfigs: null,
       fetchingData: false,
       currentQuery: '',
       currentRecords: [],
@@ -121,12 +106,14 @@ export default {
       SET_VARIABLES(state, payload: ReframeItem[]){
         state.variables = payload;
       },
-      SET_PARAMETERS(state, payload: Parameter[]){
+      SET_PARAMETERS(state, payload: ReframeParamConfigs[]){
         state.parameters = payload;
       },
+      /*
       SET_PARAMCONFIGS(state, payload: ReframeParamConfigs){
         state.parameterConfigs = payload;
       },
+      */
       SET_FETCHING_DATA(state, payload: boolean){
         state.fetchingData = payload;
       },
@@ -255,42 +242,27 @@ export default {
         }
         return dispatch('apiGetQuery', {'url':url})
           .then((responseData: any)=>{
-              commit('SET_PARAMCONFIGS', responseData)
-              const occuringParams = {}
-              responseData.parameter_config.forEach((paramConfig)=>{
-                Object.keys(paramConfig).forEach((key : string)=>{
-                  if(key!='query'){
-                    // Strip off tp_ prefix
-                    const paramname = key.substring(3)
-                    if(!(paramname in occuringParams)){
-                      occuringParams[paramname] = new Set()
-                    }
-                    // Keep track of values for this parameter
-                    occuringParams[paramname].add(paramConfig[key])
-                  }
-                })
-              })
-              const paramTypes = responseData.parameter_types;
-              // XXX parse parameter_types and store them
               const params = []
-              Object.keys(occuringParams).forEach((key) => {                
-                const type = paramTypes["tp_"+key];
-                let values = Array.from(occuringParams[key].values());
-                if (type == "int")
+              responseData.parameters.forEach((paramSpecification) => {
+                const paramName = paramSpecification.name;
+                let values = paramSpecification.values;
+                if (paramSpecification.type == "int")
                 {
                     values = values.map(v => parseInt(v as string));
                     values.sort((a,b) => (a as number) - (b as number));
                 }
-                params.push({"key" : key, "type": type, "values" : values})
-              })
+                params.push({
+                    'key': paramName,
+                    'values': values,
+                    'type': paramSpecification.type
+                });
+              });
               commit('SET_PARAMETERS', params)
           })
           .finally(()=>{
             commit('SET_FETCHING_DATA', false)
           })
       },
-      // XXX stuck on https://git.ia.surfsara.nl/visalisation/hpc-dashboards/reframe-api/-/issues/14, not getting
-      // all pv_value's with this higher level API
       get_record_aggregation({commit, dispatch},{group, test, study}){
         commit('SET_FETCHING_DATA', true)
         let url = `${REFRAME_API_URL}/tests/${group}/${test}/_timeseries`
@@ -303,32 +275,40 @@ export default {
             const records = []
             const occuringSystems = new Set()
             const occuringEnvironments = new Set()
-            const occuringVariables = new Set()
+            const occuringPerformanceVariables = new Set()
+            const occuringTestParameters = new Set()
 
             recordResponseData.timeseries.forEach((record) => {                
                 const r = record;
-                // String (assumted to be in UTC) to Date 
+
+                // Convert string (assumed to be in UTC) to Date
                 r.timestamp = parse_timestamp(r.timestamp)
+
                 occuringSystems.add(r.system)
                 occuringEnvironments.add(r.environment)
+
                 r.performance_variables.forEach((pv) => {
-                    occuringVariables.add(pv.name)    
+                    occuringPerformanceVariables.add(pv.name)
                 })
+                r.test_parameters.forEach((tp) => {
+                    occuringTestParameters.add(tp.name)
+                })
+
                 records.push(r)
             })
             commit('SET_CURRENT_RECORDS', records)        
 
             const systems = Array.from(occuringSystems.values())
             const environments = Array.from(occuringEnvironments.values())
-            const vars = Array.from(occuringVariables.values())
+            const perfvars = Array.from(occuringPerformanceVariables.values())
 
             systems.sort()
             environments.sort()
-            vars.sort()
+            perfvars.sort()
 
             commit('SET_SYSTEMS', systems)
             commit('SET_ENVIRONMENTS', environments)
-            commit('SET_VARIABLES', vars)
+            commit('SET_VARIABLES', perfvars)
   
           })
           .finally(()=>{
@@ -344,4 +324,4 @@ export default {
     },
 }
 
-export {ReframeState, ReframeItem,  ReframeStudy, Record, Parameter}
+export {ReframeState, ReframeItem,  ReframeStudy, Record, ParameterConfig}
