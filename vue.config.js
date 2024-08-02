@@ -3,7 +3,7 @@ module.exports = {
     devServer: {
          proxy: {
             '^/reframe-api':{
-                target:'https://monitor.hpcv-performanc.src.surf-hosted.nl'
+                target:'http://127.0.0.1:5000'
             },
         },
     },

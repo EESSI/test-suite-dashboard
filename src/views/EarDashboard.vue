@@ -39,7 +39,19 @@
 
           <div class="h-1 d-flex flex-row flex-grow-2">
             <div class="card m-1 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
-              <GraphPlot v-if="graphData.length > 0" ylabel="Total energy in kWh" xlabel="Time" :graphData="graphData"/>
+              <div class='d-flex position-absolute'>
+                <h6>Application energy usage</h6>
+              </div>
+              <BarPlot v-if="barData.length > 0" 
+                       ylabel="Total energy in kWh"  
+                       xlabel="Time" 
+                       :barData="barData" 
+                       :activeValue="activeApplication?.sig_id"
+                       :hoverValue="hoverApplication?.sig_id"
+                       @on-active="(value)=>setActive(value)" 
+                       @on-hover="(value)=>setHover(value)" 
+                       @on-move="(e)=>moveTooltip(e)"/>
+              <!-- <GraphPlot v-if="graphData.length > 0" ylabel="Total energy in kWh" xlabel="Time" :graphData="graphData"/> -->
               <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
                 <div> No application data to show, please query! </div>
               </div>  
@@ -124,6 +136,7 @@ import NormalizedPercentageBar from '@/components/NormalizedPercentageBar.vue';
 import ScatterPlot from '@/components/ScatterPlot.vue';
 import HorizontalBarPlot from '@/components/HorizontalBarPlot.vue';
 import GraphPlot from '@/components/GraphPlot.vue';
+import BarPlot from '@/components/BarPlot.vue';
 import Tooltip from '@/components/Tooltip.vue';
 import { useStore } from 'vuex'
 import { ApplicationInfo } from '../store/modules/EarModule'
@@ -272,7 +285,8 @@ export default defineComponent({
     ScatterPlot,
     HorizontalBarPlot,
     Tooltip,
-    GraphPlot,
+    //GraphPlot,
+    BarPlot
   },
   setup(){
     const store = useStore()
@@ -284,12 +298,16 @@ export default defineComponent({
 
     const backendurl = ref(BACKEND_URL);
 
-    const activeApplication = computed(()=> {
-      return store.state.ear.activeApplication      
-    })
-
     const applicationData = computed(() => {
       return store.state.ear.applicationData
+    })
+
+    const activeApplication = computed(()=> {
+      return applicationData.value.find((a)=>a.sig_id == store.state.ear.activeApplication) 
+    })
+
+    const hoverApplication = computed(()=> {
+      return applicationData.value.find((a)=>a.sig_id == store.state.ear.hoverApplication) 
     })
 
     const consumptionEquivalents = computed(()=> {
@@ -310,15 +328,29 @@ export default defineComponent({
       let gd = [];
       if(applicationData.value.length!=0){
         gd = applicationData.value.map((appinfo: ApplicationInfo)=>{
-          return { 'name':appinfo.job_id, 'time':new Date(Number(appinfo.start_time)*1000), 'value': appinfo.total_energy_kwh, 'metaData':appinfo }    
+          return { 'name':appinfo.sig_id, 'time':new Date(Number(appinfo.start_time)*1000), 'value': appinfo.total_energy_kwh, 'metaData':appinfo }    
         }).filter(gde=>gde.value)
       }
       return gd;
     })
 
+    const barData = computed(() => {
+      let bd = [];
+      if(applicationData.value.length!=0){
+        bd = applicationData.value.map((appinfo: ApplicationInfo)=>{
+          return { 'name':appinfo.sig_id, 'label':new Date(Number(appinfo.start_time)*1000), 'value': appinfo.total_energy_kwh}    
+        })
+        .filter(bde=>bde.value)
+        .sort((a:any,b:any)=>{
+          return a.time - b.time;
+        })
+      }
+      return bd;
+    })
+
     const percentageData = computed(() => {
       if(activeApplication.value){
-        let app = applicationData.value.find(app=>app.job_id == activeApplication.value.job_id && app.step_id == activeApplication.value.step_id)
+        let app = applicationData.value.find(app=>app.sig_id == activeApplication.value.sig_id)
         return app && !(app.total_pck_power == 0 
                           && app.total_gpu_power == 0 
                           && app.total_dram_power == 0 
@@ -335,14 +367,14 @@ export default defineComponent({
 
     const performanceRoofLineData = computed(() => {
       return Object.freeze(store.state.ear.applicationData.map((d : ApplicationInfo)=>{
-        return {'name':d.job_id, 'x':d.avg_intensity, 'x-std': d.std_intensity, 'y':d.avg_gflops_per_second, 'y-std': d.std_gflops_per_second, 'metaData': d}
+        return {'name':d.sig_id, 'x':d.avg_intensity, 'x-std': d.std_intensity, 'y':d.avg_gflops_per_second, 'y-std': d.std_gflops_per_second, 'metaData': d}
       }));
     })
 
     const horizontalBarData = computed(() => {
       let horBarData = undefined
       if(activeApplication.value){
-        let app = applicationData.value.find((d:ApplicationInfo)=>d.job_id==activeApplication.value.job_id && d.step_id==activeApplication.value.step_id)
+        let app = applicationData.value.find((d:ApplicationInfo)=>d.sig_id==activeApplication.value.sig_id)
         // ADD GIGAFLOPS, GBS, IO_MBS, GFLOPS/WATT
         horBarData = [
               {name:"GB/s",value:app.avg_gbs},
@@ -378,20 +410,19 @@ export default defineComponent({
     })    
 
     const hoverApplicationInformation = computed(()=> {
-      return formatApplicationInformation(store.state.ear.hoverApplication)
+      return formatApplicationInformation(hoverApplication.value)
     })
 
     const activeApplicationInformation = computed(()=> {
-      return formatApplicationInformation(store.state.ear.activeApplication)
+      return formatApplicationInformation(activeApplication.value)
     })
 
     function formatApplicationInformation(app){
       let formattedApplicationData = null;
       if(app){
-        let job_id = app.job_id
-        let step_id = app.step_id
+        let sig_id = app.sig_id
         formattedApplicationData = {}
-        let appd = applicationData.value.find((d:ApplicationInfo)=>d.job_id==job_id&&d.step_id==step_id)
+        let appd = applicationData.value.find((d:ApplicationInfo)=>d.sig_id==sig_id)
 
         Object.entries(userFaceValueUnitMapping).forEach(([key, mapping])=>{
           if(appd && appd[key] != null){
@@ -406,13 +437,27 @@ export default defineComponent({
       return formattedApplicationData   
     }
 
+    function setActive(value){
+      store.commit("ear/SET_ACTIVE_APPLICATION", value)
+    }
+
+    function setHover(value){
+      store.commit("ear/SET_HOVER_APPLICATION", value)
+    }
+
+    function moveTooltip(e){
+      store.commit("ear/SET_TOOLTIP_POS", [e.pageX, e.pageY])
+    }
+
     return{
         applicationData,
         submitQuery,
         ids,
         username,
         graphData,
+        barData,
         activeApplication,
+        hoverApplication,
         consumptionEquivalents,
         percentageData,
         performanceRoofLineData,
@@ -420,7 +465,10 @@ export default defineComponent({
         hoverApplicationInformation,
         activeApplicationInformation,
         tooltipPos,
-        backendurl
+        backendurl,
+        setActive,
+        setHover,
+        moveTooltip
     }
   }
 });

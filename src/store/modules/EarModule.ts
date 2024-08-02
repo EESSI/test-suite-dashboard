@@ -11,6 +11,7 @@ interface ApplicationInfo {
   consumption_equivalents: ConsumptionEquivalentsInfo[], 
   job_id: number, 
   step_id: number,
+  sig_id: number,
   start_time: number,
   policy: string, 
   procs: number, 
@@ -52,8 +53,8 @@ interface Query {
 interface EarState {
   applicationData: Array<ApplicationInfo>,
   currentQuery: Query,
-  activeApplication: ApplicationInfo,
-  hoverApplication: ApplicationInfo,
+  activeApplication: string,
+  hoverApplication: string,
   tooltipPos: Array<number>,
 }
 
@@ -75,10 +76,10 @@ export default {
       SET_CURRENT_QUERY(state, payload: Query){
         state.currentQuery = payload;
       },
-      SET_ACTIVE_APPLICATION(state, payload: ApplicationInfo){
+      SET_ACTIVE_APPLICATION(state, payload: string){
         state.activeApplication = payload;
       },
-      SET_HOVER_APPLICATION(state, payload: ApplicationInfo){
+      SET_HOVER_APPLICATION(state, payload: string){
         state.hoverApplication = payload;
       },
       SET_TOOLTIP_POS(state, payload: Array<number>){

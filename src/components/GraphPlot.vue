@@ -67,8 +67,9 @@ export default defineComponent({
       .call(d3.axisBottom(x).tickSizeOuter(0))
       .call(g => g.append("text")  
           .classed("plot-text-label", true)        
-          .attr("x", width)
-          .attr("y", margin.top)
+          .attr("x", width-margin.left + 5)
+          .attr("y", 0)
+          .attr("dominant-baseline", "hanging")
           .attr("fill", "currentColor")
           .attr("text-anchor", "end")
           .text(`${props.xlabel} →`))
@@ -178,23 +179,23 @@ export default defineComponent({
       if(gd.length != 0){
         points
           .selectAll<SVGCircleElement, DataFormat>("circle")
-          .classed("focus",(d: DataFormat)=>d.name==activeApplication.value?.job_id || d.name==hoverApplication.value?.job_id)
-          .attr('stroke', (d: DataFormat,i)=>d.name==activeApplication.value?.job_id ?
-                                             colors.active : d.name==hoverApplication.value?.job_id ? 
+          .classed("focus",(d: DataFormat)=>d.name==activeApplication.value || d.name==hoverApplication.value)
+          .attr('stroke', (d: DataFormat,i)=>d.name==activeApplication.value ?
+                                             colors.active : d.name==hoverApplication.value ? 
                                              colors.highlighted : colors.other)
-          .attr('fill', (d: DataFormat,i)=>d.name==activeApplication.value?.job_id ?
-                                             colors.active : d.name==hoverApplication.value?.job_id ? 
+          .attr('fill', (d: DataFormat,i)=>d.name==activeApplication.value ?
+                                             colors.active : d.name==hoverApplication.value ? 
                                              colors.highlighted : colors.other)
-          .attr("stroke-width", (d: DataFormat,i)=>d.name==hoverApplication.value?.job_id || d.name==activeApplication.value?.job_id?3:1.5);
+          .attr("stroke-width", (d: DataFormat,i)=>d.name==hoverApplication.value || d.name==activeApplication.value?3:1.5);
 
         points
           .selectAll<SVGCircleElement, DataFormat>("circle")
-          .filter((d:DataFormat)=>d.name==activeApplication.value?.job_id)
+          .filter((d:DataFormat)=>d.name==activeApplication.value)
           .raise()
 
         points
           .selectAll<SVGCircleElement, DataFormat>("circle")
-          .filter((d:DataFormat)=>d.name==hoverApplication.value?.job_id)
+          .filter((d:DataFormat)=>d.name==hoverApplication.value)
           .raise()
       }
     }
@@ -239,15 +240,15 @@ export default defineComponent({
           .attr("cx", (d, i) => x(d.time))
           .attr("cy", d => y(d.value ? d.value : 0))
           .attr("stroke-width", 1)
-          .attr("stroke", (d,i)=>d.name==activeApplication.value?.job_id?colors.active:colors.other)
+          .attr("stroke", (d,i)=>d.name==activeApplication.value?colors.active:colors.other)
           .attr("r", pointSize)
-          .attr('fill', (d,i)=>d.name==activeApplication.value?.job_id?colors.active:colors.other)
+          .attr('fill', (d,i)=>d.name==activeApplication.value?colors.active:colors.other)
           .attr("fill-opacity", 0.1)
           .style('cursor', "pointer")
-          .on("click", (e,d)=>{store.commit("ear/SET_ACTIVE_APPLICATION", d.metaData)})
+          .on("click", (e,d)=>{store.commit("ear/SET_ACTIVE_APPLICATION", d.name)})
           .on("mouseover", (e,d)=>{
             store.commit("ear/SET_TOOLTIP_POS", [e.pageX, e.pageY])
-            store.commit("ear/SET_HOVER_APPLICATION", d.metaData)
+            store.commit("ear/SET_HOVER_APPLICATION", d.name)
           })
           .on("mousemove", (e)=>{
             store.commit("ear/SET_TOOLTIP_POS", [e.pageX, e.pageY])
@@ -265,7 +266,7 @@ export default defineComponent({
             .style("text-anchor", "end")
             .attr("dx", "-1em")
             .attr("dy", "-0.2em")
-            .attr("transform", "rotate(-65)")
+            .attr("transform", "rotate(-25)")
 
       svg.append("g")
         .classed('axes',true)

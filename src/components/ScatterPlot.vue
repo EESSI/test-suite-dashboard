@@ -410,26 +410,18 @@ export default defineComponent({
 
         scatterpoints
           .selectAll<SVGCircleElement, DataFormat>("circle")
-          .classed("focus",(d: DataFormat)=>d.name==activeApplication.value?.job_id || d.name==hoverApplication.value?.job_id)
-          .attr('stroke', (d: DataFormat,i)=>d.name==activeApplication.value?.job_id ?
-                                             colors.active : d.name==hoverApplication.value?.job_id ? 
+          .classed("focus",(d: DataFormat)=>d.name==activeApplication.value || d.name==hoverApplication.value)
+          .attr('stroke', (d: DataFormat,i)=>d.name==activeApplication.value ?
+                                             colors.active : d.name==hoverApplication.value ? 
                                              colors.highlighted : colors.other)
-          .attr('fill', (d: DataFormat,i)=>d.name==activeApplication.value?.job_id ?
-                                             colors.active : d.name==hoverApplication.value?.job_id ? 
+          .attr('fill', (d: DataFormat,i)=>d.name==activeApplication.value ?
+                                             colors.active : d.name==hoverApplication.value ? 
                                              colors.highlighted : colors.other)
-          .attr('stroke-opacity', (d: DataFormat,i)=>d.name==activeApplication.value?.job_id || d.name==hoverApplication.value?.job_id ?
+          .attr('stroke-opacity', (d: DataFormat,i)=>d.name==activeApplication.value || d.name==hoverApplication.value ?
                                              pointOpacity : pointOpacityTransparent)
-          .attr("stroke-width", (d: DataFormat,i)=>d.name==hoverApplication.value?.job_id || d.name==activeApplication.value?.job_id?3.0/transform.k:1.5/transform.k);
-
-        scatterpoints
-          .selectAll<SVGCircleElement, DataFormat>("circle")
-          .filter((d:DataFormat)=>d.name==activeApplication.value?.job_id)
-          .raise()
-
-        scatterpoints
-          .selectAll<SVGCircleElement, DataFormat>("circle")
-          .filter((d:DataFormat)=>d.name==hoverApplication.value?.job_id)
-          .raise()
+          .attr("stroke-width", (d: DataFormat,i)=>d.name==hoverApplication.value || d.name==activeApplication.value?3.0/transform.k:1.5/transform.k)
+          .filter((d:DataFormat)=>d.name==activeApplication.value || d.name==hoverApplication.value)
+            .raise()
       }
     }
 
@@ -449,11 +441,11 @@ export default defineComponent({
             .attr("cx", d => x(d.x))
             .attr("cy", d => d.y != 0 ? y(d.y) : y(Number.MIN_VALUE))
             .on("click", (e,d)=>{
-              store.commit("ear/SET_ACTIVE_APPLICATION", d.metaData)
+              store.commit("ear/SET_ACTIVE_APPLICATION", d.name)
             })
             .on("mouseover", (e,d)=>{
               store.commit("ear/SET_TOOLTIP_POS", [e.pageX, e.pageY])
-              store.commit("ear/SET_HOVER_APPLICATION", d.metaData)
+              store.commit("ear/SET_HOVER_APPLICATION", d.name)
             })
             .on("mousemove", (e)=>{
               store.commit("ear/SET_TOOLTIP_POS", [e.pageX, e.pageY])
