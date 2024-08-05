@@ -427,7 +427,8 @@ export default defineComponent({
 
     const MISSING_COLOR = '#ff00ff'
 
-    // XXX use parameter type info from record instead of hard-coding
+    // XXX perhaps make API serve types in the results. As the DB records do not store
+    // types we can only derive those from parameter names.
     const INT_PARAMETERS = ['array_size', 'messagesize', 'N', 'nnodes', 'n_processes', 'num_subdomains', 'omp_threads', 'size']
 
     let title = "", subtitle = "";
@@ -1830,13 +1831,13 @@ export default defineComponent({
                 console.warn(`More than 10 color categories, switching to rainbow color map`);
                 const N = color_categories.length;
                 color_categories.map(function(e,i) {
-                    color_map[e] = d3.interpolateRainbow(i/N);
+                    color_map[e] = toRaw(e) === missing ? MISSING_COLOR : d3.interpolateRainbow(i/N);
                 });
             }
             else
             {
                 color_categories.map(function(e,i) {
-                    color_map[e] = d3.schemeCategory10[i];
+                    color_map[e] = toRaw(e) === missing ? MISSING_COLOR : d3.schemeCategory10[i];
                 });
             }
         }
