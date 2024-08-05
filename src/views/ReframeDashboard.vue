@@ -376,12 +376,10 @@ export default defineComponent({
     const selected_parameter_values = ref(new Map<string,any>());
     const instructions = ref("");
 
-    // Sentinel value to indicate a missing test parameter on a record
-    function Missing() { void 0; }
-    Missing.prototype.toString = function() {
-        return "(missing)";
-    }
-    const missing = new Missing();
+    // Sentinel value to indicate a missing test parameter on a record.
+    // This isn't entirely optimal, as there is a very small chance this
+    // is used as a valid value.
+    const missing = "(missing)";
 
     // Plot is the full area of the SVG, including axes, ticks and labels, title and subtitle, legends.
     // Graph is the actual graphical elements, i.e. lines or dots.
@@ -561,7 +559,7 @@ export default defineComponent({
         console.log('occurring_performance_variables', occurring_performance_variables);
         console.log('occurring_test_parameters', occurring_test_parameters);
 
-        // Flag missing performance variables and test parameters on records without those
+        // Flag missing performance variables and test parameters on records without them
 
         fetched_records.value.forEach(r => {
             occurring_performance_variables.forEach(pv => {
@@ -1465,19 +1463,30 @@ export default defineComponent({
     function sorted_unique_attribute(records, attribute)
     {
         let set = new Set();
+        let have_missing = false;
 
         records.forEach((r) => {
-            if (!(attribute in r))
-                console.warn(`Attribute ${attribute} not defined on record ${r}`);
-            set.add(r[attribute]);
+            if (attribute in r)
+            {
+                const value = toRaw(r[attribute]);
+                if (value != missing)
+                    set.add(value);
+                else
+                    have_missing = true;
+            }
+            else
+                console.warn(`Attribute ${attribute} not defined on record ${r}, shouldn't happen!`);
         });
 
-        // Put missing at the end
-        let res = [...set].sort();
-        //if (have_missing)
-            //res.push(missing);
+        //console.log(set);
 
-        console.log('sorted_unique_attribute(..., ', attribute, ' -> ', res);
+        let res = [...set].sort();
+
+        // Put missing at the end
+        if (have_missing)
+            res.push(missing);
+
+        console.log('sorted_unique_attribute(..., ', attribute, ') -> ', res);
         return res;
     }
 
@@ -1744,7 +1753,7 @@ export default defineComponent({
             // Categorical (beeswarm)
             x_axis = d3.axisBottom(x_scale)
                 .tickSizeOuter(0)
-                .tickFormat(v => v != missing ? (v as string) : "(missing)")
+                //.tickFormat(v => v != missing ? (v as string) : "(missing)")
                 ;      
         }
 
@@ -1831,13 +1840,13 @@ export default defineComponent({
                 console.warn(`More than 10 color categories, switching to rainbow color map`);
                 const N = color_categories.length;
                 color_categories.map(function(e,i) {
-                    color_map[e] = toRaw(e) === missing ? MISSING_COLOR : d3.interpolateRainbow(i/N);
+                    color_map[e] = toRaw(e) == missing ? MISSING_COLOR : d3.interpolateRainbow(i/N);
                 });
             }
             else
             {
                 color_categories.map(function(e,i) {
-                    color_map[e] = toRaw(e) === missing ? MISSING_COLOR : d3.schemeCategory10[i];
+                    color_map[e] = toRaw(e) == missing ? MISSING_COLOR : d3.schemeCategory10[i];
                 });
             }
         }
