@@ -208,7 +208,7 @@
                     <div class="col-4"><label class="mr-1">{{parameter.key}}</label></div>
                     <div class="col-7">
                         <select v-if="parameter.values.length > 1" class="custom-select custom-select-sm mr-2" 
-                            :value="selected_parameter_values.get(parameter.key)" @input="parameter_changed(parameter.key, $event.target.value)" >
+                            :value="selected_parameter_filters.get(parameter.key)" @input="parameter_filter_changed(parameter.key, $event.target.value)" >
                             <option :value="''" v-if="parameter.values.length > 1">*</option>
                             <!-- <option v-for="paramvalue in parameter.values" :key="paramvalue" :value="paramvalue">{{
                               occurring_parameter_values.has(parameter.key) && occurring_parameter_values.get(parameter.key).includes(paramvalue)
@@ -373,7 +373,7 @@ export default defineComponent({
     const y_boxplot = ref(false)
     const color_variable = ref('system')
     const shape_variable = ref('environment')
-    const selected_parameter_values = ref(new Map<string,any>());
+    const selected_parameter_filters = ref(new Map<string,any>());
     const instructions = ref("");
 
     // Sentinel value to indicate a missing test parameter on a record.
@@ -612,21 +612,21 @@ export default defineComponent({
             return true;
         });
 
-        // Set up test parameter selections
+        // Set up test parameter filters.
         // A value of '' means any value (i.e. '*' in the UI)
-        selected_parameter_values.value.clear();
+        selected_parameter_filters.value.clear();
 
         unfiltered_parameters.value.forEach(parameter => {
-            selected_parameter_values.value.set(parameter.key, toRaw(parameter.values));
-            if (parameter.values.length > 1)
+            if (parameter.values.length == 1)
             {
-                // Select * entry
-                selected_parameter_values.value.set(parameter.key, '');
+                // Select single entry (first)
+                selected_parameter_filters.value.set(parameter.key, parameter.values[0]);
+                console.info(`Parameter ${parameter.key} only has a single value ${parameter.values[0]}`);
             }
-            else if (parameter.values.length == 1)
+            else if (parameter.values.length > 1)
             {
-                // Select one entry (first)
-                selected_parameter_values.value.set(parameter.key, parameter.values[0]);
+                // Select all entry (*)
+                selected_parameter_filters.value.set(parameter.key, '');
             }
             else
                 console.warn(`Parameter ${parameter.key} does not list any values`)
@@ -642,11 +642,11 @@ export default defineComponent({
     // Filter data, based on user selection (X selection, Y selection, filters)
     function filter_data()
     {
-        console.log('filter_data()')
+        console.log(new Date(), 'filter_data()');
         processing_data.value = true;
 
         // Keep only records for the selected Y value
-        console.log('FETCHED', fetched_records.value)
+        console.log('current fetched data', fetched_records.value)
         console.log(`filtering ${fetched_records.value.length} records on variable "${y_variable.value}"`)
 
         let matching_records = [];
@@ -694,9 +694,9 @@ export default defineComponent({
             }
         }
 
-        console.log('selected_parameter_values', selected_parameter_values.value);
+        console.log('selected_parameter_filters', selected_parameter_filters.value);
 
-        selected_parameter_values.value.forEach((param_value, param_name, map) =>
+        selected_parameter_filters.value.forEach((param_value, param_name, map) =>
         {
             if (param_value != '')
             {
@@ -819,6 +819,10 @@ export default defineComponent({
         overall_value_extent = d3.extent(filtered_records.map(r => +r.pv_value));
         console.log('overall value extent', overall_value_extent);
 
+        // Determine color and shape categories
+
+        console.log(`color_variable ${color_variable.value}`);
+
         if (color_variable.value == "system")
         {
             // Order categories by the fixed system type order
@@ -838,7 +842,7 @@ export default defineComponent({
             color_categories.sort((a,b) => SOFTWARE_STACK_ORDER.indexOf(a) - SOFTWARE_STACK_ORDER.indexOf(b));
             color_func = r => r.software_stack;
         }
-        else
+        else if (color_variable.value)
         {
             // Order by value
             color_categories = sorted_unique_attribute(filtered_records, "tp_"+color_variable.value);
@@ -846,8 +850,16 @@ export default defineComponent({
                 color_categories.sort((a,b) => a-b);
             color_func = r => r["tp_"+color_variable.value];
         }
+        else
+        {
+            // Unspecified
+            color_categories = ["(unspecified)"];
+            color_func = r => "(unspecified)";
+        }
 
         console.log('color categories', color_categories);
+
+        console.log(`shape_variable ${shape_variable.value}`);
 
         // XXX asserts len(shape_occurring_values) <= len(SYMBOL_ORDER), etc
         if (shape_variable.value == "system")
@@ -865,13 +877,19 @@ export default defineComponent({
             shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
             shape_func = r => r.software_stack;
         }
-        else
+        else if (shape_variable.value)
         {
             // Order by value
             shape_categories = sorted_unique_attribute(filtered_records, "tp_"+shape_variable.value);
             if (INT_PARAMETERS.includes(shape_variable.value))
                 shape_categories.sort((a,b) => a-b);
             shape_func = r => r["tp_"+shape_variable.value];
+        }
+        else
+        {
+            // Unspecified
+            shape_categories = ["(unspecified)"];
+            shape_func = r => "(unspecified)";
         }
         
         console.log('shape categories', shape_categories);
@@ -1630,15 +1648,15 @@ export default defineComponent({
             first = false;
         }
 
-        if (selected_parameter_values.value)
+        if (selected_parameter_filters.value)
         { 
-          console.log('TITLE', selected_parameter_values.value);
-          for (let [param_name, param_value] of selected_parameter_values.value) 
-          {
-            if (param_value != '') {
-              subtitle += ` • ${toRaw(param_name)}=${toRaw(param_value)}`;
+            console.log('TITLE', selected_parameter_filters.value);
+            for (let [param_name, param_value] of selected_parameter_filters.value)
+            {
+                if (param_value != '') {
+                    subtitle += ` • ${toRaw(param_name)}=${toRaw(param_value)}`;
+                }
             }
-          }
         }
 
         svg.select("#title")
@@ -2467,14 +2485,17 @@ export default defineComponent({
         console.log(new Date(), 'replot_data() done');
     }
 
-    function parameter_changed(param_name, param_value)
+    function parameter_filter_changed(param_name, param_value)
     {
-        console.log(`param ${param_name} changed to ${param_value}`);
-        console.log('selected_parameter_values:');
-        console.log(selected_parameter_values.value);
-        selected_parameter_values.value.set(param_name, param_value);
+        console.log(`parameter_filter_changed(${param_name}, ${param_value})`);
+        selected_parameter_filters.value.set(param_name, param_value);
+
+        console.log('selected_parameter_filters:');
+        console.log(selected_parameter_filters.value);
+
         // XXX update other free filters if needed
         filter_data();
+
         update_plot();
     }
 
@@ -2699,10 +2720,10 @@ export default defineComponent({
       color_variable, shape_variable,
       y_logscale, y_zero, y_nice, y_boxplot, 
       toggle_y_logscale, toggle_y_zero, toggle_y_nice, toggle_y_boxplot,
-      study_changed, group_changed, test_changed, parameter_changed,
+      study_changed, group_changed, test_changed, parameter_filter_changed,
       setup_plot,
       update_plot,
-      selected_parameter_values,
+      selected_parameter_filters,
       num_matching_records, num_filtered_records, num_ignored_records,
       export_svg, export_png, export_jpg,
       instructions
