@@ -91,7 +91,7 @@
                 <div class="row">
                     <div class="col-4"><label class="mr-1">X</label></div>
                     <div class="col-7">
-                      <select class="custom-select custom-select-sm mr-2" v-model="x_variable" @change="update_plot">
+                      <select class="custom-select custom-select-sm mr-2" v-model="x_variable" @change="update_plot(true)">
                         <option value="timestamp">Time</option>
                         <option value="system">System ({{systems.length}})</option>
                         <option value="environment">Environment ({{environments.length}})</option>
@@ -105,7 +105,7 @@
                 <div class="row">
                     <div class="col-4"><label class="mr-1">Y</label></div>
                     <div class="col-7">
-                      <select class="custom-select custom-select-sm mr-2" v-model="y_variable" @change="update_plot">
+                      <select class="custom-select custom-select-sm mr-2" v-model="y_variable" @change="update_plot(true)">
                         <option v-for="item in variables" :key="item">{{item}}</option>
                       </select>                     
                     </div>
@@ -115,7 +115,7 @@
                 <div class="row">
                     <div class="col-4"><label class="mr-1">Color</label></div>
                     <div class="col-7">
-                      <select class="custom-select custom-select-sm mr-2" v-model="color_variable" @change="update_plot">
+                      <select class="custom-select custom-select-sm mr-2" v-model="color_variable" @change="update_plot(true)">
                         <option :value="null">(unspecified)</option>
                         <option value="system">System ({{systems.length}})</option>
                         <option value="environment">Environment ({{environments.length}})</option>
@@ -128,7 +128,7 @@
                 <div class="row">
                     <div class="col-4"><label class="mr-2">Shape</label></div>
                     <div class="col-7">
-                      <select class="custom-select custom-select-sm mr-2" v-model="shape_variable" @change="update_plot">
+                      <select class="custom-select custom-select-sm mr-2" v-model="shape_variable" @change="update_plot(true)">
                         <option :value="null">(unspecified)</option>
                         <option value="system">System ({{systems.length}})</option>
                         <option value="environment">Environment ({{environments.length}})</option>
@@ -168,7 +168,7 @@
                 <div class="row">
                     <div class="col-4"><label class="mr-1">System</label></div>
                     <div class="col-7">
-                      <select v-if="systems.length > 1" class="custom-select custom-select-sm mr-2" v-model="system" @change="update_plot">
+                      <select v-if="systems.length > 1" class="custom-select custom-select-sm mr-2" v-model="system" @change="update_plot(true)">
                         <option :value="null">*</option>
                         <option v-for="item in systems" :key="item">{{item}}</option>
                       </select>
@@ -180,7 +180,7 @@
                 <div class="row">
                     <div class="col-4"><label class="mr-1">Environment</label></div>
                     <div class="col-7">
-                      <select v-if="environments.length > 1" class="custom-select custom-select-sm mr-2" v-model="environment" @change="update_plot">
+                      <select v-if="environments.length > 1" class="custom-select custom-select-sm mr-2" v-model="environment" @change="update_plot(true)">
                         <option :value="null">*</option>
                         <option v-for="item in environments" :key="item">{{item}}</option>
                       </select>
@@ -192,7 +192,7 @@
                 <div class="row">
                     <div class="col-4"><label class="mr-1">Software Stack</label></div>
                     <div class="col-7">
-                      <select v-if="software_stacks.length > 1" class="custom-select custom-select-sm mr-2" v-model="software_stack" @change="update_plot">
+                      <select v-if="software_stacks.length > 1" class="custom-select custom-select-sm mr-2" v-model="software_stack" @change="update_plot(true)">
                         <option :value="null">*</option>
                         <option v-for="item in software_stacks" :key="item">{{item}}</option>
                       </select>
@@ -210,11 +210,11 @@
                         <select v-if="parameter.values.length > 1" class="custom-select custom-select-sm mr-2" 
                             :value="selected_parameter_filters.get(parameter.key)" @input="parameter_filter_changed(parameter.key, $event.target.value)" >
                             <option :value="''" v-if="parameter.values.length > 1">*</option>
-                            <!-- <option v-for="paramvalue in parameter.values" :key="paramvalue" :value="paramvalue">{{
+                            <option v-for="paramvalue in parameter.values" :key="paramvalue" :value="paramvalue">{{
                               occurring_parameter_values.has(parameter.key) && occurring_parameter_values.get(parameter.key).includes(paramvalue)
                               ? `${paramvalue}` : `(${paramvalue})` 
-                            }}</option> -->
-                            <option v-for="paramvalue in parameter.values" :key="paramvalue" :value="paramvalue">{{paramvalue}}</option>
+                            }}</option>
+                            <!-- <option v-for="paramvalue in parameter.values" :key="paramvalue" :value="paramvalue">{{paramvalue}}</option> -->
                         </select>
                         <label v-else>{{parameter.values.length == 1 ? parameter.values[0] : ""}}</label>
                     </div>
@@ -379,7 +379,7 @@ export default defineComponent({
     // Sentinel value to indicate a missing test parameter on a record.
     // This isn't entirely optimal, as there is a very small chance this
     // is used as a valid value.
-    const missing = "(missing)";
+    const missing = "<missing>";
 
     // Plot is the full area of the SVG, including axes, ticks and labels, title and subtitle, legends.
     // Graph is the actual graphical elements, i.e. lines or dots.
@@ -486,17 +486,18 @@ export default defineComponent({
     let color_categories = [];
     let shape_categories = [];
 
-    function clearPlot()
+    function clear_plot()
     {
-      store.dispatch(`reframe/clear_records`)
-      num_matching_records.value = num_ignored_records.value = num_filtered_records.value = 0;
-      filtered_records = [];
-      filtered_parameters.value = [];
-      color_categories = [];
-      shape_categories = [];
-      reset_x_zoom();
-      reset_y_zoom();
-      update_plot();
+        console.log('clear_plot()');
+        store.dispatch(`reframe/clear_records`)
+        num_matching_records.value = num_ignored_records.value = num_filtered_records.value = 0;
+        filtered_records = [];
+        filtered_parameters.value = [];
+        color_categories = [];
+        shape_categories = [];
+        reset_x_zoom();
+        reset_y_zoom();
+        update_plot(true);
     }
 
     function study_changed()
@@ -505,14 +506,14 @@ export default defineComponent({
       group.value = '';
       test.value = '';
       software_stack.value = study.value == 'default' ? 'production' : null;
-      clearPlot();
+      clear_plot();
     }
 
     function group_changed()
     {
       store.dispatch(`reframe/get_tests`, {'study':study.value, 'group':group.value})
       test.value = '';
-      clearPlot();
+      clear_plot();
     }
 
     function test_changed()
@@ -636,7 +637,7 @@ export default defineComponent({
         reset_y_zoom();
 
         // Update the plot
-        update_plot();
+        update_plot(true);
     }
 
     // Filter data, based on user selection (X selection, Y selection, filters)
@@ -1610,13 +1611,14 @@ export default defineComponent({
     }
 
     // XXX need to split into several parts, need more granularity in calling this function
-    function update_plot() 
+    function update_plot(do_filter)
     {
-        console.log(new Date(), 'update_plot()')
+        console.log(new Date(), `update_plot(${do_filter})`);
         processing_data.value = true;
 
-        // XXX Filter the test records based on system, environment and parameter values chosen by the user (if any)
-        filter_data();
+        // Filter the test records based on system, environment and parameter values chosen by the user (if any)
+        if (do_filter)
+            filter_data();
 
         // Title
 
@@ -1771,7 +1773,7 @@ export default defineComponent({
             // Categorical (beeswarm)
             x_axis = d3.axisBottom(x_scale)
                 .tickSizeOuter(0)
-                //.tickFormat(v => v != missing ? (v as string) : "(missing)")
+                //.tickFormat(v => v != missing ? (v as string) : "<missing>")
                 ;      
         }
 
@@ -2395,7 +2397,7 @@ export default defineComponent({
                   .attr("dominant-baseline", "middle")
                   .attr("x", legend_color_block_width+8)
                   .attr("y", i => legend_item_height*(i+1))
-                  .text(i => color_legend_entries[i][1] != missing ? color_legend_entries[i][1] : "(missing)")
+                  .text(i => color_legend_entries[i][1] != missing ? color_legend_entries[i][1] : "<missing>")
               ;
         }
         else
@@ -2434,7 +2436,7 @@ export default defineComponent({
                   .attr("dominant-baseline", "middle")
                   .attr("x", legend_color_block_width+8)
                   .attr("y", i => shape_y + legend_item_height*(i+1))
-                  .text(i => shape_categories[i] != missing ? shape_categories[i] : "(missing)")
+                  .text(i => shape_categories[i] != missing ? shape_categories[i] : "<missing>")
               ;
         }
         else
@@ -2486,7 +2488,7 @@ export default defineComponent({
     }
 
     function parameter_filter_changed(param_name, param_value)
-    {
+    {        
         console.log(`parameter_filter_changed(${param_name}, ${param_value})`);
         selected_parameter_filters.value.set(param_name, param_value);
 
@@ -2494,9 +2496,7 @@ export default defineComponent({
         console.log(selected_parameter_filters.value);
 
         // XXX update other free filters if needed
-        filter_data();
-
-        update_plot();
+        update_plot(true);
     }
 
     function toggle_y_logscale()
@@ -2505,7 +2505,7 @@ export default defineComponent({
         y_zero.value = false;
         reset_x_zoom(); // Call to update_plot() will screw up X zoom if we don't call this, see #57
         reset_y_zoom();
-        update_plot();
+        update_plot(false);
     }
 
     function toggle_y_zero()
@@ -2513,7 +2513,7 @@ export default defineComponent({
         y_zero.value = !y_zero.value;
         reset_x_zoom(); // Call to update_plot() will screw up X zoom if we don't call this, see #57
         reset_y_zoom();
-        update_plot();
+        update_plot(false);
     }
 
     function toggle_y_nice()
@@ -2521,7 +2521,7 @@ export default defineComponent({
         y_nice.value = !y_nice.value;
         reset_x_zoom(); // Call to update_plot() will screw up X zoom if we don't call this, see #57
         reset_y_zoom();
-        update_plot();
+        update_plot(false);
     }
 
     function toggle_y_boxplot()
@@ -2529,7 +2529,7 @@ export default defineComponent({
         y_boxplot.value = !y_boxplot.value;
         if (y_boxplot.value)
             reset_y_zoom();
-        update_plot();
+        update_plot(false);
     }
 
     function serialize_svg() 
@@ -2641,8 +2641,8 @@ export default defineComponent({
             `;
                         
         // Show all parameter values set on the data point
-        d.test_parameters.forEach(p => {            
-            s += `<tr style="background-color: lightgrey"><td><b>${p.name}</b>    <td>${p.value}</tr>`;            
+        d.test_parameters.forEach(p => {
+            s += `<tr style="background-color: lightgrey"><td><b>${p.name}</b>    <td>${p.value == missing ? "&lt;missing&gt;" : p.value}</tr>`;            
         })
 
         if (d.nodes)
