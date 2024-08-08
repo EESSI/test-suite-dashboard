@@ -19,11 +19,12 @@
             <b>Updates 5-8 August 2024</b>
             <ul>
                 <li>Much better handling of records that miss one or more test parameters, including being able to filter on them, plus needed API additions (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/84">#84</a>)</li>
-                <li>Fixed broken color/shape when set to (unspecified)</li>
+                <li>Fixed broken color/shape when set to <code>(unspecified)</code></li>
                 <li>Fixed git link to test code returned by the API (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/reframe-api/-/issues/21">reframe-api #21</a>)</li>
                 <li>Fixed incorrect sort order for some integer parameters (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/91">#91</a>)</li>
-                <li>Fixed one-bullet-too-many in subtitle (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/93">#93</a>)</li>
-                <li>Leave off counts from plotting drop-down box entries (e.g. "System (5)"). The same count is listed in the right-most column under Filtering and did not add much within the drop-down. This "fixes" the incorrect counts shown (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/36">#36</a>), while the counts under Filtering are correct, as those drop-down always list all values, even the ones that do not occur in the current filtered subset (i.e. listed as "(value)").</li>
+                <li>Fixed one-bullet-too-many in subtitle, plus inconsistent way values where listed (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/93">#93</a>)</li>
+                <li>Fixed X, color and shape settings not resetting correctly when loading a different set of data (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/31">#31</a>, <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/80">#80</a>)</li>
+                <li>Leave off counts from plotting drop-down box entries (e.g. <code>System (5)</code>). The same count is listed in the right-most column under Filtering and did not add much within the drop-down. This "fixes" the incorrect counts shown in the drop-down lists (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/36">#36</a>). The counts under Filtering are correct, as those drop-downs always list all values, even the ones that do not occur in the current filtered subset (i.e. the ones listed as <code>(value)</code>).</li>
                 <li>Some small performance improvements, due to no longer filtering the retrieved data more than needed</li>                
             </ul>
             <b>Updates 15-17 July 2024</b>
@@ -31,13 +32,13 @@
                 <li>Corrected the group and test record counts shown in the dropdown menus (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/77">#77</a>)</li>
                 <li>Improved ticks on the X axis, which sometimes showed way too many (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/45">#45</a>)</li>
                 <li>Fixed color for gpu_a100 and gpu_h100 (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/76">#76</a>)</li>
-                <li>Fixed incorrect lines when production=* (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/74">#74</a>)</li>
+                <li>Fixed incorrect lines when production=<code>*</code> (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/74">#74</a>)</li>
                 <li>Fixed incorrect shape legend sorting when using an integer parameter (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/81">#81</a>)</li>
-                <li>Fixed Y zooming when X != timestamp (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/82">#82</a>).</li>
+                <li>Fixed Y zooming when X != <code>timestamp</code> (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/82">#82</a>).</li>
                 <li>When enabling the box-plot overlay, Y zooming is now disabled (as it doesn't make much sense).</li>
-                <li>Fixed color/shape legend not showing a label for "missing" values (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/83">#83</a>).</li>
+                <li>Fixed color/shape legend not showing a label for missing values (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/83">#83</a>).</li>
                 <li>The tooltip incorrectly labeled timestamps as UTC, while they are in local time (as are the ticks on the X axis) (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/75">#75</a>)</li>
-                <li>Added option to select study=*, to see all groups and tests over all studies (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/79">#79</a>)</li>
+                <li>Added option to select study=<code>*</code>, to see all groups and tests over all studies (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/79">#79</a>)</li>
                 <li>When having to show more than 10 color categories switch to a rainbow color scale and
                 distribute the categories evenly over the scale. This might cause some categories to have similar
                 colors, but with so many categories there is only so much we can do (looking at you, CUSOLVER/DGETRF_A100 showing size...)</li>
