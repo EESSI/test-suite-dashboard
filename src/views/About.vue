@@ -18,12 +18,12 @@
             <hr/>
             <b>Updates 5-8 August 2024</b>
             <ul>
-                <li>Much better handling of records that miss one or more test parameters, including filtering on them and needed API additions (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/84">#84</a>)</li>
+                <li>Much better handling of records that miss one or more test parameters, including being able to filter on them, plus needed API additions (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/84">#84</a>)</li>
                 <li>Fixed broken color/shape when set to (unspecified)</li>
                 <li>Fixed git link to test code returned by the API (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/reframe-api/-/issues/21">reframe-api #21</a>)</li>
                 <li>Fixed incorrect sort order for some integer parameters (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/91">#91</a>)</li>
-                <li>Fixed bullet too many in subtitle (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/93">#93</a>)</li>
-                <li>Leave off counts from plotting drop-down box entries (e.g. "System (5)"). The same count is listed in the right-most column under Filtering and did not add much within the drop-down.</li>
+                <li>Fixed one-bullet-too-many in subtitle (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/93">#93</a>)</li>
+                <li>Leave off counts from plotting drop-down box entries (e.g. "System (5)"). The same count is listed in the right-most column under Filtering and did not add much within the drop-down. This "fixes" the incorrect counts shown <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/36">#36</a>), while the counts under Filtering are correct, as those drop-down always list all values, even the ones that do not occur in the current filtered subset (and listed as "(value)").</li>
                 <li>Some small performance improvements, due to no longer filtering the retrieved data more than needed</li>                
             </ul>
             <b>Updates 15-17 July 2024</b>
