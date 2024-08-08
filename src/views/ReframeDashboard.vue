@@ -63,6 +63,7 @@
                             <option v-for="item in studies" :key="item.name" v-bind:value="item.name">{{item.name}}</option>
                         </select>
                     </div>
+                    <div class="col-1 pl-0"><label>({{studies.length}})</label></div>
                 </div>
                 <div class="row">
                     <div class="col-4"><label class="mr-1">Group</label></div>
@@ -72,6 +73,7 @@
                             <option v-for="item in groups" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
                         </select>
                     </div>
+                    <div class="col-1 pl-0"><label>({{groups.length}})</label></div>
                 </div>
                 <div class="row">
                     <div class="col-4"><label class="mr-1">Test</label></div>
@@ -81,6 +83,7 @@
                             <option v-for="item in tests" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
                         </select>
                     </div>
+                    <div class="col-1 pl-0"><label>({{tests.length}})</label></div>
                 </div>
             </div>            
           </div>
@@ -252,8 +255,9 @@
                       <div class="row text-left">
                         <p>The selections in this panel control which data points are retrieved from the Reframe database.</p>
                         <p><b>Group</b> is the test group to query, <b>Test</b> is the specific test <i>within</i> the selected group.</p>
-                        <p>Based on the group+test selection all data points matching that selection will be retrieved from the database. You can further reduce the data points shown using the Filtering panel.</p>
-                        <p>The number listed in parentheses after a group/test name is the number of available data points.</p>
+                        <p>The <b>Study</b> selection can be used to access specific sets of test results.</p>
+                        <p>Based on the (study, group, test) selection all data points matching that selection will be retrieved from the database. You can further reduce the data points shown using the Filtering panel.</p>
+                        <p>The number listed in parentheses with a group/test entry in the drop-down boxes is the number of available data points.</p>
                       </div>
                     </div>
                 </div>
@@ -264,13 +268,13 @@
 
                         <p><b>X</b> determines the variable used on the X axis. <i>Time</i>, <i>Environment</i> and <i>System</i> are always available, but some tests also provide one or more test-specific parameters. When <i>Time</i> is selected the data points will be shown in lines, linking up data points that used the same test configuration (system, environment, parameters, etc). When a variable other than Time is selected each value occurring for that variable will be placed on a specific position on the X axis and individual data points are plotted near this X value (in a so-called "bee-swarm" plot). This type of plot can give an indication of data point distribution.</p>
 
-                        <p><b>Y</b> determines the variable that is plotted on the Y axis. The values available are determined by the test data points that are loaded. Note that within the same group+test set the number of data points plotted can be different depending on the Y value chosen.</p>
+                        <p><b>Y</b> determines the variable that is plotted on the Y axis. The values available are determined by the performance variables of the data points that are loaded. Note that within the currently loaded dataset the number of data points plotted can be different depending on the Y value chosen, since not all records will have the same performance variables set.</p>
 
                         <p>The <b>Log</b> option can be enabled to use a logarithmic scale in Y instead of a linear one.</p>
 
                         <p>The <b>Nice</b> option is enabled by default and expands the Y value range shown to nice round numbers. When disabled, the actual value range covers the actual data range (but also see Zero below).</p>
 
-                        <p>The <b>Zero</b> option can be enabled to force the minimum value shown on the Y axis to be zero. Note that enabling logarithmic scale will disable the zero option.</p> 
+                        <p>The <b>Zero</b> option can be enabled to force the minimum value shown on the Y axis to be zero. Note that enabling logarithmic scale will disable the Zero option.</p> 
 
                         <p>When an X value other than Time is selected the option <b>Box plot</b> can be used to show overall data point statistics instead of the individual points, in the form of minimum-Q1-median-Q3-maximum.</p>
 
@@ -285,11 +289,13 @@
                       <div class="row text-left">
                         <p>The selections in this panel can be used to focus on a specific subset of the loaded data points, filtering out data points not matching the selected filter options.</p>
 
-                        <p>Filter options for <i>System</i> and <i>Environment</i> are always available, while additional options are determined by the available test parameters.</p>
+                        <p>Filter options for <i>System</i>, <i>Environment</i> and <i>Software Stack</i> are always available, while additional options are determined by the available test parameters on the records loaded.</p>
 
-                        <p>When a filter option is set to <code>*</code> it means that data points are not filtered on that variable, otherwise only data points matching the specific value selected are included.</p>
+                        <p>When a filter option is set to <code>*</code> it means that data points are not filtered on that parameter. Otherwise, only data points matching the specific value selected are included. The filter options set are combined in a logical AND-based fashion. A special selection is <code>&lt;missing&gt;</code>, which filters on records missing a value for that parameter.</p>
 
-                        <p>The number right of the selection dropdown boxes shows the number of values present for that variable. In case only a single value is present the value will be shown as text directly, without a selection dropdown.</p>
+                        <p>The number right of the selection drop-down boxes shows the number of values present for that test parameter. In case only a single value is present the value will be shown as text directly, without a selection drop-down.</p>
+
+                        <p>A value listed in a drop-down box in parentheses, e.g. <code>(1024)</code>, indicates that in the currently displayed data that value does not occur for the parameter (but it does occur in the complete dataset loaded). This situation can occur when filtering the initially retrieved data down to a subset.</p>
                       </div>
                     </div>
                 </div>
@@ -303,7 +309,7 @@
                         <p>The <b>gray zoom bars</b> shown to the left and bottom of the graph can be used to control what part of the full X and Y domain is shown. The handles at the end points of the bars can be dragged to specify the upper/lower value of the range to show (⭤ mouse cursor). The area between the handles can be used to drag the currently selected range as a whole (hand mouse cursor). To reset a zoom bar to the full value extent click anywhere in the light gray area outside of the zoom bar (+ mouse cursor).</p>
                       </div>
                     </div>
-                </div>              
+                </div>
               
               <div class="text-center">
                 <button class="btn btn-sm btn-secondary w-0 m-0 mt-2" style="width:70px;" @click="instructions = ''">Close</button>
@@ -607,15 +613,10 @@ export default defineComponent({
         });
 
         // Reset current plot selection
-        // XXX want to keep settings if user requests so
+        // XXX keep settings if user requests so
 
-        system.value = null;
-        if (systems.value.length == 1)
-            system.value = systems.value[0];
-
-        environment.value = null;
-        if (environments.value.length == 1)
-            environment.value = environments.value[0];
+        // X value
+        x_variable.value = "timestamp";
 
         // Default Y value. If available, pick first variable that's not a time_... one.
         // If no such variable is available, pick time_run. Otherwise, pick first.
@@ -634,6 +635,17 @@ export default defineComponent({
             }
             return true;
         });
+
+        // Reset current filters
+        // XXX keep settings if user requests so
+
+        system.value = null;
+        if (systems.value.length == 1)
+            system.value = systems.value[0];
+
+        environment.value = null;
+        if (environments.value.length == 1)
+            environment.value = environments.value[0];
 
         // Set up test parameter filters.
         // A value of '' means any value (i.e. '*' in the UI)
@@ -657,7 +669,7 @@ export default defineComponent({
                 console.warn(`Parameter ${parameter.key} does not list any values`)
         });
 
-        // XXX might want to keep zoom
+        // XXX user might want to keep zoom
         reset_x_zoom();
         reset_y_zoom();
 
