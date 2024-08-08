@@ -16,6 +16,12 @@
             <hr/>
             <h4 style="text-align: center">Reframe dashboard</h4>
             <hr/>
+            <b>Updates 5-8 August 2024</b>
+            <ul>
+                <li>Much better handling of records that miss one or more test parameters, including filtering on them (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/84">#84</a>)</li>
+                <li>Fixed broken color/shape when set to (unspecified)</li>
+                <li>Some small performance improvements, due to no longer filtering the retrieved data more than needed</li>
+            </ul>
             <b>Updates 15-17 July 2024</b>
             <ul>
                 <li>Corrected the group and test record counts shown in the dropdown menus (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/77">#77</a>)</li>
