@@ -636,6 +636,9 @@ export default defineComponent({
             return true;
         });
 
+        color_variable.value = "system";
+        shape_variable.value = "environment";
+
         // Reset current filters
         // XXX keep settings if user requests so
 
