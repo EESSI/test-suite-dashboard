@@ -18,8 +18,9 @@
             <hr/>
             <b>Updates 5-8 August 2024</b>
             <ul>
-                <li>Much better handling of records that miss one or more test parameters, including filtering on them (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/84">#84</a>)</li>
+                <li>Much better handling of records that miss one or more test parameters, including filtering on them and needed API additions (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/84">#84</a>)</li>
                 <li>Fixed broken color/shape when set to (unspecified)</li>
+                <li>Fixed git link to test code not working in the API (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/reframe-api/-/issues/21">reframe-api #21</a>)</li>
                 <li>Some small performance improvements, due to no longer filtering the retrieved data more than needed</li>
             </ul>
             <b>Updates 15-17 July 2024</b>
