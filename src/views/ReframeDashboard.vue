@@ -215,9 +215,9 @@
                 <div class="row" v-for="parameter in unfiltered_parameters" :key=parameter.key>
                     <div class="col-4"><label class="mr-1">{{parameter.key}}</label></div>
                     <div class="col-7">
-                        <select v-if="parameter.values.length > 1" class="custom-select custom-select-sm mr-2" 
+                        <select v-if="parameter.values.length > 1 || parameter.has_missing" class="custom-select custom-select-sm mr-2" 
                             :value="selected_parameter_filters.get(parameter.key)" @input="parameter_filter_changed(parameter.key, $event.target.value)" >
-                            <option :value="''" v-if="parameter.values.length > 1">*</option>
+                            <option :value="''" v-if="parameter.values.length > 1 || parameter.has_missing">*</option>
                             <option :value="missing" v-if="parameter.has_missing">&lt;missing&gt;</option>
                             <option v-for="paramvalue in parameter.values" :key="paramvalue" :value="paramvalue">{{
                               occurring_parameter_values.has(parameter.key) && occurring_parameter_values.get(parameter.key).includes(paramvalue)
