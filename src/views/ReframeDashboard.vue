@@ -1673,7 +1673,10 @@ export default defineComponent({
             for (let [param_name, param_value] of selected_parameter_filters.value)
             {
                 if (param_value != '') {
-                    subtitle += ` • ${toRaw(param_name)}=${toRaw(param_value)}`;
+                    if (!first)
+                        subtitle += " • ";
+                    subtitle += `${toRaw(param_name)}=${toRaw(param_value)}`;
+                    first = false;
                 }
             }
         }
