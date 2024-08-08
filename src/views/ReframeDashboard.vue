@@ -438,7 +438,15 @@ export default defineComponent({
 
     // XXX perhaps make API serve types in the results. As the DB records do not store
     // types we can only derive those from parameter names.
-    const INT_PARAMETERS = ['array_size', 'messagesize', 'N', 'nnodes', 'n_processes', 'num_subdomains', 'omp_threads', 'size']
+    const INT_PARAMETERS = [
+        'array_size', 'arraysize',
+        'gpn',
+        'messagesize', 
+        'N', 'n_cores', 'n_gpus', 'n_processes', 'num_subdomains', 'nnodes',
+        'omp_threads',
+        'ppn',
+        'size', 'streams'
+    ];
 
     let title = "", subtitle = "";
 
