@@ -1669,7 +1669,7 @@ export default defineComponent({
         let first = true;
         if (system.value)
         {
-            subtitle += `System ${toRaw(system.value)}`;
+            subtitle += `System=${toRaw(system.value)}`;
             first = false;
         }
 
@@ -1677,7 +1677,7 @@ export default defineComponent({
         {
             if (!first)
                 subtitle += " • ";
-            subtitle += `Environment ${toRaw(environment.value)}`;
+            subtitle += `Environment=${toRaw(environment.value)}`;
             first = false;
         }
 
@@ -1685,7 +1685,7 @@ export default defineComponent({
         {
             if (!first)
                 subtitle += " • ";
-            subtitle += `Software stack ${toRaw(software_stack.value)}`;
+            subtitle += `Software stack=${toRaw(software_stack.value)}`;
             first = false;
         }
 
