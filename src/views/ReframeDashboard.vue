@@ -22,6 +22,8 @@
             </div>
           </div>
 
+          <!-- Statistics -->
+
           <div class="d-flex card shadow m-0 mr-1 p-1 record-stats record-stats-card">
             <div class="instructions" @click="instructions = 'records'">
                 <img v-if="instructions == 'records'" class="icon" src="@/assets/instructions128active.png"/>
@@ -43,6 +45,8 @@
               <div class="row justify-content-center"><label><p/></label></div>
             </div>
           </div>
+
+          <!-- Test selection -->
 
           <div class="d-flex card shadow flex-grow-0 m-0 mr-1 p-1">
             <label class="mr-1"><b>Test selection</b></label>
@@ -80,6 +84,8 @@
                 </div>
             </div>            
           </div>
+
+          <!-- Plotting -->
 
           <div class="d-flex card shadow flex-grow-0 m-0 mr-1 p-1">
             <label class="mr-1 mb-0"><b>Plotting</b></label>
@@ -158,6 +164,8 @@
             </div>
           </div>
 
+          <!-- Filtering -->
+
           <div class="d-flex card shadow flex-grow-0 m-0 mr-1 p-1">
             <label class="mr-1"><b>Filtering</b></label>
             <div class="instructions" @click="instructions = 'filtering'">
@@ -210,6 +218,7 @@
                         <select v-if="parameter.values.length > 1" class="custom-select custom-select-sm mr-2" 
                             :value="selected_parameter_filters.get(parameter.key)" @input="parameter_filter_changed(parameter.key, $event.target.value)" >
                             <option :value="''" v-if="parameter.values.length > 1">*</option>
+                            <option :value="missing" v-if="parameter.has_missing">&lt;missing&gt;</option>
                             <option v-for="paramvalue in parameter.values" :key="paramvalue" :value="paramvalue">{{
                               occurring_parameter_values.has(parameter.key) && occurring_parameter_values.get(parameter.key).includes(paramvalue)
                               ? `${paramvalue}` : `(${paramvalue})` 
@@ -223,7 +232,8 @@
             </div>
           </div>
 
-          <!-- instructions -->
+          <!-- Instructions -->
+
           <div v-if="instructions != ''" class="d-flex card shadow flex-grow-0 m-0 mr-1 p-2 scroll">
               <label class="mr-1"><b>Help</b>: {{instructions}}</label>
               
@@ -338,6 +348,11 @@ export default defineComponent({
   name: 'ReframeDashboard',
 
   setup(){
+    // Sentinel value to indicate a missing test parameter on a record.
+    // This isn't entirely optimal, as there is a very small chance this
+    // is used as a valid value.
+    const MISSING = "<missing>";
+
     const store = useStore()
     const groups : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.groups)
     const tests : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.tests)
@@ -375,11 +390,7 @@ export default defineComponent({
     const shape_variable = ref('environment')
     const selected_parameter_filters = ref(new Map<string,any>());
     const instructions = ref("");
-
-    // Sentinel value to indicate a missing test parameter on a record.
-    // This isn't entirely optimal, as there is a very small chance this
-    // is used as a valid value.
-    const missing = "<missing>";
+    const missing = ref(MISSING);
 
     // Plot is the full area of the SVG, including axes, ticks and labels, title and subtitle, legends.
     // Graph is the actual graphical elements, i.e. lines or dots.
@@ -541,7 +552,7 @@ export default defineComponent({
 
         // Propagate performance variables and test parameters onto their records,
         // with pv_ respectively tp_ prefix. This makes it easier to use those values
-        // for plotting, not having to access the subrecords they're in.
+        // for plotting, not having to search the array of sub-records they're in.
 
         let occurring_performance_variables = new Set();
         let occurring_test_parameters = new Set();
@@ -568,9 +579,9 @@ export default defineComponent({
                 if (!(pv_name in r))
                 {
                     r.performance_variables.push({
-                        'name': pv as string, 'value': missing, 'unit': null, 'reference': null, 'thres_lower': null, 'thres_upper': null
+                        'name': pv as string, 'value': MISSING, 'unit': null, 'reference': null, 'thres_lower': null, 'thres_upper': null
                     });
-                    r[pv_name] = missing;
+                    r[pv_name] = MISSING;
                 }
             });
             occurring_test_parameters.forEach(tp => {
@@ -578,14 +589,15 @@ export default defineComponent({
                 if (!(tp_name in r))
                 {
                     r.test_parameters.push({
-                        'name': tp as string, 'value': missing
+                        'name': tp as string, 'value': MISSING
                     });
-                    r[tp_name] = missing;
+                    r[tp_name] = MISSING;
                 }
             });
         });
 
         // Reset current plot selection
+        // XXX want to keep settings if user requests so
 
         system.value = null;
         if (systems.value.length == 1)
@@ -617,6 +629,8 @@ export default defineComponent({
         // A value of '' means any value (i.e. '*' in the UI)
         selected_parameter_filters.value.clear();
 
+        console.log('unfiltered_parameters', unfiltered_parameters.value);
+
         unfiltered_parameters.value.forEach(parameter => {
             if (parameter.values.length == 1)
             {
@@ -633,6 +647,7 @@ export default defineComponent({
                 console.warn(`Parameter ${parameter.key} does not list any values`)
         });
 
+        // XXX might want to keep zoom
         reset_x_zoom();
         reset_y_zoom();
 
@@ -724,7 +739,9 @@ export default defineComponent({
         console.log('filtering on null/NaN values');
 
         filtered_records = matching_records2.filter(r => r.pv_value != null && !isNaN(+r.pv_value));
-        console.log(`${filtered_records.length} records left with non-null/non-NaN pv_value`);
+
+        console.log('null/NaN records', matching_records2.filter(r => r.pv_value == null || isNaN(+r.pv_value)));
+        console.log(`${filtered_records.length} records left with non-null/non-NaN pv_value:`);
         console.log(filtered_records);
 
         // At this point we have a subset of records left, due to the selected filters having
@@ -1488,7 +1505,7 @@ export default defineComponent({
             if (attribute in r)
             {
                 const value = toRaw(r[attribute]);
-                if (value != missing)
+                if (value != MISSING)
                     set.add(value);
                 else
                     have_missing = true;
@@ -1503,7 +1520,7 @@ export default defineComponent({
 
         // Put missing at the end
         if (have_missing)
-            res.push(missing);
+            res.push(MISSING);
 
         console.log('sorted_unique_attribute(..., ', attribute, ') -> ', res);
         return res;
@@ -1773,7 +1790,7 @@ export default defineComponent({
             // Categorical (beeswarm)
             x_axis = d3.axisBottom(x_scale)
                 .tickSizeOuter(0)
-                //.tickFormat(v => v != missing ? (v as string) : "<missing>")
+                //.tickFormat(v => v != MISSING ? (v as string) : "<missing>")
                 ;      
         }
 
@@ -1788,7 +1805,7 @@ export default defineComponent({
 
         // Heuristic for deciding when to switch to staggered X labels
         // We use length 5 for "missing", to have some width for that group
-        const max_category_length = Math.max(...(overall_x_categories.map(el => el != missing ? el.length : 5)));
+        const max_category_length = Math.max(...(overall_x_categories.map(el => el != MISSING ? el.length : 5)));
         if (x_variable.value != "timestamp" && max_category_length > 10 && overall_x_categories.length > 4)
         {
             g_xaxis.call(x_axis)
@@ -1860,13 +1877,13 @@ export default defineComponent({
                 console.warn(`More than 10 color categories, switching to rainbow color map`);
                 const N = color_categories.length;
                 color_categories.map(function(e,i) {
-                    color_map[e] = toRaw(e) == missing ? MISSING_COLOR : d3.interpolateRainbow(i/N);
+                    color_map[e] = toRaw(e) == MISSING ? MISSING_COLOR : d3.interpolateRainbow(i/N);
                 });
             }
             else
             {
                 color_categories.map(function(e,i) {
-                    color_map[e] = toRaw(e) == missing ? MISSING_COLOR : d3.schemeCategory10[i];
+                    color_map[e] = toRaw(e) == MISSING ? MISSING_COLOR : d3.schemeCategory10[i];
                 });
             }
         }
@@ -1899,7 +1916,7 @@ export default defineComponent({
                 keys.push(function(r) {
                     let tp = r.test_parameters.find(e => e.name == pname);
                     if (!tp)
-                        return missing;
+                        return MISSING;
                     else
                         return tp.value;
                 });
@@ -2397,7 +2414,7 @@ export default defineComponent({
                   .attr("dominant-baseline", "middle")
                   .attr("x", legend_color_block_width+8)
                   .attr("y", i => legend_item_height*(i+1))
-                  .text(i => color_legend_entries[i][1] != missing ? color_legend_entries[i][1] : "<missing>")
+                  .text(i => color_legend_entries[i][1] != MISSING ? color_legend_entries[i][1] : "<missing>")
               ;
         }
         else
@@ -2436,7 +2453,7 @@ export default defineComponent({
                   .attr("dominant-baseline", "middle")
                   .attr("x", legend_color_block_width+8)
                   .attr("y", i => shape_y + legend_item_height*(i+1))
-                  .text(i => shape_categories[i] != missing ? shape_categories[i] : "<missing>")
+                  .text(i => shape_categories[i] != MISSING ? shape_categories[i] : "<missing>")
               ;
         }
         else
@@ -2637,12 +2654,12 @@ export default defineComponent({
             <tr style="background-color: lightgrey"><td><b>system</b>               <td>${d.system}</tr>
             <tr style="background-color: lightgrey"><td><b>environment</b>          <td>${d.environment}</tr>
             <tr style="background-color: lightgrey"><td><b>software stack</b>       <td>${d.software_stack}</tr>
-            <tr style="background-color: lightgrey"><td><b>study</b>                <td>${d.study}</tr>    
+            <tr style="background-color: lightgrey"><td><b>study</b>                <td>${d.study}</tr>
             `;
                         
         // Show all parameter values set on the data point
         d.test_parameters.forEach(p => {
-            s += `<tr style="background-color: lightgrey"><td><b>${p.name}</b>    <td>${p.value == missing ? "&lt;missing&gt;" : p.value}</tr>`;            
+            s += `<tr style="background-color: lightgrey"><td><b>${p.name}</b>    <td>${p.value == MISSING ? "&lt;missing&gt;" : p.value}</tr>`;
         })
 
         if (d.nodes)
@@ -2726,7 +2743,8 @@ export default defineComponent({
       selected_parameter_filters,
       num_matching_records, num_filtered_records, num_ignored_records,
       export_svg, export_png, export_jpg,
-      instructions
+      instructions,
+      missing
     } 
 
   }, // setup()

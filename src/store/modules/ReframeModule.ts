@@ -15,16 +15,20 @@ interface ReframeStudy {
 
 interface ParameterConfig {
   key: string,
-  types: string[],
+  type: string,
+  has_missing: boolean,
+  has_null: boolean,
   values: string[]
 }
 
+/*
 interface ReframeParamConfigs {
   current_url: string,
   doc_count: number,
   parameter_configs: ParameterConfig[],
   parent_url: string,
 }
+*/
 
 interface PerformanceVariable {
   name: string,
@@ -40,14 +44,15 @@ interface TestParameter {
   value: any,
 }
 
-interface Record{
+interface Record {
+  id: number,
   system: string,
   environment: string,
-  variable: string,
-  id: number,
+  //variable: string,
   timestamp: string,
   performance_variables: PerformanceVariable[],
   test_parameters: TestParameter[],
+  // Not set here, but in the view
   pv_unit: string,
   pv_value: string,
 }
@@ -60,7 +65,7 @@ interface ReframeState {
   software_stacks: string[],
   studies: string[],
   variables: string[],
-  parameters: ReframeParamConfigs[],
+  parameters: ParameterConfig[],
   fetchingData: boolean,
   currentQuery: string,
   currentRecords: Record[],
@@ -85,47 +90,42 @@ export default {
       currentRecords: [],
     }),
     mutations: {
-      SET_GROUPS(state, payload: ReframeItem[]){
+      SET_GROUPS(state: ReframeState, payload: ReframeItem[]): void {
         state.groups = payload;
       },
-      SET_TESTS(state, payload: ReframeItem[]){
+      SET_TESTS(state: ReframeState, payload: ReframeItem[]): void {
         state.tests = payload;
       },
-      SET_SYSTEMS(state, payload: string[]){
+      SET_SYSTEMS(state: ReframeState, payload: string[]): void {
         state.systems = payload;
       },
-      SET_ENVIRONMENTS(state, payload: string[]){
+      SET_ENVIRONMENTS(state: ReframeState, payload: string[]): void {
         state.environments = payload;
       },
-      SET_SOFTWARE_STACKS(state, payload: string[]) {
+      SET_SOFTWARE_STACKS(state: ReframeState, payload: string[]): void  {
         state.software_stacks = payload;
       },
-      SET_STUDIES(state, payload: string[]) {
+      SET_STUDIES(state: ReframeState, payload: string[]): void  {
         state.studies = payload;
       },
-      SET_VARIABLES(state, payload: ReframeItem[]){
+      SET_VARIABLES(state: ReframeState, payload: string[]): void {
         state.variables = payload;
       },
-      SET_PARAMETERS(state, payload: ReframeParamConfigs[]){
+      SET_PARAMETERS(state: ReframeState, payload: ParameterConfig[]): void {
         state.parameters = payload;
       },
-      /*
-      SET_PARAMCONFIGS(state, payload: ReframeParamConfigs){
-        state.parameterConfigs = payload;
-      },
-      */
-      SET_FETCHING_DATA(state, payload: boolean){
+      SET_FETCHING_DATA(state: ReframeState, payload: boolean): void {
         state.fetchingData = payload;
       },
-      SET_CURRENT_QUERY(state, payload: string){
+      SET_CURRENT_QUERY(state: ReframeState, payload: string): void {
         state.currentQuery = payload;
       },
-      SET_CURRENT_RECORDS(state, payload: Record[]){
+      SET_CURRENT_RECORDS(state: ReframeState, payload: Record[]): void {
         state.currentRecords = payload;
       },
     },
     actions: {
-      apiGetQuery({commit},{url}){
+      apiGetQuery({commit}, {url}): Promise<any> {
         return fetch(url, { 
                   method: 'GET',
                   headers: {
@@ -140,9 +140,8 @@ export default {
                   throw new Error(`API responded with ${response.statusText}..`)
                 }
               })
-              
       },
-      get_groups({commit, dispatch},{study}){
+      get_groups({commit, dispatch},{study}): void {
         commit('SET_FETCHING_DATA', true)
         let url = `${REFRAME_API_URL}/tests`
         if (study) {
@@ -157,7 +156,7 @@ export default {
             commit('SET_FETCHING_DATA', false)
           })
       },
-      get_tests({commit, dispatch},{study, group}){
+      get_tests({commit, dispatch},{study, group}): void {
         commit('SET_FETCHING_DATA', true)
         let url = `${REFRAME_API_URL}/tests/${group}`
         if (study) {
@@ -173,7 +172,7 @@ export default {
           })
       },
       /*
-      get_systems({commit, dispatch},{group,test}){
+      get_systems({commit, dispatch},{group,test}): void {
         commit('SET_FETCHING_DATA', true)
         return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}`})
           .then((responseData: any)=>{
@@ -185,7 +184,7 @@ export default {
       },
       */
       /*
-      get_environments({commit, dispatch},{group,test,system}){
+      get_environments({commit, dispatch},{group,test,system}): void {
         commit('SET_FETCHING_DATA', true)
         return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}/${system}`})
           .then((responseData: any)=>{
@@ -197,7 +196,7 @@ export default {
       },
       */
       /*
-      get_variables({commit, dispatch},{group,test,system,environment}){
+      get_variables({commit, dispatch},{group,test,system,environment}): void {
         commit('SET_FETCHING_DATA', true)
         return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}/${system}/${environment}`})
           .then((responseData: any)=>{
@@ -208,7 +207,7 @@ export default {
           })
       },
       */
-      get_software_stacks({commit, dispatch},{group,test,study}){
+      get_software_stacks({commit, dispatch},{group,test,study}): void {
         commit('SET_FETCHING_DATA', true)
         let url = `${REFRAME_API_URL}/tests/${group}/${test}/_software_stacks`
         if (study) {
@@ -223,7 +222,7 @@ export default {
               commit('SET_FETCHING_DATA', false)
             })
       },
-      get_studies({commit, dispatch}){
+      get_studies({commit, dispatch}): void {
         commit('SET_FETCHING_DATA', true)
           return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/_studies`})
         .then((responseData: any)=>{
@@ -233,7 +232,7 @@ export default {
           commit('SET_FETCHING_DATA', false)
         })
       },
-      get_parameters({commit, dispatch},{group,test,study}){
+      get_parameters({commit, dispatch},{group,test,study}): void {
         commit('SET_FETCHING_DATA', true)
         let url = `${REFRAME_API_URL}/tests/${group}/${test}/_params`
         if (study) {
@@ -253,8 +252,10 @@ export default {
                 }
                 params.push({
                     'key': paramName,
-                    'values': values,
-                    'type': paramSpecification.type
+                    'type': paramSpecification.type,
+                    'has_missing': paramSpecification.has_missing,
+                    'has_null': values.includes(null),
+                    'values': values
                 });
               });
               commit('SET_PARAMETERS', params)
@@ -263,7 +264,7 @@ export default {
             commit('SET_FETCHING_DATA', false)
           })
       },
-      get_record_aggregation({commit, dispatch},{group, test, study}){
+      get_record_aggregation({commit, dispatch},{group, test, study}): void {
         commit('SET_FETCHING_DATA', true)
         let url = `${REFRAME_API_URL}/tests/${group}/${test}/_timeseries`
         if (study) {
