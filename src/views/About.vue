@@ -25,6 +25,7 @@
                 <li>Fixed one-bullet-too-many in subtitle, plus inconsistent way values where listed (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/93">#93</a>)</li>
                 <li>Fixed X, color and shape settings not resetting correctly when loading a different set of data (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/31">#31</a>, <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/80">#80</a>)</li>
                 <li>Leave off counts from plotting drop-down box entries (e.g. <code>System (5)</code>). The same count is listed in the right-most column under Filtering and did not add much within the drop-down. This "fixes" the incorrect counts shown in the drop-down lists (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/36">#36</a>). The counts under Filtering are correct, as those drop-downs always list all values, even the ones that do not occur in the current filtered subset (i.e. the ones listed as <code>(value)</code>).</li>
+                <li>In the toolip flag the software stack value as production when it is. Clearly show empty strings as such.</li>
                 <li>Some small performance improvements, due to no longer filtering the retrieved data more than needed</li>                
             </ul>
             <b>Updates 15-17 July 2024</b>
