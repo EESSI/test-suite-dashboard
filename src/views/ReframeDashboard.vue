@@ -99,10 +99,10 @@
                     <div class="col-7">
                       <select class="custom-select custom-select-sm mr-2" v-model="x_variable" @change="update_plot(true)">
                         <option value="timestamp">Time</option>
-                        <option value="system">System ({{systems.length}})</option>
-                        <option value="environment">Environment ({{environments.length}})</option>
-                        <option value="software_stack">Software stack ({{software_stacks.length}})</option>
-                        <option v-for="item in unfiltered_parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
+                        <option value="system">System</option>
+                        <option value="environment">Environment</option>
+                        <option value="software_stack">Software stack</option>
+                        <option v-for="item in unfiltered_parameters" :key="item.key" v-bind:value="item.key">{{item.key}}</option>
                       </select>
                     </div>
                     <div class="col-1 pl-0"><label>({{3+unfiltered_parameters.length}})</label></div>
@@ -123,12 +123,13 @@
                     <div class="col-7">
                       <select class="custom-select custom-select-sm mr-2" v-model="color_variable" @change="update_plot(true)">
                         <option :value="null">(unspecified)</option>
-                        <option value="system">System ({{systems.length}})</option>
-                        <option value="environment">Environment ({{environments.length}})</option>
-                        <option value="software_stack">Software stack ({{software_stacks.length}})</option>
-                        <option v-for="item in unfiltered_parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
+                        <option value="system">System</option>
+                        <option value="environment">Environment</option>
+                        <option value="software_stack">Software stack</option>
+                        <option v-for="item in unfiltered_parameters" :key="item.key" v-bind:value="item.key">{{item.key}}</option>
                       </select>
                     </div>
+                    <div class="col-1 pl-0"><label>({{1+3+unfiltered_parameters.length}})</label></div>
                 </div>
 
                 <div class="row">
@@ -136,12 +137,13 @@
                     <div class="col-7">
                       <select class="custom-select custom-select-sm mr-2" v-model="shape_variable" @change="update_plot(true)">
                         <option :value="null">(unspecified)</option>
-                        <option value="system">System ({{systems.length}})</option>
-                        <option value="environment">Environment ({{environments.length}})</option>
-                        <option value="software_stack">Software stack ({{software_stacks.length}})</option>
-                        <option v-for="item in unfiltered_parameters" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.values.length}})</option>
+                        <option value="system">System</option>
+                        <option value="environment">Environment</option>
+                        <option value="software_stack">Software stack</option>
+                        <option v-for="item in unfiltered_parameters" :key="item.key" v-bind:value="item.key">{{item.key}}</option>
                       </select>
                     </div>
+                    <div class="col-1 pl-0"><label>({{1+3+unfiltered_parameters.length}})</label></div>
                 </div>
 
                 <div class="row m-1">

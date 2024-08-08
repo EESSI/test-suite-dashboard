@@ -23,7 +23,8 @@
                 <li>Fixed git link to test code returned by the API (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/reframe-api/-/issues/21">reframe-api #21</a>)</li>
                 <li>Fixed incorrect sort order for some integer parameters (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/91">#91</a>)</li>
                 <li>Fixed bullet too many in subtitle (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/93">#93</a>)</li>
-                <li>Some small performance improvements, due to no longer filtering the retrieved data more than needed</li>
+                <li>Leave off counts from plotting drop-down box entries (e.g. "System (5)"). The same count is listed in the right-most column under Filtering and did not add much within the drop-down.</li>
+                <li>Some small performance improvements, due to no longer filtering the retrieved data more than needed</li>                
             </ul>
             <b>Updates 15-17 July 2024</b>
             <ul>
