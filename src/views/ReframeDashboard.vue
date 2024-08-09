@@ -467,12 +467,12 @@ export default defineComponent({
     let overall_value_extent = [0,0];
 
     // Current plot domain (might be zoomed)
-    let x_domain = overall_time_extent;
-    let y_domain = overall_value_extent;
+    let x_domain = [...overall_time_extent];
+    let y_domain = [...overall_value_extent];
 
     // Unzoomed
-    let full_x_domain = x_domain;
-    let full_y_domain = x_domain;
+    let full_x_domain = [...x_domain];
+    let full_y_domain = [...y_domain];
 
     const x_range_time = [PLOT_MARGIN_LEFT, PLOT_WIDTH - PLOT_MARGIN_RIGHT];    // [left, right]    
     let x_range_category;   // Depends on number of categories
@@ -1467,7 +1467,8 @@ export default defineComponent({
 
         if (x_variable.value == "timestamp")
         {                    
-            full_x_domain = x_domain = overall_time_extent;
+            full_x_domain = [...overall_time_extent];
+            x_domain = [...overall_time_extent];
 
             x_type = d3.scaleTime;
             x_scale = x_type(x_domain, x_range_time);//.nice();
@@ -1478,7 +1479,8 @@ export default defineComponent({
         else
         {
             // Ordinal X scale (beeswarm plot)
-            full_x_domain = x_domain = overall_x_categories;
+            full_x_domain = [...overall_x_categories];
+            x_domain = [...overall_x_categories];
 
             const sep = GRAPH_WIDTH / overall_x_categories.length;
             x_range_category = [];
@@ -1501,13 +1503,15 @@ export default defineComponent({
     {
         console.log(new Date(), 'reset_y_zoom()');
 
-        full_y_domain = y_domain = overall_value_extent;
+        full_y_domain = [...overall_value_extent];
+        y_domain = [...overall_value_extent];
+
         y_type = y_logscale.value ? d3.scaleLog : d3.scaleLinear;
 
-        if (!y_logscale.value && y_zero.value)
-            full_y_domain[0] = y_domain[0] = Math.min(y_domain[0], 0.0);
-        else if (y_logscale.value)
+        if (y_logscale.value)
             full_y_domain[0] = y_domain[0] = Math.max(y_domain[0], 1e-6);
+        else if (y_zero.value)
+            full_y_domain[0] = y_domain[0] = Math.min(y_domain[0], 0.0);
 
         // nice() isn't always "nicer" when using d3.scaleLog (e.g. lots of unused domain space), 
         // but it can also be much worse when not using nice(), so we have it enabled by default
@@ -1743,7 +1747,9 @@ export default defineComponent({
         // Update axes
         if (x_variable.value == "timestamp")
         {                    
-            full_x_domain = x_domain = overall_time_extent;
+            full_x_domain = [...overall_time_extent];
+            x_domain = [...overall_time_extent];
+
             console.log('x (time): domain ', x_domain, 'range ', x_range_time);
 
             x_type = d3.scaleTime;
@@ -1766,7 +1772,8 @@ export default defineComponent({
             // Beeswarm plot
 
             // Ordinal X scale
-            full_x_domain = x_domain = overall_x_categories;
+            full_x_domain = [...overall_x_categories];
+            x_domain = [...overall_x_categories];
 
             const sep = GRAPH_WIDTH / overall_x_categories.length;
             x_range_category = [];
@@ -1794,11 +1801,13 @@ export default defineComponent({
             }
         }
 
-        full_y_domain = y_domain = overall_value_extent;
-        if (!y_logscale.value && y_zero.value)
-            full_y_domain[0] = y_domain[0] = Math.min(y_domain[0], 0.0);
-        else if (y_logscale.value)
+        full_y_domain = [...overall_value_extent];
+        y_domain = [...overall_value_extent];
+
+        if (y_logscale.value)
             full_y_domain[0] = y_domain[0] = Math.max(y_domain[0], 1e-6);
+        else if (y_zero.value)
+            full_y_domain[0] = y_domain[0] = Math.min(y_domain[0], 0.0);
 
         console.log('y: domain ', y_domain, 'range ', y_range, 'y_zero?', y_zero.value, 'nice?', y_nice.value);
 

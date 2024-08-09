@@ -58,7 +58,7 @@
                 <li>The zoom bars sometimes do not match the actual zoom (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/78">#78</a>)</li>
                 <li>The UI scalability is not optimal (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/20">#20</a>)</li>
                 <li>The busy/idle indicator isn't always correct, especially during plots taking a longer time (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/73">#73</a>)</li>
-                <li>In log-scale mode, when plotting values close to 0, the lines between points sometimes go missing (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/97">#97</a>)</li>
+                <li>In log-scale mode, when plotting values close to 0, the lines between points sometimes go missing (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/94">#94</a>)</li>
                 <li>See <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues">here</a> for full list</li>
             </ul>
         </div>
