@@ -1505,7 +1505,9 @@ export default defineComponent({
         y_type = y_logscale.value ? d3.scaleLog : d3.scaleLinear;
 
         if (!y_logscale.value && y_zero.value)
-            y_domain[0] = Math.min(y_domain[0], 0.0);
+            full_y_domain[0] = y_domain[0] = Math.min(y_domain[0], 0.0);
+        else if (y_logscale.value)
+            full_y_domain[0] = y_domain[0] = Math.max(y_domain[0], 1e-6);
 
         // nice() isn't always "nicer" when using d3.scaleLog (e.g. lots of unused domain space), 
         // but it can also be much worse when not using nice(), so we have it enabled by default
@@ -1672,6 +1674,7 @@ export default defineComponent({
     function update_plot(do_filter)
     {
         console.log(new Date(), `update_plot(${do_filter})`);
+
         processing_data.value = true;
 
         // Filter the test records based on system, environment and parameter values chosen by the user (if any)
@@ -1792,8 +1795,10 @@ export default defineComponent({
         }
 
         full_y_domain = y_domain = overall_value_extent;
-        if (y_zero.value)
+        if (!y_logscale.value && y_zero.value)
             full_y_domain[0] = y_domain[0] = Math.min(y_domain[0], 0.0);
+        else if (y_logscale.value)
+            full_y_domain[0] = y_domain[0] = Math.max(y_domain[0], 1e-6);
 
         console.log('y: domain ', y_domain, 'range ', y_range, 'y_zero?', y_zero.value, 'nice?', y_nice.value);
 
