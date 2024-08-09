@@ -2671,6 +2671,23 @@ export default defineComponent({
 
     const tooltip_format_time = d3.timeFormat("%a %d/%m/%Y &bull; %H:%M:%S.%L (local)");
 
+    function string_value(s)
+    {
+        if (s == "")
+            return "&lt;empty string&gt;";
+        return s;
+    }
+
+    function parameter_value(p)
+    {
+        if (p.value == MISSING)
+            return "&lt;missing&gt;";
+        else if (p.value == "")
+            return "&lt;empty string&gt;";
+        else
+            return p.value;
+    }
+
     function marker_mousemove(event, d) {
         const [x, y] = d3.pointer(event, svg);
         
@@ -2679,21 +2696,21 @@ export default defineComponent({
             <tr><td><b>testcase id</b>          <td>${d.id}</tr>
             <tr><td><b>timestamp</b>            <td>${tooltip_format_time(d.timestamp)}</tr>            
             <tr><td><b>${y_variable.value}</b>  <td><b>${brush_y_format.format(d.pv_value)} ${y_unit.value}</b></tr>
-            <tr style="background-color: lightgrey"><td><b>system</b>               <td>${d.system}</tr>
-            <tr style="background-color: lightgrey"><td><b>environment</b>          <td>${d.environment}</tr>
-            <tr style="background-color: lightgrey"><td><b>software stack</b>       <td>${d.software_stack}</tr>
-            <tr style="background-color: lightgrey"><td><b>study</b>                <td>${d.study}</tr>
+            <tr style="background-color: lightgrey"><td><b>system</b>               <td>${string_value(d.system)}</tr>
+            <tr style="background-color: lightgrey"><td><b>environment</b>          <td>${string_value(d.environment)}</tr>
+            <tr style="background-color: lightgrey"><td><b>software stack</b>       <td>${string_value(d.software_stack)} ${d.is_production_software_stack ? "(production)" : ""}</tr>
+            <tr style="background-color: lightgrey"><td><b>study</b>                <td>${string_value(d.study)}</tr>
             `;
                         
         // Show all parameter values set on the data point
         d.test_parameters.forEach(p => {
-            s += `<tr style="background-color: lightgrey"><td><b>${p.name}</b>    <td>${p.value == MISSING ? "&lt;missing&gt;" : p.value}</tr>`;
+            s += `<tr style="background-color: lightgrey"><td><b>${p.name}</b>    <td>${parameter_value(p)}</tr>`;
         })
 
         if (d.nodes)
             s += `<tr><td><b>nodes</b>          <td>${d.nodes.join(", ")}</tr>`;
         if (d.description)
-            s += `<tr><td><b>description</b>    <td>${d.description}</tr>`;
+            s += `<tr><td><b>description</b>    <td>${string_value(d.description)}</tr>`;
         if (d.maintainers)
             s += `<tr><td><b>maintainers</b>    <td>${d.maintainers.join(", ")}</tr>`;
         if (d.tags)
