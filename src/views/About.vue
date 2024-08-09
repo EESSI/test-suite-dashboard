@@ -19,16 +19,16 @@
             <b>Updates 5-9 August 2024</b>
             <ul>
                 <li>Much better handling of records that miss one or more test parameters, including being able to filter on them, plus needed API additions (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/84">#84</a>)</li>
+                <li>Improve log-scale plot somewhat, in that it now still shows points when the Y domain starts at 0 (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/94">#94</a>)</li>
+                <li>Leave off counts from plotting drop-down box entries (e.g. <code>System (5)</code>). The same count is listed in the right-most column under Filtering and did not add much within the drop-down. This "fixes" the incorrect counts shown in the drop-down lists (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/36">#36</a>). The counts under Filtering are correct, as those drop-downs always list all values, even the ones that do not occur in the current filtered subset (i.e. the ones listed as <code>(value)</code>).</li>
+                <li>In the tooltip flag the software stack value as production when it is. Clearly show empty string values as such.</li>
+                <li>Some small performance improvements, due to no longer filtering the retrieved data more than needed</li>                                
                 <li>Fixed broken color/shape when set to <code>(unspecified)</code></li>
                 <li>Fixed git link to test code returned by the API (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/reframe-api/-/issues/21">reframe-api #21</a>)</li>
                 <li>Fixed incorrect sort order for some integer parameters (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/91">#91</a>)</li>
                 <li>Fixed one-bullet-too-many in subtitle, plus inconsistent way values where listed (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/93">#93</a>)</li>
                 <li>Fixed X, color and shape settings not resetting correctly when loading a different set of data (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/31">#31</a>, <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/80">#80</a>)</li>
                 <li>Fixed missing X axis ticks when the time range becomes less than a full day (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/97">#97</a>)</li>
-                <li>Improve log-scale plot somewhat, in that it now still shows points when the Y domain starts at 0 (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/94">#94</a>)</li>
-                <li>Leave off counts from plotting drop-down box entries (e.g. <code>System (5)</code>). The same count is listed in the right-most column under Filtering and did not add much within the drop-down. This "fixes" the incorrect counts shown in the drop-down lists (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/36">#36</a>). The counts under Filtering are correct, as those drop-downs always list all values, even the ones that do not occur in the current filtered subset (i.e. the ones listed as <code>(value)</code>).</li>
-                <li>In the toolip flag the software stack value as production when it is. Clearly show empty string values as such.</li>
-                <li>Some small performance improvements, due to no longer filtering the retrieved data more than needed</li>                
             </ul>
             <b>Updates 15-17 July 2024</b>
             <ul>
