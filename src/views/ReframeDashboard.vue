@@ -1828,9 +1828,6 @@ export default defineComponent({
             .ticks(10, ",~r")
             ;
 
-        x_axis.scale(x_scale);
-        y_axis.scale(y_scale);
-
         // Heuristic for deciding when to switch to staggered X labels
         // We use length 5 for "missing", to have some width for that group
         const max_category_length = Math.max(...(overall_x_categories.map(el => el != MISSING ? el.length : 5)));
