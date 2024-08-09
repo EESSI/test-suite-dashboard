@@ -1997,8 +1997,8 @@ export default defineComponent({
                 .data(filtered_records)
                 .join("path")
                     .attr("class", "plot-marker")
-                    // We use stroke to highlight the current marker in the tooltip handler, but set it to none here.
-                    // In this way we don't have to restore to what it would have been (and thus keep the value somewhere).
+                    // We use stroke to highlight the current marker in the tooltip handler, and it starts out as none (i.e. not highlighted).
+                    // In this way we don't have to restore to what it would have been when the highlight stops, and thus store the color to restore somewhere.
                     .attr("stroke", "none")
                     .attr("fill", d => color_map[color_func(d)])
                     .attr("d", d => symbol_generator_map[shape_func(d)]())
@@ -2354,8 +2354,6 @@ export default defineComponent({
         }
 
         // Legend
-        // XXX need to assure system type order is correct, e.g. see OSU/MPIPt2ptBandwidth/Y=bandwidth
-        //     We don't use SYSTEM_TYPE_ORDER for the legend
 
         const legend_item_height = 24;
         const legend_color_block_width = 16;
@@ -2373,8 +2371,6 @@ export default defineComponent({
         let shape_indices = Array.from(Array(shape_categories.length).keys());
 
         console.log('color_categories', color_categories, 'color_indices', color_legend_indices);
-
-        // XXX consistent shape order in legend and shape-node-type pairing?
 
         let legend_captions = [];
         let shape_y = 0;
@@ -2394,6 +2390,7 @@ export default defineComponent({
             shape_y = (color_legend_indices.length+2)*legend_item_height;
         }
 
+        // XXX consistent shape order in legend and shape-node-type pairing?
         let shape_legend_variable = shape_variable.value;
         if (shape_variable.value && !y_boxplot.value)
         {
@@ -2748,7 +2745,7 @@ export default defineComponent({
     }
 
     function marker_mousedown(event, d) {
-        if (d.git_link)
+        if (event.buttons == 1 && d.git_link)
             window.open(d.git_link, "_blank");
     }
 
