@@ -1936,9 +1936,7 @@ export default defineComponent({
             // Each set of points for a specific (system, environment, software stack, ...) pair will become a line.
             // Group records by system, environment and software stack, plus any test parameters on the data points
             let keys = [r => r.system, r => r.environment];
-            if (software_stack.value == "production")
-                keys.push(r => r.is_production_software_stack);
-            else
+            if (software_stack.value != "production")
                 keys.push(r => r.software_stack);
 
             let params = Array.from(occurring_parameter_values.keys());
