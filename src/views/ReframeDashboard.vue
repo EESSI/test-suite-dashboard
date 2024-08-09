@@ -1572,7 +1572,18 @@ export default defineComponent({
         //console.log('tdiff_days', tdiff_days);
 
         // XXX should depend on plot width as well?
-        if (tdiff_days < 10)
+        if (tdiff_days == 0)
+        {
+            if (t0 < t1)
+            {
+                // Show a tick at each hour
+                x_axis.tickValues(null);
+                x_axis.ticks(d3.timeHour);
+            }
+            else
+                x_axis.tickValues([t0]);
+        }
+        else if (tdiff_days < 10)
         {
             // Show a tick at each day
             x_axis.tickValues(null);
