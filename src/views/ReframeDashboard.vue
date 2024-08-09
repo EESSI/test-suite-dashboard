@@ -100,7 +100,7 @@
                 <div class="row">
                     <div class="col-4"><label class="mr-1">X</label></div>
                     <div class="col-7">
-                      <select class="custom-select custom-select-sm mr-2" v-model="x_variable" @change="update_plot(true)">
+                      <select class="custom-select custom-select-sm mr-2" v-model="x_variable" @change="x_variable_changed">
                         <option value="timestamp">Time</option>
                         <option value="system">System</option>
                         <option value="environment">Environment</option>
@@ -114,7 +114,7 @@
                 <div class="row">
                     <div class="col-4"><label class="mr-1">Y</label></div>
                     <div class="col-7">
-                      <select class="custom-select custom-select-sm mr-2" v-model="y_variable" @change="update_plot(true)">
+                      <select class="custom-select custom-select-sm mr-2" v-model="y_variable" @change="y_variable_changed">
                         <option v-for="item in variables" :key="item">{{item}}</option>
                       </select>                     
                     </div>
@@ -124,7 +124,7 @@
                 <div class="row">
                     <div class="col-4"><label class="mr-1">Color</label></div>
                     <div class="col-7">
-                      <select class="custom-select custom-select-sm mr-2" v-model="color_variable" @change="update_plot(true)">
+                      <select class="custom-select custom-select-sm mr-2" v-model="color_variable" @change="color_variable_changed">
                         <option :value="null">(unspecified)</option>
                         <option value="system">System</option>
                         <option value="environment">Environment</option>
@@ -138,7 +138,7 @@
                 <div class="row">
                     <div class="col-4"><label class="mr-2">Shape</label></div>
                     <div class="col-7">
-                      <select class="custom-select custom-select-sm mr-2" v-model="shape_variable" @change="update_plot(true)">
+                      <select class="custom-select custom-select-sm mr-2" v-model="shape_variable" @change="shape_variable_changed">
                         <option :value="null">(unspecified)</option>
                         <option value="system">System</option>
                         <option value="environment">Environment</option>
@@ -181,7 +181,7 @@
                 <div class="row">
                     <div class="col-4"><label class="mr-1">System</label></div>
                     <div class="col-7">
-                      <select v-if="systems.length > 1" class="custom-select custom-select-sm mr-2" v-model="system" @change="update_plot(true)">
+                      <select v-if="systems.length > 1" class="custom-select custom-select-sm mr-2" v-model="system" @change="system_filter_changed">
                         <option :value="null">*</option>
                         <option v-for="item in systems" :key="item">{{item}}</option>
                       </select>
@@ -193,7 +193,7 @@
                 <div class="row">
                     <div class="col-4"><label class="mr-1">Environment</label></div>
                     <div class="col-7">
-                      <select v-if="environments.length > 1" class="custom-select custom-select-sm mr-2" v-model="environment" @change="update_plot(true)">
+                      <select v-if="environments.length > 1" class="custom-select custom-select-sm mr-2" v-model="environment" @change="environment_filter_changed">
                         <option :value="null">*</option>
                         <option v-for="item in environments" :key="item">{{item}}</option>
                       </select>
@@ -205,7 +205,7 @@
                 <div class="row">
                     <div class="col-4"><label class="mr-1">Software Stack</label></div>
                     <div class="col-7">
-                      <select v-if="software_stacks.length > 1" class="custom-select custom-select-sm mr-2" v-model="software_stack" @change="update_plot(true)">
+                      <select v-if="software_stacks.length > 1" class="custom-select custom-select-sm mr-2" v-model="software_stack" @change="software_stack_filter_changed">
                         <option :value="null">*</option>
                         <option v-for="item in software_stacks" :key="item">{{item}}</option>
                       </select>
@@ -529,37 +529,37 @@ export default defineComponent({
 
     function study_changed()
     {
-      store.dispatch(`reframe/get_groups`, {'study':study.value})
-      group.value = '';
-      test.value = '';
-      software_stack.value = study.value == 'default' ? 'production' : null;
-      clear_plot();
+        store.dispatch(`reframe/get_groups`, {'study':study.value})
+        group.value = '';
+        test.value = '';
+        software_stack.value = study.value == 'default' ? 'production' : null;
+        clear_plot();
     }
 
     function group_changed()
     {
-      store.dispatch(`reframe/get_tests`, {'study':study.value, 'group':group.value})
-      test.value = '';
-      clear_plot();
+        store.dispatch(`reframe/get_tests`, {'study':study.value, 'group':group.value})
+        test.value = '';
+        clear_plot();
     }
 
     function test_changed()
     {
-      // Get records for the chosen selection
-      let selection = {'group':group.value, 'test': test.value, 'study': study.value};
+        // Get records for the chosen selection
+        let selection = {'group':group.value, 'test': test.value, 'study': study.value};
 
-      store.dispatch(`reframe/get_parameters`, selection).then(()=>
-      {
-        store.dispatch(`reframe/get_software_stacks`, selection).then(()=>
+        store.dispatch(`reframe/get_parameters`, selection).then(()=>
         {
-            console.log(new Date(), 'dispatching reframe/get_record_aggregation');
-            store.dispatch(`reframe/get_record_aggregation`, selection).then(()=>
+            store.dispatch(`reframe/get_software_stacks`, selection).then(()=>
             {
-                console.log(new Date(), `Fetched ${fetched_records.value.length} records`);
-                process_fetched_records();
+                console.log(new Date(), 'dispatching reframe/get_record_aggregation');
+                store.dispatch(`reframe/get_record_aggregation`, selection).then(()=>
+                {
+                    console.log(new Date(), `Fetched ${fetched_records.value.length} records`);
+                    process_fetched_records();
+                });
             });
         });
-      });
     }
 
     function process_fetched_records()
@@ -683,6 +683,8 @@ export default defineComponent({
     // Filter data, based on user selection (X selection, Y selection, filters)
     function filter_data()
     {
+        let t0 = Date.now();
+
         console.log(new Date(), 'filter_data()');
         processing_data.value = true;
 
@@ -940,6 +942,9 @@ export default defineComponent({
             console.warn('More shape categories than symbols!');
 
         processing_data.value = false;
+
+        let tdiff = Date.now() - t0;
+        console.log(`filter_data() done in ${tdiff} ms`);
     }
 
     // Create the D3 elements that make up the plot. These will get updated with
@@ -2526,6 +2531,41 @@ export default defineComponent({
         console.log(new Date(), 'replot_data() done');
     }
 
+    function x_variable_changed()
+    {
+        update_plot(true);
+    }
+
+    function y_variable_changed()
+    {
+        update_plot(true);
+    }
+
+    function color_variable_changed()
+    {
+        update_plot(true);
+    }
+
+    function shape_variable_changed()
+    {
+        update_plot(true);
+    }
+
+    function system_filter_changed()
+    {
+        update_plot(true);
+    }
+
+    function environment_filter_changed()
+    {
+        update_plot(true);
+    }
+
+    function software_stack_filter_changed()
+    {
+        update_plot(true);
+    }
+
     function parameter_filter_changed(param_name, param_value)
     {        
         console.log(`parameter_filter_changed(${param_name}, ${param_value})`);
@@ -2758,27 +2798,22 @@ export default defineComponent({
     return {
       store,
       fetching_data, processing_data,
-      groups, tests, 
-      systems,
-      environments,
-      software_stacks,
-      studies,
+      fetched_records,
+      studies, groups, tests, 
+      systems, environments, software_stacks,      
       variables,
       unfiltered_parameters, filtered_parameters, occurring_parameter_values,
-      group,
-      test,
-      software_stack,
-      study,
-      fetched_records,
-      system, environment,
+      study, group, test,
+      study_changed, group_changed, test_changed, 
+      system, environment, software_stack, 
       x_variable,
       y_variable, y_unit,
       color_variable, shape_variable,
-      y_logscale, y_zero, y_nice, y_boxplot, 
+      x_variable_changed, y_variable_changed, color_variable_changed, shape_variable_changed,
+      y_logscale, y_zero, y_nice, y_boxplot,
       toggle_y_logscale, toggle_y_zero, toggle_y_nice, toggle_y_boxplot,
-      study_changed, group_changed, test_changed, parameter_filter_changed,
-      setup_plot,
-      update_plot,
+      system_filter_changed, environment_filter_changed, software_stack_filter_changed, parameter_filter_changed,      
+      setup_plot, update_plot,
       selected_parameter_filters,
       num_matching_records, num_filtered_records, num_ignored_records,
       export_svg, export_png, export_jpg,
