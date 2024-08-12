@@ -278,11 +278,11 @@
                 <div v-else-if="instructions == 'test selection'">
                     <div class="container">
                       <div class="row text-left">
-                        <p>The selections in this panel control which data points are retrieved from the Reframe database.</p>
-                        <p><b>Group</b> is the test group to query, <b>Test</b> is the specific test <i>within</i> the selected group.</p>
-                        <p>The <b>Study</b> selection can be used to access specific sets of test results.</p>
-                        <p>Based on the (study, group, test) selection all data points matching that selection will be retrieved from the database. You can further reduce the data points shown using the Filtering panel.</p>
-                        <p>The number listed in parentheses with a group/test entry in the drop-down boxes is the number of available data points.</p>
+                        <p>The settings in the <i>Test selection</i> panel control which test records are retrieved from the Reframe database.</p>
+                        <p><code>Group</code> is the test group to query, <code>Test</code> is the specific test <i>within</i> the selected group. The number listed in parentheses with a group/test entry in the drop-down boxes is the number of available test records. The <code>Study</code> selection can be used to access specific sets of test results.</p>
+                        <p>The optional <code>Start date</code> and <code>End date</code> settings can be used to only retrieve records for a specific data range. Both settings specify an inclusive end point on the date range.</p>
+                        <p>Based on the selection made all test records matching that selection will be retrieved from the database. You can further reduce the data points shown using the Filtering panel.</p>
+                        <p>As you might want to set multiple options before querying the database (which can take a few seconds), the only time data is retrieved automatically is when the <code>Test</code> value is changed. For other changes a <code>Fetch records</code> button will be shown after a change is made, which needs to be pressed to retrieve the changed selection of records.</p>
                       </div>
                     </div>
                 </div>

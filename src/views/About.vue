@@ -16,6 +16,13 @@
             <hr/>
             <h4 style="text-align: center">Reframe dashboard</h4>
             <hr/>
+            <b>Updates 12 August 2024</b>
+            <ul>
+                <li>Added optional settings for specifying a minimum and maximum date (inclusive) on the records to fetch (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/4">#4</a>).</li>
+                <li>Records are no longer automatically fetched, except when a <code>Test</code> entry is selected. In other cases the <code>Fetch records</code> button needs to be pressed, which will be automatically shown if any of the selection options is changed.</li>
+                <li>The status indicator is now moved to the bottom of the <i>Test selection</i> panel, and doubles as the <code>Fetch records button</code></li> 
+                <li>The plot is no longer cleared when changing study or group.</li>
+            </ul>
             <b>Updates 5-9 August 2024</b>
             <ul>
                 <li>Much better handling of records that miss one or more test parameters, including being able to filter on them, plus needed API additions (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/84">#84</a>)</li>
