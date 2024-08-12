@@ -7,14 +7,6 @@
       <div class="d-flex flex-column justify-content-start flex-grow-1 w-100 col-3 m-0 p-0">
 
           <div class="d-flex card row shadow m-0 mr-1 p-1">
-              <div class="text-center" :class="{'status-active' : fetching_data || processing_data}">
-                <span>{{ fetching_data ? "Fetching data..." :
-                    (processing_data ? "Processing records..." : "Idle") }}</span>&nbsp;
-                <div v-if="fetching_data" class="spinner-border spinner-border-sm ml-auto" role="status" aria-hidden="true"></div>
-              </div>
-          </div>
-
-          <div class="d-flex card row shadow m-0 mr-1 p-1">
             <div class="btn-group" role="group">
               <button class="btn btn-sm btn-dark m-0 mr-1" @click="export_jpg()">Save to JPG</button>
               <button class="btn btn-sm btn-dark m-0 mr-1" @click="export_png()">Save to PNG</button>
@@ -58,20 +50,20 @@
                 <div class="row">
                     <div class="col-4"><label for="start_date" class="mr-1">Start date</label></div>
                     <div class="col-5">
-                        <input id="start_date" v-model="start_date" @change="start_date_changed" type="date" />
+                        <input id="start_date" v-model="start_date" @change="allow_record_fetch = true" type="date" />
                     </div>
                     <div class="col-1 pl-0">
-                        <div v-if="start_date != ''" class="ml-1 push-button" @click.stop="start_date = ''">Clear</div>
+                        <div v-if="start_date != ''" class="ml-1 push-button" @click.stop="start_date_cleared">Clear</div>
                         <label v-else class="mr-1">(optional)</label>
                     </div>
                 </div>
                 <div class="row">
                     <div class="col-4"><label for="end_date" class="mr-1">End date</label></div>
                     <div class="col-5">
-                        <input id="end_date" v-model="end_date" @change="end_date_changed" type="date" />
+                        <input id="end_date" v-model="end_date" @change="allow_record_fetch = true" type="date" />
                     </div>
                     <div class="col-1 pl-0">
-                        <div v-if="end_date != ''" class="ml-1 push-button" @click.stop="end_date = ''">Clear</div>
+                        <div v-if="end_date != ''" class="ml-1 push-button" @click.stop="end_date_cleared">Clear</div>
                         <label v-else class="mr-1">(optional)</label>
                     </div>
                 </div>
@@ -105,6 +97,18 @@
                         </select>
                     </div>
                     <div class="col-1 pl-0"><label>({{tests.length}})</label></div>
+                </div>
+                <div class="row mt-2 mb-2">
+                    <div v-if="fetching_data" class="col-12 text-center status-active">
+                        <span>Fetching data...</span>
+                        <div class="spinner-border spinner-border-sm ml-auto" role="status" aria-hidden="true"></div>
+                    </div>
+                    <div v-else-if="processing_data" class="col-12 text-center status-active">
+                        <span>Processing data...</span>
+                        <div class="spinner-border spinner-border-sm ml-auto" role="status" aria-hidden="true"></div>
+                    </div>
+                    <div v-else-if="group != '' && test != '' && allow_record_fetch" class="col-12 push-button" @click.stop="fetch_records">Fetch records</div>
+                    <div v-else class="col-12"><span>&nbsp;</span></div>
                 </div>
             </div>            
           </div>
@@ -402,12 +406,13 @@ export default defineComponent({
     const num_filtered_records = ref(0);
     const num_ignored_records = ref(0);
     const processing_data = ref(false);
-    const group = ref(null)
-    const test = ref(null)
+    const allow_record_fetch = ref(false);
+    const group = ref('')
+    const test = ref('')
     const start_date = ref('')
     const end_date = ref('')
-    const system = ref(null)
-    const environment = ref(null)
+    const system = ref(null)        // XXX ''   
+    const environment = ref(null)   // XXX ''
     const software_stack = ref('production')
     const study = ref('default')
     const y_variable = ref(null)
@@ -550,32 +555,33 @@ export default defineComponent({
         update_plot(true);
     }
 
-    function start_date_changed()
-    {
-        if (group.value != '' && test.value != '')
-            fetch_records();
-    }
-
-    function end_date_changed()
-    {
-        if (group.value != '' && test.value != '')
-            fetch_records();
-    }
-
     function study_changed()
     {
         store.dispatch(`reframe/get_groups`, {'study':study.value})
         group.value = '';
         test.value = '';
+        allow_record_fetch.value = true;
         software_stack.value = study.value == 'default' ? 'production' : null;
-        clear_plot();
+        //clear_plot();
     }
 
     function group_changed()
     {
         store.dispatch(`reframe/get_tests`, {'study':study.value, 'group':group.value})
         test.value = '';
-        clear_plot();
+        //clear_plot();
+    }
+
+    function start_date_cleared()
+    {
+        start_date.value = '';
+        allow_record_fetch.value = true;
+    }
+
+    function end_date_cleared()
+    {
+        end_date.value = '';
+        allow_record_fetch.value = true;
     }
 
     function fetch_records()
@@ -586,6 +592,8 @@ export default defineComponent({
             'min_timestamp': start_date.value,
             'max_timestamp': end_date.value,
         };
+
+        allow_record_fetch.value = false;
 
         store.dispatch(`reframe/get_parameters`, selection).then(()=>
         {
@@ -2866,7 +2874,8 @@ export default defineComponent({
       variables,
       unfiltered_parameters, filtered_parameters, occurring_parameter_values,
       study, group, test, start_date, end_date,
-      study_changed, group_changed, start_date_changed, end_date_changed, fetch_records,
+      study_changed, group_changed, fetch_records,
+      start_date_cleared, end_date_cleared, allow_record_fetch,
       system, environment, software_stack, 
       x_variable,
       y_variable, y_unit,
