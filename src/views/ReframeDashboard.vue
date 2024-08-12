@@ -703,14 +703,17 @@ export default defineComponent({
 
         console.log('unfiltered_parameters', unfiltered_parameters.value);
 
+        // XXX missing some code here, perhaps on a different branch but not pushed yet?
+        // the check for params.length == 1 is incorrect, as it ignores if a parameter
+        // has missing values
         unfiltered_parameters.value.forEach(parameter => {
-            if (parameter.values.length == 1)
+            if (parameter.values.length == 1 && !parameter.has_missing)
             {
                 // Select single entry (first)
                 selected_parameter_filters.value.set(parameter.key, parameter.values[0]);
                 console.info(`Parameter ${parameter.key} only has a single value ${parameter.values[0]}`);
             }
-            else if (parameter.values.length > 1)
+            else if (parameter.values.length > 1 || parameter.has_missing)
             {
                 // Select all entry (*)
                 selected_parameter_filters.value.set(parameter.key, '');
