@@ -207,13 +207,20 @@ export default {
           })
       },
       */
-      get_software_stacks({commit, dispatch},{group,test,study}): void {
+      get_software_stacks({commit, dispatch},{group,test,study,min_timestamp,max_timestamp}): void {
         commit('SET_FETCHING_DATA', true)
-        let url = `${REFRAME_API_URL}/tests/${group}/${test}/_software_stacks`
-        if (study) {
-            const params = new URLSearchParams({study: study}).toString();
-            url += `?${params}`
-        }
+        let url = `${REFRAME_API_URL}/tests/${group}/${test}/_software_stacks`;
+
+        const urlparams = {};
+        if (study)
+            urlparams['study'] = study;
+        if (min_timestamp)
+            urlparams['min_timestamp'] = min_timestamp;
+        if (max_timestamp)
+            urlparams['max_timestamp'] = max_timestamp;
+        if (Object.keys(urlparams).length > 0)
+            url += '?' + new URLSearchParams(urlparams).toString();
+
         return dispatch('apiGetQuery', {'url':url})
           .then((responseData: any)=>{
               commit('SET_SOFTWARE_STACKS', responseData.software_stacks)
@@ -232,13 +239,20 @@ export default {
           commit('SET_FETCHING_DATA', false)
         })
       },
-      get_parameters({commit, dispatch},{group,test,study}): void {
+      get_parameters({commit, dispatch},{group,test,study,min_timestamp,max_timestamp}): void {
         commit('SET_FETCHING_DATA', true)
-        let url = `${REFRAME_API_URL}/tests/${group}/${test}/_params`
-        if (study) {
-            const params = new URLSearchParams({study: study}).toString();
-            url += `?${params}`
-        }
+        let url = `${REFRAME_API_URL}/tests/${group}/${test}/_params`;
+
+        const urlparams = {};
+        if (study)
+            urlparams['study'] = study;
+        if (min_timestamp)
+            urlparams['min_timestamp'] = min_timestamp;
+        if (max_timestamp)
+            urlparams['max_timestamp'] = max_timestamp;
+        if (Object.keys(urlparams).length > 0)
+            url += '?' + new URLSearchParams(urlparams).toString();
+
         return dispatch('apiGetQuery', {'url':url})
           .then((responseData: any)=>{
               const params = []
@@ -264,13 +278,20 @@ export default {
             commit('SET_FETCHING_DATA', false)
           })
       },
-      get_record_aggregation({commit, dispatch},{group, test, study}): void {
+      get_record_aggregation({commit, dispatch},{group, test, study, min_timestamp, max_timestamp}): void {
         commit('SET_FETCHING_DATA', true)
-        let url = `${REFRAME_API_URL}/tests/${group}/${test}/_timeseries`
-        if (study) {
-            const params = new URLSearchParams({study: study}).toString();
-            url += `?${params}`
-        }
+        let url = `${REFRAME_API_URL}/tests/${group}/${test}/_timeseries`;
+
+        const urlparams = {};
+        if (study)
+            urlparams['study'] = study;
+        if (min_timestamp)
+            urlparams['min_timestamp'] = min_timestamp;
+        if (max_timestamp)
+            urlparams['max_timestamp'] = max_timestamp;
+        if (Object.keys(urlparams).length > 0)
+            url += '?' + new URLSearchParams(urlparams).toString();
+
         return dispatch('apiGetQuery', {'url':url})
           .then((recordResponseData: any)=>{
             const records = []

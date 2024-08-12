@@ -56,6 +56,27 @@
             </div>
             <div class="container">
                 <div class="row">
+                    <div class="col-4"><label for="start_date" class="mr-1">Start date</label></div>
+                    <div class="col-5">
+                        <input id="start_date" v-model="start_date" @change="start_date_changed" type="date" />
+                    </div>
+                    <div class="col-1 pl-0">
+                        <div v-if="start_date != ''" class="ml-1 push-button" @click.stop="start_date = ''">Clear</div>
+                        <label v-else class="mr-1">(optional)</label>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-4"><label for="end_date" class="mr-1">End date</label></div>
+                    <div class="col-5">
+                        <input id="end_date" v-model="end_date" @change="end_date_changed" type="date" />
+                    </div>
+                    <div class="col-1 pl-0">
+                        <div v-if="end_date != ''" class="ml-1 push-button" @click.stop="end_date = ''">Clear</div>
+                        <label v-else class="mr-1">(optional)</label>
+                    </div>
+                </div>
+                <div class="row">&nbsp;</div>
+                <div class="row">
                     <div class="col-4"><label class="mr-1">Study</label></div>
                     <div class="col-7">
                         <select class="custom-select custom-select-sm mr-2" v-model="study" @change="study_changed">
@@ -78,7 +99,7 @@
                 <div class="row">
                     <div class="col-4"><label class="mr-1">Test</label></div>
                     <div class="col-7">
-                        <select class="custom-select custom-select-sm mr-2" v-model="test" @change="test_changed">
+                        <select class="custom-select custom-select-sm mr-2" v-model="test" @change="fetch_records">
                             <option :value="null" disabled>Select a test...</option>
                             <option v-for="item in tests" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
                         </select>
@@ -383,6 +404,8 @@ export default defineComponent({
     const processing_data = ref(false);
     const group = ref(null)
     const test = ref(null)
+    const start_date = ref('')
+    const end_date = ref('')
     const system = ref(null)
     const environment = ref(null)
     const software_stack = ref('production')
@@ -527,6 +550,18 @@ export default defineComponent({
         update_plot(true);
     }
 
+    function start_date_changed()
+    {
+        if (group.value != '' && test.value != '')
+            fetch_records();
+    }
+
+    function end_date_changed()
+    {
+        if (group.value != '' && test.value != '')
+            fetch_records();
+    }
+
     function study_changed()
     {
         store.dispatch(`reframe/get_groups`, {'study':study.value})
@@ -543,10 +578,14 @@ export default defineComponent({
         clear_plot();
     }
 
-    function test_changed()
+    function fetch_records()
     {
         // Get records for the chosen selection
-        let selection = {'group':group.value, 'test': test.value, 'study': study.value};
+        let selection = {
+            'group': group.value, 'test': test.value, 'study': study.value,
+            'min_timestamp': start_date.value,
+            'max_timestamp': end_date.value,
+        };
 
         store.dispatch(`reframe/get_parameters`, selection).then(()=>
         {
@@ -2826,8 +2865,8 @@ export default defineComponent({
       systems, environments, software_stacks,      
       variables,
       unfiltered_parameters, filtered_parameters, occurring_parameter_values,
-      study, group, test,
-      study_changed, group_changed, test_changed, 
+      study, group, test, start_date, end_date,
+      study_changed, group_changed, start_date_changed, end_date_changed, fetch_records,
       system, environment, software_stack, 
       x_variable,
       y_variable, y_unit,
@@ -2995,6 +3034,27 @@ rect.selection {
   -moz-user-select: none; /* Firefox */
   -ms-user-select: none; /* IE10+/Edge */
   user-select: none; /* Standard */  
+}
+
+.push-button {
+  max-width: 90px;
+  max-height: 24px;
+  width: 100px;
+  height: 24px;
+  cursor: pointer;
+  border-radius: 5px;
+  background-color: #ccc;
+  display: inline-block;
+  line-height: 24px;
+  text-align: center;
+  -webkit-user-select: none; /* Safari */
+  -moz-user-select: none; /* Firefox */
+  -ms-user-select: none; /* IE10+/Edge */
+  user-select: none; /* Standard */
+}
+
+.push-button:hover {
+  background-color: rgba(150,150,255,0.7);
 }
 
 .toggle-button {
