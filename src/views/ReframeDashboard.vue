@@ -155,7 +155,7 @@
                     <div class="col-4"><label class="mr-1">Color</label></div>
                     <div class="col-7">
                       <select class="custom-select custom-select-sm mr-2" v-model="color_variable" @change="color_variable_changed">
-                        <option :value="null">(unspecified)</option>
+                        <option :value="''">(unspecified)</option>
                         <option value="system">System</option>
                         <option value="environment">Environment</option>
                         <option value="software_stack">Software stack</option>
@@ -169,7 +169,7 @@
                     <div class="col-4"><label class="mr-2">Shape</label></div>
                     <div class="col-7">
                       <select class="custom-select custom-select-sm mr-2" v-model="shape_variable" @change="shape_variable_changed">
-                        <option :value="null">(unspecified)</option>
+                        <option :value="''">(unspecified)</option>
                         <option value="system">System</option>
                         <option value="environment">Environment</option>
                         <option value="software_stack">Software stack</option>
@@ -736,11 +736,37 @@ export default defineComponent({
             });
         }
 
-        color_variable.value = "system";
-        shape_variable.value = "environment";
+        // Color variable
+        if (current_color_var != '')
+        {
+            if (!["timestamp", "system", "environment", "software_stack"].includes(current_color_var))
+            {
+                // Current color variable was set to a parameter. Check if it that one is present in the
+                // newly loaded dataset, if not, reset.
+                if (!unfiltered_parameters.value.find((e) => e.key == current_color_var))
+                    color_variable.value = "system";
+            }
+        }
+        // else: leave on unspecified
 
+        // Shape variable
+        if (current_shape_var != '')
+        {
+            if (!["timestamp", "system", "environment", "software_stack"].includes(current_shape_var))
+            {
+                // Current shape variable was set to a parameter. Check if it that one is present in the
+                // newly loaded dataset, if not, reset.
+                if (!unfiltered_parameters.value.find((e) => e.key == current_shape_var))
+                    shape_variable.value = "environment";
+            }
+        }
+        else
+        // else: leave on unspecified
+
+        //
         // Reset current filters
         // XXX keep settings if user requests so
+        //
 
         system.value = null;
         if (systems.value.length == 1)
@@ -969,7 +995,7 @@ export default defineComponent({
 
         // Determine color and shape categories
 
-        console.log(`color_variable ${color_variable.value}`);
+        console.log(`color_variable "${color_variable.value}"`);
 
         if (color_variable.value == "system")
         {
@@ -990,7 +1016,7 @@ export default defineComponent({
             color_categories.sort((a,b) => SOFTWARE_STACK_ORDER.indexOf(a) - SOFTWARE_STACK_ORDER.indexOf(b));
             color_func = r => r.software_stack;
         }
-        else if (color_variable.value)
+        else if (color_variable.value != '')
         {
             // Order by value
             color_categories = sorted_unique_attribute(filtered_records, "tp_"+color_variable.value);
@@ -1007,7 +1033,7 @@ export default defineComponent({
 
         console.log('color categories', color_categories);
 
-        console.log(`shape_variable ${shape_variable.value}`);
+        console.log(`shape_variable "${shape_variable.value}"`);
 
         // XXX asserts len(shape_occurring_values) <= len(SYMBOL_ORDER), etc
         if (shape_variable.value == "system")
@@ -1025,7 +1051,7 @@ export default defineComponent({
             shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
             shape_func = r => r.software_stack;
         }
-        else if (shape_variable.value)
+        else if (shape_variable.value != '')
         {
             // Order by value
             shape_categories = sorted_unique_attribute(filtered_records, "tp_"+shape_variable.value);
@@ -2522,7 +2548,7 @@ export default defineComponent({
 
         // Color and shape legend caption
         let color_legend_variable = color_variable.value;
-        if (color_variable.value && !y_boxplot.value)
+        if (color_variable.value != '' && !y_boxplot.value)
         {
             if (color_variable.value == "system")
                 color_legend_variable = "System";
@@ -2537,7 +2563,7 @@ export default defineComponent({
 
         // XXX consistent shape order in legend and shape-node-type pairing?
         let shape_legend_variable = shape_variable.value;
-        if (shape_variable.value && !y_boxplot.value)
+        if (shape_variable.value != '' && !y_boxplot.value)
         {
             if (shape_variable.value == "system")
                 shape_legend_variable = "System";
@@ -2561,7 +2587,7 @@ export default defineComponent({
                 .text(d => d)
             ;
 
-        if (color_variable.value && !y_boxplot.value)
+        if (color_variable.value != '' && !y_boxplot.value)
         {
             // Color block and text
             legend_group
@@ -2601,7 +2627,7 @@ export default defineComponent({
         }
 
         // Shape blocks and text
-        if (shape_variable.value && !y_boxplot.value)
+        if (shape_variable.value != '' && !y_boxplot.value)
         {
             legend_group
               .selectAll(".legend-shape-block")
