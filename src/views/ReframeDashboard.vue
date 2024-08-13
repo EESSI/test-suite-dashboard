@@ -1707,22 +1707,34 @@ export default defineComponent({
         //console.log('tdiff_days', tdiff_days);
 
         // XXX should depend on plot width as well?
-        if (tdiff_days == 0)
+        if (tdiff_days <= 2)
         {
-            if (t0 < t1)
+            if (tdiff_days == 0 && t0 == t1)
             {
-                // Show a tick at each hour
-                x_axis.tickValues(null);
-                x_axis.ticks(d3.timeHour);
+                x_axis.tickValues([t0]);
             }
             else
-                x_axis.tickValues([t0]);
+            {
+                // Variable number of ticks, with hour
+                let ticks = d3.timeTicks(t0, t1, 10);
+                if (ticks.length > 10)
+                {
+                    // Subsample
+                    let tmp = [];
+                    for (let i = 0; i < ticks.length; i += 2)
+                        tmp.push(ticks[i]);
+                    ticks = tmp;
+                }
+               x_axis.tickValues(ticks);
+            }
+            x_axis.tickFormat(d => d3.timeFormat('%d/%m/%y %H:%M')(d as Date));
         }
         else if (tdiff_days < 10)
         {
             // Show a tick at each day
-            x_axis.tickValues(null);
-            x_axis.ticks(d3.timeDay);
+            x_axis.tickValues(null)
+                .ticks(d3.timeDay)
+                .tickFormat(d => d3.timeFormat('%d/%m/%y')(d as Date));
         }
         else
         {
@@ -1767,7 +1779,8 @@ export default defineComponent({
                     tmp.push(ticks[i]);
                 ticks = tmp;
             }
-            x_axis.tickValues(ticks);
+            x_axis.tickValues(ticks)
+                .tickFormat(d => d3.timeFormat('%d/%m/%y')(d as Date));
         }
     }
 
@@ -1960,13 +1973,10 @@ export default defineComponent({
         if (x_variable.value == "timestamp")
         {
             // Time
-            //const tick_format = d3.timeFormat('%d %b %y');
-            const x_tick_format = d3.timeFormat('%d/%m/%y');
-
             x_axis = d3.axisBottom(x_scale)
                 .tickSize(-GRAPH_HEIGHT)        // Vertical grid lines
                 //.tickSizeOuter(0)             // Enabling this causes black border opposite axes to not get rendered
-                .tickFormat(d => x_tick_format(d as Date))   // XXX work around typing issue
+                .tickFormat(d => d3.timeFormat('%d/%m/%y')(d as Date))   // XXX work around typing issue
                 .tickPadding(16)                // Space above the ticks, to place them further from the plot edge
                 ;
 
