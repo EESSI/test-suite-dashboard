@@ -677,28 +677,49 @@ export default defineComponent({
         });
 
         // Reset current plot selection
-        // XXX keep settings if user requests so
 
-        // X value
+        // Store current plot values, to keep them the same if possible
+        let current_x_var = x_variable.value;
+        let current_y_var = y_variable.value;
+        let current_color_var = color_variable.value;
+        let current_shape_var = shape_variable.value;
+
+        // X variable
         x_variable.value = "timestamp";
 
-        // Default Y value. If available, pick first variable that's not a time_... one.
-        // If no such variable is available, pick time_run. Otherwise, pick first.
-        if (variables.value.find((e) => e == "time_run"))
-            y_variable.value = "time_run";
-        else
-            y_variable.value = variables.value[0];
-
+        // Y variable
         console.log('variables', variables.value)
 
-        variables.value.every(v => {
-            if (!v.startsWith("time_"))
+        let y_var_set = false;
+
+        if (current_y_var != '')
+        {
+            // Try to keep Y variable the same
+            if (variables.value.includes(current_y_var))
             {
-                y_variable.value = v;
-                return false;
+                // Can Y keep variable the same
+                y_var_set = true;
             }
-            return true;
-        });
+        }
+
+        if (!y_var_set)
+        {
+            // Default Y value. If available, pick first variable that's not a time_... one.
+            // If no such variable is available, pick time_run. Otherwise, pick first.
+            if (variables.value.includes("time_run"))
+                y_variable.value = "time_run";
+            else
+                y_variable.value = variables.value[0];
+
+            variables.value.every(v => {
+                if (!v.startsWith("time_"))
+                {
+                    y_variable.value = v;
+                    return false;
+                }
+                return true;
+            });
+        }
 
         color_variable.value = "system";
         shape_variable.value = "environment";
