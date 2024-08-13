@@ -32,7 +32,7 @@
                 <label class="mr-1 p-0 mt-0" style="color: red">{{num_ignored_records > 0 ? `${num_ignored_records} records with a null/NaN value ignored`: ""}}</label>
               </div>
               <div class="row justify-content-center">
-                <label class="mr-1 p-0 mb-0 mt-0" :style="{color: num_filtered_records == 0 ? 'red' : 'black'}">{{num_filtered_records}} records left after filtering</label>
+                <label class="mr-1 p-0 mb-1 mt-0" :style="{color: num_filtered_records == 0 ? 'red' : 'black'}">{{num_filtered_records}} records left after filtering</label>
               </div>
               <div class="row justify-content-center"><label><p/></label></div>
             </div>
@@ -2182,21 +2182,28 @@ export default defineComponent({
                 // for overlap with already placed markers. We don't need to check
                 // against all placed markers, but only those that have overlap in Y. 
                 // We keep track of a small set of "active" markers: the ones placed
-                // last, and most likely to have an overlapping Y range (as we build up
-                // going upwards)
+                // last, and most likely to have an overlapping Y range. As we build up
+                // going upwards we can decide when an active marker can no longer overlap
+                // in Y with the points left to place, keeping the number of active markers
+                // (and thus placement positions) manageable.
 
-                // Bootstrap with a single marker (stores index in group_records)
+                // Bootstrap with a single marker (array stores index in group_records)
                 let active_markers = [0];
 
-                // Insert all the other markers one-by-one, going upwards
                 let placement_options = [];
                 let other_markers = [];
                 let make_inactive = new Set();
-                let overlap = false;
 
+                let comps = 0;
+                let max_active_markers = 0;
+
+                // Insert all the other markers one-by-one, going upwards
                 for (var i = 1; i < group_records.length; i++)
                 {
                     let n = group_records[i];
+
+                    // The most optimal place for this marker, based on its associated
+                    // data.
                     const target_x = n.x;
                     const target_y = n.y;
 
@@ -2207,7 +2214,10 @@ export default defineComponent({
                     placement_options = [];
                     other_markers = [];
                     make_inactive.clear();
-                    overlap = false;
+                    let overlap = false;
+
+                    if (active_markers.length > max_active_markers)
+                        max_active_markers = active_markers.length;
 
                     active_markers.forEach(function (a_idx)
                     {
@@ -2218,7 +2228,7 @@ export default defineComponent({
 
                         if (dy > 2*R)
                         {
-                            // No overlap possible, Y too far apart, make inactive from now on
+                            // No overlap possible, Y too far apart, marker no longer active
                             //console.log(`no Y overlap, making ${a_idx} inactive`);
                             make_inactive.add(a_idx);
                             return;
@@ -2231,11 +2241,15 @@ export default defineComponent({
                         {
                             // Found an overlapping active marker
                             //console.log(`actual overlap with ${a_idx} (${a_x},${a_y})`);
+                            comps++;
                             overlap = true;
                         }
 
                         // Generate two candidate positions based on this active marker's placement:
                         // just left-of and right-of the active marker, at the target Y value
+                        // XXX shouldn't we check if the candidate positions overlap existing markers?
+                        // Also, we re-generate the same cadindate positions for markers that stay active,
+                        // not entirely optimal
                         const cdx = Math.sqrt(4*R2 + 16 - dy*dy);
                         const cx1 = a_x - cdx;
                         const cx2 = a_x + cdx;
@@ -2280,6 +2294,7 @@ export default defineComponent({
 
                                 if (dx*dx + dy*dy < 4*R2)
                                 {        
+                                    comps++;
                                     //console.log('overlaps!', dx, dy);
                                     // Have at least one active marker overlapping with this
                                     // placement option, so ignore this placement option further
@@ -2314,6 +2329,8 @@ export default defineComponent({
                     // Marker just placed is now active
                     active_markers.push(i);
                 }
+
+                console.log(`group ${index}, ${comps} comps, max active markers ${max_active_markers}`);
             });
 
             // Update final marker positions of all groups
