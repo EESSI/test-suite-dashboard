@@ -23,7 +23,7 @@
                 <li>The status indicator is now moved to the bottom of the <i>Test selection</i> panel, and doubles as the <code>Fetch records button</code></li> 
                 <li>Keep each of the currently selected X/Y/color/shape values when switching to a new set of test records, if possible (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/41">#41</a>).</li>
                 <li>The plot is no longer cleared when changing study or group.</li>
-                <li>Improve X axis ticks somewhat more, when showing only a few days. Now, hours will be shown on the ticks in most cases.</li>
+                <li>Improve X axis ticks somewhat more, when showing only a few (or a single) days. Now, hours will be shown on the ticks in most cases.</li>
             </ul>
             <b>Updates 5-9 August 2024</b>
             <ul>
