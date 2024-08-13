@@ -3011,7 +3011,6 @@ input[type="checkbox"]
 }
 
 .push-button {
-    max-width:90px; 
   max-height: 24px;
   width: 100px;
   height: 24px;
