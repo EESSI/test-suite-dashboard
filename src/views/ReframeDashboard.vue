@@ -685,7 +685,22 @@ export default defineComponent({
         let current_shape_var = shape_variable.value;
 
         // X variable
-        x_variable.value = "timestamp";
+        let x_var_set = false;
+        if (current_x_var != '')
+        {
+            if (!["timestamp", "system", "environment", "software_stack"].includes(current_x_var))
+            {
+                // Current X variable was set to a parameter. Check if it that one is present in the
+                // newly loaded dataset
+                if (unfiltered_parameters.value.find((e) => e.key == current_x_var))
+                    x_var_set = true;
+            }
+            else
+                x_var_set = true;
+        }
+
+        if (!x_var_set)
+            x_variable.value = "timestamp";
 
         // Y variable
         console.log('variables', variables.value)
