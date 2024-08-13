@@ -53,7 +53,7 @@
                         <input id="start_date" v-model="start_date" @change="allow_record_fetch = true" type="date" />
                     </div>
                     <div class="col-1 pl-0">
-                        <div v-if="start_date != ''" class="ml-1 push-button" @click.stop="start_date_cleared">Clear</div>
+                        <div v-if="start_date != ''" class="ml-1 pl-2 pr-2 push-button" @click.stop="start_date_cleared">Clear</div>
                         <label v-else class="mr-1">(optional)</label>
                     </div>
                 </div>
@@ -63,11 +63,16 @@
                         <input id="end_date" v-model="end_date" @change="allow_record_fetch = true" type="date" />
                     </div>
                     <div class="col-1 pl-0">
-                        <div v-if="end_date != ''" class="ml-1 push-button" @click.stop="end_date_cleared">Clear</div>
+                        <div v-if="end_date != ''" class="ml-1 pl-2 pr-2 push-button" @click.stop="end_date_cleared">Clear</div>
                         <label v-else class="mr-1">(optional)</label>
                     </div>
                 </div>
-                <div class="row">&nbsp;</div>
+                <div class="row">
+                    <div class="col-4">&nbsp;</div>
+                    <div class="ml-1 pl-2 pr-2 mt-2 push-button" @click.stop="last_period(7)"><span>Week</span></div>
+                    <div class="ml-1 pl-2 pr-2 mt-2 push-button" @click.stop="last_period(30)"><span>Month</span></div>
+                    <div class="ml-1 pl-2 pr-2 mt-2 mb-2 push-button" @click.stop="last_period(365)"><span>Year</span></div>
+                </div>
                 <div class="row">
                     <div class="col-4"><label class="mr-1">Study</label></div>
                     <div class="col-7">
@@ -376,6 +381,7 @@ import * as d3 from "d3";
 import { saveAs } from "file-saver";
 import { useStore } from 'vuex';
 import { ReframeItem,  ReframeStudy, Record, ParameterConfig } from '../store/modules/ReframeModule'
+import dayjs from 'dayjs';
 
 export default defineComponent({
   name: 'ReframeDashboard',
@@ -582,6 +588,17 @@ export default defineComponent({
     {
         end_date.value = '';
         allow_record_fetch.value = true;
+    }
+
+    function last_period(days)
+    {
+        const zeroPad = (num, places) => String(num).padStart(places, '0');
+
+        allow_record_fetch.value = true;
+        let start = dayjs().subtract(days, 'day');
+        start_date.value = start.format('YYYY-MM-DD');
+        console.log(start_date.value);
+        end_date.value = '';
     }
 
     function fetch_records()
@@ -2895,7 +2912,7 @@ export default defineComponent({
       unfiltered_parameters, filtered_parameters, occurring_parameter_values,
       study, group, test, start_date, end_date,
       study_changed, group_changed, fetch_records,
-      start_date_cleared, end_date_cleared, allow_record_fetch,
+      start_date_cleared, end_date_cleared, allow_record_fetch, last_period,
       system, environment, software_stack, 
       x_variable,
       y_variable, y_unit,
@@ -3029,7 +3046,7 @@ input[type="checkbox"]
 
 .push-button {
   max-height: 24px;
-  width: 100px;
+  //width: 100px;
   height: 24px;
   cursor: pointer;
   border-radius: 5px;
