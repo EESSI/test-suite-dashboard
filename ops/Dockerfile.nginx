@@ -6,7 +6,7 @@ ENV VUE_APP_EAR_BACKEND_URL=/ear-backend
 WORKDIR /app
 COPY ./package.json ./
 COPY ./package-lock.json ./
-RUN npm install
+RUN npm ci
 COPY ./ .
 RUN npm run build
 
