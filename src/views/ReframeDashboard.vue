@@ -2982,28 +2982,6 @@ input[type="checkbox"]
   background-color: #fff;
 }
 
-/* Tooltip */
-
-.tooltip {
-    background-color: white;
-    border: 1px solid black;
-    padding: 5px;
-    filter: drop-shadow(0px 0px 10px #b2b2b2);
-}
-
-.tooltip-table {
-    font-family: sans-serif;
-    font-size: 14px;    
-}
-
-.tooltip-table tr {
-    vertical-align: top;
-}
-
-.tooltip-table tr td {
-    padding: 2px;
-}
-
 /* Statistics in left column */
 
 .record-stats-card {
@@ -3033,6 +3011,7 @@ input[type="checkbox"]
 }
 
 .push-button {
+    max-width:90px; 
   max-height: 24px;
   width: 100px;
   height: 24px;
@@ -3105,6 +3084,28 @@ rect.selection {
     -moz-user-select: none; /* Firefox */
     -ms-user-select: none; /* IE10+/Edge */
     user-select: none; /* Standard */
+}
+
+/* Tooltip */
+
+.tooltip {
+    background-color: white;
+    border: 1px solid black;
+    padding: 5px;
+    filter: drop-shadow(0px 0px 10px #b2b2b2);
+}
+
+.tooltip-table {
+    font-family: sans-serif;
+    font-size: 14px;    
+}
+
+.tooltip-table tr {
+    vertical-align: top;
+}
+
+.tooltip-table tr td {
+    padding: 2px;
 }
 
 </style>
