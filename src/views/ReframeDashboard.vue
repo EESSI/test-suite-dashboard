@@ -2899,9 +2899,9 @@ export default defineComponent({
 })
 </script>
 
-/* Disabled scoped style, due to issues with D3 elements not picking up the CSS style */
+// CSS
 
-<style>
+<style scoped lang="scss">
 *{
   box-sizing: border-box;
 }
@@ -3004,22 +3004,6 @@ input[type="checkbox"]
     padding: 2px;
 }
 
-/* Brush */
-
-rect.selection {
-    stroke: black;
-    fill: #ddd;
-    fill-opacity: 1.0;
-}
-
-.brush text {
-    font: 13px sans-serif;
-    -webkit-user-select: none; /* Safari */        
-    -moz-user-select: none; /* Firefox */
-    -ms-user-select: none; /* IE10+/Edge */
-    user-select: none; /* Standard */
-}
-
 /* Statistics in left column */
 
 .record-stats-card {
@@ -3100,6 +3084,28 @@ rect.selection {
 .status-active {
   background: orange;
   color: white;
+}
+
+</style>
+
+/* Disabled scoped style, due to issues with D3 elements not picking up the CSS style */
+
+<style>
+
+/* Brush */
+
+rect.selection {
+    stroke: black;
+    fill: #ddd;
+    fill-opacity: 1.0;
+}
+
+.brush text {
+    font: 13px sans-serif;
+    -webkit-user-select: none; /* Safari */
+    -moz-user-select: none; /* Firefox */
+    -ms-user-select: none; /* IE10+/Edge */
+    user-select: none; /* Standard */
 }
 
 </style>
