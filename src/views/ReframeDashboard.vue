@@ -567,15 +567,12 @@ export default defineComponent({
         group.value = '';
         test.value = '';
         allow_record_fetch.value = true;
-        software_stack.value = study.value == 'default' ? 'production' : '';
-        //clear_plot();
     }
 
     function group_changed()
     {
         store.dispatch(`reframe/get_tests`, {'study':study.value, 'group':group.value})
         test.value = '';
-        //clear_plot();
     }
 
     function start_date_cleared()
@@ -755,21 +752,44 @@ export default defineComponent({
                     shape_variable.value = "environment";
             }
         }
-        else
         // else: leave on unspecified
 
         //
-        // Reset current filters
-        // XXX keep settings if user requests so
+        // Reset current filters.
+        // Keep values if possible
         //
 
-        system.value = '';
-        if (systems.value.length == 1)
-            system.value = systems.value[0];
+        if (system.value != '')
+        {
+            if (!systems.value.includes(system.value))
+                system.value = '';
+            else if (systems.value.length == 1)
+                system.value = systems.value[0];
+        }
+        // else: leave on ''
 
-        environment.value = '';
-        if (environments.value.length == 1)
-            environment.value = environments.value[0];
+        if (environment.value != '')
+        {
+            if (!environments.value.includes(environment.value))
+                environment.value = '';
+            else if (environments.value.length == 1)
+                environment.value = environments.value[0];
+        }
+        // else: leave on ''
+
+        if (software_stack.value != '' && software_stack.value != 'production')
+        {
+            if (!software_stacks.value.includes(software_stack.value))
+            {
+                if (study.value == 'default')
+                    software_stack.value = 'production';
+                else
+                    software_stack.value = '';
+            }
+            else if (software_stacks.value.length == 1)
+                software_stack.value = environments.value[0];
+        }
+        // else: leave on '' or 'production'
 
         // Set up test parameter filters.
         // A value of '' means any value (i.e. '*' in the UI)

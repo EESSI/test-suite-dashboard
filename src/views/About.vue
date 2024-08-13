@@ -22,6 +22,7 @@
                 <li>Records are no longer automatically fetched, except when a <code>Test</code> entry is selected. In other cases the <code>Fetch records</code> button needs to be pressed, which will be automatically shown if any of the selection options is changed. This allows changing multiple selection options before fetching a new set of records.</li>
                 <li>The status indicator is now moved to the bottom of the <i>Test selection</i> panel, and doubles as the <code>Fetch records button</code></li> 
                 <li>Keep each of the currently selected X/Y/color/shape values when switching to a new set of test records, if possible (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/41">#41</a>).</li>
+                <li>Keep system, environment and software stack filter values as set, if possible, when switching to a new set of records</li>
                 <li>The plot is no longer cleared when changing study or group.</li>
                 <li>Improve X axis ticks somewhat more, when showing only a few (or a single) days. Now, hours will be shown on the ticks in most cases.</li>
             </ul>
