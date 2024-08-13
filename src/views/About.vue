@@ -19,8 +19,9 @@
             <b>Updates 12-13 August 2024</b>
             <ul>
                 <li>Added optional settings for specifying a minimum and maximum date (inclusive) on the records to fetch (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/4">#4</a>). Including buttons to quickly select the last 7/30/365 days of data up to today.</li>
-                <li>Records are no longer automatically fetched, except when a <code>Test</code> entry is selected. In other cases the <code>Fetch records</code> button needs to be pressed, which will be automatically shown if any of the selection options is changed.</li>
+                <li>Records are no longer automatically fetched, except when a <code>Test</code> entry is selected. In other cases the <code>Fetch records</code> button needs to be pressed, which will be automatically shown if any of the selection options is changed. This allows changing multiple selection options before fetching a new set of records.</li>
                 <li>The status indicator is now moved to the bottom of the <i>Test selection</i> panel, and doubles as the <code>Fetch records button</code></li> 
+                <li>Keep each of the currently selected X/Y/color/shape values when switching to a new set of test records, if possible (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/41">#41</a>).</li>
                 <li>The plot is no longer cleared when changing study or group.</li>
             </ul>
             <b>Updates 5-9 August 2024</b>
