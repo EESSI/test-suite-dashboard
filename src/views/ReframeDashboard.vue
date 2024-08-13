@@ -77,7 +77,7 @@
                     <div class="col-4"><label class="mr-1">Study</label></div>
                     <div class="col-7">
                         <select class="custom-select custom-select-sm mr-2" v-model="study" @change="study_changed">
-                            <option :value="null">*</option>
+                            <option :value="''">*</option>
                             <option v-for="item in studies" :key="item.name" v-bind:value="item.name">{{item.name}}</option>
                         </select>
                     </div>
@@ -212,7 +212,7 @@
                     <div class="col-4"><label class="mr-1">System</label></div>
                     <div class="col-7">
                       <select v-if="systems.length > 1" class="custom-select custom-select-sm mr-2" v-model="system" @change="system_filter_changed">
-                        <option :value="null">*</option>
+                        <option :value="''">*</option>
                         <option v-for="item in systems" :key="item">{{item}}</option>
                       </select>
                       <label v-else>{{systems.length == 1 ? systems[0] : ""}}</label>
@@ -224,7 +224,7 @@
                     <div class="col-4"><label class="mr-1">Environment</label></div>
                     <div class="col-7">
                       <select v-if="environments.length > 1" class="custom-select custom-select-sm mr-2" v-model="environment" @change="environment_filter_changed">
-                        <option :value="null">*</option>
+                        <option :value="''">*</option>
                         <option v-for="item in environments" :key="item">{{item}}</option>
                       </select>
                       <label v-else>{{environments.length == 1 ? environments[0] : ""}}</label>                        
@@ -236,7 +236,7 @@
                     <div class="col-4"><label class="mr-1">Software Stack</label></div>
                     <div class="col-7">
                       <select v-if="software_stacks.length > 1" class="custom-select custom-select-sm mr-2" v-model="software_stack" @change="software_stack_filter_changed">
-                        <option :value="null">*</option>
+                        <option :value="''">*</option>
                         <option v-for="item in software_stacks" :key="item">{{item}}</option>
                       </select>
                       <label v-else>{{software_stacks.length == 1 ? software_stacks[0] : ""}}</label>                        
@@ -417,11 +417,11 @@ export default defineComponent({
     const test = ref('')
     const start_date = ref('')
     const end_date = ref('')
-    const system = ref(null)        // XXX ''   
-    const environment = ref(null)   // XXX ''
+    const system = ref('')
+    const environment = ref('')
     const software_stack = ref('production')
     const study = ref('default')
-    const y_variable = ref(null)
+    const y_variable = ref('')
     const y_unit = ref('');
     const x_variable = ref('timestamp')
     const y_logscale = ref(false)
@@ -567,7 +567,7 @@ export default defineComponent({
         group.value = '';
         test.value = '';
         allow_record_fetch.value = true;
-        software_stack.value = study.value == 'default' ? 'production' : null;
+        software_stack.value = study.value == 'default' ? 'production' : '';
         //clear_plot();
     }
 
@@ -677,22 +677,17 @@ export default defineComponent({
         });
 
         // Reset current plot selection
-
-        // Store current plot values, to keep them the same if possible
-        let current_x_var = x_variable.value;
-        let current_y_var = y_variable.value;
-        let current_color_var = color_variable.value;
-        let current_shape_var = shape_variable.value;
+        // Keep values the same, if possible
 
         // X variable
         let x_var_set = false;
-        if (current_x_var != '')
+        if (x_variable.value != '')
         {
-            if (!["timestamp", "system", "environment", "software_stack"].includes(current_x_var))
+            if (!["timestamp", "system", "environment", "software_stack"].includes(x_variable.value))
             {
                 // Current X variable was set to a parameter. Check if it that one is present in the
                 // newly loaded dataset
-                if (unfiltered_parameters.value.find((e) => e.key == current_x_var))
+                if (unfiltered_parameters.value.find((e) => e.key == x_variable.value))
                     x_var_set = true;
             }
             else
@@ -707,10 +702,10 @@ export default defineComponent({
 
         let y_var_set = false;
 
-        if (current_y_var != '')
+        if (y_variable.value != '')
         {
             // Try to keep Y variable the same
-            if (variables.value.includes(current_y_var))
+            if (variables.value.includes(y_variable.value))
             {
                 // Can Y keep variable the same
                 y_var_set = true;
@@ -737,26 +732,26 @@ export default defineComponent({
         }
 
         // Color variable
-        if (current_color_var != '')
+        if (color_variable.value != '')
         {
-            if (!["timestamp", "system", "environment", "software_stack"].includes(current_color_var))
+            if (!["timestamp", "system", "environment", "software_stack"].includes(color_variable.value))
             {
                 // Current color variable was set to a parameter. Check if it that one is present in the
                 // newly loaded dataset, if not, reset.
-                if (!unfiltered_parameters.value.find((e) => e.key == current_color_var))
+                if (!unfiltered_parameters.value.find((e) => e.key == color_variable.value))
                     color_variable.value = "system";
             }
         }
         // else: leave on unspecified
 
         // Shape variable
-        if (current_shape_var != '')
+        if (shape_variable.value != '')
         {
-            if (!["timestamp", "system", "environment", "software_stack"].includes(current_shape_var))
+            if (!["timestamp", "system", "environment", "software_stack"].includes(shape_variable.value))
             {
                 // Current shape variable was set to a parameter. Check if it that one is present in the
                 // newly loaded dataset, if not, reset.
-                if (!unfiltered_parameters.value.find((e) => e.key == current_shape_var))
+                if (!unfiltered_parameters.value.find((e) => e.key == shape_variable.value))
                     shape_variable.value = "environment";
             }
         }
@@ -768,11 +763,11 @@ export default defineComponent({
         // XXX keep settings if user requests so
         //
 
-        system.value = null;
+        system.value = '';
         if (systems.value.length == 1)
             system.value = systems.value[0];
 
-        environment.value = null;
+        environment.value = '';
         if (environments.value.length == 1)
             environment.value = environments.value[0];
 
@@ -784,7 +779,7 @@ export default defineComponent({
 
         // XXX missing some code here, perhaps on a different branch but not pushed yet?
         // the check for params.length == 1 is incorrect, as it ignores if a parameter
-        // has missing values
+        // has missing values. Added since then, but need to check what was committed earlier
         unfiltered_parameters.value.forEach(parameter => {
             if (parameter.values.length == 1 && !parameter.has_missing)
             {
@@ -843,21 +838,21 @@ export default defineComponent({
         // Filter on parameter values chosen, if any
         let parameter_value_filters = [];
 
-        if (system.value)
+        if (system.value != '')
         {
-            console.log(`filtering on system equal to ${system.value}`);
+            console.log(`filtering on system equal to "${system.value}"`);
             parameter_value_filters.push(r => r.system == toRaw(system.value));
         }
 
-        if (environment.value)
+        if (environment.value != '')
         {
-            console.log(`filtering on environment equal to ${environment.value}`);
+            console.log(`filtering on environment equal to "${environment.value}"`);
             parameter_value_filters.push(r => r.environment == toRaw(environment.value));
         }
 
-        if (software_stack.value !== null)
+        if (software_stack.value !== '')
         {
-            console.log(`filtering on software_stack equal to ${software_stack.value}`);
+            console.log(`filtering on software_stack equal to "${software_stack.value}"`);
             if (software_stack.value == "production") {
                 parameter_value_filters.push(r => r.is_production_software_stack);
             }
@@ -1830,18 +1825,18 @@ export default defineComponent({
         // Title
 
         title = `${group.value} / ${test.value} `;
-        if (study.value)
+        if (study.value != '')
             title += `(study "${study.value}")`;
 
         subtitle = "";
         let first = true;
-        if (system.value)
+        if (system.value != '')
         {
             subtitle += `System=${toRaw(system.value)}`;
             first = false;
         }
 
-        if (environment.value)
+        if (environment.value != '')
         {
             if (!first)
                 subtitle += " • ";
@@ -1849,7 +1844,7 @@ export default defineComponent({
             first = false;
         }
 
-        if (software_stack.value)
+        if (software_stack.value != '')
         {
             if (!first)
                 subtitle += " • ";

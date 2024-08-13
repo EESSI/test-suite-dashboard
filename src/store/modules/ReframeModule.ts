@@ -144,7 +144,7 @@ export default {
       get_groups({commit, dispatch},{study}): void {
         commit('SET_FETCHING_DATA', true)
         let url = `${REFRAME_API_URL}/tests`
-        if (study) {
+        if (study != '') {
             const params = new URLSearchParams({study: study}).toString();
             url += `?${params}`
         }
@@ -159,7 +159,7 @@ export default {
       get_tests({commit, dispatch},{study, group}): void {
         commit('SET_FETCHING_DATA', true)
         let url = `${REFRAME_API_URL}/tests/${group}`
-        if (study) {
+        if (study != '') {
             const params = new URLSearchParams({study: study}).toString();
             url += `?${params}`
         }
@@ -212,7 +212,7 @@ export default {
         let url = `${REFRAME_API_URL}/tests/${group}/${test}/_software_stacks`;
 
         const urlparams = {};
-        if (study)
+        if (study != '')
             urlparams['study'] = study;
         if (min_timestamp)
             urlparams['min_timestamp'] = min_timestamp;
@@ -244,7 +244,7 @@ export default {
         let url = `${REFRAME_API_URL}/tests/${group}/${test}/_params`;
 
         const urlparams = {};
-        if (study)
+        if (study != '')
             urlparams['study'] = study;
         if (min_timestamp)
             urlparams['min_timestamp'] = min_timestamp;
@@ -283,7 +283,7 @@ export default {
         let url = `${REFRAME_API_URL}/tests/${group}/${test}/_timeseries`;
 
         const urlparams = {};
-        if (study)
+        if (study != '')
             urlparams['study'] = study;
         if (min_timestamp)
             urlparams['min_timestamp'] = min_timestamp;
