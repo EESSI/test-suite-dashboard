@@ -1872,9 +1872,31 @@ export default defineComponent({
 
         // Title
 
-        title = `${group.value} / ${test.value} `;
+        let extra_title = [];
+
         if (study.value != '')
-            title += `(study "${study.value}")`;
+            extra_title.push(`study "${study.value}"`);
+
+        if (start_date.value != '')
+        {
+            let sd = dayjs(start_date.value);
+            if (end_date.value == '')
+                extra_title.push(`${sd.format('DD/MM/YYYY')} - end`);
+            else
+            {
+                let ed = dayjs(end_date.value);
+                extra_title.push(`${sd.format('DD/MM/YYYY')} - ${ed.format('DD/MM/YYYY')}`);
+            }
+        }
+        else if (end_date.value != '')
+        {
+            let ed = dayjs(end_date.value);
+            extra_title.push(`start - ${ed.format('DD/MM/YYYY')}`);
+        }
+
+        title = `${group.value} / ${test.value} `;
+        if (extra_title.length > 0)
+            title += `(${extra_title.join(", ")})`;
 
         subtitle = "";
         let first = true;
