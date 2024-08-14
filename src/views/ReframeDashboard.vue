@@ -590,12 +590,10 @@ export default defineComponent({
     function last_period(days)
     {
         const zeroPad = (num, places) => String(num).padStart(places, '0');
-
-        allow_record_fetch.value = true;
         let start = dayjs().subtract(days, 'day');
         start_date.value = start.format('YYYY-MM-DD');
-        console.log(start_date.value);
         end_date.value = '';
+        allow_record_fetch.value = true;
     }
 
     function fetch_records()
@@ -793,27 +791,57 @@ export default defineComponent({
 
         // Set up test parameter filters.
         // A value of '' means any value (i.e. '*' in the UI)
-        selected_parameter_filters.value.clear();
+
+        console.log('selected_parameter_filters (before removing non-present parameters)', selected_parameter_filters.value);
+
+        // Remove filtered parameters that are currently set, but that
+        // are not present in the newly loaded data
+        let filters_to_delete = new Set<string>(selected_parameter_filters.value.keys());
+        unfiltered_parameters.value.forEach(parameter => {
+            filters_to_delete.delete(parameter.key);
+        });
+        filters_to_delete.forEach(pname => {
+            console.log(`removing currently set filter on "${pname}", as parameter isn't present anymore`);
+            selected_parameter_filters.value.delete(pname);
+        });
 
         console.log('unfiltered_parameters', unfiltered_parameters.value);
+        console.log('selected_parameter_filters (after removing non-present parameters)', selected_parameter_filters.value);
 
-        // XXX missing some code here, perhaps on a different branch but not pushed yet?
-        // the check for params.length == 1 is incorrect, as it ignores if a parameter
-        // has missing values. Added since then, but need to check what was committed earlier
         unfiltered_parameters.value.forEach(parameter => {
-            if (parameter.values.length == 1 && !parameter.has_missing)
+
+            let value_set = false;
+            if (selected_parameter_filters.value.has(parameter.key))
             {
-                // Select single entry (first)
-                selected_parameter_filters.value.set(parameter.key, parameter.values[0]);
-                console.info(`Parameter ${parameter.key} only has a single value ${parameter.values[0]}`);
+                const current_value = selected_parameter_filters.value.get(parameter.key);
+                console.log(`current value for ${parameter.key} is "${current_value}"`);
+                if (
+                    (current_value == MISSING && parameter.has_missing)
+                    ||
+                    (parameter.values.includes(current_value))
+                   )
+                {
+                    value_set = true;
+                }
             }
-            else if (parameter.values.length > 1 || parameter.has_missing)
+
+            if (!value_set)
             {
-                // Select all entry (*)
-                selected_parameter_filters.value.set(parameter.key, '');
+                // Select default parameter filter value
+                if (parameter.values.length == 1 && !parameter.has_missing)
+                {
+                    // Select single entry (first)
+                    selected_parameter_filters.value.set(parameter.key, parameter.values[0]);
+                    console.info(`Parameter ${parameter.key} only has a single value ${parameter.values[0]}`);
+                }
+                else if (parameter.values.length > 1 || parameter.has_missing)
+                {
+                    // Select all entry (*)
+                    selected_parameter_filters.value.set(parameter.key, '');
+                }
+                else
+                    console.warn(`Parameter ${parameter.key} does not list any values`);
             }
-            else
-                console.warn(`Parameter ${parameter.key} does not list any values`)
         });
 
         // XXX user might want to keep zoom
@@ -1872,6 +1900,7 @@ export default defineComponent({
             first = false;
         }
 
+        // XXX check size instead of bool value
         if (selected_parameter_filters.value)
         { 
             console.log('TITLE', selected_parameter_filters.value);
@@ -2765,10 +2794,9 @@ export default defineComponent({
         console.log(`parameter_filter_changed(${param_name}, ${param_value})`);
         selected_parameter_filters.value.set(param_name, param_value);
 
-        console.log('selected_parameter_filters:');
+        console.log(`selected_parameter_filters (${selected_parameter_filters.value.size} entries):`);
         console.log(selected_parameter_filters.value);
 
-        // XXX update other free filters if needed
         update_plot(true);
     }
 
