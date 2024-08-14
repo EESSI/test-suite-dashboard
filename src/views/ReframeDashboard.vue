@@ -2764,31 +2764,43 @@ export default defineComponent({
 
     function y_variable_changed()
     {
+        reset_x_zoom();
+        reset_y_zoom();
         update_plot(true);
     }
 
     function color_variable_changed()
     {
+        reset_x_zoom();
+        reset_y_zoom();
         update_plot(true);
     }
 
     function shape_variable_changed()
     {
+        reset_x_zoom();
+        reset_y_zoom();
         update_plot(true);
     }
 
     function system_filter_changed()
     {
+        reset_x_zoom();
+        reset_y_zoom();
         update_plot(true);
     }
 
     function environment_filter_changed()
     {
+        reset_x_zoom();
+        reset_y_zoom();
         update_plot(true);
     }
 
     function software_stack_filter_changed()
     {
+        reset_x_zoom();
+        reset_y_zoom();
         update_plot(true);
     }
 
@@ -2800,6 +2812,8 @@ export default defineComponent({
         console.log(`selected_parameter_filters (${selected_parameter_filters.value.size} entries):`);
         console.log(selected_parameter_filters.value);
 
+        reset_x_zoom();
+        reset_y_zoom();
         update_plot(true);
     }
 

@@ -26,6 +26,7 @@
                 <li>The plot is no longer cleared when changing study or group.</li>
                 <li>Improve X axis ticks somewhat more, when showing only a few (or a single) days. Now, hours will be shown on the ticks in most cases.</li>
                 <li>Fix incorrect subtitle when a parameter is filtering on missing values (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/103">#103</a>).</li>
+                <li>Fix zoom bar and actual zoom region getting out-of-sync (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/78">#78</a>).</li>
             </ul>
             <b>Updates 5-9 August 2024</b>
             <ul>
