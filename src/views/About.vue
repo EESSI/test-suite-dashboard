@@ -16,7 +16,7 @@
             <hr/>
             <h4 style="text-align: center">Reframe dashboard</h4>
             <hr/>
-            <b>Updates 12-13 August 2024</b>
+            <b>Updates 12-14 August 2024</b>
             <ul>
                 <li>Added optional settings for specifying a minimum and maximum date (inclusive) on the records to fetch (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/4">#4</a>). Including buttons to quickly select the last 7/30/365 days of data up to today.</li>
                 <li>Records are no longer automatically fetched, except when a <code>Test</code> entry is selected. In other cases the <code>Fetch records</code> button needs to be pressed, which will be automatically shown if any of the selection options is changed. This allows changing multiple selection options before fetching a new set of records.</li>
@@ -25,6 +25,7 @@
                 <li>Keep filter values (system, environment, software stack, parameters) as currently set, if possible, when switching to a new set of records (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/19">#19</a>)</li>
                 <li>The plot is no longer cleared when changing study or group.</li>
                 <li>Improve X axis ticks somewhat more, when showing only a few (or a single) days. Now, hours will be shown on the ticks in most cases.</li>
+                <li>Fix incorrect subtitle when a parameter is filtering on missing values (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/103">#103</a>).</li>
             </ul>
             <b>Updates 5-9 August 2024</b>
             <ul>

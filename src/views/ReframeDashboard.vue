@@ -1909,7 +1909,10 @@ export default defineComponent({
                 if (param_value != '') {
                     if (!first)
                         subtitle += " • ";
-                    subtitle += `${toRaw(param_name)}=${toRaw(param_value)}`;
+                    let value = toRaw(param_value);
+                    if (value == MISSING)
+                        value = "&lt;missing&gt;";
+                    subtitle += `${toRaw(param_name)}=${value}`;
                     first = false;
                 }
             }
