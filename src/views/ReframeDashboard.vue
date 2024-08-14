@@ -23,7 +23,7 @@
             </div>
             <div v-if="!fetching_data" class="container">
               <div class="row justify-content-center">
-                <label class="mr-1 p-0 mb-0 mt-1">{{fetched_records.length}} records retrieved for selected group+test combination</label>
+                <label class="mr-1 p-0 mb-0 mt-1">{{fetched_records.length}} records retrieved for test selection</label>
               </div>
               <div class="row justify-content-center">
                 <label class="mr-1 p-0 mb-0 mt-0">{{num_matching_records}} records match Y variable "{{y_variable}}"</label>
