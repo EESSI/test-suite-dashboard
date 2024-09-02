@@ -391,6 +391,7 @@ export default defineComponent({
     // This isn't entirely optimal, as there is a very small chance this
     // is used as a valid value.
     const MISSING = "<missing>";
+    const FAILED = "<failed>";
 
     const store = useStore()
     const groups : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.groups)
@@ -702,7 +703,7 @@ export default defineComponent({
             // Try to keep Y variable the same
             if (variables.value.includes(y_variable.value))
             {
-                // Can Y keep variable the same
+                // Can keep Y variable the same
                 y_var_set = true;
             }
         }
@@ -866,16 +867,26 @@ export default defineComponent({
 
         let matching_records = [];
         fetched_records.value.forEach((r) => {
-            r.performance_variables.every((pv) => {
-                if (pv.name == y_variable.value) {
-                    // Propagate Y value on to record, for use during plotting
-                    r.pv_value = pv.value;
-                    r.pv_unit = pv.unit;
-                    matching_records.push(r);
-                    return false;
-                }
-                return true;
-            })
+            if (r.result != "success")
+            {
+                // Mark value as failed, will update later to nearest value from successful run
+                r.pv_value = FAILED;
+                r.pv_unit = FAILED;
+                matching_records.push(toRaw(r));
+            }
+            else
+            {
+                r.performance_variables.every((pv) => {
+                    if (pv.name == y_variable.value) {
+                        // Propagate Y value on to record, for use during plotting
+                        r.pv_value = pv.value;
+                        r.pv_unit = pv.unit;
+                        matching_records.push(toRaw(r));
+                        return false;
+                    }
+                    return true;
+                })
+            }
         });
 
         // XXX at this point the individual records are Proxy's, which isn't really needed,
@@ -937,7 +948,7 @@ export default defineComponent({
         // Throw out all records with null or NaN values
         console.log('filtering on null/NaN values');
 
-        filtered_records = matching_records2.filter(r => r.pv_value != null && !isNaN(+r.pv_value));
+        filtered_records = matching_records2.filter(r => r.pv_value != null && (!isNaN(+r.pv_value) || r.pv_value == FAILED));
 
         console.log('null/NaN records', matching_records2.filter(r => r.pv_value == null || isNaN(+r.pv_value)));
         console.log(`${filtered_records.length} records left with non-null/non-NaN pv_value:`);
@@ -2165,8 +2176,8 @@ export default defineComponent({
         if (x_variable.value == "timestamp")
         {
             // Line plot
+            // Each set of points for a specific (system, environment, software stack, parameters...) combination will become a line.
 
-            // Each set of points for a specific (system, environment, software stack, ...) pair will become a line.
             // Group records by system, environment and software stack, plus any test parameters on the data points
             let keys = [r => r.system, r => r.environment];
             if (software_stack.value != "production")
@@ -2183,23 +2194,108 @@ export default defineComponent({
                 });
             });
 
+            // XXX rename in line_segments
             let line_groups = [];
 
             //@ts-ignore
             d3.flatGroup(filtered_records, ...keys).forEach(function(group) {
 
+                // group = [ key1, key2, ..., values ]
                 let line_records = group[group.length-1];
 
                 // Sort by timestamp
                 line_records.sort(function(a, b) {
                     return a.timestamp - b.timestamp;
                 })
+                //console.log('line_records', line_records);
 
-                line_groups.push(line_records);
-                
+                // Split into segments, based on success yes/no
+                let segments = [];
+                let segment = [];
+                let last_result = line_records[0].result;
+
+                line_records.forEach(r => {
+                    if (r.result != last_result)
+                    {
+                        // Start new segment
+                        segments.push(segment);
+                        last_result = r.result;
+                        segment = [r];
+                    }
+                    else
+                        segment.push(r);
+                });
+
+                if (segment.length > 0)
+                    segments.push(segment);
+
+                // For segments of non-successful tests set their Y value based on the previous/next
+                // successful result (to have some continuity in the lines, as there is no actual value
+                // associated with non-successful results). Also copy prev/next successful record,
+                // to get dotted lines to/from the first/last non-successful marker.
+                segments.forEach((segment, index) => {
+
+                    if (segment[0].result == "success")
+                        return true;
+
+                    // Defaults for when there's only a single failed segment, no good value available
+                    // XXX what makes sense? for higher-is-better 0 is okay, but for lower-is-better it should be the max of the scale...
+                    // plus 0 causes issue in log-scale mode
+                    let value = "0";
+                    let unit = "unknown";
+
+                    if (index > 0)
+                    {
+                        // Take last successful test value
+                        const prev_segment = segments[index-1];
+                        const prev_record = prev_segment[prev_segment.length-1];
+                        value = prev_record.pv_value;
+                        unit = prev_record.pv_unit;
+                    }
+                    // First segment has failures, take next successful test value
+                    // index == 0 at this point
+                    else if (segments.length > 1)
+                    {
+                        const next_segment = segments[index+1];
+                        const next_record = next_segment[0];
+                        value = next_record.pv_value;
+                        unit = next_record.pv_unit;
+                    }
+
+                    // Update the values in the records used during plotting
+                    segment.forEach(r => {
+                        r.pv_value = value;
+                        r.pv_unit = unit;
+                    });
+
+                    // Add begin/end "records" as needed to link up failure segments
+                    // to success segments
+                    if (index > 0)
+                    {
+                        const prev_segment = segments[index-1];
+                        const prev_record = prev_segment[prev_segment.length-1];
+                        let copy_prev = { ...toRaw(prev_record) };
+                        copy_prev.result = segment[0].result;
+                        console.log('prev_record', copy_prev);
+                        segment.splice(0, 0, copy_prev);
+                        console.log('segment', segment)
+                    }
+
+                    if (index+1 < segments.length)
+                    {
+                        const next_segment = segments[index+1];
+                        const next_record = next_segment[0];
+                        let copy_next = { ...toRaw(next_record) };
+                        copy_next.result = segment[0].result;
+                        segment.push(copy_next);
+                    }
+                });
+
+                segments.forEach(s => line_groups.push(s));
+
             });
 
-            console.log(line_groups.length, 'line groups', line_groups);
+            console.log(line_groups.length, 'line segments', line_groups);
 
             //
             // Lines
@@ -2211,10 +2307,11 @@ export default defineComponent({
                 .data(line_groups)
                 .join("path")
                   .attr("class", "plot-line")
-                  .attr("stroke", d => color_map[color_func(d[0])])
+                  .attr("stroke", d => color_map[color_func(d[0])])     // First record defines color for whole line
                   .attr("fill", "none")
                   .attr("stroke-width", 2)
                   .attr("stroke-opacity", 0.9)
+                  .attr("stroke-dasharray", d => d[0].result == "success" ? "none" : "5,5")
                   .attr("d", 
                     d3.line()
                     .x(d => //@ts-ignore
@@ -2225,6 +2322,7 @@ export default defineComponent({
                   ;
 
             // Symbol markers for data points
+            const failed_symbol = d3.symbol(d3.symbolX);
             markers_group
                 .selectAll(".plot-marker")
                 .data(filtered_records)
@@ -2232,9 +2330,11 @@ export default defineComponent({
                     .attr("class", "plot-marker")
                     // We use stroke to highlight the current marker in the tooltip handler, and it starts out as none (i.e. not highlighted).
                     // In this way we don't have to restore to what it would have been when the highlight stops, and thus store the color to restore somewhere.
-                    .attr("stroke", "none")
-                    .attr("fill", d => color_map[color_func(d)])
-                    .attr("d", d => symbol_generator_map[shape_func(d)]())
+                    .attr("stroke", d => d.result == "success" ? "none" : "red")
+                    .attr("stroke-width", 2)
+                    .attr("stroke-opacity", 0.9)
+                    .attr("fill", d => d.result == "success" ? color_map[color_func(d)] : "red")
+                    .attr("d", d => d.result == "success" ? symbol_generator_map[shape_func(d)]() : failed_symbol())
                     .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)
                     .on("mouseover", marker_mouseover)
                     .on("mousemove", marker_mousemove)
@@ -2990,10 +3090,21 @@ export default defineComponent({
         s += `
             <tr><td><b>testcase id</b>          <td>${d.id}</tr>
             <tr><td><b>timestamp</b>            <td>${tooltip_format_time(d.timestamp)}</tr>            
-            <tr><td><b>${y_variable.value}</b>  <td><b>${brush_y_format.format(d.pv_value)} ${y_unit.value}</b></tr>
+            `;
+
+        if (d.result != "success")
+        {
+            s += `<tr><td><b>result</b>               <td style="color: red">${d.result} (${d.fail_phase})</tr>`;
+            s += `<tr><td><b>fail reason</b>          <td style="color: red">${d.fail_reason}</tr>`;
+        }
+        else
+            s += `<tr><td><b>${y_variable.value}</b>  <td><b>${brush_y_format.format(d.pv_value)} ${y_unit.value}</b></tr>`;
+
+        s += `
             <tr style="background-color: lightgrey"><td><b>system</b>               <td>${string_value(d.system)}</tr>
             <tr style="background-color: lightgrey"><td><b>environment</b>          <td>${string_value(d.environment)}</tr>
-            <tr style="background-color: lightgrey"><td><b>software stack</b>       <td>${string_value(d.software_stack)} ${d.is_production_software_stack ? "(production)" : ""}</tr>
+            <tr style="background-color: lightgrey"><td><b>software stack</b>       <td>${
+                string_value(d.software_stack)} ${d.is_production_software_stack ? "(production)" : ""}</tr>
             <tr style="background-color: lightgrey"><td><b>study</b>                <td>${string_value(d.study)}</tr>
             `;
                         

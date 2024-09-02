@@ -50,6 +50,9 @@ interface Record {
   environment: string,
   //variable: string,
   timestamp: string,
+  result: string,
+  fail_phase: string,
+  fail_reason: string,
   performance_variables: PerformanceVariable[],
   test_parameters: TestParameter[],
   // Not set here, but in the view
