@@ -16,6 +16,10 @@
             <hr/>
             <h4 style="text-align: center">Reframe dashboard</h4>
             <hr/>
+            <b>Updates 3 September 2024</b>
+            <ul>
+                <li>Fix date range query not handling local to UTC time correctly in all cases (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/107">#107</a>).</li>            
+            </ul>
             <b>Updates 12-14 August 2024</b>
             <ul>
                 <li>Added optional settings for specifying a minimum and maximum date (inclusive) on the records to fetch (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/4">#4</a>). Including buttons to quickly select the last 7/30/365 days of data up to today.</li>
