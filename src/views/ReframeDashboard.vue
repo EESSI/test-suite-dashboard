@@ -480,7 +480,6 @@ export default defineComponent({
     const SOFTWARE_STACK_COLORS = ['#e41a1c', '#377eb8', '#00cba1', '#984ea3', '#05a400']
 
     const SYMBOL_SIZE = 60; // Area in square pixels
-    // d3.symbolTimes
     const SYMBOL_ORDER = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolSquare, d3.symbolDiamond, d3.symbolStar, d3.symbolAsterisk, d3.symbolWye];
 
     const MISSING_COLOR = '#ff00ff'
@@ -2265,7 +2264,7 @@ export default defineComponent({
                     // Defaults for when there's only a single failed segment, no good value available
                     // XXX what makes sense? for higher-is-better 0 is okay, but for lower-is-better it should be the max of the scale...
                     // plus 0 causes issue in log-scale mode
-                    let value = "0";
+                    let value = "0.00001";
                     let unit = "unknown";
 
                     if (index > 0)
@@ -2335,7 +2334,7 @@ export default defineComponent({
                   .attr("fill", "none")
                   .attr("stroke-width", 2)
                   .attr("stroke-opacity", 0.9)
-                  .attr("stroke-dasharray", d => d[0].result == "success" ? "none" : "5,5")
+                  .attr("stroke-dasharray", d => d[0].result == "success" ? "none" : "2,5")
                   .attr("d", 
                     d3.line()
                     .x(d => //@ts-ignore
@@ -2346,7 +2345,16 @@ export default defineComponent({
                   ;
 
             // Symbol markers for data points
-            const failed_symbol = d3.symbol(d3.symbolX);
+            //const fail_symbol = d3.symbol(d3.symbolX);
+            // Use a custom path, defined as two filled rectangles rotated 45 degrees.
+            // d3.symbolX only works with stroking, which we don't want, as we're already using that for highlighting
+            const R = 7;
+            const W = 2.5;
+            const r = R / Math.sqrt(2);
+            const w = W / Math.sqrt(2);
+            const fail_symbol = `M ${-r+w/2},${-r-w/2} l ${-w},${w} l ${2*r},${2*r} l ${w},${-w} l ${-2*r},${-2*r} Z
+                M ${r-w/2},${-r-w/2} l ${-2*r},${2*r} l ${w},${w} l ${2*r},${-2*r} l ${-w},${-w} Z`;
+
             markers_group
                 .selectAll(".plot-marker")
                 .data(filtered_records)
@@ -2354,11 +2362,11 @@ export default defineComponent({
                     .attr("class", "plot-marker")
                     // We use stroke to highlight the current marker in the tooltip handler, and it starts out as none (i.e. not highlighted).
                     // In this way we don't have to restore to what it would have been when the highlight stops, and thus store the color to restore somewhere.
-                    .attr("stroke", d => d.result == "success" ? "none" : "red")
+                    .attr("stroke", "none")
                     .attr("stroke-width", 2)
                     .attr("stroke-opacity", 0.9)
                     .attr("fill", d => d.result == "success" ? color_map[color_func(d)] : "red")
-                    .attr("d", d => d.result == "success" ? symbol_generator_map[shape_func(d)]() : failed_symbol())
+                    .attr("d", d => d.result == "success" ? symbol_generator_map[shape_func(d)]() : fail_symbol)
                     .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)
                     .on("mouseover", marker_mouseover)
                     .on("mousemove", marker_mousemove)
