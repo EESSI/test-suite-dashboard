@@ -285,7 +285,7 @@
                       <div class="row text-left">
                         <p>The settings in the <i>Test selection</i> panel control which test records are retrieved from the Reframe database.</p>
                         <p><code>Group</code> is the test group to query, <code>Test</code> is the specific test <i>within</i> the selected group. The number listed in parentheses with a group/test entry in the drop-down boxes is the number of available test records. The <code>Study</code> selection can be used to access specific sets of test results.</p>
-                        <p>The optional <code>Start date</code> and <code>End date</code> settings can be used to only retrieve records for a specific data range. Both settings specify an inclusive end point on the date range.</p>
+                        <p>The optional <code>Start date</code> and <code>End date</code> settings can be used to only retrieve records for a specific data range. Both settings specify an inclusive end point on the date range and are in local time.</p>
                         <p>Based on the selection made all test records matching that selection will be retrieved from the database. You can further reduce the data points shown using the Filtering panel.</p>
                         <p>As you might want to set multiple options before querying the database (which can take a few seconds), the only time data is retrieved automatically is when the <code>Test</code> value is changed. For other changes a <code>Fetch records</code> button will be shown after a change is made, which needs to be pressed to retrieve the changed selection of records.</p>
                       </div>
@@ -382,6 +382,13 @@ import { saveAs } from "file-saver";
 import { useStore } from 'vuex';
 import { ReframeItem,  ReframeStudy, Record, ParameterConfig } from '../store/modules/ReframeModule'
 import dayjs from 'dayjs';
+import utc from 'dayjs/plugin/utc';
+//import timezone from 'dayjs/plugin/timezone';
+
+// Enable UTC plugin
+dayjs.extend(utc);
+//dayjs.extend(timezone);
+//console.log('User timezone (guess)', dayjs.tz.guess());
 
 export default defineComponent({
   name: 'ReframeDashboard',
@@ -598,11 +605,28 @@ export default defineComponent({
 
     function fetch_records()
     {
+        // Convert start/end date in local YYYY-MM-DD into a UTC datetime value
+        let min_timestamp = '';
+        let max_timestamp = '';
+
+        if (start_date.value != '')
+        {
+            let sd_local = dayjs(start_date.value);
+            let sd_utc = sd_local.utc();
+            min_timestamp = sd_utc.format();
+        }
+
+        if (end_date.value != '')
+        {
+            let sd_local = dayjs(end_date.value);
+            let sd_utc = sd_local.utc();
+            max_timestamp = sd_utc.format();
+        }
+
         // Get records for the chosen selection
         let selection = {
             'group': group.value, 'test': test.value, 'study': study.value,
-            'min_timestamp': start_date.value,
-            'max_timestamp': end_date.value,
+            'min_timestamp': min_timestamp, 'max_timestamp': max_timestamp
         };
 
         allow_record_fetch.value = false;
