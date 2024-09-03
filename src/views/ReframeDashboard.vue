@@ -2299,9 +2299,7 @@ export default defineComponent({
                         const prev_record = prev_segment[prev_segment.length-1];
                         let copy_prev = { ...toRaw(prev_record) };
                         copy_prev.result = segment[0].result;
-                        console.log('prev_record', copy_prev);
                         segment.splice(0, 0, copy_prev);
-                        console.log('segment', segment)
                     }
 
                     if (index+1 < segments.length)
@@ -2318,7 +2316,7 @@ export default defineComponent({
 
             });
 
-            console.log(line_groups.length, 'line segments', line_groups);
+            //console.log(line_groups.length, 'line segments', line_groups);
 
             //
             // Lines
@@ -2330,11 +2328,12 @@ export default defineComponent({
                 .data(line_groups)
                 .join("path")
                   .attr("class", "plot-line")
-                  .attr("stroke", d => color_map[color_func(d[0])])     // First record defines color for whole line
+                  // First record defines color for whole line
+                  .attr("stroke", d => color_map[color_func(d[0])])
                   .attr("fill", "none")
-                  .attr("stroke-width", 2)
+                  .attr("stroke-width", d => d[0].result == "success" ? 2 : 1)
                   .attr("stroke-opacity", 0.9)
-                  .attr("stroke-dasharray", d => d[0].result == "success" ? "none" : "2,5")
+                  .attr("stroke-dasharray", d => d[0].result == "success" ? "none" : "2,3")
                   .attr("d", 
                     d3.line()
                     .x(d => //@ts-ignore
@@ -2352,8 +2351,14 @@ export default defineComponent({
             const W = 2.5;
             const r = R / Math.sqrt(2);
             const w = W / Math.sqrt(2);
+            // x
             const fail_symbol = `M ${-r+w/2},${-r-w/2} l ${-w},${w} l ${2*r},${2*r} l ${w},${-w} l ${-2*r},${-2*r} Z
                 M ${r-w/2},${-r-w/2} l ${-2*r},${2*r} l ${w},${w} l ${2*r},${-2*r} l ${-w},${-w} Z`;
+            // !
+            //const R = 20;
+            //const W = 2;
+            //const fail_symbol = `M ${-W/2},${-W/2-(R-2*W)} l 0,${R-2*W} l ${W},0 l 0,${-(R-2*W)} Z
+                //M ${-W/2},${W/2} l 0,${W} l ${W},0 l 0,${-W} Z`;
 
             markers_group
                 .selectAll(".plot-marker")
@@ -2365,7 +2370,8 @@ export default defineComponent({
                     .attr("stroke", "none")
                     .attr("stroke-width", 2)
                     .attr("stroke-opacity", 0.9)
-                    .attr("fill", d => d.result == "success" ? color_map[color_func(d)] : "red")
+                    .attr("fill", d => color_map[color_func(d)])
+                    //.attr("fill", d => d.result == "success" ? color_map[color_func(d)] : "red")
                     .attr("d", d => d.result == "success" ? symbol_generator_map[shape_func(d)]() : fail_symbol)
                     .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)
                     .on("mouseover", marker_mouseover)
