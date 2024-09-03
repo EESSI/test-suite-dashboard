@@ -375,8 +375,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, computed, ref, ComputedRef, watch, onMounted, isProxy, toRaw, markRaw } from 'vue';
-import { Spec, Axis, Scale, Signal, Transforms, ValuesData } from 'vega-typings';
+import { defineComponent, computed, ref, ComputedRef, onMounted, toRaw } from 'vue';
 import * as d3 from "d3";
 import { saveAs } from "file-saver";
 import { useStore } from 'vuex';
@@ -554,6 +553,7 @@ export default defineComponent({
     let color_categories = [];
     let shape_categories = [];
 
+    /*
     function clear_plot()
     {
         console.log('clear_plot()');
@@ -567,6 +567,7 @@ export default defineComponent({
         reset_y_zoom();
         update_plot(true);
     }
+    */
 
     function study_changed()
     {
@@ -596,7 +597,6 @@ export default defineComponent({
 
     function last_period(days)
     {
-        const zeroPad = (num, places) => String(num).padStart(places, '0');
         let start = dayjs().subtract(days, 'day');
         start_date.value = start.format('YYYY-MM-DD');
         end_date.value = '';
@@ -935,7 +935,7 @@ export default defineComponent({
 
         console.log('selected_parameter_filters', selected_parameter_filters.value);
 
-        selected_parameter_filters.value.forEach((param_value, param_name, map) =>
+        selected_parameter_filters.value.forEach((param_value, param_name) =>
         {
             if (param_value != '')
             {
@@ -2120,7 +2120,7 @@ export default defineComponent({
         let next_missing_color_index = 0;
         if (color_variable.value == "system")
         {
-            color_categories.map(function(e,i) {
+            color_categories.map(function(e) {
                 let index = SYSTEM_TYPE_ORDER.indexOf(e);
                 if (index == -1)
                 {
@@ -2133,7 +2133,7 @@ export default defineComponent({
         }
         else if (color_variable.value == "environment")
         {
-            color_categories.map(function(e,i) {
+            color_categories.map(function(e) {
                 let index = ENVIRONMENT_TYPE_ORDER.indexOf(e);
                 if (index == -1)
                 {
@@ -2146,7 +2146,7 @@ export default defineComponent({
         }
         else if (color_variable.value == "software_stack")
         {
-            color_categories.map(function(e,i) {
+            color_categories.map(function(e) {
                 let index = SOFTWARE_STACK_ORDER.indexOf(e);
                 if (index == -1)
                 {
@@ -2317,8 +2317,6 @@ export default defineComponent({
             // Layout each group separately
             d3.flatGroup(filtered_records, r => x_func(r)).forEach(function(group, index) {
 
-                //console.log('group', group[0]);
-                const group_value = group[0];
                 let group_records = group[group.length-1];
 
                 // Sort by increasing pv_value, for computing statistics. This is
@@ -2373,7 +2371,6 @@ export default defineComponent({
                 let active_markers = [0];
 
                 let placement_options = [];
-                let other_markers = [];
                 let make_inactive = new Set();
 
                 let comps = 0;
@@ -2394,7 +2391,6 @@ export default defineComponent({
 
                     // Determine potential overlap with active markers
                     placement_options = [];
-                    other_markers = [];
                     make_inactive.clear();
                     let overlap = false;
 
@@ -2632,7 +2628,7 @@ export default defineComponent({
         const legend_item_height = 24;
         const legend_color_block_width = 16;
         const legend_color_block_height = 5;
-        const legend_symbol_size = 16;
+        //const legend_symbol_size = 16;
         
         let color_legend_entries = [];
         color_categories.forEach(function(value) {
@@ -2969,11 +2965,11 @@ export default defineComponent({
 
     // Tooltip mouse handlers
 
-    function marker_mouseover(event, d) {
+    function marker_mouseover(event) {
         tooltip_div.style("opacity", 1);
     }
 
-    function marker_mouseleave(event, d) {
+    function marker_mouseleave(event) {
         tooltip_div
             //.transition()
                 //.duration(150)
