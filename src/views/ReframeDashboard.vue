@@ -3139,10 +3139,17 @@ export default defineComponent({
 
         if (d.result != "success")
         {
-            s += `<tr><td><b>result</b>               <td style="color: red">${d.result} (${d.fail_phase} phase)</tr>`;
-            let r = d.fail_reason;
-            if (r.length > 128) r = r.substring(0, 128)+'...';
-            s += `<tr><td><b>fail reason</b>          <td style="color: red">${r}</tr>`;
+            s += `<tr><td><b>result</b>               <td style="color: red">${d.result}`;
+            if (d.fail_phase)
+                s += ` (${d.fail_phase} phase)`;
+            s += '</tr>';
+
+            if (d.fail_reason)
+            {
+                let r = d.fail_reason;
+                if (r.length > 128) r = r.substring(0, 128)+'...';
+                s += `<tr><td><b>fail reason</b>          <td style="color: red">${r}</tr>`;
+            }
         }
         else
             s += `<tr><td><b>${y_variable.value}</b>  <td><b>${brush_y_format.format(d.pv_value)} ${y_unit.value}</b></tr>`;
