@@ -16,8 +16,9 @@
             <hr/>
             <h4 style="text-align: center">Reframe dashboard</h4>
             <hr/>
-            <b>Updates 3 September 2024</b>
+            <b>Updates 3-4 September 2024</b>
             <ul>
+                <li>Include failed tests in the plots. These are shown with an <code>x</code> marker, connected with dotted lines to the markers of successful test results. Note that a test can fail for a variety of reasons, check the tooltip for more info. The Y value of a failed test marker is based on the previous/next successful test (as there is no actual Y value to use in case of test failure). In case there's only failed tests in a line these will be placed just above Y=0.</li>
                 <li>Fix date range query not handling local to UTC time correctly in all cases (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/107">#107</a>).</li>            
             </ul>
             <b>Updates 12-14 August 2024</b>
