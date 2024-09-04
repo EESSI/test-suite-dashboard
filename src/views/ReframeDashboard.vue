@@ -23,16 +23,19 @@
             </div>
             <div v-if="!fetching_data" class="container">
               <div class="row justify-content-center">
-                <label class="mr-1 p-0 mb-0 mt-1">{{fetched_records.length}} records retrieved based on test selection</label>
+                <label class="mr-1 p-0 mb-0 mt-1">{{fetched_records.length}} records retrieved based on test selection:</label>
               </div>
               <div class="row justify-content-center">
-                <label class="mr-1 p-0 mb-0 mt-0">{{num_matching_records}} records match Y variable "{{y_variable}}"</label>
+                <label class="mr-1 p-0 mb-0 mt-0">{{num_matching_records}} records with valid "{{y_variable}}" value</label>
               </div>
               <div class="row justify-content-center">
-                <label class="mr-1 p-0 mt-0" style="color: red">{{num_ignored_records > 0 ? `${num_ignored_records} records with a null/NaN value ignored`: ""}}</label>
+                <label class="mr-1 p-0 mb-0 mt-0" style="color: red">{{num_ignored_records > 0 ? `${num_ignored_records} records with a null/NaN value ignored`: ""}}</label>
               </div>
               <div class="row justify-content-center">
-                <label class="mr-1 p-0 mb-1 mt-0" :style="{color: num_filtered_records == 0 ? 'red' : 'black'}">{{num_filtered_records}} records left after filtering</label>
+                <label class="mr-1 p-0 mb-1 mt-0">{{num_failed_records}} records of failed tests</label>
+              </div>
+              <div class="row justify-content-center">
+                <label class="mr-1 p-0 mb-0 mt-1" :style="{color: num_filtered_records == 0 ? 'red' : 'black'}">{{num_filtered_records}} records left after filtering</label>
               </div>
               <div class="row justify-content-center"><label><p/></label></div>
             </div>
@@ -398,6 +401,9 @@ export default defineComponent({
     // is used as a valid value.
     const MISSING = "<missing>";
     const FAILED = "<failed>";
+    // Used as Y value for segments of test records that all failed (and so
+    // no sensible Y performance value is available)
+    const FAILED_Y_VALUE = 0.00001;
 
     const store = useStore()
     const groups : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.groups)
@@ -416,6 +422,7 @@ export default defineComponent({
     // Some filtered records might not have all of these parameters set.
     const filtered_parameters = ref([]);
     const num_matching_records = ref(0);
+    const num_failed_records = ref(0);
     const num_filtered_records = ref(0);
     const num_ignored_records = ref(0);
     const processing_data = ref(false);
@@ -460,13 +467,13 @@ export default defineComponent({
     const SYSTEM_TYPE_ORDER = [
         'snellius:thin', 'snellius:rome', 'snellius:genoa',
         'snellius:fat',
-        'snellius:gpu_a100', 'snellius:gpu_h100',
+        'snellius:gpu', 'snellius:gpu_a100', 'snellius:gpu_h100',
         'snellius:himem_4tb', 'snellius:himem_8tb',
         'lumi:standard'];
     const SYSTEM_TYPE_COLORS = [
         '#377eb8', '#377eb8', '#00cbcc',
         '#984ea3',
-        '#049000', '#19e81b',
+        '#049000', '#049000', '#19e81b',
         '#ff8000', '#e41a1c',
         '#da008c'];
     // XXX handle colors for other types of data, not present in the list
@@ -889,32 +896,46 @@ export default defineComponent({
         console.log(`filtering ${fetched_records.value.length} records on variable "${y_variable.value}"`)
 
         let matching_records = [];
+        let matching_variable_count = 0;
+        let null_nan_count = 0;
+        let failed_count = 0;
+
         fetched_records.value.forEach((r) => {
-            if (r.result != "success")
-            {
-                // Mark value as failed, will update later to nearest value from successful run
-                r.pv_value = FAILED;
-                r.pv_unit = FAILED;
-                matching_records.push(toRaw(r));
-            }
-            else
+            if (r.result == "success")
             {
                 r.performance_variables.every((pv) => {
-                    if (pv.name == y_variable.value) {
-                        // Propagate Y value on to record, for use during plotting
-                        r.pv_value = pv.value;
-                        r.pv_unit = pv.unit;
-                        matching_records.push(toRaw(r));
+                    if (pv.name == y_variable.value)
+                    {
+                        if (pv.value != null && !isNaN(pv.value))
+                        {
+                            // Propagate Y value on to record, for use during plotting
+                            r.pv_value = pv.value;
+                            r.pv_unit = pv.unit;
+                            matching_records.push(toRaw(r));
+                            matching_variable_count++;
+                        }
+                        else
+                        {
+                            // Ignore records with null or NaN values
+                            null_nan_count++;
+                        }
+
                         return false;
                     }
                     return true;
                 })
             }
+            else
+            {
+                // Mark value as failed, will update later to nearest value from successful run
+                r.pv_value = FAILED;
+                r.pv_unit = "unitless";
+                matching_records.push(toRaw(r));
+                failed_count++;
+            }                
         });
 
-        // XXX at this point the individual records are Proxy's, which isn't really needed,
-        // but don't see a good way around that
-        console.log(`${matching_records.length} records for variable ${y_variable.value}`);
+        console.log(`${matching_variable_count} records for variable ${y_variable.value}, ${null_nan_count} null/NaN ignored, plus ${failed_count} failed`);
         console.log(matching_records);
 
         // Filter on parameter values chosen, if any
@@ -955,7 +976,7 @@ export default defineComponent({
             }
         });
 
-        let matching_records2 = matching_records;
+        filtered_records = matching_records;
 
         function all_true(r) {
             return !parameter_value_filters.some(f => !f(r));
@@ -964,27 +985,22 @@ export default defineComponent({
         if (parameter_value_filters.length > 0)
         {
             console.log('filtering on chosen parameter values');
-            matching_records2 = matching_records.filter(r => all_true(r));
-            console.log(`${matching_records2.length} records left`);
+            filtered_records = matching_records.filter(r => all_true(r));
+            console.log(`${filtered_records.length} records left`);
         }
 
-        // Throw out all records with null or NaN values
-        console.log('filtering on null/NaN values');
-
-        filtered_records = matching_records2.filter(r => r.pv_value != null && (!isNaN(+r.pv_value) || r.pv_value == FAILED));
-
-        console.log('null/NaN records', matching_records2.filter(r => r.pv_value == null || isNaN(+r.pv_value)));
-        console.log(`${filtered_records.length} records left with non-null/non-NaN pv_value:`);
-        console.log(filtered_records);
+        console.log('filtered_records', filtered_records);
 
         // At this point we have a subset of records left, due to the selected filters having
         // been applied above, and records with null/NaN values left out
 
-        num_matching_records.value = matching_records.length;
+        num_matching_records.value = matching_variable_count;
+        num_failed_records.value = failed_count;
+        num_ignored_records.value = null_nan_count;
         num_filtered_records.value = filtered_records.length;
-        num_ignored_records.value = matching_records2.length - filtered_records.length;
 
         // Determine value unit by looking at the first filtered record (assumes unit is consistent over all records)
+        // XXX this might pick up the unit of a failed test?
         if (num_filtered_records.value)
             y_unit.value = filtered_records[0].pv_unit;
         else
@@ -1009,11 +1025,6 @@ export default defineComponent({
           occurring_parameter_values.set(pname, Array.from(pvalues));
         });
         console.log('occurring_parameter_values', occurring_parameter_values);
-        // XXX we currently cause selection of a filter to reduce the number of
-        // values for that parameter to 1, causing the dropbox to turn into
-        // a static label :-)
-        // Perhaps just flag parameter values not present in the full retrieved set
-        // of records as '(value)'
 
         console.log('unfiltered_parameters', unfiltered_parameters.value);
         let fp = [];
@@ -1067,7 +1078,7 @@ export default defineComponent({
         } else
             x_func = r => r.timestamp;
 
-        overall_value_extent = d3.extent(filtered_records.map(r => +r.pv_value));
+        overall_value_extent = d3.extent(filtered_records.map(r => r.pv_value == FAILED ? FAILED_Y_VALUE : +r.pv_value));
         console.log('overall value extent', overall_value_extent);
 
         // Determine color and shape categories
@@ -2235,14 +2246,14 @@ export default defineComponent({
                 // Split into segments, based on success yes/no
                 let segments = [];
                 let segment = [];
-                let last_result = line_records[0].result;
+                let last_result = line_records[0].result == 'success';
 
                 line_records.forEach(r => {
-                    if (r.result != last_result)
+                    if ((r.result == 'success') != last_result)
                     {
                         // Start new segment
                         segments.push(segment);
-                        last_result = r.result;
+                        last_result = r.result == 'success';
                         segment = [r];
                     }
                     else
@@ -2264,8 +2275,8 @@ export default defineComponent({
                     // Defaults for when there's only a single failed segment, no good value available
                     // XXX what makes sense? for higher-is-better 0 is okay, but for lower-is-better it should be the max of the scale...
                     // plus 0 causes issue in log-scale mode
-                    let value = "0.00001";
-                    let unit = "unknown";
+                    let value = `${FAILED_Y_VALUE}`;
+                    let unit = "unitless";
 
                     if (index > 0)
                     {
@@ -3128,8 +3139,10 @@ export default defineComponent({
 
         if (d.result != "success")
         {
-            s += `<tr><td><b>result</b>               <td style="color: red">${d.result} (${d.fail_phase})</tr>`;
-            s += `<tr><td><b>fail reason</b>          <td style="color: red">${d.fail_reason}</tr>`;
+            s += `<tr><td><b>result</b>               <td style="color: red">${d.result} (${d.fail_phase} phase)</tr>`;
+            let r = d.fail_reason;
+            if (r.length > 128) r = r.substring(0, 128)+'...';
+            s += `<tr><td><b>fail reason</b>          <td style="color: red">${r}</tr>`;
         }
         else
             s += `<tr><td><b>${y_variable.value}</b>  <td><b>${brush_y_format.format(d.pv_value)} ${y_unit.value}</b></tr>`;
@@ -3147,13 +3160,13 @@ export default defineComponent({
             s += `<tr style="background-color: lightgrey"><td><b>${p.name}</b>    <td>${parameter_value(p)}</tr>`;
         })
 
-        if (d.nodes)
+        if (d.nodes && d.nodes.length > 0)
             s += `<tr><td><b>nodes</b>          <td>${d.nodes.join(", ")}</tr>`;
         if (d.description)
             s += `<tr><td><b>description</b>    <td>${string_value(d.description)}</tr>`;
-        if (d.maintainers)
+        if (d.maintainers && d.maintainers.length > 0)
             s += `<tr><td><b>maintainers</b>    <td>${d.maintainers.join(", ")}</tr>`;
-        if (d.tags)
+        if (d.tags && d.tags.length > 0)
             s += `<tr><td><b>tags</b>           <td>${d.tags.join(", ")}</tr>`;
         if (d.test_suite_branch)
             s += `<tr><td><b>test_suite_branch</b>    <td>${d.test_suite_branch}</tr>`;
@@ -3222,7 +3235,7 @@ export default defineComponent({
       system_filter_changed, environment_filter_changed, software_stack_filter_changed, parameter_filter_changed,      
       setup_plot, update_plot,
       selected_parameter_filters,
-      num_matching_records, num_filtered_records, num_ignored_records,
+      num_matching_records, num_failed_records, num_filtered_records, num_ignored_records,
       export_svg, export_png, export_jpg,
       instructions,
       missing
@@ -3318,7 +3331,7 @@ input[type="checkbox"]
 /* Statistics in left column */
 
 .record-stats-card {
-    height: 90px;
+    height: 120px;
 }
 
 .record-stats {
