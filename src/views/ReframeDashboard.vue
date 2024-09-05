@@ -362,9 +362,15 @@
               <img v-else class="icon" src="@/assets/instructions128.png"/>
           </div>          
           <div class="gridlayout-wrapper">
-            <div id="x-zoom" class="x-zoom"></div>
-            <div id="y-zoom" class="y-zoom"></div>  
-            <div id="main-plot" class="chart"></div>
+            <div id="x-zoom" class="x-zoom">
+                <svg id="x-zoom-svg" />
+            </div>
+            <div id="y-zoom" class="y-zoom">
+                <svg id="y-zoom-svg" />
+            </div>
+            <div id="plot-container" class="plot-container">
+                <svg id="main-svg" />
+            </div>
           </div>
         </div>
 
@@ -451,16 +457,16 @@ export default defineComponent({
     // Plot is the full area of the SVG, including axes, ticks and labels, title and subtitle, legends.
     // Graph is the actual graphical elements, i.e. lines or dots.
 
-    const PLOT_WIDTH = 1280;    // Should match .chart and #x/y-zoom
-    const PLOT_HEIGHT = 800;    // idem
+    let PLOT_WIDTH = 1280;    // Should match .plot-container and #x/y-zoom
+    let PLOT_HEIGHT = 800;    // idem
 
     const PLOT_MARGIN_TOP = 50;
     const PLOT_MARGIN_BOTTOM = 80;
     const PLOT_MARGIN_LEFT = 100;
     const PLOT_MARGIN_RIGHT = 200;
 
-    const GRAPH_WIDTH = PLOT_WIDTH - PLOT_MARGIN_LEFT - PLOT_MARGIN_RIGHT;
-    const GRAPH_HEIGHT = PLOT_HEIGHT - PLOT_MARGIN_BOTTOM - PLOT_MARGIN_TOP;
+    let GRAPH_WIDTH = PLOT_WIDTH - PLOT_MARGIN_LEFT - PLOT_MARGIN_RIGHT;
+    let GRAPH_HEIGHT = PLOT_HEIGHT - PLOT_MARGIN_BOTTOM - PLOT_MARGIN_TOP;
 
     // Well-defined (and fixed) colors per system node type and environment, for consistency and easy interpretation
     // XXX remove snellius:thin when DB is updated to use snellius:rome only
@@ -521,9 +527,9 @@ export default defineComponent({
     let full_x_domain = [...x_domain];
     let full_y_domain = [...y_domain];
 
-    const x_range_time = [PLOT_MARGIN_LEFT, PLOT_WIDTH - PLOT_MARGIN_RIGHT];    // [left, right]    
+    let x_range_time = [PLOT_MARGIN_LEFT, PLOT_WIDTH - PLOT_MARGIN_RIGHT];    // [left, right]
     let x_range_category;   // Depends on number of categories
-    const y_range = [PLOT_HEIGHT - PLOT_MARGIN_BOTTOM, PLOT_MARGIN_TOP];        // [bottom, top]
+    let y_range = [PLOT_HEIGHT - PLOT_MARGIN_BOTTOM, PLOT_MARGIN_TOP];        // [bottom, top]
 
     // Helper functions to access the correct attribute during plotting
     let x_func = null;
@@ -542,10 +548,14 @@ export default defineComponent({
     let g_brush_x_background_rect = null;
     let g_brush_y_background_rect = null;
 
-    let svg = null;
+    let plot_container = null;
+    let main_svg = null;
+    let clippath_rect = null;
+    let title_text = null, subtitle_text = null;
+    let x_label_text = null, y_label_text = null;
+
     let x_axis = null, y_axis = null;
     let g_xaxis = null, g_yaxis = null;
-    let brush_x_axis = null;
     let lines_group = null;
     let markers_group = null;
     let stats_group = null;
@@ -1170,21 +1180,25 @@ export default defineComponent({
     {
         console.log('setup_plot()');
 
+        plot_container
+            .attr("width", PLOT_WIDTH)
+            .attr("height", PLOT_HEIGHT)
+            ;
+
         // Main svg holding the plot
-        svg = d3.select("#main-plot").append("svg")
-              .attr("width", PLOT_WIDTH)
-              .attr("height", PLOT_HEIGHT)
-              .attr("viewBox", `0 0 ${PLOT_WIDTH} ${PLOT_HEIGHT}`)
-              .attr("style", "width: 100%; height: 100%")
-              .style("background-color", "white")
-              .style("-webkit-tap-highlight-color", "transparent")
-              ;
+        main_svg
+            .attr("width", PLOT_WIDTH)
+            .attr("height", PLOT_HEIGHT)
+            .attr("style", "width: 100%; height: 100%")
+            .style("background-color", "white")
+            .style("-webkit-tap-highlight-color", "transparent")
+            ;
 
         // Use an inline <style> in the SVG itself, instead of styling through CSS.
         // We need to do it this way as we otherwise cannot export the SVG (and JPG/PNG)
         // with styling applied: the SVG elements would only contain references to 
         // the CSS styling, but adding the actual styling declarations to the SVG is impossible,
-        // as VUE doesn't support accessing <style> blocks (e.g. Template Ref doesn't work on <style>).
+        // as Vue doesn't support accessing <style> blocks (e.g. Template Ref doesn't work on <style>).
         // Using SVG_STYLE below is a fairly okay workaround.
 
         const SVG_STYLE = `
@@ -1273,7 +1287,9 @@ export default defineComponent({
             }
         `;
 
-        svg.append('style').text(SVG_STYLE);
+        // @ts-ignore
+        main_svg.append('style')
+            .text(SVG_STYLE);
 
         //
         // Axes
@@ -1282,70 +1298,69 @@ export default defineComponent({
         x_axis = d3.axisBottom(x_scale);
         y_axis = d3.axisLeft(y_scale);
 
-        g_xaxis = svg.append("g")
-          .attr("class", "axis")
-          .attr("class", "x-axis")
-          .attr("transform", `translate(0,${PLOT_HEIGHT - PLOT_MARGIN_BOTTOM})`)      
-          .call(x_axis)
-          //.call(g => g.select(".domain").remove())            // Remove the horizontal line
-          ;
+        g_xaxis = main_svg.append("g")
+            // @ts-ignore
+            .attr("class", "axis")
+            .attr("class", "x-axis")
+            .call(x_axis)
+            //.call(g => g.select(".domain").remove())            // Remove the horizontal line
+            ;
 
-        g_yaxis = svg.append("g")
-          .attr("class", "axis")
-          .attr("class", "y-axis")
-          .attr("transform", `translate(${PLOT_MARGIN_LEFT},0)`)      
-          .call(y_axis)
-          //.call(g => g.select(".domain").remove())            // Remove the vertical line
-          ;    
+        g_yaxis = main_svg.append("g")
+            // @ts-ignore
+            .attr("class", "axis")
+            .attr("class", "y-axis")
+            .call(y_axis)
+            //.call(g => g.select(".domain").remove())            // Remove the vertical line
+            ;
 
         //
         // Tooltip for markers
         //
 
-        tooltip_div = d3.select("#main-plot")
-            .append("div")
-            .attr("class", "tooltip")        
+        tooltip_div = plot_container.append("div")
+            .attr("class", "tooltip")
             .style("opacity", 0)
             .style("stroke", "none")
             .style("position", "fixed")
             .style("display", "block")
             ;
 
-        tooltip_div
-            .append("text")        
+        tooltip_div.append("text")
             .attr("class", "tooltip-text")
-            ;   
+            ;
 
         //
         // Clip path to clip away markers/lines outside of the plot when using zooming.
         // Slightly larger than graph area to not clip away markers spanning axes/sides
         //
 
-        svg.append("clipPath")
-              .attr("id", "clip")
-          .append("rect")
-              .attr("x", PLOT_MARGIN_LEFT-6)
-              .attr("y", PLOT_MARGIN_TOP-6)
-              .attr("width", GRAPH_WIDTH+2*6)
-              .attr("height", GRAPH_HEIGHT+2*6)
-              ;
+        let clip_path = main_svg.append("clipPath")
+            // @ts-ignore
+            .attr("id", "clip")
+            ;
+
+        clippath_rect = clip_path.append("rect");
 
         //
         // Main visual elements (clipped)
         //
         
-        lines_group = svg.append("g")
+        lines_group = main_svg.append("g")
+            // @ts-ignore
             .attr("id", "lines")
             .attr("clip-path", "url(#clip)")
             ;
 
-        markers_group = svg.append("g")
+        markers_group = main_svg.append("g")
+            // @ts-ignore
             .attr("id", "markers")
             .attr("clip-path", "url(#clip)")
             ;
 
         // Optional min-q1-median-q3-max indicator (beeswarm plot only)
-        stats_group = svg.append("g")
+        stats_group = main_svg.append("g")
+            // @ts-ignore
             .attr("id", "stats")
             .attr("clip-path", "url(#clip)")
             ;
@@ -1354,56 +1369,59 @@ export default defineComponent({
         // Legend
         //
         
-        legend_group = svg.append("g")
-          .attr("id", "legend")
-          .attr("class", "legend")
-          .attr("transform", `translate(${PLOT_WIDTH-PLOT_MARGIN_RIGHT+16},${PLOT_MARGIN_TOP+16})`)
-          ;        
+        legend_group = main_svg.append("g")
+            // @ts-ignore
+            .attr("id", "legend")
+            .attr("class", "legend")
+            ;
 
         // Title
 
-        const title_group = svg.append("g")
+        const title_group = main_svg.append("g")
+            // @ts-ignore
             .attr("id", "title-group");
 
-        title_group.append("text")
+        title_text = title_group.append("text")
             .attr("id", "title")
             .attr("class", "title")
             .attr("text-anchor", "middle")
-            .attr("x", PLOT_MARGIN_LEFT+GRAPH_WIDTH/2)
-            .attr("y", 20)
             ;
 
-        title_group.append("text")
+        subtitle_text = title_group.append("text")
             .attr("id", "subtitle")
             .attr("class", "subtitle")
             .attr("text-anchor", "middle")
-            .attr("x", PLOT_MARGIN_LEFT+GRAPH_WIDTH/2)
-            .attr("y", 40)
             ;
 
         // X and Y labels
 
-        svg.append("text")
+        x_label_text = main_svg.append("text")
+            // @ts-ignore
             .attr("id", "x-label")
             .attr("class", "x_label")
             .attr("text-anchor", "middle")
-            .attr("x", PLOT_MARGIN_LEFT+GRAPH_WIDTH/2)
-            .attr("y", PLOT_MARGIN_TOP+GRAPH_HEIGHT+75)
             ;
 
-        let yl_x = 12;
-        let yl_y = GRAPH_HEIGHT/2;
-        svg.append("text")
+        y_label_text = main_svg.append("text")
+            // @ts-ignore
             .attr("id", "y-label")
             .attr("class", "y_label")
             .attr("text-anchor", "middle")
-            .attr("x", yl_x)
-            .attr("y", yl_y)
-            .attr("transform", `translate(${yl_x},${yl_y}) rotate(-90) translate(${-yl_x},${-yl_y})`) 
            ;
 
-
+        setup_x_brush();
+        setup_y_brush();
     }
+
+    const x_brush_plot_height = 60;
+    const x_brush_margin_top = 10;
+    const x_brush_bar_height = 25;
+    const x_brush_handle_width = 10;
+
+    const y_brush_plot_width = 80;
+    const y_brush_margin_left = 30;
+    const y_brush_bar_width = 25;
+    const y_brush_handle_height = 10;
 
     // https://observablehq.com/@d3/click-to-recenter-brush?collection=@d3/d3-brush
     // https://observablehq.com/@sarah37/snapping-range-slider-with-d3-brush
@@ -1412,15 +1430,7 @@ export default defineComponent({
         console.log('setup_x_brush()')
         // XXX assumes x value is time, should hide brush if x is different value
 
-        const brush_plot_height = 60;
-        const margin_top = 10;
-        const bar_height = 25;
-        const handle_width = 10;    
-
-        const svg = d3.select("#x-zoom").append("svg")
-              .attr("width", PLOT_WIDTH)
-              .attr("height", brush_plot_height)
-              .attr("viewBox", [0, 0, PLOT_WIDTH, brush_plot_height])
+        const svg = d3.select("#x-zoom-svg")
               //.attr("style", "width: 100%; height: 100%")
               //.attr("style", "background-color: red")
               .style("-webkit-tap-highlight-color", "transparent")
@@ -1429,17 +1439,15 @@ export default defineComponent({
         // Background outlining full brush area, drawn *after* the brush selection,
         // to make sure stroke outline is visible
         g_brush_x_background_rect = svg.append("rect")
-            .attr("width", GRAPH_WIDTH)
-            .attr("height", bar_height)
-            .attr("x", PLOT_MARGIN_LEFT)
-            .attr("y", margin_top)
+            // @ts-ignore
+            .attr("id", "brush_x_background")
             .attr("stroke", "#eee")
             .attr("fill", "#eee")
             .attr("shape-rendering", "crispEdges")
             ;
 
         brush_x = d3.brushX()
-            .extent([[PLOT_MARGIN_LEFT, margin_top], [PLOT_WIDTH - PLOT_MARGIN_RIGHT, margin_top+bar_height]])        
+            .extent([[PLOT_MARGIN_LEFT, x_brush_margin_top], [PLOT_WIDTH - PLOT_MARGIN_RIGHT, x_brush_margin_top+x_brush_bar_height]])
             .on("brush", function(event) {
 
                 if (x_variable.value != "timestamp")
@@ -1468,14 +1476,17 @@ export default defineComponent({
                 handle.attr("display", null).attr("transform", function(d, i) { return `translate(${selection[i]},0)`; });
 
                 // Update view
-                console.log('svg.node()', svg.node());
-                // svg.node() is typed as SVGSVGElement, as and such has no value attribute
                 // @ts-ignore
-                svg.node().value = selection.map(d => brush_x_scale.invert(d));
-                svg.node().dispatchEvent(new CustomEvent("input"));
+                console.log('main_svg.node()', main_svg.node());
+                // main_svg.node() is typed as SVGSVGElement, as and such has no value attribute
+                // @ts-ignore
+                main_svg.node().value = selection.map(d => brush_x_scale.invert(d));
+                // @ts-ignore
+                main_svg.node().dispatchEvent(new CustomEvent("input"));
             });
 
         g_brush_x = svg.append("g")
+            // @ts-ignore
             .attr("class", "brush")
             .call(brush_x)
             ;
@@ -1483,16 +1494,12 @@ export default defineComponent({
         // labels
         brush_x_left_label = g_brush_x.append('text')
             .attr('id', 'left_label')
-            .attr('x', 0)
-            .attr('y', margin_top+bar_height + 13)
             .attr("fill", "black")
             .attr("text-anchor", "middle")
             ;
 
         brush_x_right_label = g_brush_x.append('text')
             .attr('id', 'right_label')
-            .attr('x', 0)
-            .attr('y', margin_top+bar_height + 25)
             .attr("fill", "black")
             .attr("text-anchor", "middle")
             ;
@@ -1505,17 +1512,17 @@ export default defineComponent({
             // horizontal line: H y, h dy
             // close path: Z
             return `
-                M${0},${margin_top+0.5}
-                L${-f*(handle_width+0.5)},${margin_top+4}
-                L${-f*(handle_width+0.5)},${margin_top+bar_height-4}
-                L${0},${margin_top+bar_height-0.5}
+                M${0},${x_brush_margin_top+0.5}
+                L${-f*(x_brush_handle_width+0.5)},${x_brush_margin_top+4}
+                L${-f*(x_brush_handle_width+0.5)},${x_brush_margin_top+x_brush_bar_height-4}
+                L${0},${x_brush_margin_top+x_brush_bar_height-0.5}
                 Z
-                M${-f*3},${margin_top+8}        
-                v${bar_height-16}
-                M${-f*5},${margin_top+8}
-                v${bar_height-16}
-                M${-f*7},${margin_top+8}
-                v${bar_height-16}
+                M${-f*3},${x_brush_margin_top+8}
+                v${x_brush_bar_height-16}
+                M${-f*5},${x_brush_margin_top+8}
+                v${x_brush_bar_height-16}
+                M${-f*7},${x_brush_margin_top+8}
+                v${x_brush_bar_height-16}
                 `;
         }
 
@@ -1550,15 +1557,7 @@ export default defineComponent({
 
     function setup_y_brush()
     {
-        const brush_plot_width = 80;
-        const margin_left = 30;
-        const bar_width = 25;
-        const handle_height = 10;    
-
-        const svg = d3.select("#y-zoom").append("svg")
-              .attr("width", brush_plot_width)
-              .attr("height", PLOT_HEIGHT)
-              .attr("viewBox", [0, 0, brush_plot_width, PLOT_HEIGHT])
+        const svg = d3.select("#y-zoom-svg")
               //.attr("style", "width: 100%; height: 100%")
               //.attr("style", "background-color: red")
               .style("-webkit-tap-highlight-color", "transparent")
@@ -1566,17 +1565,15 @@ export default defineComponent({
 
         // Background outlining full brush area
         g_brush_y_background_rect = svg.append("rect")
-            .attr("width", bar_width)
-            .attr("height", GRAPH_HEIGHT)
-            .attr("x", margin_left)
-            .attr("y", PLOT_MARGIN_TOP)
+            // @ts-ignore
+            .attr("id", "brush_y_background")
             .attr("stroke", "#eee")
             .attr("fill", "#eee")
             .attr("shape-rendering", "crispEdges")        
             ;
 
         brush_y = d3.brushY()
-            .extent([[margin_left, PLOT_MARGIN_TOP], [margin_left+bar_width, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]])        
+            .extent([[y_brush_margin_left, PLOT_MARGIN_TOP], [y_brush_margin_left+y_brush_bar_width, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]])
             .on("brush", function(event) {
                 console.log('Y brush brush');
 
@@ -1602,11 +1599,13 @@ export default defineComponent({
 
                 // Update view
                 // @ts-ignore
-                svg.node().value = selection.map(d => brush_y_scale.invert(d));
-                svg.node().dispatchEvent(new CustomEvent("input"));            
+                main_svg.node().value = selection.map(d => brush_y_scale.invert(d));
+                // @ts-ignore
+                main_svg.node().dispatchEvent(new CustomEvent("input"));
             });
 
         g_brush_y = svg.append("g")
+            // @ts-ignore
             .attr("class", "brush")
             .call(brush_y)
             ;
@@ -1614,8 +1613,6 @@ export default defineComponent({
         // labels
         brush_y_high_label = g_brush_y.append('text')
             .attr('id', 'high_label')
-            .attr('x', brush_plot_width/2)
-            .attr('y', PLOT_HEIGHT-PLOT_MARGIN_TOP-2*handle_height)
             .attr("fill", "black")
             .attr("text-anchor", "middle")
             .attr("dominant-baseline", "hanging")
@@ -1623,8 +1620,6 @@ export default defineComponent({
 
         brush_y_low_label = g_brush_y.append('text')
             .attr('id', 'low_label')
-            .attr('x', brush_plot_width/2)
-            .attr('y', PLOT_MARGIN_BOTTOM-2*handle_height)
             .attr("fill", "black")
             .attr("text-anchor", "middle")        
             ;
@@ -1636,17 +1631,17 @@ export default defineComponent({
             // horizontal line: H y, h dy
             // close path: Z
             return `
-                M${margin_left+0.5},${0}
-                L${margin_left+4},${f*(handle_height+0.5)}
-                L${margin_left+bar_width-4},${f*(handle_height+0.5)}
-                L${margin_left+bar_width-0.5},${0}
+                M${y_brush_margin_left+0.5},${0}
+                L${y_brush_margin_left+4},${f*(y_brush_handle_height+0.5)}
+                L${y_brush_margin_left+y_brush_bar_width-4},${f*(y_brush_handle_height+0.5)}
+                L${y_brush_margin_left+y_brush_bar_width-0.5},${0}
                 Z
-                M${margin_left+8},${f*3}
-                h${bar_width-16}
-                M${margin_left+8},${f*5}
-                h${bar_width-16}
-                M${margin_left+8},${f*7}
-                h${bar_width-16}
+                M${y_brush_margin_left+8},${f*3}
+                h${y_brush_bar_width-16}
+                M${y_brush_margin_left+8},${f*5}
+                h${y_brush_bar_width-16}
+                M${y_brush_margin_left+8},${f*7}
+                h${y_brush_bar_width-16}
                 `;
         }
 
@@ -1671,11 +1666,134 @@ export default defineComponent({
                 d3.select(this.parentNode).call(brush_y.move, [PLOT_MARGIN_TOP, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]);
                 reset_y_zoom();
                 replot_data();
-            })        
+            })
             ;
 
         // Select the entire range initially        
         g_brush_y.call(brush_y.move, [PLOT_MARGIN_TOP, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]);
+    }
+
+    function resize_plot(width, height)
+    {
+        PLOT_WIDTH = width;
+        PLOT_HEIGHT = height;
+
+        plot_container
+            .attr("width", PLOT_WIDTH)
+            .attr("height", PLOT_HEIGHT);
+
+        d3.select("#x-zoom")
+            .attr("width", PLOT_WIDTH)
+            .attr("height", 70);
+
+        d3.select("#x-zoom")
+            .attr("width", 80)
+            .attr("height", PLOT_HEIGHT);
+
+        GRAPH_WIDTH = PLOT_WIDTH - PLOT_MARGIN_LEFT - PLOT_MARGIN_RIGHT;
+        GRAPH_HEIGHT = PLOT_HEIGHT - PLOT_MARGIN_BOTTOM - PLOT_MARGIN_TOP;
+        console.log('main_svg', main_svg);
+        main_svg
+            // @ts-ignore
+            .attr("width", PLOT_WIDTH)
+            .attr("height", PLOT_HEIGHT)
+            .attr("viewBox", `0 0 ${PLOT_WIDTH} ${PLOT_HEIGHT}`);
+
+        g_xaxis
+            .attr("transform", `translate(0,${PLOT_HEIGHT - PLOT_MARGIN_BOTTOM})`);
+
+        g_yaxis
+            .attr("transform", `translate(${PLOT_MARGIN_LEFT},0)`);
+
+        clippath_rect
+            .attr("x", PLOT_MARGIN_LEFT-6)
+            .attr("y", PLOT_MARGIN_TOP-6)
+            .attr("width", GRAPH_WIDTH+2*6)
+            .attr("height", GRAPH_HEIGHT+2*6);
+
+        legend_group
+            .attr("transform", `translate(${PLOT_WIDTH-PLOT_MARGIN_RIGHT+16},${PLOT_MARGIN_TOP+16})`);
+
+        title_text
+            .attr("x", PLOT_MARGIN_LEFT+GRAPH_WIDTH/2)
+            .attr("y", 20);
+
+        subtitle_text
+            .attr("x", PLOT_MARGIN_LEFT+GRAPH_WIDTH/2)
+            .attr("y", 40);
+
+        x_label_text
+                    .attr("x", PLOT_MARGIN_LEFT+GRAPH_WIDTH/2)
+                    .attr("y", PLOT_MARGIN_TOP+GRAPH_HEIGHT+75);
+
+        let yl_x = 12;
+        let yl_y = GRAPH_HEIGHT/2;
+
+        y_label_text
+            .attr("x", yl_x)
+            .attr("y", yl_y)
+            .attr("transform", `translate(${yl_x},${yl_y}) rotate(-90) translate(${-yl_x},${-yl_y})`);
+
+        x_range_time = [PLOT_MARGIN_LEFT, PLOT_WIDTH - PLOT_MARGIN_RIGHT];    // [left, right]
+        y_range = [PLOT_HEIGHT - PLOT_MARGIN_BOTTOM, PLOT_MARGIN_TOP];        // [bottom, top]
+
+        if (x_variable.value == "timestamp")
+        {
+            x_scale.range(x_range_time);
+            brush_x_scale.range(x_range_time);
+        }
+
+        y_scale.range(y_range);
+        brush_y_scale.range(y_range);
+
+        // X brush
+
+        d3.select("#x-zoom-svg")
+            .attr("width", PLOT_WIDTH)
+            .attr("height", x_brush_plot_height)
+            .attr("viewBox", [0, 0, PLOT_WIDTH, x_brush_plot_height]);
+
+        g_brush_x_background_rect
+            .attr("width", GRAPH_WIDTH)
+            .attr("height", x_brush_bar_height)
+            .attr("x", PLOT_MARGIN_LEFT)
+            .attr("y", x_brush_margin_top);
+
+        brush_x
+            .extent([[PLOT_MARGIN_LEFT, x_brush_margin_top], [PLOT_WIDTH - PLOT_MARGIN_RIGHT, x_brush_margin_top + x_brush_bar_height]]);
+
+        brush_x_left_label
+            .attr('x', 0)
+            .attr('y', x_brush_margin_top+x_brush_bar_height + 13);
+
+        brush_x_right_label
+            .attr('x', 0)
+            .attr('y', x_brush_margin_top+x_brush_bar_height + 25);
+
+        // Y brush
+
+        d3.select("#y-zoom-svg")
+            .attr("width", y_brush_plot_width)
+            .attr("height", PLOT_HEIGHT)
+            .attr("viewBox", [0, 0, y_brush_plot_width, PLOT_HEIGHT]);
+
+        g_brush_y_background_rect
+            .attr("width", y_brush_bar_width)
+            .attr("height", GRAPH_HEIGHT)
+            .attr("x", y_brush_margin_left)
+            .attr("y", PLOT_MARGIN_TOP);
+
+        brush_y
+            .extent([[y_brush_margin_left, PLOT_MARGIN_TOP], [y_brush_margin_left + y_brush_bar_width, PLOT_HEIGHT - PLOT_MARGIN_BOTTOM]]);
+
+        brush_y_high_label
+            .attr('x', y_brush_plot_width/2)
+            .attr('y', PLOT_HEIGHT-PLOT_MARGIN_TOP-2*y_brush_handle_height);
+
+        brush_y_low_label
+            .attr('x', y_brush_plot_width/2)
+            .attr('y', PLOT_MARGIN_BOTTOM-2*y_brush_handle_height);
+
     }
 
     function reset_x_zoom()
@@ -1885,7 +2003,8 @@ export default defineComponent({
         update_x_ticks(t0, t1);
 
         // Update X axis
-        svg.selectAll(".x-axis").call(x_axis);
+        // @ts-ignore
+        main_svg.selectAll(".x-axis").call(x_axis);
 
         replot_data();
     }
@@ -1899,7 +2018,8 @@ export default defineComponent({
         y_scale.domain(y_domain);
 
         // Update Y axis
-        svg.selectAll(".y-axis").call(y_axis);
+        // @ts-ignore
+        main_svg.selectAll(".y-axis").call(y_axis);
 
         replot_data();
     }
@@ -1985,19 +2105,23 @@ export default defineComponent({
             }
         }
 
-        svg.select("#title")
+        // @ts-ignore
+        main_svg.select("#title")
             .html(title);
-        svg.select("#subtitle")
+        // @ts-ignore
+        main_svg.select("#subtitle")
             .html(subtitle);
 
-        svg.select("#x-label")
+        // @ts-ignore
+        main_svg.select("#x-label")
             .html(`${x_variable.value}`);
 
         let y_label = `${y_variable.value} (${y_unit.value})`;
         if (y_logscale.value)
             y_label += " &bull; logarithmic";
 
-        svg.select("#y-label")
+        // @ts-ignore
+        main_svg.select("#y-label")
             .html(y_label);
 
         // Update axes
@@ -2412,7 +2536,9 @@ export default defineComponent({
                 ;
 
             // Hide lines
-            svg.selectAll(".plot-line")
+            // XXX this actually removes them
+            // @ts-ignore
+            main_svg.selectAll(".plot-line")
               .remove()
               ;
 
@@ -2637,7 +2763,8 @@ export default defineComponent({
             });
 
             // Update final marker positions of all groups
-            svg.selectAll(".plot-marker")
+            // @ts-ignore
+            main_svg.selectAll(".plot-marker")
                 .attr("transform", d => `translate(${d.x}, ${d.y})`)        
                 ;
 
@@ -2647,7 +2774,8 @@ export default defineComponent({
             
             if (y_boxplot.value)
             {
-                svg.selectAll(".plot-marker")
+                // @ts-ignore
+                main_svg.selectAll(".plot-marker")
                     .remove()
                     ;
 
@@ -2900,11 +3028,13 @@ export default defineComponent({
 
         if (x_variable.value == "timestamp")
         {
-            svg.selectAll(".plot-marker")
+            // @ts-ignore
+            main_svg.selectAll(".plot-marker")
                 .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)
                 ;
 
-            svg.selectAll(".plot-line")
+            // @ts-ignore
+            main_svg.selectAll(".plot-line")
                 .attr("d", d3.line()
                   .x(d => //@ts-ignore
                       x_scale(d.timestamp))
@@ -2916,7 +3046,8 @@ export default defineComponent({
         else
         {
             // Beeswarm plot
-            svg.selectAll(".plot-marker")
+            // @ts-ignore
+            main_svg.selectAll(".plot-marker")
                 .attr("transform", d => `translate(${d.x}, ${y_scale(+d.pv_value)})`)
                 ;
         }
@@ -3025,7 +3156,8 @@ export default defineComponent({
         const svgns = "http://www.w3.org/2000/svg";
 
         // Assume svg is d3 object
-        let svg_node = svg.node().cloneNode(true);
+        // @ts-ignore
+        let svg_node = main_svg.node().cloneNode(true);
 
         // Update some attributes
         const fragment = window.location.href + "#";
@@ -3055,7 +3187,8 @@ export default defineComponent({
         const image = new Image;
         image.onerror = reject;
         image.onload = () => {
-            const rect = svg.node().getBoundingClientRect();
+            // @ts-ignore
+            const rect = main_svg.node().getBoundingClientRect();
             let canvas = document.createElement('canvas');
             canvas.width = PLOT_WIDTH;
             canvas.height = PLOT_HEIGHT;
@@ -3129,7 +3262,7 @@ export default defineComponent({
     }
 
     function marker_mousemove(event, d) {
-        const [x, y] = d3.pointer(event, svg);
+        const [x, y] = d3.pointer(event, main_svg);
         
         let s = '<table class="tooltip-table">';
         s += `
@@ -3213,13 +3346,29 @@ export default defineComponent({
     }
 
     onMounted(() => {
-      store.dispatch(`reframe/get_studies`).then(()=>{
+        store.dispatch(`reframe/get_studies`).then(()=>{
             store.dispatch(`reframe/get_groups`, {'study': 'default'})
-        })
-      setup_plot();
-      setup_x_brush();
-      setup_y_brush();
+        });
+
+        plot_container = d3.select('#plot-container');
+        main_svg = d3.select('#main-svg');
+
+        setup_plot();
+
+        // Force an initial resizing
+        resize_plot(PLOT_WIDTH, PLOT_HEIGHT);
     })
+
+    window.addEventListener("resize", () => {
+        if (plot_container.node())
+        {
+            let width = plot_container.node().offsetWidth;
+            let height = plot_container.node().offsetHeight;
+            console.log(`plot container resized to ${width},${height}`);
+            if (width > 0 && height > 0)
+                resize_plot(width, height);
+        }
+    });
 
     return {
       store,
@@ -3240,6 +3389,7 @@ export default defineComponent({
       y_logscale, y_zero, y_nice, y_boxplot,
       toggle_y_logscale, toggle_y_zero, toggle_y_nice, toggle_y_boxplot,
       system_filter_changed, environment_filter_changed, software_stack_filter_changed, parameter_filter_changed,      
+      plot_container, main_svg,
       setup_plot, update_plot,
       selected_parameter_filters,
       num_matching_records, num_failed_records, num_filtered_records, num_ignored_records,
@@ -3305,34 +3455,22 @@ input[type="checkbox"]
     display: grid;
     grid-template-columns: repeat(2, 1fr);    }
 
-.chart {
+.plot-container {
   grid-row: 1;
   grid-column: 2;
-  width: 1280px;
-  height: 800px;
   margin-bottom: 0px;
 }
 
 .x-zoom {
     grid-row: 2;
     grid-column: 2;
+    background-color: #fff;
 }
 
 .y-zoom {
     grid-row: 1;
     grid-column: 1;
-}
-
-#x-zoom {
-  width: 1280px;
-  height: 70px;
-  background-color: #fff;
-}
-
-#y-zoom {
-  width: 80px;
-  height: 800px;
-  background-color: #fff;
+    background-color: #fff;
 }
 
 /* Statistics in left column */
