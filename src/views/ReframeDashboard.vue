@@ -1,11 +1,11 @@
 <template>
 
-  <div class="d-flex w-100 h-100 flex-column flex-grow-1 justify-content-between">
+  <div class="d-flex w-100 h-100 flex-row flex-grow-1 justify-content-between">
   
-    <div class="d-flex flex-row flex-grow-1 h-100">
-
+      <!-- 1st column: plot controls and stats -->
       <div class="d-flex flex-column justify-content-start flex-grow-1 w-100 col-3 m-0 p-0">
 
+          <!-- Save buttons -->
           <div class="d-flex card row shadow m-0 mr-1 p-1">
             <div class="btn-group" role="group">
               <button class="btn btn-sm btn-dark m-0 mr-1" @click="export_jpg()">Save to JPG</button>
@@ -15,7 +15,6 @@
           </div>
 
           <!-- Statistics -->
-
           <div class="d-flex card shadow m-0 mr-1 p-1 record-stats record-stats-card">
             <div class="instructions" @click="instructions = 'records'">
                 <img v-if="instructions == 'records'" class="icon" src="@/assets/instructions128active.png"/>
@@ -42,7 +41,6 @@
           </div>
 
           <!-- Test selection -->
-
           <div class="d-flex card shadow flex-grow-0 m-0 mr-1 p-1">
             <label class="mr-1"><b>Test selection</b></label>
             <div class="instructions" @click="instructions = 'test selection'">
@@ -122,7 +120,6 @@
           </div>
 
           <!-- Plotting -->
-
           <div class="d-flex card shadow flex-grow-0 m-0 mr-1 p-1">
             <label class="mr-1 mb-0"><b>Plotting</b></label>
             <div class="instructions" @click="instructions = 'plotting'">
@@ -203,7 +200,6 @@
           </div>
 
           <!-- Filtering -->
-
           <div class="d-flex card shadow flex-grow-0 m-0 mr-1 p-1">
             <label class="mr-1"><b>Filtering</b></label>
             <div class="instructions" @click="instructions = 'filtering'">
@@ -271,7 +267,6 @@
           </div>
 
           <!-- Instructions -->
-
           <div v-if="instructions != ''" class="d-flex card shadow flex-grow-0 m-0 mr-1 p-2 scroll">
               <label class="mr-1"><b>Help</b>: {{instructions}}</label>
               
@@ -354,22 +349,26 @@
           </div-->
       </div>
 
-      <div class="d-flex flex-column justify-content-start flex-grow-1 w-100 col-18 m-0 p-0">
+      <!-- 2nd column: main plot -->
+      <div class="d-flex flex-column justify-content-start flex-grow-1 w-100 m-0 p-0 col-9">
 
-        <div class="d-flex card shadow flew-grow-0 m-0 p-1">
-          <div class="instructions" @click="instructions = 'graph'">
+        <div class="d-flex card shadow flex-grow-1 m-0 p-1">
+          <!--<div class="instructions" @click="instructions = 'graph'">
               <img v-if="instructions == 'graph'" class="icon" src="@/assets/instructions128active.png"/>
               <img v-else class="icon" src="@/assets/instructions128.png"/>
-          </div>          
-          <div class="gridlayout-wrapper">
-            <div id="x-zoom" class="x-zoom">
-                <svg id="x-zoom-svg" />
-            </div>
-            <div id="y-zoom" class="y-zoom">
+          </div>-->
+          <div class="d-flex flex-row">
+            <div id="y-zoom" class="d-flex flex-column flex-grow-0 y-zoom">
                 <svg id="y-zoom-svg" />
             </div>
-            <div id="plot-container" class="plot-container">
+            <div id="plot-container" class="d-flex flex-column flex-grow-1 plot-container">
                 <svg id="main-svg" />
+            </div>
+          </div>
+          <div class="d-flex flex-row">
+            <div class="flex-column flex-grow-0" style="min-width: 80px">&nbsp;</div>
+            <div id="x-zoom" class="d-flex flex-row flex-grow-0 x-zoom">
+                <svg id="x-zoom-svg" />
             </div>
           </div>
         </div>
@@ -378,8 +377,6 @@
         </div>
 
       </div>
-
-    </div>
   </div>
 </template>
 
@@ -1496,12 +1493,16 @@ export default defineComponent({
             .attr('id', 'left_label')
             .attr("fill", "black")
             .attr("text-anchor", "middle")
+            .attr('x', 0)
+            .attr('y', x_brush_margin_top+x_brush_bar_height + 13)
             ;
 
         brush_x_right_label = g_brush_x.append('text')
             .attr('id', 'right_label')
             .attr("fill", "black")
             .attr("text-anchor", "middle")
+            .attr('x', 0)
+            .attr('y', x_brush_margin_top+x_brush_bar_height + 25)            
             ;
 
         // Add brush handles    
@@ -1616,12 +1617,16 @@ export default defineComponent({
             .attr("fill", "black")
             .attr("text-anchor", "middle")
             .attr("dominant-baseline", "hanging")
+            .attr('x', y_brush_plot_width/2)
+            .attr('y', PLOT_HEIGHT-PLOT_MARGIN_TOP-2*y_brush_handle_height)            
             ;
 
         brush_y_low_label = g_brush_y.append('text')
             .attr('id', 'low_label')
             .attr("fill", "black")
-            .attr("text-anchor", "middle")        
+            .attr("text-anchor", "middle")
+            .attr('x', y_brush_plot_width/2)
+            .attr('y', PLOT_MARGIN_BOTTOM-2*y_brush_handle_height)
             ;
 
         // Add brush handles    
@@ -1675,6 +1680,9 @@ export default defineComponent({
 
     function resize_plot(width, height)
     {
+        if (height > 800)
+            height = 800;
+        
         PLOT_WIDTH = width;
         PLOT_HEIGHT = height;
 
@@ -1723,8 +1731,8 @@ export default defineComponent({
             .attr("y", 40);
 
         x_label_text
-                    .attr("x", PLOT_MARGIN_LEFT+GRAPH_WIDTH/2)
-                    .attr("y", PLOT_MARGIN_TOP+GRAPH_HEIGHT+75);
+            .attr("x", PLOT_MARGIN_LEFT+GRAPH_WIDTH/2)
+            .attr("y", PLOT_MARGIN_TOP+GRAPH_HEIGHT+75);
 
         let yl_x = 12;
         let yl_y = GRAPH_HEIGHT/2;
@@ -1740,11 +1748,26 @@ export default defineComponent({
         if (x_variable.value == "timestamp")
         {
             x_scale.range(x_range_time);
-            brush_x_scale.range(x_range_time);
+            x_axis.tickSize(-GRAPH_HEIGHT);
+            brush_x_scale.range(x_range_time);            
+        }
+        else
+        {
+            // Beeswarm plot
+            const sep = GRAPH_WIDTH / overall_x_categories.length;
+            x_range_category = [];
+            for (let i = 0; i < overall_x_categories.length; i++)
+                x_range_category.push(PLOT_MARGIN_LEFT+(0.5+i)*sep);
+            x_scale.range(x_range_category);
         }
 
+        x_axis.scale(x_scale)            
+        g_xaxis.call(x_axis);   
+
         y_scale.range(y_range);
-        brush_y_scale.range(y_range);
+        brush_y_scale.range(y_range);    
+        y_axis.tickSize(-GRAPH_WIDTH);
+        g_yaxis.call(y_axis);        
 
         // X brush
 
@@ -1767,7 +1790,7 @@ export default defineComponent({
             .attr('y', x_brush_margin_top+x_brush_bar_height + 13);
 
         brush_x_right_label
-            .attr('x', 0)
+            .attr('x', 0)   // XXX fix
             .attr('y', x_brush_margin_top+x_brush_bar_height + 25);
 
         // Y brush
@@ -1794,6 +1817,7 @@ export default defineComponent({
             .attr('x', y_brush_plot_width/2)
             .attr('y', PLOT_MARGIN_BOTTOM-2*y_brush_handle_height);
 
+        replot_data();
     }
 
     function reset_x_zoom()
@@ -3453,7 +3477,8 @@ input[type="checkbox"]
 
 .gridlayout-wrapper {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);    }
+    grid-template-columns: repeat(2, 1fr);    
+}
 
 .plot-container {
   grid-row: 1;
