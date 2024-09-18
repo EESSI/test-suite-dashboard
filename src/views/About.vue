@@ -16,6 +16,12 @@
             <hr/>
             <h4 style="text-align: center">Reframe dashboard</h4>
             <hr/>
+            <b>Updates 5-18 September 2024</b>
+            <ul>
+                <li>Make plot respond to window resize</li>
+                <li>Fixed end date in range query not taking the full day into account (it was implicitly using 0:00 on the day, instead of 23:59:59.999)</li>
+                <li>Brush update fix</li>
+            </ul>
             <b>Updates 3-4 September 2024</b>
             <ul>
                 <li>Include failed tests in the plots. These are shown with an <code>x</code> marker, connected with dotted lines to the markers of successful test results. Note that a test can fail for a variety of reasons, check the tooltip for more info. The Y value of a failed test marker is based on the previous/next successful test (as there is no actual Y value to use in case of test failure). In case there's only failed tests in a line these will be placed just above Y=0.</li>

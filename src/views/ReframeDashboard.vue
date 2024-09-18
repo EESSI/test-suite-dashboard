@@ -625,14 +625,14 @@ export default defineComponent({
 
         if (start_date.value != '')
         {
-            let sd_local = dayjs(start_date.value);
+            let sd_local = dayjs(start_date.value+'T00:00:00.000');
             let sd_utc = sd_local.utc();
             min_timestamp = sd_utc.format();
         }
 
         if (end_date.value != '')
         {
-            let sd_local = dayjs(end_date.value);
+            let sd_local = dayjs(end_date.value+'T23:59:59.999');
             let sd_utc = sd_local.utc();
             max_timestamp = sd_utc.format();
         }
@@ -1785,6 +1785,9 @@ export default defineComponent({
         brush_x
             .extent([[PLOT_MARGIN_LEFT, x_brush_margin_top], [PLOT_WIDTH - PLOT_MARGIN_RIGHT, x_brush_margin_top + x_brush_bar_height]]);
 
+        g_brush_x
+            .call(brush_x);
+
         brush_x_left_label
             .attr('x', 0)
             .attr('y', x_brush_margin_top+x_brush_bar_height + 13);
@@ -1808,6 +1811,9 @@ export default defineComponent({
 
         brush_y
             .extent([[y_brush_margin_left, PLOT_MARGIN_TOP], [y_brush_margin_left + y_brush_bar_width, PLOT_HEIGHT - PLOT_MARGIN_BOTTOM]]);
+
+        g_brush_y
+            .call(brush_y);
 
         brush_y_high_label
             .attr('x', y_brush_plot_width/2)
@@ -2496,7 +2502,7 @@ export default defineComponent({
                   .attr("d", 
                     d3.line()
                     .x(d => //@ts-ignore
-                        x_scale(d.timestamp)) 
+                        x_scale(d.timestamp))
                     .y(d => //@ts-ignore
                         y_scale(+d.pv_value))
                     )
