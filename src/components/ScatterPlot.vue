@@ -2,6 +2,7 @@
   <div class="d-flex justify-content-center align-items-center flex-column w-100 h-100">
     <div ref="plotRoot" class="d-flex position-relative justify-content-center align-items-center flex-column w-100 h-100">
       <img src="@/assets/home.png" class="img-button" @click="resetView"/>
+      <!-- <div class="xyindicator"><pre>{{xyinfo}}</pre></div> -->
       <svg :id="`svg-content-${plotuuid}`"></svg>
     </div>
   </div>
@@ -16,9 +17,9 @@ import colors from '@/utils/colors'
 
 interface DataFormat {
   name:string, 
+  metaData: any,
   x:number,
   y:number,
-  owned:boolean
 }
 
 export default defineComponent({
@@ -55,17 +56,21 @@ export default defineComponent({
     limitlinecurveinverse: {
       type: Function as PropType<(number)=>number>,
       default: (x:number)=>Math.min(x**2),
+    },
+    rpeak:{
+      type:Number,
+      default: 3060,
     }
   },
   setup(props){
     const store = useStore()
 
-    const activeJob = computed(()=> {
-      return store.state.ear.activeJob      
+    const activeApplication = computed(()=> {
+      return store.state.ear.activeApplication      
     })
 
-    const hoverJob = computed(()=> {
-      return store.state.ear.hoverJob      
+    const hoverApplication = computed(()=> {
+      return store.state.ear.hoverApplication      
     })
 
     const pointOpacityTransparent = 0.7
@@ -80,6 +85,8 @@ export default defineComponent({
 
     const plotuuid = ref(uuidv4());
 
+    const xyinfo = ref(null)
+
     let x = undefined
 
     let y = undefined
@@ -89,6 +96,8 @@ export default defineComponent({
     const zoom : d3.ZoomBehavior<SVGSVGElement, unknown> = d3.zoom<SVGSVGElement, unknown>()
       .scaleExtent([0.1, 32])
       .on("zoom", zoomed);
+    let xzoom = undefined
+    let yzoom = undefined
 
     const xAxis = (g, x) => g
       .call(d3.axisBottom(x).ticks(null, "~e"))
@@ -143,9 +152,15 @@ export default defineComponent({
               .domain(props.yrange as Array<number>).nice()
               .range([height - margin.bottom, margin.top])
 
+      xzoom = x
+      yzoom = y
+
       svg = d3.select<SVGSVGElement, unknown>(`#svg-content-${plotuuid.value}`)
         .attr("viewBox", `0, 0, ${width}, ${height}`)
         .attr("preserveAspectRatio", "xMinYMin meet")
+        .on('mousemove',(e)=>{
+          xyinfo.value = `x: ${String(xzoom.invert(e.offsetX)).padStart(25, " ")}\ny: ${String(yzoom.invert(e.offsetY)).padStart(25, " ")}`
+        })
         .classed('svg-content',true);      
 
       svg.append("g")
@@ -155,8 +170,7 @@ export default defineComponent({
           .selectAll("g")
           .data([{text:'Selected', color:colors.active, x:0, y:0},
                  {text:'Highlighted', color:colors.highlighted, x:70, y:0},
-                 {text:'Owned',    color:colors.owned,  x:150, y:0},
-                 {text:'Others',   color:colors.other,x:210, y:0}])
+                 {text:'Queried jobs', color:colors.other,x:150, y:0}])
           .join("g")
             .attr("transform", (d,i)=>`translate(${d.x},${d.y})`)
             .call(g=> g.append("text")
@@ -222,19 +236,25 @@ export default defineComponent({
           .call(g=>g
             .append('line')
             .attr("class", 'lineone')
-            .attr("x1", x(0.0001))
-            .attr("x2", x(25))
+            .attr("x1", ()=>{
+              let xy0 = (props.limitlinecurveinverse  as (x:number)=>number)(props.yrange[0])
+              return xy0 > x.range[0] ? x(xy0) : x(props.xrange[0])
+            })
+            .attr("x2", x((props.limitlinecurveinverse  as (x:number)=>number)(props.rpeak as number)))
             .attr("stroke", "#4575b4")
-            .attr("y1", y((props.limitlinecurve as (x:number)=>number)(0.0001)))
-            .attr("y2", y((props.limitlinecurve as (x:number)=>number)(25))))
+            .attr("y1", ()=>{
+              let xy0 = (props.limitlinecurveinverse  as (x:number)=>number)(props.yrange[0])
+              return xy0 > x.range[0] ? y(props.yrange[0]) : y((props.limitlinecurve as (x:number)=>number)(props.xrange[0]))
+            })
+            .attr("y2", y(props.rpeak as number)))
           .call(g=>g
             .append('line')
             .attr("class", 'linetwo')
-            .attr("x1", x(25))
+            .attr("x1", x((props.limitlinecurveinverse as (x:number)=>number)(props.rpeak as number)))
             .attr("x2", width - margin.right)
             .attr("stroke", "#4575b4")
-            .attr("y1", y(3000))
-            .attr("y2", y(3000)))
+            .attr("y1", y(props.rpeak as number))
+            .attr("y2", y(props.rpeak as number)))
 
         indicationareas = svg.append("g")
           .call(g=>g
@@ -245,10 +265,13 @@ export default defineComponent({
               .style("stroke", 'purple')
               .attr("points",function(d) {
                   let str="";
-                  [[margin.left, y(props.yrange[0])],
-                   [margin.left, y(0.012)],
-                   [x(25),y(3000)],
-                   [x(25),y(props.yrange[0])]].forEach((d,i)=>{
+                  let xy0 = (props.limitlinecurveinverse  as (x:number)=>number)(props.yrange[0]);
+                  let xleft = xy0 > x.range[0] ? x(xy0) : x(props.xrange[0]);
+                  let yleft = xy0 > x.range[0] ? y(props.yrange[0]) : y((props.limitlinecurve as (x:number)=>number)(props.xrange[0]));
+                  [[xleft, y(props.yrange[0])], 
+                   [xleft, yleft],
+                   [x((props.limitlinecurveinverse as (x:number)=>number)(props.rpeak as number)), y(props.rpeak as number)],
+                   [x((props.limitlinecurveinverse as (x:number)=>number)(props.rpeak as number)), y(props.yrange[0])]].forEach((d,i)=>{
                     str=str+d[0]+","+d[1]+" ";
                   })
                   return str;
@@ -263,10 +286,10 @@ export default defineComponent({
               .style("stroke-opacity", 0.2)
               .attr("points",function(d) {
                   let str="";
-                  [[x(25), y(3000)],
-                   [x(props.xrange[1]), y(3000)],
-                   [x(props.xrange[1]),y(props.yrange[0])],
-                   [x(25),y(props.yrange[0])]].forEach((d,i)=>{
+                  [[x((props.limitlinecurveinverse as (x:number)=>number)(props.rpeak as number)), y(props.rpeak as number)],
+                   [width - margin.right, y(props.rpeak as number)],
+                   [width - margin.right, y(props.yrange[0])],
+                   [x((props.limitlinecurveinverse as (x:number)=>number)(props.rpeak as number)), y(props.yrange[0])]].forEach((d,i)=>{
                     str=str+d[0]+","+d[1]+" ";
                   })
                   return str;
@@ -286,26 +309,26 @@ export default defineComponent({
       updatePlot(props.scatterData as Array<DataFormat>)
     })
 
-    watch(()=> activeJob.value, colorScatterPoints)
+    watch(()=> activeApplication.value, colorScatterPoints)
 
-    watch(()=> hoverJob.value, colorScatterPoints)
+    watch(()=> hoverApplication.value, colorScatterPoints)
 
     function zoomed({transform}) {
-      const zx = transform.rescaleX(x).interpolate(d3.interpolateRound);
-      const zy = transform.rescaleY(y).interpolate(d3.interpolateRound);
+      xzoom = transform.rescaleX(x).interpolate(d3.interpolateRound);
+      yzoom = transform.rescaleY(y).interpolate(d3.interpolateRound);
       scatterpoints
         .selectAll<SVGCircleElement, DataFormat>('circle')
-        .style("display", (d: DataFormat)=>zy(d.y)>margin.top && zy(d.y)<height-margin.bottom ?
-                                zx(d.x)<width-margin.right && zx(d.x)>margin.left ?
+        .style("display", (d: DataFormat)=>yzoom(d.y)>margin.top && yzoom(d.y)<height-margin.bottom ?
+                                xzoom(d.x)<width-margin.right && xzoom(d.x)>margin.left ?
                                 'inline':'none':'none')
         .attr("transform", transform)
         .attr("r", pointSize/transform.k)
         .attr("stroke-width", 1.5/transform.k);
-      gGrid.call(grid, zx, zy);
-      gxaxis.call(xAxis, zx);
-      gyaxis.call(yAxis, zy);
+      gGrid.call(grid, xzoom, yzoom);
+      gxaxis.call(xAxis, xzoom);
+      gyaxis.call(yAxis, yzoom);
 
-      let [x1,x2,y1,y2] = recalculateLinePoints(zx, zy)
+      let [x1,x2,y1,y2] = recalculateLinePoints()
 
       indicationlines
         .select('.lineone')
@@ -335,11 +358,11 @@ export default defineComponent({
                                 'inline')
           .attr("points",function(d) {
                   let str="";
-                  [[x1, zy.range()[0]],
+                  [[x1, yzoom.range()[0]],
                    [x1, y1],
                    [x2, y2],
-                   [Math.max(zx.range()[0],Math.min(zx(25),zx.range()[1])), y2],
-                   [Math.max(zx.range()[0],Math.min(zx(25),zx.range()[1])), zy.range()[0]]].forEach((d,i)=>{
+                   [Math.max(xzoom.range()[0],Math.min(xzoom((props.limitlinecurveinverse as (x:number)=>number)(props.rpeak as number)),xzoom.range()[1])), y2],
+                   [Math.max(xzoom.range()[0],Math.min(xzoom((props.limitlinecurveinverse as (x:number)=>number)(props.rpeak as number)),xzoom.range()[1])), yzoom.range()[0]]].forEach((d,i)=>{
                     str=str+d[0]+","+d[1]+" ";
                   })
                   return str;
@@ -350,21 +373,33 @@ export default defineComponent({
           .style("display", ()=> y2<height-margin.bottom-1?'inline':'none')
           .attr("points",function(d) {
                   let str="";
-                  [[Math.max(zx.range()[0],Math.min(zx(25),zx.range()[1])), y2],
-                   [zx.range()[1], y2],
-                   [zx.range()[1],zy.range()[0]],
-                   [Math.max(zx.range()[0],Math.min(zx(25),zx.range()[1])),zy.range()[0]]].forEach((d,i)=>{
+                  [[Math.max(xzoom.range()[0],Math.min(xzoom((props.limitlinecurveinverse as (x:number)=>number)(props.rpeak as number)),xzoom.range()[1])), y2],
+                   [xzoom.range()[1], y2],
+                   [xzoom.range()[1],yzoom.range()[0]],
+                   [Math.max(xzoom.range()[0],Math.min(xzoom((props.limitlinecurveinverse as (x:number)=>number)(props.rpeak as number)),xzoom.range()[1])),yzoom.range()[0]]].forEach((d,i)=>{
                     str=str+d[0]+","+d[1]+" ";
                   })
                   return str;
                 })
     }
 
-    function recalculateLinePoints(zx, zy){
-      let x1 = Math.max(margin.left, Math.max(margin.left, zx((props.limitlinecurveinverse as (x:number)=>number)(zy.domain()[0]))))
-      let x2 = Math.max(margin.left, Math.min(zx(Math.min(zx.domain()[1], 25)),Math.min(width-margin.right, zx((props.limitlinecurveinverse as (x:number)=>number)(zy.domain()[1])))))
-      let y1 = Math.max(margin.top, zy((props.limitlinecurve as (x:number)=>number)(Math.max((props.limitlinecurveinverse as (x:number)=>number)(zy.domain()[0]),zx.domain()[0]))))
-      let y2 = Math.max(margin.top, zy(Math.min(3000, (props.limitlinecurve as (x:number)=>number)(zx.domain()[1]))))
+    function recalculateLinePoints(){
+      let xrpeak = xzoom((props.limitlinecurveinverse as (x:number)=>number)(props.rpeak as number))
+      let xydomain0 = xzoom((props.limitlinecurveinverse as (x:number)=>number)(yzoom.domain()[0]))
+      let x1 = Math.max(margin.left, xydomain0)
+      let x2 = Math.max(margin.left, 
+                        Math.min(xzoom(Math.min(xzoom.domain()[1], (props.limitlinecurveinverse as (x:number)=>number)(props.rpeak as number))),
+                                 Math.min(width-margin.right, 
+                                          xzoom((props.limitlinecurveinverse as (x:number)=>number)(yzoom.domain()[1]))
+                                          )
+                                 )
+                        )
+      let y1 = Math.max(margin.top, 
+                        yzoom((props.limitlinecurve as (x:number)=>number)(Math.max((props.limitlinecurveinverse as (x:number)=>number)(yzoom.domain()[0]),
+                                                                                 xzoom.domain()[0]))))
+      let y2 = Math.max(margin.top, 
+                        yzoom(Math.min(props.rpeak as number, 
+                                    (props.limitlinecurve as (x:number)=>number)(xzoom.domain()[1]))))
       return [x1, x2, y1, y2]
     }
 
@@ -375,33 +410,18 @@ export default defineComponent({
 
         scatterpoints
           .selectAll<SVGCircleElement, DataFormat>("circle")
-          .classed("focus",(d: DataFormat)=>d.name==activeJob.value || d.name==hoverJob.value)
-          .attr('stroke', (d: DataFormat,i)=>d.name==activeJob.value ?
-                                             colors.active : d.name==hoverJob.value ? 
-                                             colors.highlighted : d.owned ?
-                                             colors.owned : colors.other)
-          .attr('fill', (d: DataFormat,i)=>d.name==activeJob.value ?
-                                             colors.active : d.name==hoverJob.value ? 
-                                             colors.highlighted : d.owned ?
-                                             colors.owned : colors.other)
-          .attr('stroke-opacity', (d: DataFormat,i)=>d.name==activeJob.value || d.name==hoverJob.value || d.owned ?
+          .classed("focus",(d: DataFormat)=>d.name==activeApplication.value || d.name==hoverApplication.value)
+          .attr('stroke', (d: DataFormat,i)=>d.name==activeApplication.value ?
+                                             colors.active : d.name==hoverApplication.value ? 
+                                             colors.highlighted : colors.other)
+          .attr('fill', (d: DataFormat,i)=>d.name==activeApplication.value ?
+                                             colors.active : d.name==hoverApplication.value ? 
+                                             colors.highlighted : colors.other)
+          .attr('stroke-opacity', (d: DataFormat,i)=>d.name==activeApplication.value || d.name==hoverApplication.value ?
                                              pointOpacity : pointOpacityTransparent)
-          .attr("stroke-width", (d: DataFormat,i)=>d.name==hoverJob.value || d.name==activeJob.value?3.0/transform.k:1.5/transform.k);
-
-        scatterpoints
-          .selectAll<SVGCircleElement, DataFormat>("circle")
-          .filter((d:DataFormat)=>d.owned)
-          .raise()
-
-        scatterpoints
-          .selectAll<SVGCircleElement, DataFormat>("circle")
-          .filter((d:DataFormat)=>d.name==activeJob.value)
-          .raise()
-
-        scatterpoints
-          .selectAll<SVGCircleElement, DataFormat>("circle")
-          .filter((d:DataFormat)=>d.name==hoverJob.value)
-          .raise()
+          .attr("stroke-width", (d: DataFormat,i)=>d.name==hoverApplication.value || d.name==activeApplication.value?3.0/transform.k:1.5/transform.k)
+          .filter((d:DataFormat)=>d.name==activeApplication.value || d.name==hoverApplication.value)
+            .raise()
       }
     }
 
@@ -421,20 +441,18 @@ export default defineComponent({
             .attr("cx", d => x(d.x))
             .attr("cy", d => d.y != 0 ? y(d.y) : y(Number.MIN_VALUE))
             .on("click", (e,d)=>{
-              if(d.owned){
-                store.commit("ear/SET_ACTIVE_JOB", d.name)
-              }
+              store.commit("ear/SET_ACTIVE_APPLICATION", d.name)
             })
             .on("mouseover", (e,d)=>{
               store.commit("ear/SET_TOOLTIP_POS", [e.pageX, e.pageY])
-              store.commit("ear/SET_HOVER_JOB", d.name)
+              store.commit("ear/SET_HOVER_APPLICATION", d.name)
             })
             .on("mousemove", (e)=>{
               store.commit("ear/SET_TOOLTIP_POS", [e.pageX, e.pageY])
             })
             .on("mouseout", ()=>{
               store.commit("ear/SET_TOOLTIP_POS", [Number.MAX_VALUE, Number.MAX_VALUE])
-              store.commit("ear/SET_HOVER_JOB", undefined)
+              store.commit("ear/SET_HOVER_APPLICATION", undefined)
             });
 
         colorScatterPoints()
@@ -452,7 +470,7 @@ export default defineComponent({
         .duration(750).call(zoom.transform, d3.zoomIdentity);
     }
 
-    return { plotRoot, plotuuid, resetView }
+    return { plotRoot, plotuuid, resetView, xyinfo }
   }
 });
 </script>
@@ -468,6 +486,12 @@ export default defineComponent({
     border-radius: 4px;
     border: 1px solid rgba(0,0,0,.125);
     background: rgba(238, 238, 238, 0.7);
+  }
+
+  .xyindicator{
+    top:65px;
+    right:25px;
+    position: absolute;
   }
 
   .img-button:hover {

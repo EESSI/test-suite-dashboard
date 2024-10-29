@@ -33,7 +33,7 @@ export default defineComponent({
 
     const plotRoot = ref(null)
 
-    const margin = ({top: 0, right: 70, bottom: 50, left: 20})    
+    const margin = ({top: 0, right: 80, bottom: 40, left: 20})    
 
     const plotuuid = ref(uuidv4());
 
@@ -70,7 +70,7 @@ export default defineComponent({
         .classed('svg-content',true);
 
       svg.append("g")
-        .attr("transform", `translate(${width-65},5)`)
+        .attr("transform", `translate(${width-65},0)`)
         .classed("plot-text-legend", true)
         .selectAll("g")
         .data(keys)
