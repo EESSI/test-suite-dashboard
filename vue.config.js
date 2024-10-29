@@ -1,5 +1,8 @@
 // vue.config.js
 module.exports = {
+    configureWebpack: {
+        devtool: "cheap-module-source-map",
+      },
     devServer: {
          proxy: {
             '^/reframe-api':{

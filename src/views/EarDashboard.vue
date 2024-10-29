@@ -65,39 +65,47 @@
             <img class="mr-2" alt="SURF logo" src="../assets/surf.svg">
           </div>
 
-          <div class="vh-16 card m-1 p-2 shadow d-flex  align-items-center flex-column flex-shrink-1">
-            <h6>Query application information</h6>
-            <form class="mt-2 w-100" v-on:submit.prevent="submitQuery">
-              <div class="d-flex form-group flex-row mb-1">
-                <label for="username" class="col-form-label mr-1 flex-grow-1 text-truncate">User name</label>
-                <input :disabled="ids.length != 0" v-model="username" type="text" class="form-control w-70" id="username" :placeholder="[ids.length == 0 ? 'Type a username' : 'Remove job ids']">
-              </div>
-              <div class="d-flex form-group flex-row mb-1">
-                <label for="jobids" class="col-form-label mr-1 flex-grow-1">Job ids</label>
-                <input :disabled="username.length != 0" v-model="ids" type="text" class="form-control w-70" id="jobids" :placeholder="[username.length == 0 ? 'Type job ids comma separated (xxxx, xxxx, ...)' : 'Remove username']">
-              </div>
-              <button type="submit" class="btn btn-primary w-100">Submit</button>
-            </form>
+          <div class="p-1 d-flex align-items-center flex-column flex-shrink-1">
+            <div class="card shadow p-2 d-flex align-items-center flex-column w-100 add-y-scroll-only mh-20">
+              <h6>Query application information</h6>
+              <form class="mt-2 w-100" v-on:submit.prevent="submitQuery">
+                <div class="d-flex form-group flex-row mb-1">
+                  <label for="username" class="col-form-label mr-1 flex-grow-1 text-truncate">User name</label>
+                  <input :disabled="ids.length != 0" v-model="username" type="text" class="form-control w-70" id="username" :placeholder="[ids.length == 0 ? 'Type a username' : 'Remove job ids']">
+                </div>
+                <div class="d-flex form-group flex-row mb-1">
+                  <label for="jobids" class="col-form-label mr-1 flex-grow-1">Job ids</label>
+                  <input :disabled="username.length != 0" v-model="ids" type="text" class="form-control w-70" id="jobids" :placeholder="[username.length == 0 ? 'Type job ids comma separated (xxxx, xxxx, ...)' : 'Remove username']">
+                </div>
+                <div class="d-flex form-group flex-row mb-1">
+                  <label for="limit" class="col-form-label mr-1 flex-grow-1">Query limit</label>
+                  <input v-model="queryLimit" type="number" class="form-control w-70" id="queryLimit" :placeholder="'The queried jobs will be limited to this number.'">
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Submit</button>
+              </form>
+            </div>
           </div>
-
-          <div class="card m-1 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1 ">
-            <h6 clas="align-self-start">Application information</h6>
-            <small v-if="activeApplication" class="position-absolute text-right text-corner">Job id: {{ activeApplication.job_id }}, Step id: {{ activeApplication.step_id }}</small>
-            <div v-if="!activeApplication" class="d-flex justify-content-center align-items-center flex-column h-100">
-              <strong v-if="activeApplication"> No application characteristics available for the selected application! </strong>
-              <strong v-else> No application selected! </strong>
-            </div>
-            <div class="d-flex justify-content-between align-items-start flex-column w-100 h-100 add-y-scroll-only" v-if="activeApplicationInformation">
-              <div class="d-flex justify-content-between align-items-start flex-row w-100" 
-                   v-for="(content, attribute) in activeApplicationInformation?activeApplicationInformation:{}" :key="attribute">
-                <div :class="[content.indent ? 'pl-4' : 'pl-0']" class="d-flex col-8 pr-1 justify-content-start">
-                  <div class="text-left text-truncate" :title="attribute"><b>{{ attribute }}</b></div>
-                </div>
-                <div class="d-flex col-4 px-0 justify-content-start">
-                  <div class="text-left text-truncate" :title="content.text">{{ content.text }}</div>
+          <div class="p-1 d-flex justify-content-start align-items-center flex-column flex-grow-1">
+            <div class="card  shadow p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1 w-100">
+              <h6 clas="align-self-start">Application information</h6>
+              <small v-if="activeApplication" class="position-absolute text-right text-corner">Job id: {{ activeApplication.job_id }}, Step id: {{ activeApplication.step_id }}</small>
+              <div v-if="!activeApplication" class="d-flex justify-content-center align-items-center flex-column h-100">
+                <strong v-if="activeApplication"> No application characteristics available for the selected application! </strong>
+                <strong v-else> No application selected! </strong>
+              </div>
+              <div class="d-flex justify-content-between align-items-start flex-column w-100 h-100 add-y-scroll-only" v-if="activeApplicationInformation">
+                <div class="d-flex justify-content-between align-items-start flex-row w-100" 
+                    v-for="(content, attribute) in activeApplicationInformation?activeApplicationInformation:{}" :key="attribute">
+                  <div :class="[content.indent ? 'pl-4' : 'pl-0']" class="d-flex col-8 pr-1 justify-content-start">
+                    <div class="text-left text-truncate" :title="attribute"><b>{{ attribute }}</b></div>
+                  </div>
+                  <div class="d-flex col-4 px-0 justify-content-start">
+                    <div class="text-left text-truncate" :title="content.text">{{ content.text }}</div>
                 </div>
               </div>
             </div>
+          </div>
+          
         </div>
       </div>
     </div>
@@ -142,6 +150,7 @@ import { useStore } from 'vuex'
 import { ApplicationInfo } from '../store/modules/EarModule'
 import numeral from 'numeral'
 import { useRoute } from 'vue-router'
+import { timeFormat } from "d3";
 
 const BACKEND_URL = `${process.env.VUE_APP_EAR_BACKEND_URL}`;
 
@@ -259,13 +268,7 @@ const userFaceValueUnitMapping = {
     indent:false
   },  
   start_time: {
-    name: 'Start time (Unix s)',                
-    factor:1, 
-    exceptionMapping:{value:undefined, replacement:'undefined'}, 
-    indent:false
-  },
-  time: {
-    name: 'Time (s)',                
+    name: 'Time',                
     factor:1, 
     exceptionMapping:{value:undefined, replacement:'undefined'}, 
     indent:false
@@ -295,6 +298,7 @@ export default defineComponent({
 
     const ids = ref("");
     const username = ref("");
+    const queryLimit = ref(100);
 
     const backendurl = ref(BACKEND_URL);
 
@@ -342,7 +346,8 @@ export default defineComponent({
         })
         .filter(bde=>bde.value)
         .sort((a:any,b:any)=>{
-          return a.time - b.time;
+          return a.label < b.label ? -1 : 
+                 a.label > b.label ? 1 : 0;
         })
       }
       return bd;
@@ -392,10 +397,10 @@ export default defineComponent({
     function submitQuery(){
       let idsArr : string[] = ids.value.split(',')
       if(username.value.length != 0){
-        store.dispatch('ear/get_applicationData', {'queryData':{'user':username.value, 'get_gpu': true}})
+        store.dispatch('ear/get_applicationData', {'queryData':{'user':username.value, 'queryLimit':queryLimit.value, 'get_gpu': true}})
       }
       else{
-        store.dispatch('ear/get_applicationData', {'queryData':{'ids':idsArr, 'get_gpu': true}})
+        store.dispatch('ear/get_applicationData', {'queryData':{'ids':idsArr, 'queryLimit':queryLimit.value, 'get_gpu': true}})
       }
     }
 
@@ -426,9 +431,10 @@ export default defineComponent({
 
         Object.entries(userFaceValueUnitMapping).forEach(([key, mapping])=>{
           if(appd && appd[key] != null){
-            formattedApplicationData[mapping.name] = {'text': appd[key] == mapping.exceptionMapping.value ? 
-                                         mapping.exceptionMapping.replacement : typeof appd[key] == 'number' ? 
-                                         numeral(appd[key]/mapping.factor).format('0.[000]') : appd[key],
+            formattedApplicationData[mapping.name] = {'text': appd[key] == mapping.exceptionMapping.value ? mapping.exceptionMapping.replacement : 
+                                         key == 'start_time' ? timeFormat("%Y-%m-%d %H:%M:%S")(new Date(Number(appd[key])*1000)) :
+                                         typeof appd[key] == 'number' ? numeral(appd[key]/mapping.factor).format('0.[000]') :
+                                         appd[key],
                                  'indent': mapping.indent}
 
           }
@@ -454,6 +460,7 @@ export default defineComponent({
         submitQuery,
         ids,
         username,
+        queryLimit,
         graphData,
         barData,
         activeApplication,
@@ -514,7 +521,7 @@ export default defineComponent({
 }
 
 .plot-text-tick {
-  font-size:0.6rem!important;
+  font-size:0.8rem!important;
 }
 
 .plot-text-legend {
@@ -548,6 +555,10 @@ export default defineComponent({
 .vh-16 {
   height: 16vh !important;
   max-height: 16vh !important;
+}
+
+.mh-20 {
+  max-height: 20vh !important;
 }
 
 .vh-34 {

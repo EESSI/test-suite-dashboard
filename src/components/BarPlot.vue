@@ -11,11 +11,12 @@ import { defineProps, defineEmits, onMounted, watch, computed, withDefaults, ref
 import * as d3 from "d3";
 import { v4 as uuidv4 } from 'uuid';
 import colors from '@/utils/colors'
+import { timeFormat } from "d3";
 
 interface DataFormat {
   name:string, 
   value:number,
-  label: any
+  label: number | string | Date
 }
 
 interface Props {
@@ -36,7 +37,7 @@ const props = withDefaults(defineProps<Props>(),{
 
 const emit = defineEmits<{
   (e: 'onActive', value: string | number): void
-  (e: 'onHover', event: Event, value: string | number): void,
+  (e: 'onHover', value: string | number): void,
   (e: 'onMove', event: Event): void,
 }>()
 
@@ -45,7 +46,7 @@ let height = 450
 
 const plotRoot = ref(null)
 
-const margin = ({top: 30, right: 100, bottom: 30, left: 60})    
+const margin = ({top: 30, right: 100, bottom: 90, left: 80})    
 
 const plotuuid = ref(uuidv4());
 
@@ -55,13 +56,14 @@ let y = undefined
 
 const xAxis = g => g
   .attr("transform", `translate(0,${height - margin.bottom})`)
-  .call(d3.axisBottom(x).tickFormat((domainValue: any, index: number) => {
-    return x.step < 9 ? '' : props.barData[index].label;
+  .call(d3.axisBottom(x).tickFormat((_, index: number) => {
+    let label = props.barData[index].label
+    return x.step < 9 ? '' : label instanceof Date ? timeFormat("%Y-%m-%d %H:%M:%S")(label) : String(label);
   }).tickSizeOuter(0))
   .call(g => g.append("text")  
       .classed("plot-text-label", true)        
-      .attr("x", width)
-      .attr("y", margin.top)
+      .attr("x", (margin.right+width)-margin.left)
+      .attr("y", 0)
       .attr("fill", "currentColor")
       .attr("text-anchor", "end")
       .text(`${props.xlabel} →`))
@@ -146,7 +148,7 @@ onMounted(() => {
   updatePlot(props.barData as Array<DataFormat>)
 })
 
-watch(()=> props.activeValue?.value, (activeValue)=>{
+watch(()=> props.activeValue, (activeValue)=>{
   let bd = props.barData as Array<DataFormat>
   if(bd.length != 0){
     bars
@@ -154,20 +156,22 @@ watch(()=> props.activeValue?.value, (activeValue)=>{
       .attr('fill', (d: DataFormat,i)=>d.name==activeValue?colors.active:colors.owned);
 
     svg.selectAll('.xaxis .tick')
-      .classed('font-weight-bold text-danger plot-text-tick', (d,i)=>props.barData[i].name==activeValue);          
+      .style('color', (d,i)=>props.barData[i].name==activeValue?colors.active:colors.other)
+      .classed('font-weight-bold plot-text-tick', (d,i)=>props.barData[i].name==activeValue);
 
   }
 })
 
-watch(()=> props.hoverValue?.value, (hoverValue)=>{
+watch(()=> props.hoverValue, (hoverValue)=>{
   let bd = props.barData as Array<DataFormat>
   if(bd.length != 0){
     bars
       .selectAll<SVGRectElement, DataFormat>("rect")
-      .attr('fill', (d: DataFormat,i)=>d.name==props.activeValue?.value ? colors.active : d.name==hoverValue ? colors.highlighted : colors.owned);
+      .attr('fill', (d: DataFormat,i)=>d.name==props.activeValue ? colors.active : d.name==hoverValue ? colors.highlighted : colors.owned);
 
     svg.selectAll('.xaxis .tick')
-      .classed('font-weight-bold text-warning plot-text-tick', (d,i)=>props.barData[i].name==hoverValue);          
+      .style('color', (d,i)=>props.barData[i].name==props.activeValue ? colors.active : props.barData[i].name==hoverValue ? colors.highlighted : colors.other)
+      .classed('font-weight-bold plot-text-tick', (d,i)=>props.barData[i].name==hoverValue || props.barData[i].name==props.activeValue);          
 
   }
 })
@@ -179,7 +183,7 @@ function updatePlot(bd : Array<DataFormat>){
   svg.selectAll('.axes').remove()
 
   x.domain(d3.range(bd.length))
-  y.domain([0,d3.max(bd.map(d=>d.value))]).nice()
+  y.domain([0,Math.min(d3.max(bd.map(d=>d.value)), 4)]).nice()
 
   bars
     .selectAll("rect")
@@ -194,15 +198,13 @@ function updatePlot(bd : Array<DataFormat>){
       .style('cursor', "pointer")
       .on("click", (e,d)=>{emit('onActive',d.name)})
       .on("mouseover", (e,d)=>{
-        emit('onHover', e, d.name)
+        emit('onHover', d.name)
       })
       .on("mousemove", (e)=>{
-        // 
+        emit("onMove", e)
       })
       .on("mouseout", (e)=>{
-        emit('onHover', e, undefined)
-        // store.commit("ear/SET_TOOLTIP_POS", [Number.MAX_VALUE, Number.MAX_VALUE])
-        // store.commit("ear/SET_HOVER_APPLICATION", undefined)
+        emit('onHover', undefined)
       });
 
   svg.append("g")   
@@ -213,7 +215,7 @@ function updatePlot(bd : Array<DataFormat>){
         .style("text-anchor", "end")
         .attr("dx", "-1em")
         .attr("dy", "-0.2em")
-        .attr("transform", "rotate(-20)")
+        .attr("transform", "rotate(-45)")
 
   svg.append("g")
     .classed('axes',true)

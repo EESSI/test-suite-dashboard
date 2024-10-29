@@ -1,1 +1,1 @@
-export default {active: '#d73027', highlighted:'steelblue', owned:'#1a9850', other:'silver', erroneous: "#F0A251"}
+export default {active: '#d73027', highlighted:'steelblue', owned:'#1a9850', other:'grey', erroneous: "#F0A251"}

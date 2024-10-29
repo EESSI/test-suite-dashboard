@@ -2,7 +2,7 @@
   <div class="d-flex justify-content-center align-items-center flex-column w-100 h-100">
     <div ref="plotRoot" class="d-flex position-relative justify-content-center align-items-center flex-column w-100 h-100">
       <img src="@/assets/home.png" class="img-button" @click="resetView"/>
-      <div class="xyindicator"><pre>{{xyinfo}}</pre></div>
+      <!-- <div class="xyindicator"><pre>{{xyinfo}}</pre></div> -->
       <svg :id="`svg-content-${plotuuid}`"></svg>
     </div>
   </div>
