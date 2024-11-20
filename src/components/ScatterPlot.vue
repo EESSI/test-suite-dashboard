@@ -14,6 +14,7 @@ import { useStore } from 'vuex'
 import * as d3 from "d3";
 import { v4 as uuidv4 } from 'uuid';
 import colors from '@/utils/colors'
+import { SYSTEMROOFLINEINFORMATION, SYSTEMPARTTIONS } from '@/utils/systemInfo';
 
 interface DataFormat {
   name:string, 
@@ -44,10 +45,6 @@ export default defineComponent({
     xrange: {
       type: Array,
       default: ()=>[0,1] as Array<number>
-    },
-    limitline: {
-      type: Boolean,
-      default: false,
     },
     limitlinecurve: {
       type: Function as PropType<(number)=>number>,
@@ -91,10 +88,14 @@ export default defineComponent({
 
     let y = undefined
 
+    let rooflineScales = {}
+
+    let rooflineLabelOffset = [25,-5]
+
     const pointSize =4
 
     const zoom : d3.ZoomBehavior<SVGSVGElement, unknown> = d3.zoom<SVGSVGElement, unknown>()
-      .scaleExtent([0.1, 32])
+      .scaleExtent([0.5, 32])
       .on("zoom", zoomed);
     let xzoom = undefined
     let yzoom = undefined
@@ -136,7 +137,7 @@ export default defineComponent({
     let svg : d3.Selection<SVGSVGElement, unknown, HTMLElement, unknown> = undefined;
     let scatterpoints : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
     let indicationlines : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
-    let indicationareas : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
+    // let indicationareas : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
     let gGrid : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
     let gxaxis : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
     let gyaxis : d3.Selection<SVGGElement, any, HTMLElement, unknown> = undefined;
@@ -152,6 +153,8 @@ export default defineComponent({
               .domain(props.yrange as Array<number>).nice()
               .range([height - margin.bottom, margin.top])
 
+      zoom.translateExtent([[x(1e-15), y(1e8)],[x(1e10), y(1e-10)]])
+
       xzoom = x
       yzoom = y
 
@@ -163,14 +166,15 @@ export default defineComponent({
         })
         .classed('svg-content',true);      
 
+      // Legend
       svg.append("g")
         .attr("transform", `translate(${margin.left+15},${margin.top+10})`)
         .classed("plot-text-legend", true)
         .call(g=>g.append('g')
           .selectAll("g")
-          .data([{text:'Selected', color:colors.active, x:0, y:0},
-                 {text:'Highlighted', color:colors.highlighted, x:70, y:0},
-                 {text:'Queried jobs', color:colors.other,x:150, y:0}])
+          .data([{text:'Selected', color:colors.active, x:0, y:0, width:3.0},
+                 {text:'Highlighted', color:colors.highlighted, x:70, y:0, width:3.0},
+                 {text:'Queried jobs', color:colors.other,x:150, y:0, width:1.5}])
           .join("g")
             .attr("transform", (d,i)=>`translate(${d.x},${d.y})`)
             .call(g=> g.append("text")
@@ -180,33 +184,16 @@ export default defineComponent({
               .text(d=>d.text))
             .call(g=> g.append("circle")
               .attr("r", pointSize)
-              .attr("stroke-width", 1.5)
+              .attr("stroke-width", (d:any):any => d.width)
               .attr("cy", 5.5)
               .attr("stroke",(d:any):any => d.color)
               .attr("fill", "none")))
-        .call(g=>g.append('g')
-          .selectAll("g")
-          .data([{text:'Memory bound', color:'purple', x:-7.5, y:20},
-                 {text:'Compute bound', color:'blue', x:110, y:20}])
-          .join("g")
-            .attr("transform", (d,i)=>`translate(${d.x},${d.y})`)
-            .call(g=> g.append("text")
-              .attr("transform", "translate(20,2)")
-              .attr("dominant-baseline", "hanging")
-              .attr("fill", "currentColor")
-              .text(d=>d.text))
-            .call(g=> g.append("rect")
-              .attr("height", 15)
-              .attr("width", 15)  
-              .attr("stroke-width", 1)
-              .attr("fill-opacity", 0.1)
-              .attr("stroke-opacity", 0.2)
-              .attr("stroke",(d:any):any => d.color)
-              .attr("fill", (d:any):any => d.color)))
 
+      // Grid of the graph
       gGrid = svg.append("g")
         .call(grid, x, y);
 
+      // Xaxis with label
       gxaxis = svg.append("g")
             .attr("transform", `translate(0,${height - margin.bottom})`)
             .call(g => g.append("text")
@@ -218,6 +205,7 @@ export default defineComponent({
               .text(`${props.xlabel} →`))
             .call(xAxis, x);
 
+      // Yaxis with label
       gyaxis = svg.append("g")
             .attr("transform", `translate(${margin.left},0)`)
             .call(g => g.append("text")
@@ -230,73 +218,72 @@ export default defineComponent({
               .text(`↑ ${props.ylabel}`))
             .call(yAxis, y);
 
-      if(props.limitline){
+      indicationlines = svg.append("g")
 
-        indicationlines = svg.append("g")
+      Object.keys(SYSTEMROOFLINEINFORMATION).forEach((system)=>{
+
+        adjustRooflineScale(system,undefined,true) // set roofline to single precision
+
+        let systemSpecificLines = indicationlines.append('g')
+                                    .attr("id", `${system}-lines`)
+
+        systemSpecificLines
           .call(g=>g
             .append('line')
-            .attr("class", 'lineone')
-            .attr("x1", ()=>{
-              let xy0 = (props.limitlinecurveinverse  as (x:number)=>number)(props.yrange[0])
-              return xy0 > x.range[0] ? x(xy0) : x(props.xrange[0])
-            })
-            .attr("x2", x((props.limitlinecurveinverse  as (x:number)=>number)(props.rpeak as number)))
-            .attr("stroke", "#4575b4")
-            .attr("y1", ()=>{
-              let xy0 = (props.limitlinecurveinverse  as (x:number)=>number)(props.yrange[0])
-              return xy0 > x.range[0] ? y(props.yrange[0]) : y((props.limitlinecurve as (x:number)=>number)(props.xrange[0]))
-            })
-            .attr("y2", y(props.rpeak as number)))
+            .attr("id", `memLine`)
+            .attr("x1", x.range()[0])
+            .attr("x2", x(rooflineScales[system].invert(rooflineScales[system].range()[1])))
+            .attr("stroke", "lightgray")
+            .attr("y1", y(rooflineScales[system](x.domain()[0])))
+            .attr("y2", y(rooflineScales[system].range()[1]))
+          )     
           .call(g=>g
             .append('line')
-            .attr("class", 'linetwo')
-            .attr("x1", x((props.limitlinecurveinverse as (x:number)=>number)(props.rpeak as number)))
-            .attr("x2", width - margin.right)
-            .attr("stroke", "#4575b4")
-            .attr("y1", y(props.rpeak as number))
-            .attr("y2", y(props.rpeak as number)))
+            .attr("id", `SPCPULine`)
+            .attr("x1", x(rooflineScales[system].invert(rooflineScales[system].range()[1])))
+            .attr("x2", x.range()[1])
+            .attr("stroke", "lightgray")
+            .attr("y1", y(rooflineScales[system].range()[1]))
+            .attr("y2", y(rooflineScales[system].range()[1]))
+          )
 
-        indicationareas = svg.append("g")
+        systemSpecificLines
           .call(g=>g
-            .append('polygon')
-              .attr('class', "memboundarea")
-              .style("stroke-width", "1px")
-              .style("stroke-opacity", 0.2)
-              .style("stroke", 'purple')
-              .attr("points",function(d) {
-                  let str="";
-                  let xy0 = (props.limitlinecurveinverse  as (x:number)=>number)(props.yrange[0]);
-                  let xleft = xy0 > x.range[0] ? x(xy0) : x(props.xrange[0]);
-                  let yleft = xy0 > x.range[0] ? y(props.yrange[0]) : y((props.limitlinecurve as (x:number)=>number)(props.xrange[0]));
-                  [[xleft, y(props.yrange[0])], 
-                   [xleft, yleft],
-                   [x((props.limitlinecurveinverse as (x:number)=>number)(props.rpeak as number)), y(props.rpeak as number)],
-                   [x((props.limitlinecurveinverse as (x:number)=>number)(props.rpeak as number)), y(props.yrange[0])]].forEach((d,i)=>{
-                    str=str+d[0]+","+d[1]+" ";
-                  })
-                  return str;
-                })
-              .style("fill", "purple")
-              .style("fill-opacity", 0.1))
+            .append('text')
+            .attr("id", `lineLabelSP`)
+            .attr("x", width-margin.right)
+            .attr("text-anchor", "end")
+            .attr("fill", "lightgray")
+            .attr("y", y(rooflineScales[system].range()[1]) + rooflineLabelOffset[1])
+            .text(`${system} SP`)
+          ) 
+
+
+        adjustRooflineScale(system) // set roofline to double precision
+
+        systemSpecificLines
           .call(g=>g
-            .append('polygon')
-              .attr('class', "cpuboundarea")
-              .style("stroke-width", "1px")
-              .style("stroke", "blue")
-              .style("stroke-opacity", 0.2)
-              .attr("points",function(d) {
-                  let str="";
-                  [[x((props.limitlinecurveinverse as (x:number)=>number)(props.rpeak as number)), y(props.rpeak as number)],
-                   [width - margin.right, y(props.rpeak as number)],
-                   [width - margin.right, y(props.yrange[0])],
-                   [x((props.limitlinecurveinverse as (x:number)=>number)(props.rpeak as number)), y(props.yrange[0])]].forEach((d,i)=>{
-                    str=str+d[0]+","+d[1]+" ";
-                  })
-                  return str;
-                })
-              .style("fill", "blue")
-              .style("fill-opacity", 0.1))
-      }
+            .append('line')
+            .attr("id", `DPCPULine`)
+            .attr("x1", x(rooflineScales[system].invert(rooflineScales[system].range()[1])))
+            .attr("x2", x.range()[1])
+            .attr("stroke", "lightgray")
+            .attr("y1", y(rooflineScales[system].range()[1]))
+            .attr("y2", y(rooflineScales[system].range()[1]))
+          )
+
+        systemSpecificLines
+          .call(g=>g
+            .append('text')
+            .style('display', 'none')
+            .attr("id", `lineLabelDP`)
+            .attr("x", width-margin.right)
+            .attr("text-anchor", "end")
+            .attr("fill", "lightgray")
+            .attr("y", y(rooflineScales[system].range()[1])+ rooflineLabelOffset[1])
+            .text(`${system} DP`)
+          ) 
+      })
 
       scatterpoints = svg.append("g")
         .attr("stroke", colors.other)
@@ -309,9 +296,31 @@ export default defineComponent({
       updatePlot(props.scatterData as Array<DataFormat>)
     })
 
-    watch(()=> activeApplication.value, colorScatterPoints)
+    watch(()=> activeApplication.value, ()=>{updateRooflines();colorScatterPoints()})
 
-    watch(()=> hoverApplication.value, colorScatterPoints)
+    watch(()=> hoverApplication.value, ()=>{colorScatterPoints()})
+
+    // Adjustment of the roofline scales based on the nr of cores
+    function adjustRooflineScale(system, nrOfCores=undefined, singlePrecision=false){
+      if(!nrOfCores){ //default to full node when nrOfCores not given
+        nrOfCores = SYSTEMROOFLINEINFORMATION[system].nrOfCores
+      }
+
+      let DPRPeakSingleCore = SYSTEMROOFLINEINFORMATION[system].DPRPeakSingleCore
+      let DRAMBandWidth = SYSTEMROOFLINEINFORMATION[system].DRAMBandWidth
+
+      let y1 = (1./(nrOfCores*1000000000000.0))*DPRPeakSingleCore*nrOfCores*(singlePrecision?2:1)
+      let y2 = DPRPeakSingleCore*nrOfCores*(singlePrecision?2:1)
+
+      let x1 = y1/DRAMBandWidth
+      let x2 = y2/DRAMBandWidth
+
+      if(!rooflineScales[system]){
+        rooflineScales[system] = d3.scaleLinear()
+      }
+
+      rooflineScales[system].domain([x1,x2]).range([y1,y2])
+    }
 
     function zoomed({transform}) {
       xzoom = transform.rescaleX(x).interpolate(d3.interpolateRound);
@@ -328,78 +337,39 @@ export default defineComponent({
       gxaxis.call(xAxis, xzoom);
       gyaxis.call(yAxis, yzoom);
 
-      let [x1,x2,y1,y2] = recalculateLinePoints()
-
-      indicationlines
-        .select('.lineone')
-          .style("display", ()=>y1>margin.top+1? 
-                                y2<height-margin.bottom-1?
-                                x1<width-margin.right?
-                                x2>margin.left?'inline':'none':'none':'none':'none')
-          .attr("x1", x1)
-          .attr("x2", x2)
-          .attr("y1", y1) 
-          .attr("y2", y2)
-
-      indicationlines
-        .select('.linetwo')
-          .style("display", ()=>y2>margin.top+1?
-                                y2<height-margin.bottom-1?'inline':'none':'none')
-          .attr("x1", x2)
-          .attr("y1", y2)
-          .attr("y2", y2)
-
-      indicationareas
-        .selectAll('.memboundarea')
-          .style("display", ()=>
-                                x1>width - margin.right -1&&x2>width - margin.right -1? 'none':
-                                x1<margin.left+1&&x2<margin.left+1 && y1>height-margin.bottom-1? 'none':
-                                y2>height-margin.bottom-1? 'none':
-                                'inline')
-          .attr("points",function(d) {
-                  let str="";
-                  [[x1, yzoom.range()[0]],
-                   [x1, y1],
-                   [x2, y2],
-                   [Math.max(xzoom.range()[0],Math.min(xzoom((props.limitlinecurveinverse as (x:number)=>number)(props.rpeak as number)),xzoom.range()[1])), y2],
-                   [Math.max(xzoom.range()[0],Math.min(xzoom((props.limitlinecurveinverse as (x:number)=>number)(props.rpeak as number)),xzoom.range()[1])), yzoom.range()[0]]].forEach((d,i)=>{
-                    str=str+d[0]+","+d[1]+" ";
-                  })
-                  return str;
-                })
-
-      indicationareas
-        .selectAll('.cpuboundarea')
-          .style("display", ()=> y2<height-margin.bottom-1?'inline':'none')
-          .attr("points",function(d) {
-                  let str="";
-                  [[Math.max(xzoom.range()[0],Math.min(xzoom((props.limitlinecurveinverse as (x:number)=>number)(props.rpeak as number)),xzoom.range()[1])), y2],
-                   [xzoom.range()[1], y2],
-                   [xzoom.range()[1],yzoom.range()[0]],
-                   [Math.max(xzoom.range()[0],Math.min(xzoom((props.limitlinecurveinverse as (x:number)=>number)(props.rpeak as number)),xzoom.range()[1])),yzoom.range()[0]]].forEach((d,i)=>{
-                    str=str+d[0]+","+d[1]+" ";
-                  })
-                  return str;
-                })
+      updateRooflines()
     }
 
-    function recalculateLinePoints(){
-      let xrpeak = xzoom((props.limitlinecurveinverse as (x:number)=>number)(props.rpeak as number))
-      let xydomain0 = xzoom((props.limitlinecurveinverse as (x:number)=>number)(yzoom.domain()[0]))
-      let x1 = Math.max(margin.left, xydomain0)
-      let x2 = Math.max(margin.left, 
-                        Math.min(xzoom(Math.min(xzoom.domain()[1], (props.limitlinecurveinverse as (x:number)=>number)(props.rpeak as number))),
-                                 Math.min(width-margin.right, 
-                                          xzoom((props.limitlinecurveinverse as (x:number)=>number)(yzoom.domain()[1]))
-                                          )
-                                 )
+    function recalculateLinePoints(system){
+      /*
+        Calculate the roofline points like this
+        (x2,y2) _ _ _ (x3,y3) <-- these are always xMax and y3=y2
+          /
+         /
+      (x1,y1)   
+      */
+      let xOnYdomain0 = xzoom(rooflineScales[system].invert(yzoom.domain()[0]))
+      let xMemDomainEnd = xzoom(rooflineScales[system].domain()[1])
+      let xMin = x.range()[0]
+      let xMax = x.range()[1]
+      let xOnYdomain1 = xzoom(rooflineScales[system].invert(yzoom.domain()[1]))
+
+      let x1 = Math.max(xMin, xOnYdomain0)
+
+      let x2 = Math.max(xMin, 
+                        Math.min(xMax,
+                          Math.min(xOnYdomain1, xMemDomainEnd)
                         )
-      let y1 = Math.max(margin.top, 
-                        yzoom((props.limitlinecurve as (x:number)=>number)(Math.max((props.limitlinecurveinverse as (x:number)=>number)(yzoom.domain()[0]),
-                                                                                 xzoom.domain()[0]))))
-      let y2 = Math.max(margin.top, 
-                        yzoom(Math.min(props.rpeak as number, 
-                                    (props.limitlinecurve as (x:number)=>number)(xzoom.domain()[1]))))
+    )
+
+      let yOnXdomain0 = yzoom(rooflineScales[system](xzoom.domain()[0]))
+      let yOnXdomain1 = yzoom(rooflineScales[system](xzoom.domain()[1]))
+      let yMin = y.range()[1]
+      let yMax = y.range()[0]
+      let yOnRpeak = yzoom(rooflineScales[system].range()[1])
+
+      let y1 = Math.max(yMin, Math.min(yMax, Number.isNaN(yOnXdomain0) ? Number.MAX_VALUE : yOnXdomain0))  
+      let y2 = Math.max(yMin, Math.max(yOnXdomain1,yOnRpeak))
       return [x1, x2, y1, y2]
     }
 
@@ -423,6 +393,89 @@ export default defineComponent({
           .filter((d:DataFormat)=>d.name==activeApplication.value || d.name==hoverApplication.value)
             .raise()
       }
+    }
+
+    function updateRooflines(){
+      let appInfo = store.state.ear.applicationData.find((a)=>a.sig_id == activeApplication.value) 
+      let partition = undefined
+      let node_nr = undefined
+      let architecture = undefined
+      if(appInfo){
+        partition = appInfo.node_ids[0].slice(0,3)
+        node_nr = appInfo.node_ids[0].slice(3)
+        architecture = Object.keys(SYSTEMPARTTIONS[partition]).find((arch)=>node_nr > SYSTEMPARTTIONS[partition][arch][0] && node_nr < SYSTEMPARTTIONS[partition][arch][1])
+      }
+      
+      Object.keys(SYSTEMROOFLINEINFORMATION).forEach((system)=>{
+        adjustRooflineScale(system,undefined,true)
+        let [x1,x2,y1,y2] = recalculateLinePoints(system)
+        let sameArchitecture = architecture == system;
+        let visible = architecture == undefined ? true : sameArchitecture ? true : false;
+        
+        let systemSpecificLines = indicationlines.select(`#${system}-lines`)
+
+        systemSpecificLines
+          .select(`#memLine`)
+            .style("display", ()=>y1>margin.top+1 && 
+                                  y2<height-margin.bottom-1 &&
+                                  x1<width-margin.right &&
+                                  x2>margin.left ? 'inline':'none')
+            .attr("stroke", ()=>sameArchitecture? "gray" :"lightgray")
+            .attr("stroke-width", ()=>sameArchitecture? 2 :1)
+            .attr("stroke-opacity", ()=>sameArchitecture? 1 :0.3)
+            .attr("x1", x1)
+            .attr("x2", x2)
+            .attr("y1", y1)
+            .attr("y2", y2)
+
+        systemSpecificLines
+          .select(`#SPCPULine`)
+            .style("display", ()=>y2>margin.top+1 &&
+                                  y2<height-margin.bottom-1?'inline':'none')
+            .attr("stroke", ()=>sameArchitecture? "gray" :"lightgray")
+            .attr("stroke-width", ()=>sameArchitecture? 2 :1)
+            .attr("stroke-opacity", ()=>sameArchitecture? 1 :0.3)
+            .attr("x1", x2)
+            .attr("y1", y2)
+            .attr("y2", y2)
+
+        systemSpecificLines
+          .select(`#lineLabelSP`)
+            .style('display', ()=>sameArchitecture?'inline':'none')
+            .attr("y", y2 + rooflineLabelOffset[1])
+            .attr("fill", ()=>sameArchitecture? "darkgray" :"lightgray")
+            .attr("stroke-opacity", ()=>sameArchitecture? 1 :0.3)
+
+        if(appInfo){
+          adjustRooflineScale(system)
+          let coords = recalculateLinePoints(system)
+          x2 = coords[1]
+          y2 = coords[3]
+        }
+        
+
+        systemSpecificLines
+          .select(`#DPCPULine`)
+            .style("display", ()=>y2>margin.top+1 &&
+                                  y2<height-margin.bottom-1 ?'inline':'none')
+            .attr("stroke", ()=>sameArchitecture? "gray" :"lightgray")
+            .attr("stroke-width", ()=>sameArchitecture? 2 :1)
+            .attr("stroke-opacity", ()=>sameArchitecture? 1 :0.3)
+            .attr("x1", x2)
+            .attr("y1", y2)
+            .attr("y2", y2)
+
+        systemSpecificLines
+          .select(`#lineLabelDP`)
+            .style('display', ()=>sameArchitecture?'inline':'none')
+            .attr("y", y2 + rooflineLabelOffset[1])
+            .attr("fill", ()=>sameArchitecture? "darkgray" :"lightgray")
+            .attr("stroke-opacity", ()=>sameArchitecture? 1 :0.3)
+
+        if(sameArchitecture){
+          systemSpecificLines.raise()
+        }
+      })
     }
 
     watch(()=> props.scatterData as Array<DataFormat>, updatePlot)

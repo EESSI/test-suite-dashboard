@@ -39,9 +39,12 @@ export default defineComponent({
 
     const keys = ['cpu', 'gpu', 'ram', 'other']
 
+    const colors = d3.schemeCategory10.slice(1)
+    colors.splice(1,2)
+
     const color = d3.scaleOrdinal()
           .domain(keys)
-          .range(d3.schemeAccent)
+          .range(colors)
           .unknown("#ccc")
 
     let x = undefined
@@ -80,7 +83,7 @@ export default defineComponent({
             .attr("transform", "translate(17,3)")
             .attr("dominant-baseline", "hanging")
             .attr("fill", "currentColor")
-            .text(d=>d))
+            .text(d=>d != 'other'?d.toUpperCase():d))
           .call(g=> g.append("rect")
             .attr("height", 15)
             .attr("width", 15)

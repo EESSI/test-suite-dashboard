@@ -16,6 +16,7 @@ import { timeFormat } from "d3";
 interface DataFormat {
   name:string, 
   value:number,
+  type:string,
   label: number | string | Date
 }
 
@@ -102,7 +103,7 @@ onMounted(() => {
     .classed('svg-content',true);
 
   svg.append("g")
-    .attr("transform", `translate(${width-100},5)`)
+    .attr("transform", `translate(${width-120},5)`)
     .classed("plot-text-legend", true)
     .call(g => g.append("text")
       .attr("text-anchor", "end")
@@ -126,13 +127,24 @@ onMounted(() => {
         .attr("transform", "translate(17,3)")
         .attr("dominant-baseline", "hanging")
         .attr("fill", "currentColor")
-        .text("Un-selected"))
+        .text("CPU"))
       .call(g=> g.append("rect")
         .attr("height", 15)
         .attr("width", 15)
-        .attr("fill",colors.owned)))
+        .attr("fill",colors.CPU)))
     .call(g => g.append("g")
       .attr("transform", "translate(5,34)")
+      .call(g=> g.append("text")
+        .attr("transform", "translate(17,3)")
+        .attr("dominant-baseline", "hanging")
+        .attr("fill", "currentColor")
+        .text("GPU"))
+      .call(g=> g.append("rect")
+        .attr("height", 15)
+        .attr("width", 15)
+        .attr("fill",colors.GPU)))
+    .call(g => g.append("g")
+      .attr("transform", "translate(5,51)")
       .call(g=> g.append("text")
         .attr("transform", "translate(17,3)")
         .attr("dominant-baseline", "hanging")
@@ -153,10 +165,10 @@ watch(()=> props.activeValue, (activeValue)=>{
   if(bd.length != 0){
     bars
       .selectAll<SVGRectElement, DataFormat>("rect")
-      .attr('fill', (d: DataFormat,i)=>d.name==activeValue?colors.active:colors.owned);
+      .attr('fill', (d: DataFormat,i)=>selectColor(d,props.activeValue,props.hoverValue));
 
     svg.selectAll('.xaxis .tick')
-      .style('color', (d,i)=>props.barData[i].name==activeValue?colors.active:colors.other)
+      .style('color', (d,i)=>selectColor(props.barData[i],props.activeValue,props.hoverValue))
       .classed('font-weight-bold plot-text-tick', (d,i)=>props.barData[i].name==activeValue);
 
   }
@@ -167,16 +179,31 @@ watch(()=> props.hoverValue, (hoverValue)=>{
   if(bd.length != 0){
     bars
       .selectAll<SVGRectElement, DataFormat>("rect")
-      .attr('fill', (d: DataFormat,i)=>d.name==props.activeValue ? colors.active : d.name==hoverValue ? colors.highlighted : colors.owned);
+      .attr('fill', (d: DataFormat,i)=>selectColor(d,props.activeValue,props.hoverValue));
 
     svg.selectAll('.xaxis .tick')
-      .style('color', (d,i)=>props.barData[i].name==props.activeValue ? colors.active : props.barData[i].name==hoverValue ? colors.highlighted : colors.other)
+      .style('color', (d,i)=>selectColor(props.barData[i],props.activeValue,props.hoverValue))
       .classed('font-weight-bold plot-text-tick', (d,i)=>props.barData[i].name==hoverValue || props.barData[i].name==props.activeValue);          
 
   }
 })
 
 watch(()=> props.barData as Array<DataFormat>, updatePlot)
+
+function selectColor(d, active, highlighted){
+  if(active==d.name){
+    return colors.active
+  }
+  if(highlighted==d.name){
+    return colors.highlighted
+  }
+  if('tcn'==d.type){
+    return colors.CPU
+  }
+  else{
+    return colors.GPU
+  }
+}
 
 function updatePlot(bd : Array<DataFormat>){
 
@@ -194,7 +221,7 @@ function updatePlot(bd : Array<DataFormat>){
       .attr("y", d => y(d.value ? d.value : 0))
       .attr("height", d => y(0) - y(d.value ? d.value : 0))
       .attr("width", x.bandwidth())
-      .attr('fill', (d,i)=>d.name==props.activeValue?.value?colors.active:colors.owned)
+      .attr('fill', (d,i)=>selectColor(d,props.activeValue,props.hoverValue))
       .style('cursor', "pointer")
       .on("click", (e,d)=>{emit('onActive',d.name)})
       .on("mouseover", (e,d)=>{

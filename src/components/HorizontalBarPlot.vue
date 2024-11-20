@@ -46,7 +46,7 @@ export default defineComponent({
 
     const plotRoot = ref(null)
 
-    const margin = ({top: 0, right: 30, bottom: 0, left: 80})    
+    const margin = ({top: 0, right: 30, bottom: 0, left: 90})    
 
     const plotuuid = ref(uuidv4());
 

@@ -22,6 +22,7 @@ interface ApplicationInfo {
   avg_dram_power: number,
   avg_frequency: number,
   avg_gbs: number,
+  avg_io: number,
   avg_intensity: number,
   avg_gflops_per_second: number,
   avg_gflops_per_joule: number,
@@ -33,8 +34,9 @@ interface ApplicationInfo {
   avg_other_power: number,
   avg_pck_power: number,
   avg_time: number,
-  node_type: string,
-  nodes: number,
+  partition: string,
+  node_ids: string,
+  nrOfNodes: number,
   total_dc_power:number,
   total_dram_power:number,
   total_energy_j:number,
@@ -46,15 +48,60 @@ interface ApplicationInfo {
   total_pck_power:number,
 } 
 
+interface SignatureData{
+  CPI: number,
+  DC_power: number,
+  DRAM_power: number,
+  EDP: number,
+  FLOPS1: number,
+  FLOPS2: number,
+  FLOPS3: number,
+  FLOPS4: number,
+  FLOPS5: number,
+  FLOPS6: number,
+  FLOPS7: number,
+  FLOPS8: number,
+  GBS: number,
+  Gflops: number,
+  IO_MBS: number,
+  L1_misses: number,
+  L2_misses: number,
+  L3_misses: number,
+  PCK_power: number,
+  TPI: number,
+  avg_f: number,
+  avg_imc_f: number,
+  cycles: number,
+  def_f: number,
+  id: number,
+  instructions: number,
+  max_GPU_sig_id: number,
+  min_GPU_sig_id: number,
+  perc_MPI: number,
+  time: number,
+}
+
+interface LoopData extends SignatureData{
+  job_id: number, 
+  step_id: number,
+  node_id: number,
+  signature_id: number,
+  event: number,
+  size: number,
+  total_iterations: number,
+  level: number,
+} 
+
 interface Query {
     ids: string[]
 }
 
 interface EarState {
   applicationData: Array<ApplicationInfo>,
+  loopData: Array<LoopData>,
   currentQuery: Query,
-  activeApplication: string,
-  hoverApplication: string,
+  activeApplication: ApplicationInfo,
+  hoverApplication: ApplicationInfo,
   tooltipPos: Array<number>,
 }
 
@@ -64,6 +111,7 @@ export default {
     namespaced: true,
     state: (): EarState => ({
       applicationData: new Array<ApplicationInfo>(),
+      loopData: new Array<LoopData>(),
       currentQuery: { ids:[] } as Query,
       activeApplication: undefined,
       hoverApplication: undefined,
@@ -72,6 +120,9 @@ export default {
     mutations: {
       SET_APPLICATION_DATA(state, payload: Array<ApplicationInfo>){
         state.applicationData = Object.freeze(payload);
+      },
+      SET_LOOP_DATA(state, payload: Array<LoopData>){
+        state.loopData = Object.freeze(payload);
       },
       SET_CURRENT_QUERY(state, payload: Query){
         state.currentQuery = payload;
@@ -108,7 +159,28 @@ export default {
                 commit('SET_APPLICATION_DATA', applicationData)
                 return applicationData
             })
-      }
+      },
+      get_loopData({commit, state}, {job_id, step_id}){
+        return fetch(`${BACKEND_URL}/application-loops`, { 
+              method: 'POST',
+              body: JSON.stringify({'job_id':job_id, 'step_id':step_id}),
+              headers: {
+                  "Content-type": "application/json; charset=UTF-8"
+              },
+          })
+          .then((response) => {
+            if(response.ok){
+              return response.json();
+            }
+            else{
+              throw new Error(`Server responded with ${response.statusText}..`)
+            }
+          })
+          .then((loopData: LoopData[])=>{
+              commit('SET_LOOP_DATA', loopData)
+              return loopData
+          })
+      },
     }
 }
 export {EarState, ApplicationInfo, Query}
