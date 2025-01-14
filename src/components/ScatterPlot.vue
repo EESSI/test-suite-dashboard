@@ -23,6 +23,12 @@ interface DataFormat {
   y:number,
 }
 
+enum Precision{
+  'DOUBLE' = 1,
+  'SINGLE' = 2,
+  'HALF' = 4
+}
+
 export default defineComponent({
   name: 'ScatterPlot',
   props: {
@@ -59,7 +65,8 @@ export default defineComponent({
       default: 3060,
     }
   },
-  setup(props){
+  emits: ['onActive', 'onHover', 'onMove'],
+  setup(props, { emit }){
     const store = useStore()
 
     const activeApplication = computed(()=> {
@@ -222,7 +229,7 @@ export default defineComponent({
 
       Object.keys(SYSTEMROOFLINEINFORMATION).forEach((system)=>{
 
-        adjustRooflineScale(system,undefined,true) // set roofline to single precision
+        adjustRooflineScale(system,undefined,Precision.HALF) // set roofline to single precision
 
         let systemSpecificLines = indicationlines.append('g')
                                     .attr("id", `${system}-lines`)
@@ -239,6 +246,31 @@ export default defineComponent({
           )     
           .call(g=>g
             .append('line')
+            .attr("id", `HPCPULine`)
+            .attr("x1", x(rooflineScales[system].invert(rooflineScales[system].range()[1])))
+            .attr("x2", x.range()[1])
+            .attr("stroke", "lightgray")
+            .attr("y1", y(rooflineScales[system].range()[1]))
+            .attr("y2", y(rooflineScales[system].range()[1]))
+          )
+
+        systemSpecificLines
+          .call(g=>g
+            .append('text')
+            .attr("id", `lineLabelHP`)
+            .attr("x", width-margin.right)
+            .attr("text-anchor", "end")
+            .attr("fill", "lightgray")
+            .attr("y", y(rooflineScales[system].range()[1]) + rooflineLabelOffset[1])
+            .text(`${system} HP`)
+          ) 
+
+
+        adjustRooflineScale(system, undefined, Precision.SINGLE) // set roofline to double precision
+
+        systemSpecificLines
+          .call(g=>g
+            .append('line')
             .attr("id", `SPCPULine`)
             .attr("x1", x(rooflineScales[system].invert(rooflineScales[system].range()[1])))
             .attr("x2", x.range()[1])
@@ -250,16 +282,16 @@ export default defineComponent({
         systemSpecificLines
           .call(g=>g
             .append('text')
+            .style('display', 'none')
             .attr("id", `lineLabelSP`)
             .attr("x", width-margin.right)
             .attr("text-anchor", "end")
             .attr("fill", "lightgray")
-            .attr("y", y(rooflineScales[system].range()[1]) + rooflineLabelOffset[1])
+            .attr("y", y(rooflineScales[system].range()[1])+ rooflineLabelOffset[1])
             .text(`${system} SP`)
           ) 
-
-
-        adjustRooflineScale(system) // set roofline to double precision
+        
+          adjustRooflineScale(system, undefined, Precision.SINGLE) // set roofline to double precision
 
         systemSpecificLines
           .call(g=>g
@@ -301,7 +333,7 @@ export default defineComponent({
     watch(()=> hoverApplication.value, ()=>{colorScatterPoints()})
 
     // Adjustment of the roofline scales based on the nr of cores
-    function adjustRooflineScale(system, nrOfCores=undefined, singlePrecision=false){
+    function adjustRooflineScale(system, nrOfCores=undefined, precision : Precision = Precision.DOUBLE){
       if(!nrOfCores){ //default to full node when nrOfCores not given
         nrOfCores = SYSTEMROOFLINEINFORMATION[system].nrOfCores
       }
@@ -309,8 +341,8 @@ export default defineComponent({
       let DPRPeakSingleCore = SYSTEMROOFLINEINFORMATION[system].DPRPeakSingleCore
       let DRAMBandWidth = SYSTEMROOFLINEINFORMATION[system].DRAMBandWidth
 
-      let y1 = (1./(nrOfCores*1000000000000.0))*DPRPeakSingleCore*nrOfCores*(singlePrecision?2:1)
-      let y2 = DPRPeakSingleCore*nrOfCores*(singlePrecision?2:1)
+      let y1 = (1./(nrOfCores*1000000000000.0))*DPRPeakSingleCore*nrOfCores*precision
+      let y2 = DPRPeakSingleCore*nrOfCores*precision
 
       let x1 = y1/DRAMBandWidth
       let x2 = y2/DRAMBandWidth
@@ -407,7 +439,7 @@ export default defineComponent({
       }
       
       Object.keys(SYSTEMROOFLINEINFORMATION).forEach((system)=>{
-        adjustRooflineScale(system,undefined,true)
+        adjustRooflineScale(system,undefined,Precision.HALF)
         let [x1,x2,y1,y2] = recalculateLinePoints(system)
         let sameArchitecture = architecture == system;
         let visible = architecture == undefined ? true : sameArchitecture ? true : false;
@@ -429,9 +461,33 @@ export default defineComponent({
             .attr("y2", y2)
 
         systemSpecificLines
-          .select(`#SPCPULine`)
+          .select(`#HPCPULine`)
             .style("display", ()=>y2>margin.top+1 &&
                                   y2<height-margin.bottom-1?'inline':'none')
+            .attr("stroke", ()=>sameArchitecture? "gray" :"lightgray")
+            .attr("stroke-width", ()=>sameArchitecture? 2 :1)
+            .attr("stroke-opacity", ()=>sameArchitecture? 1 :0.3)
+            .attr("x1", x2)
+            .attr("y1", y2)
+            .attr("y2", y2)
+
+        systemSpecificLines
+          .select(`#lineLabelHP`)
+            .style('display', ()=>sameArchitecture?'inline':'none')
+            .attr("y", y2 + rooflineLabelOffset[1])
+            .attr("fill", ()=>sameArchitecture? "darkgray" :"lightgray")
+            .attr("stroke-opacity", ()=>sameArchitecture? 1 :0.3)
+
+        adjustRooflineScale(system, undefined, Precision.SINGLE)
+        let coords = recalculateLinePoints(system)
+        x2 = coords[1]
+        y2 = coords[3]
+        
+
+        systemSpecificLines
+          .select(`#SPCPULine`)
+            .style("display", ()=>y2>margin.top+1 &&
+                                  y2<height-margin.bottom-1 ?'inline':'none')
             .attr("stroke", ()=>sameArchitecture? "gray" :"lightgray")
             .attr("stroke-width", ()=>sameArchitecture? 2 :1)
             .attr("stroke-opacity", ()=>sameArchitecture? 1 :0.3)
@@ -446,13 +502,10 @@ export default defineComponent({
             .attr("fill", ()=>sameArchitecture? "darkgray" :"lightgray")
             .attr("stroke-opacity", ()=>sameArchitecture? 1 :0.3)
 
-        if(appInfo){
-          adjustRooflineScale(system)
-          let coords = recalculateLinePoints(system)
-          x2 = coords[1]
-          y2 = coords[3]
-        }
-        
+        adjustRooflineScale(system, undefined, Precision.DOUBLE)
+        coords = recalculateLinePoints(system)
+        x2 = coords[1]
+        y2 = coords[3]
 
         systemSpecificLines
           .select(`#DPCPULine`)
@@ -493,19 +546,15 @@ export default defineComponent({
             .filter(d=>d.x!=0)
             .attr("cx", d => x(d.x))
             .attr("cy", d => d.y != 0 ? y(d.y) : y(Number.MIN_VALUE))
-            .on("click", (e,d)=>{
-              store.commit("ear/SET_ACTIVE_APPLICATION", d.name)
-            })
+            .on("click", (e,d)=>{emit('onActive',d.name)})
             .on("mouseover", (e,d)=>{
-              store.commit("ear/SET_TOOLTIP_POS", [e.pageX, e.pageY])
-              store.commit("ear/SET_HOVER_APPLICATION", d.name)
+              emit('onHover', d.name)
             })
             .on("mousemove", (e)=>{
-              store.commit("ear/SET_TOOLTIP_POS", [e.pageX, e.pageY])
+              emit("onMove", e)
             })
-            .on("mouseout", ()=>{
-              store.commit("ear/SET_TOOLTIP_POS", [Number.MAX_VALUE, Number.MAX_VALUE])
-              store.commit("ear/SET_HOVER_APPLICATION", undefined)
+            .on("mouseout", (e)=>{
+              emit('onHover', undefined)
             });
 
         colorScatterPoints()

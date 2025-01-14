@@ -97,7 +97,7 @@
                 <div class="d-flex justify-content-between align-items-start flex-row w-100" 
                     v-for="(content, attribute) in activeApplicationInformation?activeApplicationInformation:{}" :key="attribute">
                   <div :class="[content.indent ? 'pl-4' : 'pl-0']" class="d-flex col-8 pr-1 justify-content-start">
-                    <div class="text-left text-truncate" :title="attribute"><b>{{ attribute }}</b></div>
+                    <div class="text-left text-truncate" :title="String(attribute)"><b>{{ attribute }}</b></div>
                   </div>
                   <div class="d-flex col-4 px-0 justify-content-start">
                     <div class="text-left text-truncate" :title="content.text">{{ content.text }}</div>
@@ -120,7 +120,10 @@
                        ylabel="Performance [GFLOP/s]" 
                        xlabel="Operational intensity [FLOPS/Byte]"  
                        :xrange="[1.1213085749082416e-9,2600000]" 
-                       :yrange="[1.1076100037143988e-8, 260000]"/>
+                       :yrange="[1.1076100037143988e-8, 260000]"
+                       @on-active="(value)=>setActive(value)" 
+                       @on-hover="(value)=>setHover(value)" 
+                       @on-move="(e)=>moveTooltip(e)"/>
         </div>
       </div>
       <div class="card m-1 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
@@ -132,12 +135,18 @@
             <strong v-else> No application selected! </strong>
           </div>
           <div class="d-flex w-100 h-100 justify-content-start align-items-center flex-column" v-else>
-            <div class="d-flex justify-content-start align-items-center flex-column" v-if="advancedCharacteristics">
-              <HeatMapPlot :heat-data="heatData" :legends="[{name:'GB/s', range:[0,200], units:undefined}, 
+            <div class="d-flex w-100 h-100 justify-content-start align-items-center flex-column" v-if="advancedCharacteristics">
+              <HeatMapPlot :heat-data="heatData" :legends="[{name:'GBS', range:[0,200], units:undefined}, 
                                                         {name:'CPI', range:[0,6], units:undefined},
-                                                        {name:'I/O', range:[0,1], units:undefined},
-                                                        {name:'Load balancing', range:[0,1], units:undefined},
-                                                        {name:'MPI comm', range:[0,1], units:undefined}]" v-if="heatData"/>
+                                                        {name:'IO_MBS', range:[0,1], units:undefined},
+                                                        {name:'perc_MPI', range:[0,1], units:undefined},
+                                                        {name:'TPI', range:[0,6], units:undefined},
+                                                        {name:'Gflops', range:[0,1], units:undefined},
+                                                        {name:'DC_power', range:[0,1], units:undefined},
+                                                        {name:'PCK_power', range:[0,1], units:undefined}]"
+                                                        @on-hover="(tooltipinfo)=>hoverLoopInformation=tooltipinfo" 
+                                                        @on-move="(e)=>moveTooltip(e)"
+                                                        v-if="heatData"/>
               <div class="d-flex justify-content-center align-items-center flex-column h-100" v-else>
                 This application doesn't have any loop data to visualize.
               </div>     
@@ -151,7 +160,7 @@
           </div>
       </div>
     </div>
-    <Tooltip :title="'Application information'" :class="[hoverApplicationInformation ? 'd-flex' : 'd-none']" :toolTipData="hoverApplicationInformation" :position="tooltipPos"/>
+    <Tooltip :title="'Application information'" :class="[hoverApplicationInformation || hoverLoopInformation ? 'd-flex' : 'd-none']" :toolTipData="hoverApplicationInformation ? hoverApplicationInformation : hoverLoopInformation" :position="tooltipPos"/>
   </div>
 </template>
 
@@ -161,7 +170,6 @@ import NormalizedPercentageBar from '@/components/NormalizedPercentageBar.vue';
 import ScatterPlot from '@/components/ScatterPlot.vue';
 import HorizontalBarPlot from '@/components/HorizontalBarPlot.vue';
 import HeatMapPlot from '@/components/HeatMapPlot.vue';
-import GraphPlot from '@/components/GraphPlot.vue';
 import BarPlot from '@/components/BarPlot.vue';
 import Tooltip from '@/components/Tooltip.vue';
 import { useStore } from 'vuex'
@@ -321,7 +329,6 @@ export default defineComponent({
     HorizontalBarPlot,
     HeatMapPlot,
     Tooltip,
-    //GraphPlot,
     BarPlot
   },
   setup(){
@@ -434,27 +441,36 @@ export default defineComponent({
     })
 
     const heatData = computed(() => {
-      let hd = {
-        'TPI': {},
-        'CPI': {},
-        'GBS': {},
-        'perc_MPI': {},
-        'IO_MBS': {},
-        'Gflops': {},
-        'DC_power': {},
-        'PCK_power': {},
-      }
+      let hd = []
+      let keys =
+        {
+          'TPI': [],
+          'CPI': [],
+          'GBS': [],
+          'perc_MPI': [],
+          'IO_MBS': [],
+          'Gflops': [],
+          'DC_power': [],
+          'PCK_power': [],
+        }
       if(loopData.value){
         loopData.value.forEach((loop)=>{
-          Object.keys(hd).forEach((key)=>{
-            if(!(loop.node_id in hd[key])){
-              hd[key][loop.node_id] = []  
-            }
-            hd[key][loop.node_id].push(loop[key])
+          Object.keys(keys).forEach((key)=>{
+            hd.push({
+              x:loop.node_id,
+              y:Number(loop.total_iterations),
+              metricType: key,
+              value:loop[key]})
           })
         })
       }
       return hd;
+    })
+
+    const hoverLoopInformation = ref<string | undefined>(undefined);
+
+    watch(hoverLoopInformation, ()=>{
+      console.log(`hoverloopinfo: ${hoverLoopInformation.value}`)
     })
 
     const tooltipPos = computed(() => {
@@ -546,7 +562,8 @@ export default defineComponent({
         setActive,
         setHover,
         moveTooltip,
-        advancedCharacteristics
+        advancedCharacteristics,
+        hoverLoopInformation
     }
   }
 });
