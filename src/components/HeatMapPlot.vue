@@ -55,7 +55,7 @@
 
   const plotRoot = ref(null)
 
-  const margin = ({top: 50, right: 30, bottom: 50, left: 30})    
+  const margin = ({top: 55, right: 30, bottom: 40, left: 30})    
 
   const plotuuid = ref(uuidv4());
 
@@ -126,20 +126,20 @@
                           .attr("text-anchor", "middle")
                           .style("user-select", "none")
                           .style('font-weight', 'bold')
-                          .attr('transform', `translate(${barWidth/2},${height-margin.bottom+30})`)
+                          .attr('transform', `translate(${barWidth/2},${margin.top-25})`)
                           .text((d:any)=>{
                             return d[0][0].metric
                           })
                           .attr('title', (d:any)=>d[0][0].metric))
 
     metricBars.call((g)=>g.append("text")
-                          .attr('transform', `translate(${barWidth},${height-margin.bottom+12})`)
-                          .attr("text-anchor", "end")
+                          .attr('transform', `translate(0,${margin.top-6})`)
+                          .attr("text-anchor", "start")
                           .style("font-size", "12px")
                           .text(`Nodes →`))
 
     metricBars.call((g)=>g.append("g")
-                          .attr('transform', `translate(${barWidth+10},${margin.top+10})`)
+                          .attr('transform', `translate(${barWidth+8},${height-margin.bottom-60})`)
                           .call((g)=>g.append('text')
                             .attr("text-anchor", "middle")
                             .style("font-size", "12px")
@@ -153,7 +153,10 @@
                           )
 
     metricBars.each(function(this:any, d){
-      d3.select(this).call(legend,{color: colorMaps[d[0][0].metric], width:barWidth})
+      d3.select(this)
+        .append('g')
+        .attr('transform', `translate(0,${height-margin.bottom-16})`)
+        .call(legend,{color: colorMaps[d[0][0].metric], width:barWidth})
     })
 
     let rows = metricBars
