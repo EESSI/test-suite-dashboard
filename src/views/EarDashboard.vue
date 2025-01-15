@@ -136,17 +136,17 @@
           </div>
           <div class="d-flex w-100 h-100 justify-content-start align-items-center flex-column" v-else>
             <div class="d-flex w-100 h-100 justify-content-start align-items-center flex-column" v-if="advancedCharacteristics">
-              <HeatMapPlot :heat-data="heatData" :legends="[{name:'GBS', range:[0,200], units:undefined}, 
-                                                        {name:'CPI', range:[0,6], units:undefined},
-                                                        {name:'IO_MBS', range:[0,1], units:undefined},
-                                                        {name:'perc_MPI', range:[0,1], units:undefined},
-                                                        {name:'TPI', range:[0,6], units:undefined},
-                                                        {name:'Gflops', range:[0,1], units:undefined},
-                                                        {name:'DC_power', range:[0,1], units:undefined},
-                                                        {name:'PCK_power', range:[0,1], units:undefined}]"
+              <HeatMapPlot :heat-data="heatData" :legends="[{name:'GBS', range:[0,150], units:undefined}, 
+                                                        {name:'CPI', range:[0,1], units:undefined},
+                                                        {name:'IO_MBS', range:[0,100], units:undefined},
+                                                        {name:'perc_MPI', range:[0,100], units:undefined},
+                                                        {name:'TPI', range:[0,100], units:undefined},
+                                                        {name:'Gflops', range:[0,40], units:undefined},
+                                                        {name:'DC_power', range:[200,600], units:undefined},
+                                                        {name:'PCK_power', range:[200,600], units:undefined}]"
                                                         @on-hover="(tooltipinfo)=>hoverLoopInformation=tooltipinfo" 
                                                         @on-move="(e)=>moveTooltip(e)"
-                                                        v-if="heatData"/>
+                                                        v-if="heatData.entries.length != 0"/>
               <div class="d-flex justify-content-center align-items-center flex-column h-100" v-else>
                 This application doesn't have any loop data to visualize.
               </div>     
@@ -441,26 +441,61 @@ export default defineComponent({
     })
 
     const heatData = computed(() => {
-      let hd = []
-      let keys =
-        {
-          'TPI': [],
-          'CPI': [],
-          'GBS': [],
-          'perc_MPI': [],
-          'IO_MBS': [],
-          'Gflops': [],
-          'DC_power': [],
-          'PCK_power': [],
-        }
+      let hd = {
+        entries:[],
+        loopRange:[],
+        nodeRange:[],
+        metricRange:[]
+      };
+      let metrics : Array<string> = [
+          'TPI',
+          'CPI',
+          'GBS',
+          'perc_MPI',
+          'IO_MBS',
+          'Gflops',
+          'DC_power',
+          'PCK_power'
+        ]
       if(loopData.value){
+        let uniqueLoops = new Set<number>()
+        let uniqueNodes = new Set<string>()
         loopData.value.forEach((loop)=>{
-          Object.keys(keys).forEach((key)=>{
-            hd.push({
-              x:loop.node_id,
-              y:Number(loop.total_iterations),
-              metricType: key,
-              value:loop[key]})
+          uniqueLoops.add(Number(loop.total_iterations))
+          uniqueNodes.add(loop.node_id) 
+        })
+
+        let loopRange = Array.from(uniqueLoops)
+        let nodeRange = Array.from(uniqueNodes)
+
+        hd.loopRange = loopRange
+        hd.nodeRange = nodeRange
+        hd.metricRange = metrics
+
+        hd.entries = metrics.map((metric)=>{
+          return loopRange.map((loop)=>{
+            return nodeRange.map((node)=>{
+                return {
+                    node: node,
+                    loop: loop,
+                    value: undefined,
+                    metric: metric,
+                }
+            })
+          })
+        })
+
+        loopData.value.forEach((loop)=>{
+          let nodeIndex = nodeRange.indexOf(loop.node_id)  
+          let loopIndex = loopRange.indexOf(loop.total_iterations)
+          metrics.forEach((metric)=>{
+            let metricIndex = metrics.indexOf(metric)  
+            hd.entries[metricIndex][loopIndex][nodeIndex] = {
+                node:loop.node_id,
+                loop:Number(loop.total_iterations),
+                metric: metric,
+                value:loop[metric]
+            }
           })
         })
       }
@@ -468,10 +503,6 @@ export default defineComponent({
     })
 
     const hoverLoopInformation = ref<string | undefined>(undefined);
-
-    watch(hoverLoopInformation, ()=>{
-      console.log(`hoverloopinfo: ${hoverLoopInformation.value}`)
-    })
 
     const tooltipPos = computed(() => {
       return store.state.ear.tooltipPos
@@ -529,7 +560,12 @@ export default defineComponent({
 
     function setActive(value){
       store.commit("ear/SET_ACTIVE_APPLICATION", value)
-      store.dispatch('ear/get_loopData', {'job_id': activeApplication.value.job_id, 'step_id': activeApplication.value.step_id})
+      if(value){
+        store.dispatch('ear/get_loopData', {'job_id': activeApplication.value.job_id, 'step_id': activeApplication.value.step_id})
+      }
+      else{
+        store.commit('ear/SET_LOOP_DATA',[])
+      }
     }
 
     function setHover(value){

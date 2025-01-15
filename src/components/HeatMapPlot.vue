@@ -4,22 +4,29 @@
         <svg :id="`svg-content-${plotuuid}`"></svg>
       </div>
     </div>
-  </template>
-  
-  <script setup lang="ts">
-  import { withDefaults, defineProps, defineEmits, onMounted, watch, computed, toRefs, ref, PropType } from 'vue';
+</template>
+
+<script setup lang="ts">
+  import { withDefaults, defineProps, defineEmits, onMounted, watch, ref } from 'vue';
   import { useStore } from 'vuex'
   import * as d3 from "d3";
   import { v4 as uuidv4 } from 'uuid';
-  import colors from '@/utils/colors'
+  import legend from "../utils/d3-legend"
 
   interface EntryFormat {
-    x: string,
-    y: number,
-    metricType: string,
+    node: string,
+    loop: number,
+    metric: string,
     value: number,
   }
-  
+
+  interface DataFormat {
+    entries: Array<Array<Array<EntryFormat>>>,
+    nodeRange: Array<string|number>,
+    loopRange: Array<string|number>,
+    metricRange: Array<string>
+  }
+
   interface LegendFormat {
     name:string, 
     range:number[],
@@ -27,7 +34,7 @@
   }
 
   interface Props {
-    heatData?: Array<EntryFormat>,
+    heatData?: DataFormat,
     legends?: Array<LegendFormat>
   }
 
@@ -35,8 +42,7 @@
       heatData: undefined,
       legends: ()=>new Array<LegendFormat>()
   });
-
-
+  
   const emit = defineEmits<{
     (e: 'onHover', value: any): void,
     (e: 'onMove', event: Event): void,
@@ -49,19 +55,19 @@
 
   const plotRoot = ref(null)
 
-  const margin = ({top: 0, right: 30, bottom: 0, left: 90})    
+  const margin = ({top: 50, right: 30, bottom: 50, left: 30})    
 
   const plotuuid = ref(uuidv4());
 
-  let barWidth = (width - margin.right - margin.left)/(props.legends as Array<LegendFormat>).length
-  let plotSpacing = 10
+  let plotSpacing = 20
+  let barWidth = (width - margin.right - margin.left)/((props.legends as Array<LegendFormat>).length+1) - plotSpacing
 
   let x = undefined
 
   let y = undefined
 
   const colorMaps = (props.legends as Array<LegendFormat>).reduce((colorMaps, legend)=>{
-    colorMaps[legend.name] = d3.scaleSequential(legend.range, d3.interpolateRdYlGn)
+    colorMaps[legend.name] = d3.scaleSequential(legend.range, d3.interpolatePlasma)
     return colorMaps
   },{})
 
@@ -72,7 +78,7 @@
     width = plotRoot.value.offsetWidth
     height = plotRoot.value.offsetHeight
 
-    barWidth = (width - margin.right - margin.left)/(props.legends as Array<LegendFormat>).length
+    barWidth = (width - margin.right - margin.left)/((props.legends as Array<LegendFormat>).length) - plotSpacing
 
     x = d3.scaleBand<string>()
       .domain(["0","1"])
@@ -80,7 +86,7 @@
 
     y = d3.scaleBand<number>()
       .domain([0, 1])
-      .range([margin.bottom, height-margin.top])
+      .range([height-margin.bottom, margin.top])
           
 
     svg = d3.select<SVGSVGElement, unknown>(`#svg-content-${plotuuid.value}`)
@@ -89,59 +95,105 @@
       .classed('svg-content',true)
 
     dataBars = svg.append("g")
+      .attr("transform", `translate(${margin.left},0)`)
+
+    if(props.heatData.entries.length != 0){
+      updatePlot(props.heatData)
+    }
   })
 
-  watch(()=> props.heatData as EntryFormat[], updatePlot)
+  watch(()=> props.heatData as DataFormat, updatePlot)
 
-  function updatePlot(ht : EntryFormat[]){
-    
-    let loopRange = new Set()
-    let nodeRange = new Set()
-    let metricRange = new Set()
-    ht.forEach((loop)=>{
-      nodeRange.add(loop.x)
-      loopRange.add(loop.y)
-      metricRange.add(loop.metricType)
+  function updatePlot(ht : DataFormat){
+    x.domain(ht.nodeRange)
+    y.domain(ht.loopRange)
+
+    let dataPointWidth = barWidth/ht.nodeRange.length
+    let dataPointHeight = (height - margin.top - margin.bottom)/ht.loopRange.length
+
+    let metricBars = dataBars
+      .selectAll('.metricBar')
+      .data(ht.entries)
+      .join('g')
+        .classed('metricBar', true)
+        .attr("transform", (d)=>{
+          let metricIndex = ht.metricRange.indexOf(d[0][0].metric)
+          let xOffset = metricIndex*(barWidth+plotSpacing)
+          return `translate(${xOffset},0)`
+        })
+
+    metricBars.call((g)=>g.append('text')
+                          .attr("text-anchor", "middle")
+                          .style("user-select", "none")
+                          .style('font-weight', 'bold')
+                          .attr('transform', `translate(${barWidth/2},${height-margin.bottom+30})`)
+                          .text((d:any)=>{
+                            return d[0][0].metric
+                          })
+                          .attr('title', (d:any)=>d[0][0].metric))
+
+    metricBars.call((g)=>g.append("text")
+                          .attr('transform', `translate(${barWidth},${height-margin.bottom+12})`)
+                          .attr("text-anchor", "end")
+                          .style("font-size", "12px")
+                          .text(`Nodes →`))
+
+    metricBars.call((g)=>g.append("g")
+                          .attr('transform', `translate(${barWidth+10},${margin.top+10})`)
+                          .call((g)=>g.append('text')
+                            .attr("text-anchor", "middle")
+                            .style("font-size", "12px")
+                            .text(`↑`))
+                          .call((g)=>g.append('text')
+                            .attr("text-anchor", "start")
+                            .attr("dominant-baseline", "middle")
+                            .style("font-size", "12px")
+                            .attr('transform', `rotate(90) translate(10,0) `)
+                            .text(`Iterations`))
+                          )
+
+    metricBars.each(function(this:any, d){
+      d3.select(this).call(legend,{color: colorMaps[d[0][0].metric], width:barWidth})
     })
 
-    let metrics = Array.from(metricRange)
+    let rows = metricBars
+      .selectAll('.heatmaprow')
+      .data((d)=>d)
+      .join('g')
+        .classed('heatmaprow', true)
+        .attr("transform", (d:any) => `translate(0,${y(d[0].loop)})`)
 
-    x.domain(Array.from(nodeRange))
-    y.domain(Array.from(loopRange))
-
-    let dataPointWidth = barWidth/nodeRange.size
-    let dataPointHeight = (height - margin.top - margin.bottom)/loopRange.size
-
-    dataBars
+    rows
       .selectAll('rect')
-      .data(ht)
+      .data((d)=>d)
       .join('rect')
-        .attr("transform", (d)=>{
-          let metricIndex = metrics.indexOf(d.metricType)
-          let xOffset = metricIndex*(barWidth+plotSpacing)
-          return `translate(${x(d.x)+xOffset},${y(d.y)})`
-        })
+        .attr("transform", (d)=>`translate(${x(d.node)},0)`)
         .attr("height", dataPointHeight)
         .attr("width", dataPointWidth)
         .attr('fill', (d)=>{
-          return colorMaps[d.metricType](d.value)
+          return d.value != undefined ? colorMaps[d.metric](d.value) : 'lightgrey'
         })
         .on("mouseover", (e,d)=>{
-          emit('onHover', {'metric': {'text': d.metricType, 'indent': false},
-                            'node':  {'text': d.x, 'indent': false},
-                            'loop':  {'text': d.y, 'indent': false},
+          if(d.value){
+            emit('onHover', {'metric': {'text': d.metric, 'indent': false},
+                            'node':  {'text': d.node, 'indent': false},
+                            'loop':  {'text': d.loop, 'indent': false},
                             'value':  {'text': d.value, 'indent': false},
                           })
+          }
         })
-        .on("mousemove", (e)=>{
-          emit("onMove", e)
+        .on("mousemove", (e,d)=>{
+          if(d.value){
+            emit("onMove", e)
+          }
         })
-        .on("mouseout", (e)=>{
-          emit('onHover', undefined)
+        .on("mouseout", (e,d)=>{
+          if(d.value){
+            emit('onHover', undefined)
+          }
         });
   }
-  </script>
-  
-  <style lang="scss">
-  
-  </style>
+</script>
+<style lang="scss">
+
+</style>
