@@ -27,7 +27,9 @@
             </div>
             
             <div class="w-100 card m-1 p-2 shadow d-flex justify-content-start align-items-center flex-column">
-              <h6>Energy/Power distribution</h6>
+              <div class='d-flex position-absolute'>
+                <h6>Energy/Power distribution</h6>
+              </div>
               <small v-if="activeApplication" class="position-absolute text-right right-corner">Job id: {{ activeApplication.job_id }}, Step id: {{ activeApplication.step_id }}</small>
               <div v-if="!percentageData" class="d-flex justify-content-center align-items-center flex-column h-100">
                 <strong v-if="activeApplication"> No Energy/Power distribution available for the selected application! </strong>
@@ -85,9 +87,9 @@
               </form>
             </div>
           </div>
-          <div class="p-1 d-flex justify-content-start align-items-center flex-column flex-grow-1">
-            <div class="card  shadow p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1 w-100">
-              <h6 clas="align-self-start">Application information</h6>
+          <div class="p-1 d-flex justify-content-start align-items-center flex-column flex-grow-1 overflow-hidden">
+            <div class="card shadow p-2 d-flex justify-content-start align-items-center flex-column flex-grow-1 w-100 overflow-hidden">
+              <h6 class="mt-2">Application information</h6>
               <small v-if="activeApplication" class="position-absolute text-right right-corner">Job id: {{ activeApplication.job_id }}, Step id: {{ activeApplication.step_id }}</small>
               <div v-if="!activeApplication" class="d-flex justify-content-center align-items-center flex-column h-100">
                 <strong v-if="activeApplication"> No application characteristics available for the selected application! </strong>
@@ -129,7 +131,10 @@
       <div class="card m-1 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
           <h6 class="mb-0">Application characteristics</h6>
           <small v-if="activeApplication" class="position-absolute text-right right-corner">Job id: {{ activeApplication.job_id }}, Step id: {{ activeApplication.step_id }}</small>
-          <div class="position-absolute button left-corner" :class="{'active':advancedCharacteristics}" @click="advancedCharacteristics=!advancedCharacteristics">Advanced</div>
+          <div class="d-flex flew-row position-absolute align-items-center left-corner">
+            <div class="button" :class="{'active':advancedCharacteristics}" @click="advancedCharacteristics=!advancedCharacteristics">Advanced</div>
+            <div class="px-1" v-show="!advancedCharacteristics">All below metrics are averages over all nodes, click on Advanced to get a detailed overview.</div>
+          </div> 
           <div v-if="!horizontalBarData" class="d-flex justify-content-center align-items-center flex-column h-100">
             <strong v-if="activeApplication"> No application characteristics available for the selected application! </strong>
             <strong v-else> No application selected! </strong>
@@ -139,8 +144,6 @@
               <HeatMapPlot :heat-data="heatData" :legends="[{name:'GBS', range:[0,150], units:undefined}, 
                                                         {name:'CPI', range:[0,1], units:undefined},
                                                         {name:'IO_MBS', range:[0,100], units:undefined},
-                                                        {name:'perc_MPI', range:[0,100], units:undefined},
-                                                        {name:'TPI', range:[0,100], units:undefined},
                                                         {name:'Gflops', range:[0,40], units:undefined},
                                                         {name:'DC_power', range:[200,600], units:undefined},
                                                         {name:'PCK_power', range:[200,600], units:undefined}]"
@@ -148,14 +151,23 @@
                                                         @on-move="(e)=>moveTooltip(e)"
                                                         v-if="heatData.entries.length != 0"/>
               <div class="d-flex justify-content-center align-items-center flex-column h-100" v-else>
-                This application doesn't have any loop data to visualize.
+                <div class="d-flex justify-content-center align-items-center flex-column" v-if="loopsLoading">
+                  <div class="loader"></div>
+                  <div>The loop data is currently loading!</div>
+                </div>
+                <div v-else>
+                  This application doesn't have any loop data to visualize.
+                </div>
               </div>     
             </div>
             <div class="d-flex w-100 h-100 justify-content-start align-items-center flex-column" v-else>                                                            
-              <HorizontalBarPlot :bar-data="horizontalBarData" :axes="[{name:'GB/s', range:[0,2000], units:undefined}, 
+              <HorizontalBarPlot :bar-data="horizontalBarData" :axes="[{name:'GBS', range:[0,2000], units:undefined}, 
                                                         {name:'CPI', range:[0,6], units:undefined},
-                                                        {name:'I/O', range:[0,100], units:undefined},
-                                                        {name:'TPI', range:[0,300], units:undefined}]" v-if="horizontalBarData"/>
+                                                        {name:'IO_MBS', range:[0,100], units:undefined},
+                                                        {name:'Gflops', range:[0,40], units:undefined},
+                                                        {name:'DC_power', range:[200,600], units:undefined},
+                                                        {name:'PCK_power', range:[200,600], units:undefined}
+                                                        ]" v-if="horizontalBarData"/>
             </div>
           </div>
       </div>
@@ -431,10 +443,12 @@ export default defineComponent({
         let app = applicationData.value.find((d:ApplicationInfo)=>d.sig_id==activeApplication.value.sig_id)
         // ADD GIGAFLOPS, GBS, IO_MBS, GFLOPS/WATT
         horBarData = [
-              {name:"GB/s",value:app.avg_gbs},
               {name:"CPI",value:app.avg_cpi},
-              {name:"I/O",value:app.avg_io},
-              {name:"TPI",value:app.avg_tpi},
+              {name:"GBS",value:app.avg_gbs},
+              {name:"IO_MBS",value:app.avg_io},
+              {name:"Gflops",value:app.avg_gflops_per_second},
+              {name:"DC_power",value:app.avg_dc_power},
+              {name:"PCK_power",value:app.avg_pck_power},
             ]
       }
       return horBarData;
@@ -448,16 +462,14 @@ export default defineComponent({
         metricRange:[]
       };
       let metrics : Array<string> = [
-          'TPI',
           'CPI',
           'GBS',
-          'perc_MPI',
           'IO_MBS',
           'Gflops',
           'DC_power',
           'PCK_power'
         ]
-      if(loopData.value){
+      if(loopData.value.length != 0){
         let uniqueLoops = new Set<number>()
         let uniqueNodes = new Set<string>()
         loopData.value.forEach((loop)=>{
@@ -468,12 +480,27 @@ export default defineComponent({
         let loopRange = Array.from(uniqueLoops)
         let nodeRange = Array.from(uniqueNodes)
 
-        hd.loopRange = loopRange
+        loopRange.sort((a,b)=>a-b)
+        nodeRange.sort((a,b)=>Number(a.match(/\d+/)[0])-Number(b.match(/\d+/)[0]))
+
+        // Squash loop range
+        let threshold = 3
+        let newLoopRange = [loopRange[0]]
+        let loopMap = new Map<number,number>()
+        loopRange.forEach((loop,i)=>{
+          if(loop - newLoopRange[newLoopRange.length-1] > threshold){
+            newLoopRange.push(loop)
+          }
+          loopMap.set(loop, newLoopRange[newLoopRange.length-1])
+        })
+        
+
+        hd.loopRange = newLoopRange
         hd.nodeRange = nodeRange
         hd.metricRange = metrics
 
         hd.entries = metrics.map((metric)=>{
-          return loopRange.map((loop)=>{
+          return newLoopRange.map((loop)=>{
             return nodeRange.map((node)=>{
                 return {
                     node: node,
@@ -487,12 +514,12 @@ export default defineComponent({
 
         loopData.value.forEach((loop)=>{
           let nodeIndex = nodeRange.indexOf(loop.node_id)  
-          let loopIndex = loopRange.indexOf(loop.total_iterations)
+          let loopIndex = newLoopRange.indexOf(loopMap.get(Number(loop.total_iterations)))
           metrics.forEach((metric)=>{
             let metricIndex = metrics.indexOf(metric)  
             hd.entries[metricIndex][loopIndex][nodeIndex] = {
                 node:loop.node_id,
-                loop:Number(loop.total_iterations),
+                loop:loopMap.get(Number(loop.total_iterations)),
                 metric: metric,
                 value:loop[metric]
             }
@@ -508,7 +535,13 @@ export default defineComponent({
       return store.state.ear.tooltipPos
     })
 
+    const loopsLoading = computed(() => {
+      return store.state.ear.tooltipPos
+    })
+
     function submitQuery(){
+      store.commit('ear/SET_LOOP_DATA',[])
+      store.commit('ear/SET_APPLICATION_DATA',[])
       let idsArr : string[] = ids.value.split(',')
       if(username.value.length != 0){
         store.dispatch('ear/get_applicationData', {'queryData':{'user':username.value, 'queryLimit':queryLimit.value, 'get_gpu': true}})
@@ -561,6 +594,7 @@ export default defineComponent({
     function setActive(value){
       store.commit("ear/SET_ACTIVE_APPLICATION", value)
       if(value){
+        store.commit('ear/SET_LOOP_DATA',[])
         store.dispatch('ear/get_loopData', {'job_id': activeApplication.value.job_id, 'step_id': activeApplication.value.step_id})
       }
       else{
@@ -599,7 +633,8 @@ export default defineComponent({
         setHover,
         moveTooltip,
         advancedCharacteristics,
-        hoverLoopInformation
+        hoverLoopInformation,
+        loopsLoading
     }
   }
 });
@@ -730,5 +765,23 @@ export default defineComponent({
   background-color: #007bff;
   color: #fff;
 }
+
+/* HTML: <div class="loader"></div> */
+.loader {
+  width: 50px;
+  padding: 8px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #25b09b;
+  --_m: 
+    conic-gradient(#0000 10%,#000),
+    linear-gradient(#000 0 0) content-box;
+  -webkit-mask: var(--_m);
+          mask: var(--_m);
+  -webkit-mask-composite: source-out;
+          mask-composite: subtract;
+  animation: l3 1s infinite linear;
+}
+@keyframes l3 {to{transform: rotate(1turn)}}
 
 </style>

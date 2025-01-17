@@ -103,7 +103,7 @@ onMounted(() => {
     .classed('svg-content',true);
 
   svg.append("g")
-    .attr("transform", `translate(${width-120},5)`)
+    .attr("transform", `translate(${width-80},5)`)
     .classed("plot-text-legend", true)
     .call(g => g.append("text")
       .attr("text-anchor", "end")

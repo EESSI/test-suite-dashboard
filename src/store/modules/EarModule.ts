@@ -103,6 +103,7 @@ interface EarState {
   activeApplication: ApplicationInfo,
   hoverApplication: ApplicationInfo,
   tooltipPos: Array<number>,
+  loopsLoading: boolean
 }
 
 const BACKEND_URL = `${process.env.VUE_APP_EAR_BACKEND_URL}`; 
@@ -115,7 +116,8 @@ export default {
       currentQuery: { ids:[] } as Query,
       activeApplication: undefined,
       hoverApplication: undefined,
-      tooltipPos: [0,0]
+      tooltipPos: [0,0],
+      loopsLoading: false,
     }),
     mutations: {
       SET_APPLICATION_DATA(state, payload: Array<ApplicationInfo>){
@@ -137,6 +139,9 @@ export default {
         payload[1] += 18; // slight offset in the y-axis to not have mouse over lap
         state.tooltipPos = payload;
       },
+      SET_LOOPS_LOADING(state, loopsLoading){
+        state.loopsLoading = loopsLoading
+      }
     },
     actions: {
       get_applicationData({commit, state}, {queryData}){
@@ -157,10 +162,12 @@ export default {
             })
             .then((applicationData: ApplicationInfo[])=>{
                 commit('SET_APPLICATION_DATA', applicationData)
+                commit('SET_LOOP_DATA',[])
                 return applicationData
             })
       },
       get_loopData({commit, state}, {job_id, step_id}){
+        commit('SET_LOOPS_LOADING', true)
         return fetch(`${BACKEND_URL}/application-loops`, { 
               method: 'POST',
               body: JSON.stringify({'job_id':job_id, 'step_id':step_id}),
@@ -179,6 +186,9 @@ export default {
           .then((loopData: LoopData[])=>{
               commit('SET_LOOP_DATA', loopData)
               return loopData
+          })
+          .finally(()=>{
+            commit('SET_LOOPS_LOADING', false)
           })
       },
     }

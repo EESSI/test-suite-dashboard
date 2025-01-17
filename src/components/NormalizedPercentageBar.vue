@@ -33,7 +33,7 @@ export default defineComponent({
 
     const plotRoot = ref(null)
 
-    const margin = ({top: 0, right: 80, bottom: 40, left: 20})    
+    const margin = ({top: 20, right: 20, bottom: 20, left: 20})    
 
     const plotuuid = ref(uuidv4());
 
@@ -54,8 +54,8 @@ export default defineComponent({
       .call(d3.axisBottom(x).ticks(5,"%"))
       .call(g => g.append("text")    
           .classed("plot-text-label", true)      
-          .attr("x", width - margin.right)
-          .attr("y", margin.bottom - 10)
+          .attr("x", width - margin.right - 15)
+          .attr("y", margin.bottom-3)
           .attr("fill", "currentColor")
           .attr("text-anchor", "end")
           .text(`Percentage (%) →`))
@@ -73,12 +73,12 @@ export default defineComponent({
         .classed('svg-content',true);
 
       svg.append("g")
-        .attr("transform", `translate(${width-65},0)`)
+        .attr("transform", `translate(${margin.left},0)`)
         .classed("plot-text-legend", true)
         .selectAll("g")
         .data(keys)
         .join("g")
-          .attr("transform", (d,i)=>`translate(5,${i*17})`)
+          .attr("transform", (d,i)=>`translate(${i*45},0)`)
           .call(g=> g.append("text")
             .attr("transform", "translate(17,3)")
             .attr("dominant-baseline", "hanging")

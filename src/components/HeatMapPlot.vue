@@ -122,7 +122,13 @@
           return `translate(${xOffset},0)`
         })
 
+    metricBars.selectAll('.metricLabel').remove()
+    metricBars.selectAll('.xLabel').remove()
+    metricBars.selectAll('.yLabel').remove()
+    metricBars.selectAll('.metricLegend').remove()
+
     metricBars.call((g)=>g.append('text')
+                          .classed('metricLabel', true)
                           .attr("text-anchor", "middle")
                           .style("user-select", "none")
                           .style('font-weight', 'bold')
@@ -133,12 +139,14 @@
                           .attr('title', (d:any)=>d[0][0].metric))
 
     metricBars.call((g)=>g.append("text")
+                          .classed('xLabel', true)
                           .attr('transform', `translate(0,${margin.top-6})`)
                           .attr("text-anchor", "start")
                           .style("font-size", "12px")
                           .text(`Nodes →`))
 
     metricBars.call((g)=>g.append("g")
+                          .classed('yLabel', true)
                           .attr('transform', `translate(${barWidth+8},${height-margin.bottom-60})`)
                           .call((g)=>g.append('text')
                             .attr("text-anchor", "middle")
@@ -155,6 +163,7 @@
     metricBars.each(function(this:any, d){
       d3.select(this)
         .append('g')
+        .classed('metricLegend', true)
         .attr('transform', `translate(0,${height-margin.bottom-16})`)
         .call(legend,{color: colorMaps[d[0][0].metric], width:barWidth})
     })
@@ -173,11 +182,12 @@
         .attr("transform", (d)=>`translate(${x(d.node)},0)`)
         .attr("height", dataPointHeight)
         .attr("width", dataPointWidth)
+        .attr("shape-rendering","crispEdges")
         .attr('fill', (d)=>{
           return d.value != undefined ? colorMaps[d.metric](d.value) : 'lightgrey'
         })
         .on("mouseover", (e,d)=>{
-          if(d.value){
+          if(d.value != undefined){
             emit('onHover', {'metric': {'text': d.metric, 'indent': false},
                             'node':  {'text': d.node, 'indent': false},
                             'loop':  {'text': d.loop, 'indent': false},
@@ -186,12 +196,12 @@
           }
         })
         .on("mousemove", (e,d)=>{
-          if(d.value){
+          if(d.value != undefined){
             emit("onMove", e)
           }
         })
         .on("mouseout", (e,d)=>{
-          if(d.value){
+          if(d.value != undefined){
             emit('onHover', undefined)
           }
         });
