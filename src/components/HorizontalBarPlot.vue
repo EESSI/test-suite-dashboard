@@ -46,7 +46,7 @@ export default defineComponent({
 
     const plotRoot = ref(null)
 
-    const margin = ({top: 0, right: 30, bottom: 0, left: 80})    
+    const margin = ({top: 30, right: 30, bottom: 0, left: 90})    
 
     const plotuuid = ref(uuidv4());
 
@@ -91,6 +91,7 @@ export default defineComponent({
               .domain((props.axes as Array<AxisFormat>).map((d)=>d.name))
               .range([height - margin.bottom, margin.top])
               .padding(0.1)
+              .paddingOuter(0)
 
       svg = d3.select<SVGSVGElement, unknown>(`#svg-content-${plotuuid.value}`)
         .attr("viewBox", `0, 0, ${width}, ${height}`)

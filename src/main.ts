@@ -1,12 +1,30 @@
 import { createApp } from 'vue'
-import App from './App.vue'
-import router from './router'
 import store from './store'
 import 'bootstrap'
+import './css/main.scss'
 
 import 'bootstrap/dist/css/bootstrap.min.css'
 
-createApp(App)
-    .use(store)
-    .use(router)
-    .mount('#app')
+if(process.env.VUE_APP_REFRAME_ONLY){
+    import('./App-reframe-only.vue').then((App)=>{
+        loadApp(App.default)
+    })    
+}
+else{
+    import('./App.vue').then((App)=>{
+        loadApp(App.default)
+    })    
+}
+
+
+async function loadApp(App){
+    const app = createApp(App)
+        .use(store)
+
+    if(!process.env.VUE_APP_REFRAME_ONLY){
+        const router = await import('./router')
+        app.use(router.default)
+    }
+        
+    app.mount('#app')
+}

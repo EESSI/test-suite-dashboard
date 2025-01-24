@@ -1,176 +1,330 @@
 <template>
-  <div class="d-flex w-100 h-100 flex-row flex-grow-1 justify-content-between">
-    <div class="h-100 d-flex flex-column col-7 px-0">
+  <div class="d-flex w-100 h-100 flex-column flex-grow-1 justify-content-between">
+    <div class="d-flex w-100 vh-50 flex-row flex-grow-1 justify-content-between">
+      <div class="h-100 d-flex flex-column col-10 px-0">
+          <div class="vh-10 w-100 d-flex flex-row px-0">
+            <div class="w-100 card m-1 p-2 shadow d-flex justify-content-start align-items-center flex-column">
+              <h6>Energy consumption</h6>
+              <small v-if="activeApplication" class="position-absolute text-right right-corner">Job id: {{ activeApplication.job_id }}, Step id: {{ activeApplication.step_id }}</small>
+              <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
+                <strong> No application information available.</strong>
+              </div>
+              <div class="d-flex h-100 w-100 flex-row justify-content-between">
+                <template :key="ce.type" v-for="(ce) in consumptionEquivalents">
+                  <div class="align-self-center d-flex flex-column" :title="ce.tooltip">
+                    <!-- <h6 class="align-self-start"> {{ ce.type }}: </h6> -->
+                    <div class="d-flex flex-row align-items-center align-self-center">
+                      <img class="icon mr-2" :src="`${backendurl}${ce.icon}`"/>
+                      <div class="d-flex flex-row align-items-center">
+                        <strong class="mr-1"> {{ ce.value.toFixed(6) }} </strong>
+                        <small> {{ ce.unit }} </small>
+                      </div>
+                    </div>
+                    <small>{{ce.info}}</small>
+                  </div>
+                </template>
+              </div>
+            </div>
+            
+            <div class="w-100 card m-1 p-2 shadow d-flex justify-content-start align-items-center flex-column">
+              <div class='d-flex position-absolute'>
+                <h6>Energy/Power distribution</h6>
+              </div>
+              <small v-if="activeApplication" class="position-absolute text-right right-corner">Job id: {{ activeApplication.job_id }}, Step id: {{ activeApplication.step_id }}</small>
+              <div v-if="!percentageData" class="d-flex justify-content-center align-items-center flex-column h-100">
+                <strong v-if="activeApplication"> No Energy/Power distribution available for the selected application! </strong>
+                <strong v-else> No application selected! </strong>
+              </div>
+              <NormalizedPercentageBar :percentage-data="percentageData" v-if="percentageData"/>
+            </div>
+          </div>
 
-      <div class="card m-1 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
-        <BarPlot v-if="jobData.length > 0" ylabel="GFLOPS/watt" xlabel="Job Id" :barData="barData"/>
-        <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
-          <div> No job data available to show! </div>
-        </div>  
+          <div class="h-1 d-flex flex-row flex-grow-2">
+            <div class="card m-1 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
+              <div class='d-flex position-absolute'>
+                <h6>Application energy usage</h6>
+              </div>
+              <BarPlot v-if="barData.length > 0" 
+                       ylabel="Total energy in kWh"  
+                       xlabel="Time" 
+                       :barData="barData" 
+                       :activeValue="activeApplication?.sig_id"
+                       :hoverValue="hoverApplication?.sig_id"
+                       @on-active="(value)=>setActive(value)" 
+                       @on-hover="(value)=>setHover(value)" 
+                       @on-move="(e)=>moveTooltip(e)"/>
+              <!-- <GraphPlot v-if="graphData.length > 0" ylabel="Total energy in kWh" xlabel="Time" :graphData="graphData"/> -->
+              <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
+                <div> No application data to show, please query! </div>
+              </div>  
+            </div>
+          </div>
       </div>
 
-      <div class="h-100 d-flex flex-row flex-grow-2">
-        <!-- <div class="card m-1 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
-          <ScatterPlot :scatter-data="energyRoofLineData" ylabel="Efficiency [GFLOP/J]" xlabel="Operational intensity [FLOPS/Byte]" :xrange="[0.0001,100]" :yrange="[0.00001, 1000]"/>
-        </div> -->
+      <div class="h-100 d-flex flex-column col-2 px-0">
+          <div class="my-2 d-flex h-small justify-content-around">
+            <img class="mr-2 h-100 me-2" alt="EAR logo" src="../assets/ear.png">
+            <img class="mr-2" alt="SURF logo" src="../assets/surf.svg">
+          </div>
 
-        <!-- Roofline function is y=min(0.011999403410066596*1.6440630320406302^x,3000) -->
-
-        <div class="card m-1 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
-          <ScatterPlot :scatter-data="performanceRoofLineData" ylabel="Performance [GFLOP/s]" xlabel="Operational intensity [FLOPS/Byte]"  :xrange="[0.0001,100]" :yrange="[0.001, 10000]"  :limitline="true" :limitlinecurve="(x)=>120*x" :limitlinecurveinverse="(y)=>y/120"/><!-- :limitlinecurve="(x)=>Math.min(0.011999403410066596*1.6440630320406302**x,3000)" :limitlinecurveinverse="(y)=>Math.log(y/0.011999403410066596)/Math.log(1.6440630320406302)"/> -->
+          <div class="p-1 d-flex align-items-center flex-column flex-shrink-1">
+            <div class="card shadow p-2 d-flex align-items-center flex-column w-100 add-y-scroll-only mh-20">
+              <h6>Query application information</h6>
+              <form class="mt-2 w-100" v-on:submit.prevent="submitQuery">
+                <div class="d-flex form-group flex-row mb-1">
+                  <label for="username" class="col-form-label mr-1 flex-grow-1 text-truncate">User name</label>
+                  <input :disabled="ids.length != 0" v-model="username" type="text" class="form-control w-70" id="username" :placeholder="[ids.length == 0 ? 'Type a username' : 'Remove job ids']">
+                </div>
+                <div class="d-flex form-group flex-row mb-1">
+                  <label for="jobids" class="col-form-label mr-1 flex-grow-1">Job ids</label>
+                  <input :disabled="username.length != 0" v-model="ids" type="text" class="form-control w-70" id="jobids" :placeholder="[username.length == 0 ? 'Type job ids comma separated (xxxx, xxxx, ...)' : 'Remove username']">
+                </div>
+                <div class="d-flex form-group flex-row mb-1">
+                  <label for="limit" class="col-form-label mr-1 flex-grow-1">Query limit</label>
+                  <input v-model="queryLimit" type="number" class="form-control w-70" id="queryLimit" :placeholder="'The queried jobs will be limited to this number.'">
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Submit</button>
+              </form>
+            </div>
+          </div>
+          <div class="p-1 d-flex justify-content-start align-items-center flex-column flex-grow-1 overflow-hidden">
+            <div class="card shadow p-2 d-flex justify-content-start align-items-center flex-column flex-grow-1 w-100 overflow-hidden">
+              <h6 class="mt-2">Application information</h6>
+              <small v-if="activeApplication" class="position-absolute text-right right-corner">Job id: {{ activeApplication.job_id }}, Step id: {{ activeApplication.step_id }}</small>
+              <div v-if="!activeApplication" class="d-flex justify-content-center align-items-center flex-column h-100">
+                <strong v-if="activeApplication"> No application characteristics available for the selected application! </strong>
+                <strong v-else> No application selected! </strong>
+              </div>
+              <div class="d-flex justify-content-between align-items-start flex-column w-100 h-100 add-y-scroll-only" v-if="activeApplicationInformation">
+                <div class="d-flex justify-content-between align-items-start flex-row w-100" 
+                    v-for="(content, attribute) in activeApplicationInformation?activeApplicationInformation:{}" :key="attribute">
+                  <div :class="[content.indent ? 'pl-4' : 'pl-0']" class="d-flex col-8 pr-1 justify-content-start">
+                    <div class="text-left text-truncate" :title="String(attribute)"><b>{{ attribute }}</b></div>
+                  </div>
+                  <div class="d-flex col-4 px-0 justify-content-start">
+                    <div class="text-left text-truncate" :title="content.text">{{ content.text }}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
         </div>
       </div>
     </div>
 
-    <div class="h-100 d-flex flex-column col-3 px-0">
-
-      <div class="card m-1 p-3 shadow d-flex justify-content-start align-items-center flex-column">
-          <h6 clas="align-self-start">Job information</h6>
-          <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
-          <div v-if="!activeJob" class="d-flex justify-content-center align-items-center flex-column h-100">
-            <strong v-if="activeJob"> No application characteristics available for the selected job! </strong>
-            <strong v-else> No job selected! </strong>
+    <div class="vh-50 w-100 d-flex flex-row px-0">
+      <div class="h-1 d-flex flex-row flex-grow-1">
+        <div class="card m-1 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1 position-relative">
+          <div v-if="performanceRoofLineData.length == 0" class="d-flex align-items-center justify-content-center flex-column w-100 h-100 position-absolute top-0 start-0">
+            <strong>No data to show, please query on the top right!</strong>
           </div>
-          <div class="d-flex justify-content-between align-items-start flex-column w-100" v-if="activeJobInformation">
-            <div class="d-flex justify-content-between align-items-start flex-row w-100" 
-                 v-for="(content, attribute) in activeJobInformation?activeJobInformation:{}" :key="attribute">
-              <div :class="[content.indent ? 'pl-4' : 'pl-0']" class="d-flex col-8 pr-1 justify-content-start">
-                <div class="text-left"><b>{{ attribute }}</b></div>
-              </div>
-              <div class="d-flex col-4 px-0 justify-content-start">
-                <div class="text-left" >{{ content.text }}</div>
-              </div>
-            </div>
-          </div>
-      </div>
-
-      <div class="card m-1 p-3 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
-          <h6 clas="align-self-start">Recommendations</h6>
-          <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
-          <div class="d-flex justify-content-center align-items-center flex-column h-100">
-            <strong class="align-self-center">Under construction.</strong>
-          </div>
-      </div>
-
-      <div v-show="activeJob" class="card m-1 p-3 shadow d-flex justify-content-start align-items-center flex-column">
-        <h6>Energy consumption</h6>
-        <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
-        <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
-          <div> No job information available </div>
+          <ScatterPlot :scatter-data="performanceRoofLineData" 
+                       ylabel="Performance [GFLOP/s]" 
+                       xlabel="Operational intensity [FLOPS/Byte]"  
+                       :xrange="[1.1213085749082416e-9,2600000]" 
+                       :yrange="[1.1076100037143988e-8, 260000]"
+                       @on-active="(value)=>setActive(value)" 
+                       @on-hover="(value)=>setHover(value)" 
+                       @on-move="(e)=>moveTooltip(e)"/>
         </div>
-        <template :key="ce.type" v-for="(ce) in consumptionEquivalents">
-          <div class="align-self-center d-flex flex-column" :title="ce.tooltip">
-            <!-- <h6 class="align-self-start"> {{ ce.type }}: </h6> -->
-            <div class="d-flex flex-row align-items-center align-self-center">
-              <img class="icon mr-2" :src="`${backendurl}${ce.icon}`"/>
-              <div class="d-flex flex-row align-items-center">
-                <strong class="mr-1"> {{ ce.value.toFixed(6) }} </strong>
-                <small> {{ ce.unit }} </small>
-              </div>
-            </div>
-            <small>{{ce.info}}</small>
+      </div>
+      <div class="card m-1 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
+          <h6 class="mb-0">Application characteristics</h6>
+          <small v-if="activeApplication" class="position-absolute text-right right-corner">Job id: {{ activeApplication.job_id }}, Step id: {{ activeApplication.step_id }}</small>
+          <div class="d-flex flew-row position-absolute align-items-center left-corner">
+            <div class="button" :class="{'active':advancedCharacteristics}" @click="advancedCharacteristics=!advancedCharacteristics">Advanced</div>
+            <div class="px-1" v-show="!advancedCharacteristics">All below metrics are averages over all nodes, click on Advanced to get a detailed overview.</div>
+          </div> 
+          <div v-if="!horizontalBarData" class="d-flex justify-content-center align-items-center flex-column h-100">
+            <strong v-if="activeApplication"> No application characteristics available for the selected application! </strong>
+            <strong v-else> No application selected! </strong>
           </div>
-        </template>
-      </div>
-    
-    </div>
-
-    <div class="h-100 d-flex flex-column col-2 px-0">
-
-      <div class="card m-1 p-3 shadow d-flex  align-items-center flex-column flex-shrink-1">
-          <h6>Query job information</h6>
-          <form class="mt-2 w-100" v-on:submit.prevent="submitQuery">
-            <div class="d-flex form-group flex-row">
-              <label for="username" class="col-form-label mr-2 flex-grow-1">User name</label>
-              <input :disabled="ids.length != 0" v-model="username" type="text" class="form-control w-75" id="username" :placeholder="[ids.length == 0 ? 'Type a username' : 'Remove job ids']">
+          <div class="d-flex w-100 h-100 justify-content-start align-items-center flex-column" v-else>
+            <div class="d-flex w-100 h-100 justify-content-start align-items-center flex-column" v-if="advancedCharacteristics">
+              <HeatMapPlot :heat-data="heatData" :legends="[{name:'GBS', range:[0,150], units:undefined}, 
+                                                        {name:'CPI', range:[0,1], units:undefined},
+                                                        {name:'IO_MBS', range:[0,100], units:undefined},
+                                                        {name:'Gflops', range:[0,40], units:undefined},
+                                                        {name:'DC_power', range:[200,600], units:undefined},
+                                                        {name:'PCK_power', range:[200,600], units:undefined}]"
+                                                        @on-hover="(tooltipinfo)=>hoverLoopInformation=tooltipinfo" 
+                                                        @on-move="(e)=>moveTooltip(e)"
+                                                        v-if="heatData.entries.length != 0"/>
+              <div class="d-flex justify-content-center align-items-center flex-column h-100" v-else>
+                <div class="d-flex justify-content-center align-items-center flex-column" v-if="loopsLoading">
+                  <div class="loader"></div>
+                  <div>The loop data is currently loading!</div>
+                </div>
+                <div v-else>
+                  This application doesn't have any loop data to visualize.
+                </div>
+              </div>     
             </div>
-            <div class="d-flex form-group flex-row">
-              <label for="jobids" class="col-form-label mr-2 flex-grow-1">Job ids</label>
-              <input :disabled="username.length != 0" v-model="ids" type="text" class="form-control w-75" id="jobids" :placeholder="[username.length == 0 ? 'Type job ids comma separated (xxxx, xxxx, ...)' : 'Remove username']">
+            <div class="d-flex w-100 h-100 justify-content-start align-items-center flex-column" v-else>                                                            
+              <HorizontalBarPlot :bar-data="horizontalBarData" :axes="[{name:'GBS', range:[0,2000], units:undefined}, 
+                                                        {name:'CPI', range:[0,6], units:undefined},
+                                                        {name:'IO_MBS', range:[0,100], units:undefined},
+                                                        {name:'Gflops', range:[0,40], units:undefined},
+                                                        {name:'DC_power', range:[200,600], units:undefined},
+                                                        {name:'PCK_power', range:[200,600], units:undefined}
+                                                        ]" v-if="horizontalBarData"/>
             </div>
-            <button type="submit" class="btn btn-primary">Submit</button>
-          </form>
-      </div>
-
-      <div class="card m-1 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-shrink-1">
-        <h6>Energy/Power distribution</h6>
-        <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
-        <div v-if="!percentageData" class="d-flex justify-content-center align-items-center flex-column h-100">
-          <strong v-if="activeJob"> No Energy/Power distribution available for the selected job! </strong>
-          <strong v-else> No job selected! </strong>
-        </div>
-        <NormalizedPercentageBar :percentage-data="percentageData" v-if="percentageData"/>
-      </div>
-
-      <div class="card m-1 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column h-100 flex-grow-1">
-        <h6 class="mb-0">Application characteristics</h6>
-        <small v-if="activeJob" class="position-absolute text-right text-corner">Job id: {{ activeJob }}</small>
-        <div v-if="!horizontalBarData" class="d-flex justify-content-center align-items-center flex-column h-100">
-          <strong v-if="activeJob"> No application characteristics available for the selected job! </strong>
-          <strong v-else> No job selected! </strong>
-        </div>
-
-        <!-- <SpiderPlot :spider-data="spiderData" :axes="[{axis:'GB/s', range:[0,140]}, 
-                                                      {axis:'CPI', range:[0,6]},
-                                                      {axis:'I/O', range:[0,1]},
-                                                      {axis:'Load balancing', range:[0,1]},
-                                                      {axis:'MPI comm', range:[0,1]}]" v-if="spiderData"/>           -->
-
-        <HorizontalBarPlot :bar-data="horizontalBarData" :axes="[{name:'GB/s', range:[0,140], units:undefined}, 
-                                                      {name:'CPI', range:[0,6], units:undefined},
-                                                      {name:'I/O', range:[0,1], units:undefined},
-                                                      {name:'Load balancing', range:[0,1], units:undefined},
-                                                      {name:'MPI comm', range:[0,1], units:undefined}]" v-if="horizontalBarData"/>                                                                 
-
-      </div>
-      <div class="my-2 d-flex w-100 h-small justify-content-end">
-          <img class="mr-2 h-100" alt="EAR logo" src="../assets/ear.png">
-          <img class="mr-2" alt="SURF logo" src="../assets/surf.svg">
+          </div>
       </div>
     </div>
-
-    <Tooltip :title="'Job information'" :class="[hoverJobInformation ? 'd-flex' : 'd-none']" :toolTipData="hoverJobInformation" :position="tooltipPos"/>
+    <Tooltip :title="'Application information'" :class="[hoverApplicationInformation || hoverLoopInformation ? 'd-flex' : 'd-none']" :toolTipData="hoverApplicationInformation ? hoverApplicationInformation : hoverLoopInformation" :position="tooltipPos"/>
   </div>
 </template>
 
 <script lang="ts">
 import { defineComponent, computed, ref, ComputedRef, watch, onMounted} from 'vue';
-import BarPlot from '@/components/BarPlot.vue';
 import NormalizedPercentageBar from '@/components/NormalizedPercentageBar.vue';
 import ScatterPlot from '@/components/ScatterPlot.vue';
 import HorizontalBarPlot from '@/components/HorizontalBarPlot.vue';
+import HeatMapPlot from '@/components/HeatMapPlot.vue';
+import BarPlot from '@/components/BarPlot.vue';
 import Tooltip from '@/components/Tooltip.vue';
 import { useStore } from 'vuex'
-import { JobInfo, StepInfo, NodeInfo, JobRoofData } from '../store/modules/EarModule'
+import { ApplicationInfo } from '../store/modules/EarModule'
 import numeral from 'numeral'
+import { useRoute } from 'vue-router'
+import { partition, timeFormat } from "d3";
+import { SYSTEMPARTTIONS } from '@/utils/systemInfo';
 
 const BACKEND_URL = `${process.env.VUE_APP_EAR_BACKEND_URL}`;
 
-interface TableJobInfo extends Omit<JobInfo, 'steps' | 'consumption_equivalents' | 'slurm_data'> {
-  steps:any[],
-}
-
-interface TableStepInfo extends Omit<StepInfo, 'node_data'> {
-  node_data:any[],
+interface ValueMappingEntry {
+  name: string,
+  factor: number,
+  exceptionMapping: {value:number|string,replacement:string}
+  indent: boolean,
+  parse(value:string|number|string[]): string
 }
 
 const userFaceValueUnitMapping = {
-  job_id:       {name: 'JobId',                   factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:false}, 
-  app_name:     {name: 'Application name',        factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:false}, 
-  nodes:        {name: 'Number of nodes',         factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:false},
-  avg_gflops_per_watt: {name: 'Average efficiency (GFLOP/Watt)',   factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:true}, 
-  avg_gflops_per_joule: {name: 'Average efficiency (GFLOP/J)',   factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:true}, 
-  avg_dc_power: {name: 'Average dc power (W)',    factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:true}, 
-  avg_intensity: {name: 'Average intensity (FLOPS/Byte)',        factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:true}, 
-  avg_gflops_per_second: {name: 'Average performance (GFLOP/s)', factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:true},  
-  avg_frequency:{name: 'Average frequency (Ghz)', factor:1000000, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:true}, 
-  avg_gbs:      {name: 'Average data rate (GB/s)',factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:true}, 
-  energy_j:     {name: 'Energy in Joule (J)',     factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:false}, 
-  energy_kwh:   {name: 'Energy in kWh (kWh)',     factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:false}, 
-  policy:       {name: 'Policy',                  factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:false},  
-  procs:        {name: 'Processes',               factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:false},  
-  threshold:    {name: 'Threshold',               factor:1, exceptionMapping:{value:-1, replacement:'N/A'}, indent:false},  
-  time:         {name: 'Time (s)',                factor:1, exceptionMapping:{value:undefined, replacement:'undefined'}, indent:false}, 
+  job_id: {
+    name: 'JobId',                   
+    factor:1, 
+    exceptionMapping:{
+      value:undefined, 
+      replacement:'undefined'
+    }, 
+    indent:false
+  }, 
+  step_id: {
+    name: 'StepId',                   
+    factor:1, 
+    exceptionMapping:{value:undefined, replacement:'undefined'}, 
+    indent:false
+  }, 
+  app_id: {
+    name: 'Application name',
+    factor:1, 
+    exceptionMapping:{value:undefined, replacement:'undefined'}, 
+    indent:false
+  }, 
+  partition: {
+    name: 'Partition',                   
+    factor:1, 
+    exceptionMapping:{value:undefined, replacement:'undefined'}, 
+    indent:false
+  }, 
+  node_ids: {
+    name: 'Architecture',                   
+    factor:1, 
+    exceptionMapping:{value:undefined, replacement:'undefined'}, 
+    indent:false,
+    parse: (value:string[])=>{
+      let partition = value[0].slice(0,3)
+      let node_nr = value[0].slice(3)
+      let architecture = Object.keys(SYSTEMPARTTIONS[partition]).find((arch)=>node_nr > SYSTEMPARTTIONS[partition][arch][0] && node_nr < SYSTEMPARTTIONS[partition][arch][1])
+      return architecture
+    }
+  }, 
+  nrOfNodes: {
+    name: 'Number of nodes',         
+    factor:1, 
+    exceptionMapping:{value:undefined, replacement:'undefined'}, 
+    indent:false
+  },
+  avg_gflops_per_watt: {
+    name: 'Average efficiency (GFLOP/Watt)',   
+    factor:1, 
+    exceptionMapping:{value:undefined, replacement:'undefined'}, 
+    indent:true, 
+  }, 
+  avg_gflops_per_joule: {
+    name: 'Average efficiency (GFLOP/J)',   
+    factor:1, 
+    exceptionMapping:{value:undefined, replacement:'undefined'}, 
+    indent:true,  
+  }, 
+  avg_dc_power: {
+    name: 'Average dc power (W)',    
+    factor:1, 
+    exceptionMapping:{value:undefined, replacement:'undefined'}, 
+    indent:true, 
+  }, 
+  avg_intensity: {
+    name: 'Average intensity (FLOPS/Byte)',        
+    factor:1, 
+    exceptionMapping:{value:undefined, replacement:'undefined'}, 
+    indent:true,
+  }, 
+  avg_gflops_per_second: {
+    name: 'Average performance (GFLOP/s)', 
+    factor:1, 
+    exceptionMapping:{value:undefined, replacement:'undefined'}, 
+    indent:true,
+  },  
+  avg_frequency:{
+    name: 'Average frequency (Ghz)', 
+    factor:1000000, 
+    exceptionMapping:{value:undefined, replacement:'undefined'}, 
+    indent:true,
+  }, 
+  avg_gbs: {
+    name: 'Average data rate (GB/s)',
+    factor:1, 
+    exceptionMapping:{value:undefined, replacement:'undefined'}, 
+    indent:true,
+  }, 
+  total_energy_j: {
+    name: 'Total energy in Joule (J)',     
+    factor:1, 
+    exceptionMapping:{value:undefined, replacement:'undefined'}, 
+    indent:true
+  }, 
+  total_energy_kwh: {
+    name: 'Total energy in kWh (kWh)',     
+    factor:1, 
+    exceptionMapping:{value:undefined, replacement:'undefined'}, 
+    indent:true
+  }, 
+  policy: {
+    name: 'Policy',                  
+    factor:1, 
+    exceptionMapping:{value:undefined, replacement:'undefined'}, 
+    indent:false
+  },  
+  procs: {
+    name: 'Processes',               
+    factor:1, 
+    exceptionMapping:{value:undefined, replacement:'undefined'}, 
+    indent:false
+  },  
+  threshold: {
+    name: 'Threshold',               
+    factor:1, 
+    exceptionMapping:{value:-1, replacement:'N/A'}, 
+    indent:false
+  },  
+  start_time: {
+    name: 'Time',                
+    factor:1, 
+    exceptionMapping:{value:undefined, replacement:'undefined'}, 
+    indent:false
+  }
 }
 
 const extraInfoEnergyEquivalent = {
@@ -183,37 +337,43 @@ export default defineComponent({
   name: 'Dashboard',
   components: {
     NormalizedPercentageBar,
-    BarPlot,
     ScatterPlot,
     HorizontalBarPlot,
+    HeatMapPlot,
     Tooltip,
+    BarPlot
   },
   setup(){
     const store = useStore()
 
+    const route = useRoute()
+
     const ids = ref("");
     const username = ref("");
+    const queryLimit = ref(100);
+
+    const advancedCharacteristics = ref(false);
 
     const backendurl = ref(BACKEND_URL);
 
-    const activeTab = ref("job")
-
-    const activeJob = computed(()=> {
-      return store.state.ear.activeJob      
+    const applicationData = computed(() => {
+      return store.state.ear.applicationData
     })
 
-    const availableJobs : ComputedRef<Array<number>> = computed(()=>jobData.value.map((job: JobInfo)=>job.job_id))
-    const availableSteps : ComputedRef<Array<number>> = computed(()=>activeJob.value ? jobData.value.find((job: JobInfo)=>job.job_id == activeJob.value).steps.map((step: StepInfo)=>step.step) : [])    
+    const loopData = computed(() => {
+      return store.state.ear.loopData
+    })
 
-    const excludeColumns = ['consumption_equivalents', 'slurm_data']
-    const excludePlotColumns = ['consumption_equivalents', 'slurm_data', 'app_name', 'policy', 'steps', 'node_data', 'node']
+    const activeApplication = computed(()=> {
+      return applicationData.value.find((a)=>a.sig_id == store.state.ear.activeApplication) 
+    })
 
-    const jobData = computed(() => {
-      return store.state.ear.jobData
+    const hoverApplication = computed(()=> {
+      return applicationData.value.find((a)=>a.sig_id == store.state.ear.hoverApplication) 
     })
 
     const consumptionEquivalents = computed(()=> {
-      let ce = jobData.value.length != 0 && activeJob.value ? jobData.value.find((job: JobInfo)=>job.job_id == activeJob.value).consumption_equivalents : []
+      let ce = applicationData.value.length != 0 && activeApplication.value ? applicationData.value.find((app: ApplicationInfo)=>app.job_id == activeApplication.value.job_id && app.step_id == activeApplication.value.step_id).consumption_equivalents : []
       ce.map(d=>{
         d['info'] = extraInfoEnergyEquivalent[d.type]
         return d
@@ -221,68 +381,50 @@ export default defineComponent({
       return ce;
     })
 
-    // When new job data comes in change active job to first job in the list
-    watch(jobData, ()=>{
-      store.commit('ear/SET_ACTIVE_JOB', undefined)
+    // When new application data comes in change active application to first application in the list
+    watch(applicationData, ()=>{
+      store.commit('ear/SET_ACTIVE_APPLICATION', undefined)
     })
 
-    const tableData = computed(() => {
-      let td = []
-      if(jobData.value.length!=0){
-        switch(activeTab.value){
-          case 'job':{
-            let jd = jobData.value;
-            td = jd.map((ji : JobInfo)=>{
-              let tdji : TableJobInfo = Object.assign({}, ji) as TableJobInfo;
-              tdji.steps = ji.steps.map((si:StepInfo)=>si.step)
-              excludeColumns.forEach((key:string)=>{
-                delete tdji[key]
-              })
-              return tdji
-            })
-            break;
-          }
-          case 'step':{
-            let sd = jobData.value.find((job:JobInfo)=>job.job_id == activeJob.value).steps;
-            td = sd.map((si : StepInfo)=>{
-              let tdsi : TableStepInfo = Object.assign({}, si);
-              tdsi.node_data = si.node_data.map((ni:NodeInfo)=>ni.node)
-              return tdsi
-            })
-            break;
-          }
-          default: {
-            console.log('Undefined tab')
-            break;
-          }
-        }
+    const graphData = computed(() => {
+      let gd = [];
+      if(applicationData.value.length!=0){
+        gd = applicationData.value.map((appinfo: ApplicationInfo)=>{
+          return { 'name':appinfo.sig_id, 'time':new Date(Number(appinfo.start_time)*1000), 'value': appinfo.total_energy_kwh, 'metaData':appinfo }    
+        }).filter(gde=>gde.value)
       }
-      return td;
+      return gd;
     })
 
     const barData = computed(() => {
       let bd = [];
-      if(jobData.value.length!=0){
-        bd = jobData.value.map((ji: JobInfo)=>{
-          let steps = ji.steps;
-          let step0 = steps.find((step:StepInfo)=>step.step == "0")
-          return { 'name':ji.job_id, 'value': step0 ? step0.avg_gflops_per_watt : undefined }    
-        }).filter(bde=>bde.value)
+      if(applicationData.value.length!=0){
+        bd = applicationData.value.map((appinfo: ApplicationInfo)=>{
+          return { 'name':appinfo.sig_id, 
+                   'label':new Date(Number(appinfo.start_time)*1000), 
+                   'value': appinfo.total_energy_kwh,
+                   'type':appinfo.partition}    
+        })
+        .filter(bde=>bde.value)
+        .sort((a:any,b:any)=>{
+          return a.label < b.label ? -1 : 
+                 a.label > b.label ? 1 : 0;
+        })
       }
       return bd;
     })
 
     const percentageData = computed(() => {
-      if(activeJob.value){
-        let step0 = jobData.value.find(j=>j.job_id == activeJob.value).steps.find((step:StepInfo)=>step.step == "0")
-        return step0 && !(step0.total_step_pck_power == 0 
-                          && step0.total_step_gpu_power == 0 
-                          && step0.total_step_dram_power == 0 
-                          && step0.total_step_other_power == 0 
-                          && step0.total_step_dc_power == 0) ? {'cpu':step0.total_step_pck_power/step0.total_step_dc_power, 
-                        'gpu':step0.total_step_gpu_power/step0.total_step_dc_power, 
-                        'ram':step0.total_step_dram_power/step0.total_step_dc_power, 
-                        'other':step0.total_step_other_power/step0.total_step_dc_power} : undefined;
+      if(activeApplication.value){
+        let app = applicationData.value.find(app=>app.sig_id == activeApplication.value.sig_id)
+        return app && !(app.total_pck_power == 0 
+                          && app.total_gpu_power == 0 
+                          && app.total_dram_power == 0 
+                          && app.total_other_power == 0 
+                          && app.total_dc_power == 0) ? {'cpu':app.total_pck_power/app.total_dc_power, 
+                        'gpu':app.total_gpu_power/app.total_dc_power, 
+                        'ram':app.total_dram_power/app.total_dc_power, 
+                        'other':app.total_other_power/app.total_dc_power} : undefined;
       }
       else{
         return undefined;
@@ -290,116 +432,209 @@ export default defineComponent({
     })
 
     const performanceRoofLineData = computed(() => {
-      return store.state.ear.roofLineData.map((d : JobRoofData)=>{
-        return {'name':d.job_id, 'x':d.avg_intensity, 'y':d.avg_gflops_per_second, 'owned':d.owned}
-      });
-    })
-
-    const energyRoofLineData = computed(() => {
-      return store.state.ear.roofLineData.map((d : JobRoofData)=>{
-        return {'name':d.job_id, 'x':d.avg_intensity, 'y':d.avg_gflops_per_joule, 'owned':d.owned}
-      });
+      return Object.freeze(store.state.ear.applicationData.map((d : ApplicationInfo)=>{
+        return {'name':d.sig_id, 'x':d.avg_intensity, 'x-std': d.std_intensity, 'y':d.avg_gflops_per_second, 'y-std': d.std_gflops_per_second, 'metaData': d}
+      }));
     })
 
     const horizontalBarData = computed(() => {
-      let barData = undefined
-      if(activeJob.value){
-        let step0 = jobData.value.find((d:JobInfo)=>d.job_id==activeJob.value).steps.find((step:StepInfo)=>step.step == "0")
-        barData = [
-              {name:"GB/s",value:step0.avg_gbs_per_node},
-              {name:"CPI",value:step0.avg_cpi_per_node},
-              {name:"I/O",value:0},
-              {name:"Load balancing",value:0},
-              {name:"MPI comm",value:0},
+      let horBarData = undefined
+      if(activeApplication.value){
+        let app = applicationData.value.find((d:ApplicationInfo)=>d.sig_id==activeApplication.value.sig_id)
+        // ADD GIGAFLOPS, GBS, IO_MBS, GFLOPS/WATT
+        horBarData = [
+              {name:"CPI",value:app.avg_cpi},
+              {name:"GBS",value:app.avg_gbs},
+              {name:"IO_MBS",value:app.avg_io},
+              {name:"Gflops",value:app.avg_gflops_per_second},
+              {name:"DC_power",value:app.avg_dc_power},
+              {name:"PCK_power",value:app.avg_pck_power},
             ]
       }
-      return barData;
+      return horBarData;
     })
+
+    const heatData = computed(() => {
+      let hd = {
+        entries:[],
+        loopRange:[],
+        nodeRange:[],
+        metricRange:[]
+      };
+      let metrics : Array<string> = [
+          'CPI',
+          'GBS',
+          'IO_MBS',
+          'Gflops',
+          'DC_power',
+          'PCK_power'
+        ]
+      if(loopData.value.length != 0){
+        let uniqueLoops = new Set<number>()
+        let uniqueNodes = new Set<string>()
+        loopData.value.forEach((loop)=>{
+          uniqueLoops.add(Number(loop.total_iterations))
+          uniqueNodes.add(loop.node_id) 
+        })
+
+        let loopRange = Array.from(uniqueLoops)
+        let nodeRange = Array.from(uniqueNodes)
+
+        loopRange.sort((a,b)=>a-b)
+        nodeRange.sort((a,b)=>Number(a.match(/\d+/)[0])-Number(b.match(/\d+/)[0]))
+
+        // Squash loop range
+        let threshold = 3
+        let newLoopRange = [loopRange[0]]
+        let loopMap = new Map<number,number>()
+        loopRange.forEach((loop,i)=>{
+          if(loop - newLoopRange[newLoopRange.length-1] > threshold){
+            newLoopRange.push(loop)
+          }
+          loopMap.set(loop, newLoopRange[newLoopRange.length-1])
+        })
+        
+
+        hd.loopRange = newLoopRange
+        hd.nodeRange = nodeRange
+        hd.metricRange = metrics
+
+        hd.entries = metrics.map((metric)=>{
+          return newLoopRange.map((loop)=>{
+            return nodeRange.map((node)=>{
+                return {
+                    node: node,
+                    loop: loop,
+                    value: undefined,
+                    metric: metric,
+                }
+            })
+          })
+        })
+
+        loopData.value.forEach((loop)=>{
+          let nodeIndex = nodeRange.indexOf(loop.node_id)  
+          let loopIndex = newLoopRange.indexOf(loopMap.get(Number(loop.total_iterations)))
+          metrics.forEach((metric)=>{
+            let metricIndex = metrics.indexOf(metric)  
+            hd.entries[metricIndex][loopIndex][nodeIndex] = {
+                node:loop.node_id,
+                loop:loopMap.get(Number(loop.total_iterations)),
+                metric: metric,
+                value:loop[metric]
+            }
+          })
+        })
+      }
+      return hd;
+    })
+
+    const hoverLoopInformation = ref<string | undefined>(undefined);
 
     const tooltipPos = computed(() => {
       return store.state.ear.tooltipPos
     })
 
+    const loopsLoading = computed(() => {
+      return store.state.ear.tooltipPos
+    })
+
     function submitQuery(){
+      store.commit('ear/SET_LOOP_DATA',[])
+      store.commit('ear/SET_APPLICATION_DATA',[])
       let idsArr : string[] = ids.value.split(',')
       if(username.value.length != 0){
-        store.dispatch('ear/get_jobdata', {'queryData':{'user':username.value}})
+        store.dispatch('ear/get_applicationData', {'queryData':{'user':username.value, 'queryLimit':queryLimit.value, 'get_gpu': true}})
       }
       else{
-        store.dispatch('ear/get_jobdata', {'queryData':{'ids':idsArr}})
+        store.dispatch('ear/get_applicationData', {'queryData':{'ids':idsArr, 'queryLimit':queryLimit.value, 'get_gpu': true}})
       }
-    }
-
-    function setActiveTab(tab:string){
-      activeTab.value = tab
     }
 
     onMounted(() => {
-      store.dispatch('ear/get_roofline_data')
+      if('username' in route.query){
+        store.dispatch('ear/get_applicationData', {'queryData':{'user':route.query.username, 'get_gpu': true}})
+      }
+      else if('jobid' in route.query){
+        store.dispatch('ear/get_applicationData', {'queryData':{'ids':[route.query.jobid], 'get_gpu': true}})
+      }
+      
     })    
 
-    const hoverJobInformation = computed(()=> {
-      return formatJobInformation(store.state.ear.hoverJob)
+    const hoverApplicationInformation = computed(()=> {
+      return formatApplicationInformation(hoverApplication.value)
     })
 
-    const activeJobInformation = computed(()=> {
-      return formatJobInformation(store.state.ear.activeJob)
+    const activeApplicationInformation = computed(()=> {
+      return formatApplicationInformation(activeApplication.value)
     })
 
-    function formatJobInformation(job){
-      let fjd = null;
-      if(job){
-        fjd = {}
-        let jd = jobData.value.find((d:JobInfo)=>d.job_id==job)
-        let rld = store.state.ear.roofLineData.find((d:JobRoofData)=>d.job_id==job)
-        let sd = jd?jd.steps[0]:null
+    function formatApplicationInformation(app){
+      let formattedApplicationData = null;
+      if(app){
+        let sig_id = app.sig_id
+        formattedApplicationData = {}
+        let appd = applicationData.value.find((d:ApplicationInfo)=>d.sig_id==sig_id)
 
         Object.entries(userFaceValueUnitMapping).forEach(([key, mapping])=>{
-          if(jd && jd[key]){
-            fjd[mapping.name] = {'text': jd[key] == mapping.exceptionMapping.value ? 
-                                         mapping.exceptionMapping.replacement : typeof jd[key] == 'number' ? 
-                                         numeral(jd[key]/mapping.factor).format('0.[000]') : jd[key],
+          if(appd && appd[key] != null){
+            formattedApplicationData[mapping.name] = {'text': appd[key] == mapping.exceptionMapping.value ? mapping.exceptionMapping.replacement : 
+                                         key == 'start_time' ? timeFormat("%Y-%m-%d %H:%M:%S")(new Date(Number(appd[key])*1000)) :
+                                         typeof appd[key] == 'number' ? numeral(appd[key]/mapping.factor).format('0.[000]') :
+                                         (mapping as ValueMappingEntry).parse != undefined ? (mapping as ValueMappingEntry).parse(appd[key]) :
+                                         appd[key],
                                  'indent': mapping.indent}
 
           }
-          else if(rld && rld[key]){
-            fjd[mapping.name] = {'text': rld[key] == mapping.exceptionMapping.value ?
-                                         mapping.exceptionMapping.replacement : typeof rld[key] == 'number' ? 
-                                         numeral(rld[key]/mapping.factor).format('0.[000]'): rld[key],
-                                'indent': mapping.indent}
-          }
-          else if(sd && sd[key]){
-            fjd[mapping.name] = {'text': sd[key] == mapping.exceptionMapping.value ?
-                                         mapping.exceptionMapping.replacement : typeof sd[key] == 'number' ? 
-                                         numeral(sd[key]/mapping.factor).format('0.[000]'): sd[key],
-                                'indent': mapping.indent}
-          }
         })
       }
-      return fjd   
+      return formattedApplicationData   
+    }
+
+    function setActive(value){
+      store.commit("ear/SET_ACTIVE_APPLICATION", value)
+      if(value){
+        store.commit('ear/SET_LOOP_DATA',[])
+        store.dispatch('ear/get_loopData', {'job_id': activeApplication.value.job_id, 'step_id': activeApplication.value.step_id})
+      }
+      else{
+        store.commit('ear/SET_LOOP_DATA',[])
+      }
+    }
+
+    function setHover(value){
+      store.commit("ear/SET_HOVER_APPLICATION", value)
+    }
+
+    function moveTooltip(e){
+      store.commit("ear/SET_TOOLTIP_POS", [e.pageX, e.pageY])
     }
 
     return{
-        jobData,
+        applicationData,
         submitQuery,
         ids,
         username,
-        activeTab,
-        setActiveTab,
-        tableData,
+        queryLimit,
+        graphData,
         barData,
-        activeJob,
-        availableJobs,
-        availableSteps,
+        activeApplication,
+        hoverApplication,
         consumptionEquivalents,
         percentageData,
         performanceRoofLineData,
-        energyRoofLineData,
         horizontalBarData,
-        hoverJobInformation,
-        activeJobInformation,
+        heatData,
+        hoverApplicationInformation,
+        activeApplicationInformation,
         tooltipPos,
-        backendurl
+        backendurl,
+        setActive,
+        setHover,
+        moveTooltip,
+        advancedCharacteristics,
+        hoverLoopInformation,
+        loopsLoading
     }
   }
 });
@@ -445,7 +680,7 @@ export default defineComponent({
 }
 
 .plot-text-tick {
-  font-size:0.6rem!important;
+  font-size:0.8rem!important;
 }
 
 .plot-text-legend {
@@ -456,13 +691,97 @@ export default defineComponent({
   height: 2.5vh!important;
 }
 
-.text-corner {
+.right-corner {
   top:0.1rem;
   right:0.3rem;
 }
 
-.w-70 {
-  width: 70%; 
+.left-corner {
+  top:0.3rem;
+  left:0.3rem;
 }
+
+.w-70 {
+  width: 70% !important;
+  max-width: 70% !important; 
+}
+
+.vh-10 {
+  height: 10vh !important;
+  max-height: 10vh !important;
+}
+
+.vh-15 {
+  height: 15vh !important;
+  max-height: 15vh !important;
+}
+
+.vh-16 {
+  height: 16vh !important;
+  max-height: 16vh !important;
+}
+
+.mh-20 {
+  max-height: 20vh !important;
+}
+
+.vh-34 {
+  height: 34vh !important;
+  max-height: 34vh !important;
+}
+
+.vh-60 {
+  height: 60vh !important;
+  max-height: 60vh !important;
+}
+
+.vh-50 {
+  height: 50vh !important;
+  max-height: 50vh !important;
+}
+
+.bottom-right {
+  bottom: 1rem;
+  right: 1rem;
+}
+
+.add-y-scroll-only {
+    overflow-x:hidden!important;    
+  overflow-y:auto!important;  
+}
+
+.button {
+  cursor: pointer;
+  font-weight: 400;
+  text-align: center;
+  vertical-align: middle;
+  user-select: none;
+  border: 1px solid #007bff;
+  border-radius: .25rem;
+  padding: .375rem .75rem;
+}
+
+.button.active {
+  background-color: #007bff;
+  color: #fff;
+}
+
+/* HTML: <div class="loader"></div> */
+.loader {
+  width: 50px;
+  padding: 8px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #25b09b;
+  --_m: 
+    conic-gradient(#0000 10%,#000),
+    linear-gradient(#000 0 0) content-box;
+  -webkit-mask: var(--_m);
+          mask: var(--_m);
+  -webkit-mask-composite: source-out;
+          mask-composite: subtract;
+  animation: l3 1s infinite linear;
+}
+@keyframes l3 {to{transform: rotate(1turn)}}
 
 </style>

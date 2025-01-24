@@ -1,44 +1,3 @@
-interface NodeInfo {
-    avg_f: number,
-    avg_gpu_power: number,
-    cpi: number,
-    cycles: number,
-    dc_power: number,
-    def_f: number,
-    energy: number,
-    gbs: number,
-    gflops: number,
-    instructions: number,
-    node: string,
-    time: number,
-    tpi: number
-}
-
-interface StepInfo {
-    energy: number,
-    node_data: NodeInfo[],
-    step: string,
-    total_energy_j: number, 
-    total_step_cpi: number, 
-    total_step_dc_power: number, 
-    total_step_dram_power: number, 
-    total_step_energy_j: number, 
-    total_step_energy_kwh: number, 
-    total_step_gbs: number, 
-    total_step_glops: number, 
-    total_step_gpu_power: number, 
-    total_step_other_power: number, 
-    total_step_pck_power: number,
-    avg_cpi_per_node: number, 
-    avg_dc_power_per_node: number, 
-    avg_dram_power_per_node: number, 
-    avg_gbs_per_node: number, 
-    avg_gflops_per_watt: number, 
-    avg_gpu_power_per_node: number, 
-    avg_other_power_per_node: number, 
-    avg_pck_power_per_node: number, 
-}
-
 interface ConsumptionEquivalentsInfo {
     icon: string,
     source: string,
@@ -47,101 +6,104 @@ interface ConsumptionEquivalentsInfo {
     value: number
 }
 
-interface SlurmInfo {
-    AllocCPUS: string,
-    AllocTRES: string,
-    AveCPU: string,
-    AveCPUFreq: string,
-    AveDiskRead: string,
-    AveDiskWrite: string,
-    AvePages: string,
-    AveRSS: string,
-    AveVMSize: string,
-    ConsumedEnergy: string,
-    Elapsed: string,
-    ExitCode: string,
-    JobID: string,
-    JobIDRaw: string,
-    JobName: string,
-    MaxDiskRead: string,
-    MaxDiskReadNode: string,
-    MaxDiskReadTask: string,
-    MaxDiskWrite: string,
-    MaxDiskWriteNode: string,
-    MaxDiskWriteTask: string,
-    MaxPages: string,
-    MaxPagesNode: string,
-    MaxPagesTask: string,
-    MaxRSS: string,
-    MaxRSSNode: string,
-    MaxRSSTask: string,
-    MaxVMSize: string,
-    MaxVMSizeNode: string,
-    MaxVMSizeTask: string,
-    MinCPU: string,
-    MinCPUNode: string,
-    MinCPUTask: string,
-    NTasks: string,
-    Partition: string,
-    ReqCPUFreqGov: string,
-    ReqCPUFreqMax: string,
-    ReqCPUFreqMin: string,
-    ReqMem: string,
-    ReqTRES: string,
-    State: string,
-    TRESUsageInAve: string,
-    TRESUsageInMax: string,
-    TRESUsageInMaxNode: string,
-    TRESUsageInMaxTask: string,
-    TRESUsageInMin: string,
-    TRESUsageInMinNode: string,
-    TRESUsageInMinTask: string,
-    TRESUsageInTot: string,
-    TRESUsageOutAve: string,
-    TRESUsageOutMax: string,
-    TRESUsageOutMaxNode: string,
-    TRESUsageOutMaxTask: string,
-    TRESUsageOutTot: string,
-}
-
-interface JobInfo {
-    app_name: string,
-    avg_dc_power: number, 
-    avg_frequency: number,
-    consumption_equivalents: ConsumptionEquivalentsInfo[], 
-    energy_j: number,
-    energy_kwh: number,
-    job_id: number, 
-    policy: string, 
-    procs: number, 
-    slurm_data: SlurmInfo[],
-    threshold: number, 
-    time: number,
-    steps: StepInfo[],
-    [key:string]: string | number | StepInfo[] | ConsumptionEquivalentsInfo[] | SlurmInfo[]
-} 
-
-interface JobRoofData {
-  job_id: number,
-  nodes: number,
+interface ApplicationInfo {
+  app_id: string,
+  consumption_equivalents: ConsumptionEquivalentsInfo[], 
+  job_id: number, 
+  step_id: number,
+  sig_id: number,
+  start_time: number,
+  policy: string, 
+  procs: number, 
+  threshold: number, 
+  time: number,
+  avg_cpi: number,
+  avg_dc_power: number,
+  avg_dram_power: number,
+  avg_frequency: number,
   avg_gbs: number,
+  avg_io: number,
   avg_intensity: number,
   avg_gflops_per_second: number,
   avg_gflops_per_joule: number,
-  owned: boolean,
+  std_gbs: number,
+  std_intensity: number,
+  std_gflops_per_second: number,
+  std_gflops_per_joule: number,
+  avg_gflops_per_watt: number,
+  avg_other_power: number,
+  avg_pck_power: number,
+  avg_time: number,
+  partition: string,
+  node_ids: string,
+  nrOfNodes: number,
+  total_dc_power:number,
+  total_dram_power:number,
+  total_energy_j:number,
+  total_energy_kwh:number,
+  total_gbs:number,
+  total_gflops:number,
+  total_gpu_power:number,
+  total_other_power:number,
+  total_pck_power:number,
+} 
+
+interface SignatureData{
+  CPI: number,
+  DC_power: number,
+  DRAM_power: number,
+  EDP: number,
+  FLOPS1: number,
+  FLOPS2: number,
+  FLOPS3: number,
+  FLOPS4: number,
+  FLOPS5: number,
+  FLOPS6: number,
+  FLOPS7: number,
+  FLOPS8: number,
+  GBS: number,
+  Gflops: number,
+  IO_MBS: number,
+  L1_misses: number,
+  L2_misses: number,
+  L3_misses: number,
+  PCK_power: number,
+  TPI: number,
+  avg_f: number,
+  avg_imc_f: number,
+  cycles: number,
+  def_f: number,
+  id: number,
+  instructions: number,
+  max_GPU_sig_id: number,
+  min_GPU_sig_id: number,
+  perc_MPI: number,
+  time: number,
 }
+
+interface LoopData extends SignatureData{
+  job_id: number, 
+  step_id: number,
+  node_id: number,
+  signature_id: number,
+  event: number,
+  size: number,
+  total_iterations: number,
+  level: number,
+} 
 
 interface Query {
     ids: string[]
 }
 
 interface EarState {
-  jobData: Array<JobInfo>,
+  applicationData: Array<ApplicationInfo>,
+  loopData: Array<LoopData>,
   currentQuery: Query,
-  activeJob: number,
-  hoverJob: number,
-  roofLineData: Array<JobRoofData>,
+  activeApplication: ApplicationInfo,
+  hoverApplication: ApplicationInfo,
   tooltipPos: Array<number>,
+  loopsLoading: boolean
 }
 
 const BACKEND_URL = `${process.env.VUE_APP_EAR_BACKEND_URL}`; 
@@ -149,41 +111,41 @@ const BACKEND_URL = `${process.env.VUE_APP_EAR_BACKEND_URL}`;
 export default {
     namespaced: true,
     state: (): EarState => ({
-      jobData: new Array<JobInfo>(),
+      applicationData: new Array<ApplicationInfo>(),
+      loopData: new Array<LoopData>(),
       currentQuery: { ids:[] } as Query,
-      activeJob: undefined,
-      hoverJob: undefined,
-      roofLineData: new Array<JobRoofData>(),
-      tooltipPos: [0,0]
+      activeApplication: undefined,
+      hoverApplication: undefined,
+      tooltipPos: [0,0],
+      loopsLoading: false,
     }),
     mutations: {
-      SET_JOBDATA(state, payload: Array<JobInfo>){
-        state.jobData = payload;
-
-        state.roofLineData.forEach((dr)=>{
-          dr.owned = state.jobData.find((dj)=>dr.job_id==dj.job_id) ? true : false;
-        })
+      SET_APPLICATION_DATA(state, payload: Array<ApplicationInfo>){
+        state.applicationData = Object.freeze(payload);
+      },
+      SET_LOOP_DATA(state, payload: Array<LoopData>){
+        state.loopData = Object.freeze(payload);
       },
       SET_CURRENT_QUERY(state, payload: Query){
         state.currentQuery = payload;
       },
-      SET_ACTIVE_JOB(state, payload: number){
-        state.activeJob = payload;
+      SET_ACTIVE_APPLICATION(state, payload: string){
+        state.activeApplication = payload;
       },
-      SET_HOVER_JOB(state, payload: number){
-        state.hoverJob = payload;
-      },
-      SET_ROOFLINE_DATA(state, payload: Array<JobRoofData>){
-        state.roofLineData = payload;
+      SET_HOVER_APPLICATION(state, payload: string){
+        state.hoverApplication = payload;
       },
       SET_TOOLTIP_POS(state, payload: Array<number>){
         payload[1] += 18; // slight offset in the y-axis to not have mouse over lap
         state.tooltipPos = payload;
       },
+      SET_LOOPS_LOADING(state, loopsLoading){
+        state.loopsLoading = loopsLoading
+      }
     },
     actions: {
-      get_jobdata({commit, state}, {queryData}){
-          return fetch(`${BACKEND_URL}/job-stats`, { 
+      get_applicationData({commit, state}, {queryData}){
+          return fetch(`${BACKEND_URL}/application-stats`, { 
                 method: 'POST',
                 body: JSON.stringify(queryData),
                 headers: {
@@ -198,31 +160,37 @@ export default {
                 throw new Error(`Server responded with ${response.statusText}..`)
               }
             })
-            .then((jobdata: JobInfo[])=>{
-                commit('SET_JOBDATA', jobdata)
-                return jobdata
+            .then((applicationData: ApplicationInfo[])=>{
+                commit('SET_APPLICATION_DATA', applicationData)
+                commit('SET_LOOP_DATA',[])
+                return applicationData
             })
       },
-      get_roofline_data({commit}){
-        return fetch(`${BACKEND_URL}/roofline-data`, { 
-                method: 'GET',
-                headers: {
-                    "Content-type": "application/json; charset=UTF-8"
-                },
-            })
-            .then((response) => {
-              if(response.ok){
-                return response.json();
-              }
-              else{
-                throw new Error(`Server responded with ${response.statusText}..`)
-              }
-            })
-            .then((rooflinedata: JobRoofData[])=>{
-                commit('SET_ROOFLINE_DATA', rooflinedata)
-                return rooflinedata
-            })
-      }
+      get_loopData({commit, state}, {job_id, step_id}){
+        commit('SET_LOOPS_LOADING', true)
+        return fetch(`${BACKEND_URL}/application-loops`, { 
+              method: 'POST',
+              body: JSON.stringify({'job_id':job_id, 'step_id':step_id}),
+              headers: {
+                  "Content-type": "application/json; charset=UTF-8"
+              },
+          })
+          .then((response) => {
+            if(response.ok){
+              return response.json();
+            }
+            else{
+              throw new Error(`Server responded with ${response.statusText}..`)
+            }
+          })
+          .then((loopData: LoopData[])=>{
+              commit('SET_LOOP_DATA', loopData)
+              return loopData
+          })
+          .finally(()=>{
+            commit('SET_LOOPS_LOADING', false)
+          })
+      },
     }
 }
-export {EarState, JobInfo, StepInfo, NodeInfo, JobRoofData, Query}
+export {EarState, ApplicationInfo, Query}
