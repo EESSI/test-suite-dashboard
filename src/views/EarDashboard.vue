@@ -131,9 +131,9 @@
       <div class="card m-1 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
           <h6 class="mb-0">Application characteristics</h6>
           <small v-if="activeApplication" class="position-absolute text-right right-corner">Job id: {{ activeApplication.job_id }}, Step id: {{ activeApplication.step_id }}</small>
-          <div class="d-flex flew-row position-absolute align-items-center left-corner">
-            <div class="button" :class="{'active':advancedCharacteristics}" @click="advancedCharacteristics=!advancedCharacteristics">Advanced</div>
-            <div class="px-1" v-show="!advancedCharacteristics">All below metrics are averages over all nodes, click on Advanced to get a detailed overview.</div>
+          <div class="d-flex flex-column position-absolute left-corner w-50">
+            <button class="btn btn-primary btn-sm w-25" @click="advancedCharacteristics=!advancedCharacteristics">{{advancedCharacteristics ? "Advanced":"Simple"}}</button>
+            <div class="px-1 small" v-show="!advancedCharacteristics">All below metrics are averages over all nodes, click on Advanced to get a detailed overview.</div>
           </div> 
           <div v-if="!horizontalBarData" class="d-flex justify-content-center align-items-center flex-column h-100">
             <strong v-if="activeApplication"> No application characteristics available for the selected application! </strong>
@@ -144,7 +144,7 @@
               <HeatMapPlot :heat-data="heatData" :legends="[{name:'GBS', range:[0,150], units:undefined}, 
                                                         {name:'CPI', range:[0,1], units:undefined},
                                                         {name:'IO_MBS', range:[0,100], units:undefined},
-                                                        {name:'Gflops', range:[0,40], units:undefined},
+                                                        {name:'Gflops', range:[0,250], units:undefined},
                                                         {name:'DC_power', range:[200,600], units:undefined},
                                                         {name:'PCK_power', range:[200,600], units:undefined}]"
                                                         @on-hover="(tooltipinfo)=>hoverLoopInformation=tooltipinfo" 
@@ -164,7 +164,7 @@
               <HorizontalBarPlot :bar-data="horizontalBarData" :axes="[{name:'GBS', range:[0,2000], units:undefined}, 
                                                         {name:'CPI', range:[0,6], units:undefined},
                                                         {name:'IO_MBS', range:[0,100], units:undefined},
-                                                        {name:'Gflops', range:[0,40], units:undefined},
+                                                        {name:'Gflops', range:[0,250], units:undefined},
                                                         {name:'DC_power', range:[200,600], units:undefined},
                                                         {name:'PCK_power', range:[200,600], units:undefined}
                                                         ]" v-if="horizontalBarData"/>
@@ -454,6 +454,8 @@ export default defineComponent({
       return horBarData;
     })
 
+
+
     const heatData = computed(() => {
       let hd = {
         entries:[],
@@ -483,17 +485,32 @@ export default defineComponent({
         loopRange.sort((a,b)=>a-b)
         nodeRange.sort((a,b)=>Number(a.match(/\d+/)[0])-Number(b.match(/\d+/)[0]))
 
-        // Squash loop range
-        let threshold = 3
-        let newLoopRange = [loopRange[0]]
-        let loopMap = new Map<number,number>()
-        loopRange.forEach((loop,i)=>{
-          if(loop - newLoopRange[newLoopRange.length-1] > threshold){
-            newLoopRange.push(loop)
-          }
-          loopMap.set(loop, newLoopRange[newLoopRange.length-1])
-        })
-        
+        // Squash by threshold loop range
+        let squashByThreshold = false
+        let newLoopRange =[]
+        let loopMap = new Map<number | string,number>()
+        if(squashByThreshold){ // Squashing the datapoints that fall within a threshold boundary
+          let threshold = 3
+          newLoopRange = [loopRange[0]]
+          loopRange.forEach((loop,i)=>{
+            if(loop - newLoopRange[newLoopRange.length-1] > threshold){
+              newLoopRange.push(loop)
+            }
+            loopMap.set(loop, newLoopRange[newLoopRange.length-1])
+          })
+        }
+        else{ // stacking all node iterations on top of each other (this can create artifacts)
+          let nodeIterCount = nodeRange.reduce((acc, node)=>{
+            acc[node] = 0
+            return acc
+          }, {})
+          loopData.value.forEach((loop,i)=>{
+            loopMap.set(`${loop.node_id}_${loop.total_iterations}`, nodeIterCount[loop.node_id])
+            nodeIterCount[loop.node_id] = nodeIterCount[loop.node_id]+1
+          })
+          let max = Math.max(...Object.values<number>(nodeIterCount))
+          newLoopRange = Array.from({ length: max }, (v, i) => i);
+        }
 
         hd.loopRange = newLoopRange
         hd.nodeRange = nodeRange
@@ -504,8 +521,10 @@ export default defineComponent({
             return nodeRange.map((node)=>{
                 return {
                     node: node,
-                    loop: loop,
+                    loopIdx: loop,
                     value: undefined,
+                    count: 0,
+                    totalValue: 0,
                     metric: metric,
                 }
             })
@@ -514,14 +533,19 @@ export default defineComponent({
 
         loopData.value.forEach((loop)=>{
           let nodeIndex = nodeRange.indexOf(loop.node_id)  
-          let loopIndex = newLoopRange.indexOf(loopMap.get(Number(loop.total_iterations)))
+          let loopIndex = squashByThreshold ? newLoopRange.indexOf(loopMap.get(Number(loop.total_iterations))) : newLoopRange.indexOf(loopMap.get(`${loop.node_id}_${loop.total_iterations}`))
           metrics.forEach((metric)=>{
             let metricIndex = metrics.indexOf(metric)  
+            let count = hd.entries[metricIndex][loopIndex][nodeIndex].count + 1
+            let totalValue = hd.entries[metricIndex][loopIndex][nodeIndex].totalValue + loop[metric]
             hd.entries[metricIndex][loopIndex][nodeIndex] = {
                 node:loop.node_id,
-                loop:loopMap.get(Number(loop.total_iterations)),
+                loopIdx:squashByThreshold ? loopMap.get(Number(loop.total_iterations)) : loopMap.get(`${loop.node_id}_${loop.total_iterations}`),
+                loopTimeStamp: loop.total_iterations,
                 metric: metric,
-                value:loop[metric]
+                count: count,
+                totalValue: totalValue,
+                value: totalValue/count, // Take average if binning is used
             }
           })
         })
@@ -536,7 +560,7 @@ export default defineComponent({
     })
 
     const loopsLoading = computed(() => {
-      return store.state.ear.tooltipPos
+      return store.state.ear.loopsLoading
     })
 
     function submitQuery(){

@@ -1,5 +1,5 @@
 <template>
-  <div class="card applicationtooltip shadow p-2 align-items-start flex-column" :style="{ 'transform': tooltipTransform }">
+  <div ref="root" class="card applicationtooltip shadow p-2 align-items-start flex-column" :style="{ 'transform': tooltipTransform }">
     <strong class="align-self-center"> {{ title }} </strong>
     <div class="d-flex justify-toolTipData-between align-items-start flex-row">
       <div class="d-flex align-items-start flex-column mr-1">
@@ -13,7 +13,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, PropType, computed } from 'vue';
+import { defineComponent, PropType, computed, ref } from 'vue';
 import { useStore } from 'vuex'
 
 interface ToolTipData {
@@ -39,16 +39,30 @@ export default defineComponent({
   setup(props){
     const store = useStore()
 
+    const root = ref<HTMLDivElement>(null)
+
     const tooltipTransform = computed(() => {
       let transform = 'translate(0px,0px)'
-      let pos = props.position
-      if(pos){
-        transform = `translate(${pos[0]}px,${pos[1]}px)`
+      let pos = props.position as Array<number>
+      if(root.value){
+        let height = root.value.offsetHeight
+        let screenHeight = window.innerHeight
+        let outsideScreen = pos[1] + height > screenHeight
+        let heightOutside = pos[1] + height - screenHeight
+        if(pos){
+          if(!outsideScreen){
+            transform = `translate(${pos[0] + 10}px,${pos[1]}px)`
+          }
+          else {
+            transform = `translate(${pos[0] + 10}px,${pos[1] - heightOutside }px)`
+          }
+        }
       }
+      
       return transform
     })
 
-    return {tooltipTransform }
+    return {tooltipTransform, root }
   }
 });
 </script>

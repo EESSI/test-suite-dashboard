@@ -136,7 +136,6 @@ export default {
         state.hoverApplication = payload;
       },
       SET_TOOLTIP_POS(state, payload: Array<number>){
-        payload[1] += 18; // slight offset in the y-axis to not have mouse over lap
         state.tooltipPos = payload;
       },
       SET_LOOPS_LOADING(state, loopsLoading){

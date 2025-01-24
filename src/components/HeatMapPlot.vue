@@ -15,8 +15,11 @@
 
   interface EntryFormat {
     node: string,
-    loop: number,
+    loopIdx: number,
+    loopTimeStamp: number,
     metric: string,
+    count: number,
+    totalValue,
     value: number,
   }
 
@@ -173,7 +176,7 @@
       .data((d)=>d)
       .join('g')
         .classed('heatmaprow', true)
-        .attr("transform", (d:any) => `translate(0,${y(d[0].loop)})`)
+        .attr("transform", (d:any) => `translate(0,${y(d[0].loopIdx)})`)
 
     rows
       .selectAll('rect')
@@ -190,7 +193,7 @@
           if(d.value != undefined){
             emit('onHover', {'metric': {'text': d.metric, 'indent': false},
                             'node':  {'text': d.node, 'indent': false},
-                            'loop':  {'text': d.loop, 'indent': false},
+                            'loopTimeStamp':  {'text': d.loopTimeStamp, 'indent': false},
                             'value':  {'text': d.value, 'indent': false},
                           })
           }
