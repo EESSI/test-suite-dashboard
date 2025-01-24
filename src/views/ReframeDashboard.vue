@@ -492,7 +492,7 @@ export default defineComponent({
     const SYMBOL_SIZE = 60; // Area in square pixels
     const SYMBOL_ORDER = [
         d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolSquare, d3.symbolDiamond,
-        d3.symbolStar, d3.symbolAsterisk, d3.symbolWye, d3.symbolPlus, d3.symbolTimes];
+        d3.symbolStar, d3.symbolAsterisk, d3.symbolWye, d3.symbolPlus, d3.symbolX];
 
     const MISSING_COLOR = '#ff00ff'
 

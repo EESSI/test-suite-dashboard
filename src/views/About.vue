@@ -18,7 +18,7 @@
             <hr/>
             <b>Updates 25 January 2025</b>
             <ul>
-                <li>Increase the number of available shapes to 10 (from 8)
+                <li>Increase the number of available shapes to 10 (from 8)</li>
             </ul>
             <b>Updates 5-18 September 2024</b>
             <ul>
