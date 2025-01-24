@@ -490,7 +490,9 @@ export default defineComponent({
     const SOFTWARE_STACK_COLORS = ['#e41a1c', '#377eb8', '#00cba1', '#984ea3', '#05a400']
 
     const SYMBOL_SIZE = 60; // Area in square pixels
-    const SYMBOL_ORDER = [d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolSquare, d3.symbolDiamond, d3.symbolStar, d3.symbolAsterisk, d3.symbolWye];
+    const SYMBOL_ORDER = [
+        d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolSquare, d3.symbolDiamond,
+        d3.symbolStar, d3.symbolAsterisk, d3.symbolWye, d3.symbolPlus, d3.symbolTimes];
 
     const MISSING_COLOR = '#ff00ff'
 
