@@ -103,7 +103,8 @@ interface EarState {
   activeApplication: ApplicationInfo,
   hoverApplication: ApplicationInfo,
   tooltipPos: Array<number>,
-  loopsLoading: boolean
+  appsLoading: boolean,
+  loopsLoading: boolean,
 }
 
 const BACKEND_URL = `${process.env.VUE_APP_EAR_BACKEND_URL}`; 
@@ -117,6 +118,7 @@ export default {
       activeApplication: undefined,
       hoverApplication: undefined,
       tooltipPos: [0,0],
+      appsLoading: false,
       loopsLoading: false,
     }),
     mutations: {
@@ -140,10 +142,14 @@ export default {
       },
       SET_LOOPS_LOADING(state, loopsLoading){
         state.loopsLoading = loopsLoading
+      },
+      SET_APPS_LOADING(state, appsLoading){
+        state.appsLoading = appsLoading
       }
     },
     actions: {
       get_applicationData({commit, state}, {queryData}){
+          commit('SET_APPS_LOADING', true)
           return fetch(`${BACKEND_URL}/application-stats`, { 
                 method: 'POST',
                 body: JSON.stringify(queryData),
@@ -163,6 +169,9 @@ export default {
                 commit('SET_APPLICATION_DATA', applicationData)
                 commit('SET_LOOP_DATA',[])
                 return applicationData
+            })
+            .finally(()=>{
+              commit('SET_APPS_LOADING', false)
             })
       },
       get_loopData({commit, state}, {job_id, step_id}){

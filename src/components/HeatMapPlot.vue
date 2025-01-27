@@ -15,11 +15,8 @@
 
   interface EntryFormat {
     node: string,
-    loopIdx: number,
     loopTimeStamp: number,
     metric: string,
-    count: number,
-    totalValue,
     value: number,
   }
 
@@ -87,7 +84,7 @@
       .domain(["0","1"])
       .range([0, barWidth])
 
-    y = d3.scaleBand<number>()
+    y = d3.scaleLinear<number>()
       .domain([0, 1])
       .range([height-margin.bottom, margin.top])
           
@@ -109,10 +106,10 @@
 
   function updatePlot(ht : DataFormat){
     x.domain(ht.nodeRange)
-    y.domain(ht.loopRange)
+    y.domain([ht.loopRange[0],ht.loopRange[ht.loopRange.length-1]])
 
     let dataPointWidth = barWidth/ht.nodeRange.length
-    let dataPointHeight = (height - margin.top - margin.bottom)/ht.loopRange.length
+    //let dataPointHeight = (height - margin.top - margin.bottom)/ht.loopRange.length
 
     let metricBars = dataBars
       .selectAll('.metricBar')
@@ -171,19 +168,29 @@
         .call(legend,{color: colorMaps[d[0][0].metric], width:barWidth})
     })
 
-    let rows = metricBars
-      .selectAll('.heatmaprow')
+    let columns = metricBars
+      .selectAll('.heatmapColumn')
       .data((d)=>d)
       .join('g')
-        .classed('heatmaprow', true)
-        .attr("transform", (d:any) => `translate(0,${y(d[0].loopIdx)})`)
+        .classed('heatmapColumn', true)
+        .attr("transform", (d:any) => `translate(${x(d[0].node)},0)`)
 
-    rows
+    columns
       .selectAll('rect')
       .data((d)=>d)
       .join('rect')
-        .attr("transform", (d)=>`translate(${x(d.node)},0)`)
-        .attr("height", dataPointHeight)
+        .filter(d=>d.value!=undefined)
+        .attr("transform", function(this: SVGRectElement,d,i){
+          let parent = d3.select(this.parentNode)
+          let nextY = i+1 == parent.datum().length ? margin.top : y(parent.datum()[i+1].loopTimeStamp)
+          return `translate(0,${nextY})`
+        })
+        .attr("height", function(this : SVGRectElement,d,i){
+          let parent = d3.select(this.parentNode)
+          let nextY = i+1 == parent.datum().length ? margin.top : y(parent.datum()[i+1].loopTimeStamp)
+          let height = y(d.loopTimeStamp) - nextY
+          return height
+        })
         .attr("width", dataPointWidth)
         .attr("shape-rendering","crispEdges")
         .attr('fill', (d)=>{

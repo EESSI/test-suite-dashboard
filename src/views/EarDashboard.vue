@@ -7,7 +7,13 @@
               <h6>Energy consumption</h6>
               <small v-if="activeApplication" class="position-absolute text-right right-corner">Job id: {{ activeApplication.job_id }}, Step id: {{ activeApplication.step_id }}</small>
               <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
-                <strong> No application information available.</strong>
+                <div class="d-flex justify-content-center align-items-center flex-column" v-if="appsLoading">
+                  <div class="loader"></div>
+                  <div>The application data is currently loading!</div>
+                </div>
+                <strong v-else>
+                  No application information to show, please query!
+                </strong>
               </div>
               <div class="d-flex h-100 w-100 flex-row justify-content-between">
                 <template :key="ce.type" v-for="(ce) in consumptionEquivalents">
@@ -55,7 +61,13 @@
                        @on-move="(e)=>moveTooltip(e)"/>
               <!-- <GraphPlot v-if="graphData.length > 0" ylabel="Total energy in kWh" xlabel="Time" :graphData="graphData"/> -->
               <div v-else class="d-flex justify-content-center align-items-center flex-column h-100">
-                <div> No application data to show, please query! </div>
+                <div class="d-flex justify-content-center align-items-center flex-column" v-if="appsLoading">
+                  <div class="loader"></div>
+                  <div>The application data is currently loading!</div>
+                </div>
+                <div v-else>
+                  No application data to show, please query!
+                </div>
               </div>  
             </div>
           </div>
@@ -116,7 +128,13 @@
       <div class="h-1 d-flex flex-row flex-grow-1">
         <div class="card m-1 p-2 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1 position-relative">
           <div v-if="performanceRoofLineData.length == 0" class="d-flex align-items-center justify-content-center flex-column w-100 h-100 position-absolute top-0 start-0">
-            <strong>No data to show, please query on the top right!</strong>
+            <div class="d-flex justify-content-center align-items-center flex-column" v-if="appsLoading">
+              <div class="loader"></div>
+              <div>The application data is currently loading!</div>
+            </div>
+            <strong v-else>
+              No data to show, please query on the top right!
+            </strong>
           </div>
           <ScatterPlot :scatter-data="performanceRoofLineData" 
                        ylabel="Performance [GFLOP/s]" 
@@ -133,7 +151,7 @@
           <small v-if="activeApplication" class="position-absolute text-right right-corner">Job id: {{ activeApplication.job_id }}, Step id: {{ activeApplication.step_id }}</small>
           <div class="d-flex flex-column position-absolute left-corner w-50">
             <button class="btn btn-primary btn-sm w-25" @click="advancedCharacteristics=!advancedCharacteristics">{{advancedCharacteristics ? "Advanced":"Simple"}}</button>
-            <div class="px-1 small" v-show="!advancedCharacteristics">All below metrics are averages over all nodes, click on Advanced to get a detailed overview.</div>
+            <div class="px-1 small text-left" v-show="!advancedCharacteristics">All below metrics are averages over all nodes, click on Advanced to get a detailed overview.</div>
           </div> 
           <div v-if="!horizontalBarData" class="d-flex justify-content-center align-items-center flex-column h-100">
             <strong v-if="activeApplication"> No application characteristics available for the selected application! </strong>
@@ -488,9 +506,10 @@ export default defineComponent({
         // Squash by threshold loop range
         let squashByThreshold = false
         let newLoopRange =[]
+        let loopRanges : { [node: string]: Array<number>} = {};
         let loopMap = new Map<number | string,number>()
         if(squashByThreshold){ // Squashing the datapoints that fall within a threshold boundary
-          let threshold = 3
+          let threshold = 4
           newLoopRange = [loopRange[0]]
           loopRange.forEach((loop,i)=>{
             if(loop - newLoopRange[newLoopRange.length-1] > threshold){
@@ -500,55 +519,41 @@ export default defineComponent({
           })
         }
         else{ // stacking all node iterations on top of each other (this can create artifacts)
-          let nodeIterCount = nodeRange.reduce((acc, node)=>{
-            acc[node] = 0
+          loopRanges = nodeRange.reduce((acc, node)=>{
+            acc[node] = []
             return acc
           }, {})
           loopData.value.forEach((loop,i)=>{
-            loopMap.set(`${loop.node_id}_${loop.total_iterations}`, nodeIterCount[loop.node_id])
-            nodeIterCount[loop.node_id] = nodeIterCount[loop.node_id]+1
+            loopRanges[loop.node_id].push(Number(loop.total_iterations))
           })
-          let max = Math.max(...Object.values<number>(nodeIterCount))
-          newLoopRange = Array.from({ length: max }, (v, i) => i);
+          Object.values(loopRanges).forEach((r)=>r.sort((a,b)=>a-b))
         }
 
-        hd.loopRange = newLoopRange
-        hd.nodeRange = nodeRange
-        hd.metricRange = metrics
-
         hd.entries = metrics.map((metric)=>{
-          return newLoopRange.map((loop)=>{
-            return nodeRange.map((node)=>{
-                return {
-                    node: node,
-                    loopIdx: loop,
-                    value: undefined,
-                    count: 0,
-                    totalValue: 0,
-                    metric: metric,
-                }
-            })
+          return nodeRange.map((node)=>{
+            return []
           })
         })
 
         loopData.value.forEach((loop)=>{
           let nodeIndex = nodeRange.indexOf(loop.node_id)  
-          let loopIndex = squashByThreshold ? newLoopRange.indexOf(loopMap.get(Number(loop.total_iterations))) : newLoopRange.indexOf(loopMap.get(`${loop.node_id}_${loop.total_iterations}`))
+    
           metrics.forEach((metric)=>{
             let metricIndex = metrics.indexOf(metric)  
-            let count = hd.entries[metricIndex][loopIndex][nodeIndex].count + 1
-            let totalValue = hd.entries[metricIndex][loopIndex][nodeIndex].totalValue + loop[metric]
-            hd.entries[metricIndex][loopIndex][nodeIndex] = {
-                node:loop.node_id,
-                loopIdx:squashByThreshold ? loopMap.get(Number(loop.total_iterations)) : loopMap.get(`${loop.node_id}_${loop.total_iterations}`),
-                loopTimeStamp: loop.total_iterations,
-                metric: metric,
-                count: count,
-                totalValue: totalValue,
-                value: totalValue/count, // Take average if binning is used
-            }
+            hd.entries[metricIndex][nodeIndex].push({
+              node : loop.node_id,
+              loopTimeStamp : loop.total_iterations,
+              metric : metric,
+              value : loop[metric]
+            })
           })
         })
+
+        hd.entries.forEach((metric)=>metric.forEach((node)=>node.sort((a,b)=>a-b)))
+
+        hd.loopRange = loopRange
+        hd.nodeRange = nodeRange
+        hd.metricRange = metrics
       }
       return hd;
     })
@@ -561,6 +566,10 @@ export default defineComponent({
 
     const loopsLoading = computed(() => {
       return store.state.ear.loopsLoading
+    })
+
+    const appsLoading = computed(() => {
+      return store.state.ear.appsLoading
     })
 
     function submitQuery(){
@@ -658,6 +667,7 @@ export default defineComponent({
         moveTooltip,
         advancedCharacteristics,
         hoverLoopInformation,
+        appsLoading,
         loopsLoading
     }
   }
