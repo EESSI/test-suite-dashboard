@@ -16,6 +16,10 @@
             <hr/>
             <h4 style="text-align: center">Reframe dashboard</h4>
             <hr/>
+            <b>Updates 25 January 2025</b>
+            <ul>
+                <li>Increase the number of available shapes to 10 (from 8)</li>
+            </ul>
             <b>Updates 5-18 September 2024</b>
             <ul>
                 <li>Make plot respond to window resize</li>
