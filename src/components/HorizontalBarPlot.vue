@@ -83,9 +83,12 @@ export default defineComponent({
       width = plotRoot.value.offsetWidth
       height = plotRoot.value.offsetHeight - 10 // Remove small margin
 
-      xs = (props.axes as Array<AxisFormat>).map((d)=>d3.scaleLinear()
+      xs = (props.axes as Array<AxisFormat>).reduce((a,axis)=>{
+          a[axis.name] = d3.scaleLinear()
             .range([margin.left, width - margin.right])
-            .domain([d.range[0], d.range[1]]).nice())
+            .domain([axis.range[0], axis.range[1]]).nice()
+          return a;
+        },{})
 
       y = d3.scaleBand<string>()
               .domain((props.axes as Array<AxisFormat>).map((d)=>d.name))
@@ -103,7 +106,7 @@ export default defineComponent({
         .enter()
         .append("g")   
           .each((d,i,nodes)=>{
-            d3.select(nodes[i]).call(xAxes, xs[i], i)
+            d3.select(nodes[i]).call(xAxes, xs[d.name], i)
           })
 
       svg.append("g")
@@ -124,10 +127,11 @@ export default defineComponent({
         .data(bd)
         .join("rect")
           .filter(d=>d.value!=0)
+          .attr('title', (d)=>d.value)
           .attr("x", margin.left)
           .attr("y", (d) => y(d.name))
           .attr("height", barwidth)
-          .attr("width", (d,i) => xs[i](d.value ? d.value : 0) - xs[i](0))
+          .attr("width", (d,i) => xs[d.name](d.value ? d.value : 0) - xs[d.name](xs[d.name].domain()[0]))
           .attr('fill', "#1a9850")
     }
 

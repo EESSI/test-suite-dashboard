@@ -151,7 +151,7 @@
           <small v-if="activeApplication" class="position-absolute text-right right-corner">Job id: {{ activeApplication.job_id }}, Step id: {{ activeApplication.step_id }}</small>
           <div class="d-flex flex-column position-absolute left-corner w-50">
             <button class="btn btn-primary btn-sm w-25" @click="advancedCharacteristics=!advancedCharacteristics">{{advancedCharacteristics ? "Advanced":"Simple"}}</button>
-            <div class="px-1 small text-left" v-show="!advancedCharacteristics">All below metrics are averages over all nodes, click on Advanced to get a detailed overview.</div>
+            <div class="px-1 text-left" v-show="!advancedCharacteristics">All below metrics are averages over all nodes, click on Advanced to get a detailed overview.</div>
           </div> 
           <div v-if="!horizontalBarData" class="d-flex justify-content-center align-items-center flex-column h-100">
             <strong v-if="activeApplication"> No application characteristics available for the selected application! </strong>
@@ -159,12 +159,12 @@
           </div>
           <div class="d-flex w-100 h-100 justify-content-start align-items-center flex-column" v-else>
             <div class="d-flex w-100 h-100 justify-content-start align-items-center flex-column" v-if="advancedCharacteristics">
-              <HeatMapPlot :heat-data="heatData" :legends="[{name:'GBS', range:[0,150], units:undefined}, 
-                                                        {name:'CPI', range:[0,1], units:undefined},
-                                                        {name:'IO_MBS', range:[0,100], units:undefined},
-                                                        {name:'Gflops', range:[0,250], units:undefined},
-                                                        {name:'DC_power', range:[200,600], units:undefined},
-                                                        {name:'PCK_power', range:[200,600], units:undefined}]"
+              <HeatMapPlot :heat-data="heatData" :legends="[{name:'GBS', range:[0,200], units:undefined}, 
+                                                        {name:'CPI', range:[0,6], units:undefined},
+                                                        {name:'IO_MBS', range:[0,15000], units:undefined},
+                                                        {name:'Gflops', range:[0,21000], units:undefined},
+                                                        {name:'DC_power', range:[200,800], units:undefined},
+                                                        {name:'PCK_power', range:[100,600], units:undefined}]"
                                                         @on-hover="(tooltipinfo)=>hoverLoopInformation=tooltipinfo" 
                                                         @on-move="(e)=>moveTooltip(e)"
                                                         v-if="heatData.entries.length != 0"/>
@@ -179,12 +179,12 @@
               </div>     
             </div>
             <div class="d-flex w-100 h-100 justify-content-start align-items-center flex-column" v-else>                                                            
-              <HorizontalBarPlot :bar-data="horizontalBarData" :axes="[{name:'GBS', range:[0,2000], units:undefined}, 
+              <HorizontalBarPlot :bar-data="horizontalBarData" :axes="[{name:'GBS', range:[0,200], units:undefined}, 
                                                         {name:'CPI', range:[0,6], units:undefined},
-                                                        {name:'IO_MBS', range:[0,100], units:undefined},
-                                                        {name:'Gflops', range:[0,250], units:undefined},
-                                                        {name:'DC_power', range:[200,600], units:undefined},
-                                                        {name:'PCK_power', range:[200,600], units:undefined}
+                                                        {name:'IO_MBS', range:[0,15000], units:undefined},
+                                                        {name:'Gflops', range:[0,21000], units:undefined},
+                                                        {name:'DC_power', range:[200,800], units:undefined},
+                                                        {name:'PCK_power', range:[100,600], units:undefined}
                                                         ]" v-if="horizontalBarData"/>
             </div>
           </div>
@@ -817,5 +817,13 @@ export default defineComponent({
   animation: l3 1s infinite linear;
 }
 @keyframes l3 {to{transform: rotate(1turn)}}
+
+.blocked {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 20px,
+    rgba(192,192,192,0.4) 20px 60px
+  );
+}
 
 </style>

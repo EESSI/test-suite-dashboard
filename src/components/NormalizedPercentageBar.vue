@@ -3,11 +3,16 @@
     <div ref="plotRoot" class="d-flex justify-content-center align-items-center flex-column w-100 h-100">
       <svg :id="`svg-content-${plotuuid}`"></svg>
     </div>
+    <div class="position-absolute d-flex w-100 h-100 justify-content-center align-items-center"  :class="{'blocked':faultyData}" v-if="faultyData">
+      <div class="alert alert-warning">
+        <strong>The combined power (CPU, DRAM, GPU) exceeds the total DC power measured. This indicates faulty data.</strong>  
+      </div>
+    </div>
   </div>
 </template>
 
 <script lang="ts">
-import { defineComponent, onMounted, watch, toRefs, ref, PropType } from 'vue';
+import { defineComponent, onMounted, watch, toRefs, ref, PropType, computed } from 'vue';
 import * as d3 from "d3";
 import { v4 as uuidv4 } from 'uuid';
 
@@ -46,6 +51,10 @@ export default defineComponent({
           .domain(keys)
           .range(colors)
           .unknown("#ccc")
+
+    const faultyData = computed(()=>{
+      return Object.values(props.percentageData).find((v)=>v<0)
+    })
 
     let x = undefined
 
@@ -133,10 +142,11 @@ export default defineComponent({
           .classed("plot-text-tick", true)      
     }
 
-    return { plotRoot, plotuuid }
+    return { plotRoot, plotuuid, faultyData }
   }
 });
 </script>
 
 <style lang="scss">
+
 </style>
