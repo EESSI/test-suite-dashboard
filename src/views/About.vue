@@ -20,6 +20,8 @@
             <ul>
                 <li>Increase space for legend labels (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/120">#120</a>). This was mostly an issue with the long EESSI system names,
                 so is somewhat suboptimal for our internal dashboard. Will revisit to solve this in a better way.</li>
+                <li>The ES proxy was not querying all results when determining the parameter values occurring for a particular (group,test) pair, leading to inconsistent values listed in the filter drop-downs compared to what was shown in
+                the color legend. This fixes <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/123">#123</a>. Also optimize the ES query a bit to only extract the values we need.</li>
             </ul>
             <b>Updates 25 January 2025</b>
             <ul>
