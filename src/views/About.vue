@@ -16,6 +16,11 @@
             <hr/>
             <h4 style="text-align: center">Reframe dashboard</h4>
             <hr/>
+            <b>Updates 3 March 2025</b>
+            <ul>
+                <li>Increase space for legend labels (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/120">#120</a>). This was mostly an issue with the long EESSI system names,
+                so is somewhat suboptimal for our internal dashboard. Will revisit to solve this in a better way.</li>
+            </ul>
             <b>Updates 25 January 2025</b>
             <ul>
                 <li>Increase the number of available shapes to 10 (from 8)</li>
