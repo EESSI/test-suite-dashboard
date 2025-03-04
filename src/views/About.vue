@@ -23,6 +23,7 @@
                 <li>The ES proxy was not querying all results when determining the parameter values occurring for a particular (group,test) pair, leading to inconsistent values listed in the filter drop-downs compared to what was shown in
                 the color legend. This fixes <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/123">#123</a>. Also optimize the ES query a bit to only extract the values we need.</li>
                 <li>Fix some plots show "unitless" for Y, due to only using a single record (the first) to determine unit. It now also checks the last record.</li>
+                <li>Set title on EESSI Reframe-only view (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/126">#126</a>.)</li>
             </ul>
             <b>Updates 25 January 2025</b>
             <ul>

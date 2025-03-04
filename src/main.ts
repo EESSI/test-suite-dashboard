@@ -21,9 +21,11 @@ async function loadApp(App){
     const app = createApp(App)
         .use(store)
 
-    if(!process.env.VUE_APP_REFRAME_ONLY){
+    if (!process.env.VUE_APP_REFRAME_ONLY) {
         const router = await import('./router')
         app.use(router.default)
+    } else {
+        document.title = "EESSI Reframe dashboard"
     }
         
     app.mount('#app')
