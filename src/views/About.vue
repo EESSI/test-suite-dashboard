@@ -20,8 +20,10 @@
             <ul>
                 <li>Increase space for legend labels (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/120">#120</a>). This was mostly an issue with the long EESSI system names,
                 so is somewhat suboptimal for our internal dashboard. Will revisit to solve this in a better way.</li>
-                <li>The ES proxy was not querying all results when determining the parameter values occurring for a particular (group,test) pair, leading to inconsistent values listed in the filter drop-downs compared to what was shown in
-                the color legend. This fixes <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/123">#123</a>. Also optimize the ES query a bit to only extract the values we need.</li>
+                <li>The ElasticSearch proxy was not querying all results when determining the parameter values occurring for a particular (group,test) pair, leading to inconsistent values listed in the filter drop-downs compared to what was shown in
+                the color legend (EESSI dashboard only). This fixes <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/123">#123</a>. Also optimize the ES query a bit to only extract the values we need.</li>
+                <li>When plotting in log-scale mode zero values cannot be directly represented, leading to missing points and lines. We now substitute a very small
+                    value (1e-6) for zero in log-scale plot mode, so the points will at least show up. The tooltip will still show the actual zero value in the record. This fixes <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/94">#94</a>.
                 <li>Fix some plots show "unitless" for Y, due to only using a single record (the first) to determine unit. It now also checks the last record.</li>
                 <li>Set title on EESSI Reframe-only view (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/126">#126</a>.)</li>
             </ul>
