@@ -492,12 +492,62 @@ export default defineComponent({
     const SOFTWARE_STACK_ORDER = ['production', '2021', '2022', '2023', '2024'];
     const SOFTWARE_STACK_COLORS = ['#e41a1c', '#377eb8', '#00cba1', '#984ea3', '#05a400']
 
-    const SYMBOL_SIZE = 60; // Area in square pixels
-    const SYMBOL_ORDER = [
-        d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolSquare, d3.symbolDiamond,
-        d3.symbolStar, d3.symbolAsterisk, d3.symbolWye, d3.symbolPlus, d3.symbolX];
+    const MISSING_COLOR = '#ff00ff';
 
-    const MISSING_COLOR = '#ff00ff'
+    // Symbol markers for data points.
+    // We define a few ourselves, as we need symbols that can be drawn using
+    // fill only. Some of D3's symbols can only be drawn using stroking,
+    // see https://d3js.org/d3-shape/symbol#symbolsFill
+    // and https://d3js.org/d3-shape/symbol#symbolsStroke
+
+    function symbol_triangle_down(size)
+    {
+        const SQRT3 = Math.sqrt(3);
+        const y = -Math.sqrt(size / (SQRT3 * 3));
+        return function() { return `M 0,${-y*2} L ${-SQRT3*y},${y} L ${SQRT3*y},${y} Z` };
+    }
+
+    function symbol_triangle_left(size)
+    {
+        const SQRT3 = Math.sqrt(3);
+        const x = -Math.sqrt(size / (SQRT3 * 3));
+        return function() { return `M ${x*2},0 L ${-x},${-SQRT3*x} L ${-x},${SQRT3*x} Z` };
+    }
+
+    function symbol_triangle_right(size)
+    {
+        const SQRT3 = Math.sqrt(3);
+        const x = -Math.sqrt(size / (SQRT3 * 3));
+        return function() { return `M ${-x*2},0 L ${x},${-SQRT3*x} L ${x},${SQRT3*x} Z` };
+    }
+
+    const SYMBOL_SIZE = 60; // Area in square pixels
+
+    const SYMBOL_ORDER = [
+        d3.symbol().type(d3.symbolCircle).size(SYMBOL_SIZE),
+        d3.symbol().type(d3.symbolTriangle).size(SYMBOL_SIZE),  // Triangle up
+        d3.symbol().type(d3.symbolCross).size(SYMBOL_SIZE),
+        d3.symbol().type(d3.symbolSquare).size(SYMBOL_SIZE),
+        d3.symbol().type(d3.symbolDiamond).size(SYMBOL_SIZE),
+        d3.symbol().type(d3.symbolStar).size(SYMBOL_SIZE),
+        symbol_triangle_down(SYMBOL_SIZE),
+        d3.symbol().type(d3.symbolWye).size(SYMBOL_SIZE),
+        d3.symbol().type(d3.symbolDiamond2).size(SYMBOL_SIZE),
+        symbol_triangle_left(SYMBOL_SIZE),
+        symbol_triangle_right(SYMBOL_SIZE),
+    ];
+
+    let fail_symbol;
+    {
+        // d3.symbolX only works with stroking, which we don't want, as we're already using that for highlighting
+        // Use a custom path, defined as two filled rectangles rotated 45 degrees, i.e. "x"
+        const R = 7;
+        const W = 2.5;
+        const r = R / Math.sqrt(2);
+        const w = W / Math.sqrt(2);
+        fail_symbol = `M ${-r+w/2},${-r-w/2} l ${-w},${w} l ${2*r},${2*r} l ${w},${-w} l ${-2*r},${-2*r} Z
+            M ${r-w/2},${-r-w/2} l ${-2*r},${2*r} l ${w},${w} l ${2*r},${-2*r} l ${-w},${-w} Z`;
+    }
 
     // XXX perhaps make API serve types in the results. As the DB records do not store
     // types we can only derive those from parameter names.
@@ -1180,7 +1230,7 @@ export default defineComponent({
         
         console.log('shape categories', shape_categories);
         if (shape_categories.length > SYMBOL_ORDER.length)
-            console.warn('More shape categories than symbols!');
+            console.warn(`More shape categories (${shape_categories.length}) than symbols (${SYMBOL_ORDER.length})! Will use shapes more than once.`);
 
         processing_data.value = false;
 
@@ -2367,13 +2417,14 @@ export default defineComponent({
             }
         }
 
-        // Symbols    
+        // Symbols
         let symbol_generator_map = {};
         shape_categories.map(function(e,i) {
-            symbol_generator_map[e] = d3.symbol().type(SYMBOL_ORDER[i]).size(SYMBOL_SIZE)
+            symbol_generator_map[e] = SYMBOL_ORDER[i % SYMBOL_ORDER.length];
         });
 
         console.log('symbol_generator_map', symbol_generator_map);
+
 
         // Gather data in lines
         // XXX Update data?
@@ -2525,30 +2576,14 @@ export default defineComponent({
                     )
                   ;
 
-            // Symbol markers for data points
-            //const fail_symbol = d3.symbol(d3.symbolX);
-            // Use a custom path, defined as two filled rectangles rotated 45 degrees.
-            // d3.symbolX only works with stroking, which we don't want, as we're already using that for highlighting
-            const R = 7;
-            const W = 2.5;
-            const r = R / Math.sqrt(2);
-            const w = W / Math.sqrt(2);
-            // x
-            const fail_symbol = `M ${-r+w/2},${-r-w/2} l ${-w},${w} l ${2*r},${2*r} l ${w},${-w} l ${-2*r},${-2*r} Z
-                M ${r-w/2},${-r-w/2} l ${-2*r},${2*r} l ${w},${w} l ${2*r},${-2*r} l ${-w},${-w} Z`;
-            // !
-            //const R = 20;
-            //const W = 2;
-            //const fail_symbol = `M ${-W/2},${-W/2-(R-2*W)} l 0,${R-2*W} l ${W},0 l 0,${-(R-2*W)} Z
-                //M ${-W/2},${W/2} l 0,${W} l ${W},0 l 0,${-W} Z`;
-
             markers_group
                 .selectAll(".plot-marker")
                 .data(filtered_records)
                 .join("path")
                     .attr("class", "plot-marker")
                     // We use stroke to highlight the current marker in the tooltip handler, and it starts out as none (i.e. not highlighted).
-                    // In this way we don't have to restore to what it would have been when the highlight stops, and thus store the color to restore somewhere.
+                    // In this way we can set the stroke to a color to easily highlight a marker, without having to restore it to an overwritten
+                    // color set before (which we would need to store somewhere). We can simply reset it to 'none' to remove the highlight.
                     .attr("stroke", "none")
                     .attr("stroke-width", 2)
                     .attr("stroke-opacity", 0.9)

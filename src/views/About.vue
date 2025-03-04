@@ -25,6 +25,7 @@
                 <li>When plotting in log-scale mode zero values cannot be directly represented, leading to missing points and lines. We now substitute a very small
                     value (1e-6) for zero in log-scale plot mode, so the points will at least show up. The tooltip will still show the actual zero value in the record. This fixes <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/94">#94</a> and <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/121">#121</a>.</li>
                 <li>Fix some plots show "unitless" for Y, due to only using a single record (the first) to determine unit. It now also checks the last record.</li>
+                <li>D3's shapes are not all created equal: some need to be drawn as lines, others as polygons. This was causing some shapes not to show, especially when having lots of shape categories. Also added a few more polygon shapes in fixing the immediate issue. However, there's only so many shapes available, so at some point the plots will re-use shapes for different categories. Fixes <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/115">#115</a>.</li>
                 <li>Set title on EESSI Reframe-only view (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/126">#126</a>.)</li>
             </ul>
             <b>Updates 25 January 2025</b>
