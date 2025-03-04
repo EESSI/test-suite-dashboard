@@ -1008,10 +1008,14 @@ export default defineComponent({
         num_ignored_records.value = null_nan_count;
         num_filtered_records.value = filtered_records.length;
 
-        // Determine value unit by looking at the first filtered record (assumes unit is consistent over all records)
-        // XXX this might pick up the unit of a failed test?
+        // Determine value unit by looking at the first and last filtered records (assumes unit is consistent over all records)
         if (num_filtered_records.value)
-            y_unit.value = filtered_records[0].pv_unit;
+        {
+            let unit = filtered_records[0].pv_unit;
+            if (unit == "unitless")
+                unit = filtered_records[filtered_records.length-1].pv_unit;
+            y_unit.value = unit;
+        }
         else
             y_unit.value = '(none)';
 
