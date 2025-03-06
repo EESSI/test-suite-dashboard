@@ -953,6 +953,36 @@ export default defineComponent({
         update_plot(true);
     }
 
+    function sorted_unique_attribute(records, attribute)
+    {
+        let set = new Set();
+        let have_missing = false;
+
+        records.forEach((r) => {
+            if (attribute in r)
+            {
+                const value = toRaw(r[attribute]);
+                if (value != MISSING)
+                    set.add(value);
+                else
+                    have_missing = true;
+            }
+            else
+                console.warn(`Attribute ${attribute} not defined on record ${r}, shouldn't happen!`);
+        });
+
+        //console.log(set);
+
+        let res = [...set].sort();
+
+        // Put missing at the end
+        if (have_missing)
+            res.push(MISSING);
+
+        console.log('sorted_unique_attribute(..., ', attribute, ') -> ', res);
+        return res;
+    }
+
     // Filter data, based on user selection (X selection, Y selection, filters)
     function filter_data()
     {
@@ -1963,36 +1993,6 @@ export default defineComponent({
 
         g_brush_y.call(brush_y.move, [PLOT_MARGIN_TOP, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]);
     }    
-
-    function sorted_unique_attribute(records, attribute)
-    {
-        let set = new Set();
-        let have_missing = false;
-
-        records.forEach((r) => {
-            if (attribute in r)
-            {
-                const value = toRaw(r[attribute]);
-                if (value != MISSING)
-                    set.add(value);
-                else
-                    have_missing = true;
-            }
-            else
-                console.warn(`Attribute ${attribute} not defined on record ${r}, shouldn't happen!`);
-        });
-
-        //console.log(set);
-
-        let res = [...set].sort();
-
-        // Put missing at the end
-        if (have_missing)
-            res.push(MISSING);
-
-        console.log('sorted_unique_attribute(..., ', attribute, ') -> ', res);
-        return res;
-    }
 
     // Datetime range in UTC
     function update_x_ticks(t0, t1)
