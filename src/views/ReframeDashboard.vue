@@ -3512,27 +3512,35 @@ export default defineComponent({
             // Lines
             line_groups.forEach(line => {
                 // First record defines color for whole line
-                const d0 = line[0];
                 // color_func() returns '#rrggbb', append 0xe5 for 0.9 opacity
+                const d0 = line[0];
                 plot_context.strokeStyle = color_map[color_func(d0)] + 'e5';
-                // "stroke-width", d => d[0].result == "success" ? 2 : 1)
-                // "stroke-dasharray", d => d[0].result == "success" ? "none" : "2,3")
+
                 let last_was_failure = false;
-                let line_stipple = false;
+                let use_failure_style = false;
+
                 plot_context.setLineDash([]);
                 plot_context.beginPath();
+                plot_context.lineWidth = 2;
+                plot_context.setLineDash([]);
                 plot_context.moveTo(x_scale(d0.timestamp), protected_y_scale(+d0.pv_value));
+
                 line.forEach((d,i) => {
-                    let need_line_stipple = last_was_failure || (d.result != "success");
-                    if (need_line_stipple != line_stipple)
+
+                    let need_failure_style = last_was_failure || (d.result != "success");
+                    if (need_failure_style != use_failure_style)
                     {
-                        // Toggle line stipple
-                        plot_context.setLineDash(line_stipple ? [] : [2,3]);
-                        line_stipple = !line_stipple;
-                        // Stroke line up to this point, start new
+                        // Stroke line up to this point since the style will change
                         plot_context.stroke();
+
+                        // Start new path
                         plot_context.moveTo(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
                         plot_context.beginPath();
+
+                        // Toggle line style (after beginPath)
+                        use_failure_style = !use_failure_style;
+                        plot_context.setLineDash(use_failure_style ? [2,3] : []);
+                        plot_context.lineWidth = use_failure_style ? 1 : 2;
                     }
 
                     plot_context.lineTo(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
