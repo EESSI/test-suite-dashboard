@@ -352,25 +352,13 @@
       <!-- 2nd column: main plot -->
       <div class="d-flex flex-column justify-content-start flex-grow-1 w-100 m-0 p-0 col-9">
 
-        <div class="d-flex card shadow flex-grow-1 m-0 p-1">
-          <!--<div class="instructions" @click="instructions = 'graph'">
+        <div id='plot-container' class="d-flex card shadow flex-grow-1 m-0 p-1">
+            <!-- re-enable help for plot at some point -->
+            <!--<div class="instructions" @click="instructions = 'graph'">
               <img v-if="instructions == 'graph'" class="icon" src="@/assets/instructions128active.png"/>
               <img v-else class="icon" src="@/assets/instructions128.png"/>
-          </div>-->
-          <div class="d-flex flex-row">
-            <div id="y-zoom" class="d-flex flex-column flex-grow-0 y-zoom">
-                <svg id="y-zoom-svg" />
-            </div>
-            <div id="plot-container" class="d-flex flex-column flex-grow-1 plot-container">
-                <svg id="main-svg" />
-            </div>
-          </div>
-          <div class="d-flex flex-row">
-            <div class="flex-column flex-grow-0" style="min-width: 80px">&nbsp;</div>
-            <div id="x-zoom" class="d-flex flex-row flex-grow-0 x-zoom">
-                <svg id="x-zoom-svg" />
-            </div>
-          </div>
+            </div>-->
+            <canvas id='plot-canvas' class='plot-canvas' width=256 height=256 tabindex='0' style="border:1px solid #000000;"></canvas>
         </div>
 
         <div class="d-flex card shadow flex-grow-0 m-0 mt-1 p-1">
@@ -457,13 +445,13 @@ export default defineComponent({
     // Plot is the full area of the SVG, including axes, ticks and labels, title and subtitle, legends.
     // Graph is the actual graphical elements, i.e. lines or dots.
 
-    let PLOT_WIDTH = 1280;    // Should match .plot-container and #x/y-zoom
-    let PLOT_HEIGHT = 800;    // idem
+    let PLOT_WIDTH = 1280;    // Should match #x/y-zoom
+    let PLOT_HEIGHT = 600;    // idem
 
     const PLOT_MARGIN_TOP = 50;
     const PLOT_MARGIN_BOTTOM = 80;
     const PLOT_MARGIN_LEFT = 100;
-    const PLOT_MARGIN_RIGHT = 340;
+    const PLOT_MARGIN_RIGHT = 220;
 
     let GRAPH_WIDTH = PLOT_WIDTH - PLOT_MARGIN_LEFT - PLOT_MARGIN_RIGHT;
     let GRAPH_HEIGHT = PLOT_HEIGHT - PLOT_MARGIN_BOTTOM - PLOT_MARGIN_TOP;
@@ -601,6 +589,8 @@ export default defineComponent({
     let g_brush_y_background_rect = null;
 
     let plot_container = null;
+    let plot_canvas = null;
+    let plot_context = null;
     let main_svg = null;
     let clippath_rect = null;
     let title_text = null, subtitle_text = null;
@@ -1274,11 +1264,11 @@ export default defineComponent({
     {
         console.log('setup_plot()');
 
-        plot_container
+/*        plot_container
             .attr("width", PLOT_WIDTH)
             .attr("height", PLOT_HEIGHT)
             ;
-
+*/
         // Main svg holding the plot
         main_svg
             .attr("width", PLOT_WIDTH)
@@ -1778,7 +1768,7 @@ export default defineComponent({
     function resize_plot(width, height)
     {
         if (height > 800)
-            height = 800;
+          height = 800;
         
         PLOT_WIDTH = width;
         PLOT_HEIGHT = height;
@@ -1786,6 +1776,27 @@ export default defineComponent({
         plot_container
             .attr("width", PLOT_WIDTH)
             .attr("height", PLOT_HEIGHT);
+
+        // Based on https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Optimizing_canvas#scaling_for_high_resolution_displays
+        const dpr = window.devicePixelRatio;
+        const rect = plot_canvas.getBoundingClientRect();
+        console.log(`resize_plot(${width},${height}) window.devicePixelRatio=${dpr} canvas.getBoundingClientRect() L${rect.left},T${rect.top} ${rect.width}x${rect.height}`);
+
+        plot_canvas.width = PLOT_WIDTH * dpr;
+        plot_canvas.height = PLOT_HEIGHT * dpr;
+        // Even thought this call here shouldn't do anything at this point, apparently it does...
+        plot_context.scale(window.devicePixelRatio, window.devicePixelRatio);
+        plot_canvas.style.width = `${PLOT_WIDTH}px`
+        plot_canvas.style.height = `${PLOT_HEIGHT}px`
+
+        GRAPH_WIDTH = PLOT_WIDTH - PLOT_MARGIN_LEFT - PLOT_MARGIN_RIGHT;
+        GRAPH_HEIGHT = PLOT_HEIGHT - PLOT_MARGIN_BOTTOM - PLOT_MARGIN_TOP;
+
+        // XXX pass actual colormap and lines
+        canvas_draw_plot(new Map(), []);
+
+
+
 
         d3.select("#x-zoom")
             .attr("width", PLOT_WIDTH)
@@ -1795,8 +1806,6 @@ export default defineComponent({
             .attr("width", 80)
             .attr("height", PLOT_HEIGHT);
 
-        GRAPH_WIDTH = PLOT_WIDTH - PLOT_MARGIN_LEFT - PLOT_MARGIN_RIGHT;
-        GRAPH_HEIGHT = PLOT_HEIGHT - PLOT_MARGIN_BOTTOM - PLOT_MARGIN_TOP;
         console.log('main_svg', main_svg);
         main_svg
             // @ts-ignore
@@ -2596,6 +2605,8 @@ export default defineComponent({
                     .on("mouseleave", marker_mouseleave)
                     .on("mousedown", marker_mousedown)
                 ;
+
+            canvas_draw_plot(color_map, line_groups);
         }
         else
         {
@@ -3135,6 +3146,8 @@ export default defineComponent({
         }
 
         console.log(new Date(), 'replot_data() done');
+
+        canvas_draw_plot(new Map(), []);
     }
 
     function x_variable_changed()
@@ -3432,10 +3445,14 @@ export default defineComponent({
             store.dispatch(`reframe/get_groups`, {'study': 'default'})
         });
 
-        plot_container = d3.select('#plot-container');
         main_svg = d3.select('#main-svg');
 
+        plot_container = d3.select('#plot-container');
+        plot_canvas = d3.select('#plot-canvas').node();
+        plot_context = plot_canvas.getContext('2d');
+
         setup_plot();
+        canvas_draw_plot(new Map(), []);
 
         // Force an initial resizing
         resize_plot(PLOT_WIDTH, PLOT_HEIGHT);
@@ -3451,6 +3468,127 @@ export default defineComponent({
                 resize_plot(width, height);
         }
     });
+
+    function canvas_draw_plot(color_map, line_groups)
+    {
+        const t0 = new Date().getTime();
+
+        //console.log('draw_plot()', plot_canvas.width, plot_canvas.height, PLOT_WIDTH, PLOT_HEIGHT);
+
+        //plot_context.translate(0.5, 0.5);   // Attempt to disable anti-aliasing
+        plot_context.clearRect(0, 0, plot_canvas.width, plot_canvas.height);
+
+        // Helper lines to see canvas size
+        plot_context.lineWidth = 1;
+        plot_context.strokeStyle = "lightgrey";
+
+        plot_context.beginPath();
+        plot_context.moveTo(0, 0);
+        plot_context.lineTo(PLOT_WIDTH, PLOT_HEIGHT);
+        plot_context.stroke();
+
+        plot_context.beginPath();
+        plot_context.moveTo(PLOT_WIDTH, 0);
+        plot_context.lineTo(0, PLOT_HEIGHT);
+        plot_context.stroke();
+
+        plot_context.beginPath();
+        plot_context.moveTo(PLOT_WIDTH/2, 0);
+        plot_context.lineTo(PLOT_WIDTH/2, PLOT_HEIGHT);
+        plot_context.stroke();
+
+        // Graph
+        plot_context.save();
+            // Graph-local coordinates
+            //plot_context.translate(PLOT_MARGIN_LEFT, PLOT_MARGIN_TOP);
+            // XXX todo: x and y scale currently take margins into account. could simply leave those off and use graph-local coordinates
+
+            // Graph outline
+            plot_context.strokeStyle = "black";
+            plot_context.beginPath();
+            plot_context.rect(PLOT_MARGIN_LEFT, PLOT_MARGIN_TOP, GRAPH_WIDTH, GRAPH_HEIGHT);
+            plot_context.stroke();
+
+            // Lines
+            line_groups.forEach(line => {
+                // First record defines color for whole line
+                const d0 = line[0];
+                // color_func() returns '#rrggbb', append 0xe5 for 0.9 opacity
+                plot_context.strokeStyle = color_map[color_func(d0)] + 'e5';
+                // "stroke-width", d => d[0].result == "success" ? 2 : 1)
+                // "stroke-dasharray", d => d[0].result == "success" ? "none" : "2,3")
+                let last_was_failure = false;
+                let line_stipple = false;
+                plot_context.setLineDash([]);
+                plot_context.beginPath();
+                plot_context.moveTo(x_scale(d0.timestamp), protected_y_scale(+d0.pv_value));
+                line.forEach((d,i) => {
+                    let need_line_stipple = last_was_failure || (d.result != "success");
+                    if (need_line_stipple != line_stipple)
+                    {
+                        // Toggle line stipple
+                        plot_context.setLineDash(line_stipple ? [] : [2,3]);
+                        line_stipple = !line_stipple;
+                        // Stroke line up to this point, start new
+                        plot_context.stroke();
+                        plot_context.moveTo(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
+                        plot_context.beginPath();
+                    }
+
+                    plot_context.lineTo(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
+
+                    last_was_failure = d.result != "success";
+                });
+                plot_context.stroke();
+            })
+
+            // Markers
+
+            filtered_records.forEach(d => {
+                // XXX todo: any other styling needed
+                // .attr("class", "plot-marker")
+                plot_context.fillStyle = color_map[color_func(d)];
+                // XXX todo: shapes
+                // Symbol d => d.result == "success" ? symbol_generator_map[shape_func(d)]() : fail_symbol
+                plot_context.beginPath();
+                plot_context.arc(x_scale(d.timestamp), protected_y_scale(+d.pv_value), 4, 0, 2*Math.PI);
+                plot_context.fill();
+            });
+
+        plot_context.restore();
+
+        // Axes
+        plot_context.save();
+            let xdom = x_scale.domain();
+            let ydom = y_scale.domain();
+            plot_context.font = "13px sans-serif";
+            // X
+            plot_context.textAlign = "center";
+            plot_context.textBaseline = "top";
+            plot_context.fillText(xdom[0], PLOT_MARGIN_LEFT, PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
+            plot_context.fillText(xdom[1], PLOT_MARGIN_LEFT+GRAPH_WIDTH, PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
+            // Y
+            plot_context.textAlign = "right";
+            plot_context.textBaseline = "middle";
+            plot_context.fillText(ydom[1], PLOT_MARGIN_LEFT-10, PLOT_MARGIN_TOP);
+            plot_context.fillText(ydom[0], PLOT_MARGIN_LEFT-10, PLOT_MARGIN_TOP+GRAPH_HEIGHT);
+        plot_context.restore();
+
+        // Title and subtitle
+        plot_context.save();
+            plot_context.font = "bold 16px sans-serif";
+            plot_context.textAlign = "center";
+            plot_context.fillText(title, PLOT_MARGIN_LEFT+GRAPH_WIDTH/2, 20);
+            plot_context.fillText(subtitle, PLOT_MARGIN_LEFT+GRAPH_WIDTH/2, 40);
+        plot_context.restore();
+
+        const t1 = new Date().getTime();
+
+        console.log('draw', t0, t1, t1-t0);
+        plot_context.fillText(`canvas: ${plot_canvas.width} x ${plot_canvas.height} (${PLOT_WIDTH} x ${PLOT_HEIGHT})`, 10, 10);
+        plot_context.fillText(`last draw: ${t1-t0}ms`, 10, 30);
+
+    }
 
     return {
       store,
@@ -3472,7 +3610,7 @@ export default defineComponent({
       toggle_y_logscale, toggle_y_zero, toggle_y_nice, toggle_y_boxplot,
       system_filter_changed, environment_filter_changed, software_stack_filter_changed, parameter_filter_changed,      
       plot_container, main_svg,
-      setup_plot, update_plot,
+      setup_plot, update_plot, canvas_draw_plot,
       selected_parameter_filters,
       num_matching_records, num_failed_records, num_filtered_records, num_ignored_records,
       export_svg, export_png, export_jpg,
@@ -3538,10 +3676,9 @@ input[type="checkbox"]
     grid-template-columns: repeat(2, 1fr);    
 }
 
-.plot-container {
-  grid-row: 1;
-  grid-column: 2;
-  margin-bottom: 0px;
+.plot-context {
+    width: 100%;
+    height: 100%;
 }
 
 .x-zoom {
