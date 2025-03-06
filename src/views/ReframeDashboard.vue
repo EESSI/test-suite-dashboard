@@ -3489,6 +3489,8 @@ export default defineComponent({
     {
         const t0 = new Date().getTime();
 
+        // plot_context.scale(window.devicePixelRatio, window.devicePixelRatio); is active at this point
+
         //console.log('draw_plot()', plot_canvas.width, plot_canvas.height, PLOT_WIDTH, PLOT_HEIGHT);
         plot_context.clearRect(0, 0, plot_canvas.width, plot_canvas.height);
 
@@ -3583,13 +3585,10 @@ export default defineComponent({
                     plot_context.fill();
                 }
                 else
-                {
                     draw_fail_symbol(plot_context);
-                }
 
                 plot_context.resetTransform();
                 plot_context.scale(window.devicePixelRatio, window.devicePixelRatio);
-
             });
 
         plot_context.restore();
