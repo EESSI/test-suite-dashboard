@@ -525,6 +525,22 @@ export default defineComponent({
         symbol_triangle_right(SYMBOL_SIZE),
     ];
 
+    function draw_fail_symbol(ctx)
+    {
+        const L = 14;
+        const W = 2.5;
+
+        ctx.rotate(Math.PI/4);
+        ctx.beginPath();
+        ctx.rect(-L/2, -W/2, L, W);
+        ctx.fill();
+
+        ctx.rotate(Math.PI/2);
+        ctx.beginPath();
+        ctx.rect(-L/2, -W/2, L, W);
+        ctx.fill();
+    }
+
     let fail_symbol;
     {
         // d3.symbolX only works with stroking, which we don't want, as we're already using that for highlighting
@@ -3474,8 +3490,6 @@ export default defineComponent({
         const t0 = new Date().getTime();
 
         //console.log('draw_plot()', plot_canvas.width, plot_canvas.height, PLOT_WIDTH, PLOT_HEIGHT);
-
-        //plot_context.translate(0.5, 0.5);   // Attempt to disable anti-aliasing
         plot_context.clearRect(0, 0, plot_canvas.width, plot_canvas.height);
 
         // Helper lines to see canvas size
@@ -3499,9 +3513,10 @@ export default defineComponent({
 
         // Graph
         plot_context.save();
+
             // Graph-local coordinates
             //plot_context.translate(PLOT_MARGIN_LEFT, PLOT_MARGIN_TOP);
-            // XXX todo: x and y scale currently take margins into account. could simply leave those off and use graph-local coordinates
+            // XXX todo: x and y scale currently take margins into account. could simply leave those off of the scales and use graph-local coordinates here
 
             // Graph outline
             plot_context.strokeStyle = "black";
@@ -3558,9 +3573,23 @@ export default defineComponent({
                 plot_context.fillStyle = color_map[color_func(d)];
                 // XXX todo: shapes
                 // Symbol d => d.result == "success" ? symbol_generator_map[shape_func(d)]() : fail_symbol
-                plot_context.beginPath();
-                plot_context.arc(x_scale(d.timestamp), protected_y_scale(+d.pv_value), 4, 0, 2*Math.PI);
-                plot_context.fill();
+
+                plot_context.translate(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
+
+                if (d.result == "success")
+                {
+                    plot_context.beginPath();
+                    plot_context.arc(0, 0, 4, 0, 2*Math.PI);
+                    plot_context.fill();
+                }
+                else
+                {
+                    draw_fail_symbol(plot_context);
+                }
+
+                plot_context.resetTransform();
+                plot_context.scale(window.devicePixelRatio, window.devicePixelRatio);
+
             });
 
         plot_context.restore();
