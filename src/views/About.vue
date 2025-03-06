@@ -16,6 +16,18 @@
             <hr/>
             <h4 style="text-align: center">Reframe dashboard</h4>
             <hr/>
+            <b>Updates 3-4 March 2025</b>
+            <ul>
+                <li>Increase space for legend labels (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/120">#120</a>). This was mostly an issue with the long EESSI system names,
+                so is somewhat suboptimal for our internal dashboard. Will revisit to solve this in a better way.</li>
+                <li>The ElasticSearch proxy was not querying all results when determining the parameter values occurring for a particular (group,test) pair, leading to inconsistent values listed in the filter drop-downs compared to what was shown in
+                the color legend (EESSI dashboard only). This fixes <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/123">#123</a>. Also optimize the ES query a bit to only extract the values we need.</li>
+                <li>When plotting in log-scale mode zero values cannot be directly represented, leading to missing points and lines. We now substitute a very small
+                    value (1e-6) for zero in log-scale plot mode, so the points will at least show up. The tooltip will still show the actual zero value in the record. This fixes <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/94">#94</a> and <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/121">#121</a>.</li>
+                <li>Fix some plots show "unitless" for Y, due to only using a single record (the first) to determine unit. It now also checks the last record.</li>
+                <li>D3's shapes are not all created equal: some need to be drawn as lines, others as polygons. This was causing some shapes not to show, especially when having lots of shape categories. Also added a few more polygon shapes in fixing the immediate issue. However, there's only so many shapes available, so at some point the plots will re-use shapes for different categories. Fixes <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/115">#115</a>.</li>
+                <li>Set title on EESSI Reframe-only view (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/126">#126</a>.)</li>
+            </ul>
             <b>Updates 25 January 2025</b>
             <ul>
                 <li>Increase the number of available shapes to 10 (from 8)</li>
@@ -84,7 +96,6 @@
                 <li><b><i>The timestamp of a test shown is not the precise time at which the test ran</i></b>. Instead, a test has the <i>timestamp of when the Reframe run executing the test started</i>. This is a consequence of lack of detail in the Reframe output, and the data importing process.</li>
                 <li>The UI scalability is not optimal (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/20">#20</a>)</li>
                 <li>The busy/idle indicator isn't always correct, especially during plots taking a longer time (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/73">#73</a>)</li>
-                <li>In log-scale mode, when plotting values close to 0, the lines between points sometimes go missing (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/94">#94</a>)</li>
                 <li>See <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues">here</a> for full list</li>
             </ul>
         </div>

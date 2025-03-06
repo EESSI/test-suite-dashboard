@@ -399,6 +399,9 @@ export default defineComponent({
   name: 'ReframeDashboard',
 
   setup(){
+    // Can't directly plot zero when in log-scale, so substitute a really
+    // small value.
+    const LOGSCALE_ZERO = 1e-6;
     // Sentinel value to indicate a missing test parameter on a record.
     // This isn't entirely optimal, as there is a very small chance this
     // is used as a valid value.
@@ -406,7 +409,7 @@ export default defineComponent({
     const FAILED = "<failed>";
     // Used as Y value for segments of test records that all failed (and so
     // no sensible Y performance value is available)
-    const FAILED_Y_VALUE = 0.00001;
+    const FAILED_Y_VALUE = LOGSCALE_ZERO;
 
     const store = useStore()
     const groups : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.groups)
@@ -460,7 +463,7 @@ export default defineComponent({
     const PLOT_MARGIN_TOP = 50;
     const PLOT_MARGIN_BOTTOM = 80;
     const PLOT_MARGIN_LEFT = 100;
-    const PLOT_MARGIN_RIGHT = 200;
+    const PLOT_MARGIN_RIGHT = 340;
 
     let GRAPH_WIDTH = PLOT_WIDTH - PLOT_MARGIN_LEFT - PLOT_MARGIN_RIGHT;
     let GRAPH_HEIGHT = PLOT_HEIGHT - PLOT_MARGIN_BOTTOM - PLOT_MARGIN_TOP;
@@ -489,12 +492,62 @@ export default defineComponent({
     const SOFTWARE_STACK_ORDER = ['production', '2021', '2022', '2023', '2024'];
     const SOFTWARE_STACK_COLORS = ['#e41a1c', '#377eb8', '#00cba1', '#984ea3', '#05a400']
 
-    const SYMBOL_SIZE = 60; // Area in square pixels
-    const SYMBOL_ORDER = [
-        d3.symbolCircle, d3.symbolTriangle, d3.symbolCross, d3.symbolSquare, d3.symbolDiamond,
-        d3.symbolStar, d3.symbolAsterisk, d3.symbolWye, d3.symbolPlus, d3.symbolX];
+    const MISSING_COLOR = '#ff00ff';
 
-    const MISSING_COLOR = '#ff00ff'
+    // Symbol markers for data points.
+    // We define a few ourselves, as we need symbols that can be drawn using
+    // fill only. Some of D3's symbols can only be drawn using stroking,
+    // see https://d3js.org/d3-shape/symbol#symbolsFill
+    // and https://d3js.org/d3-shape/symbol#symbolsStroke
+
+    function symbol_triangle_down(size)
+    {
+        const SQRT3 = Math.sqrt(3);
+        const y = -Math.sqrt(size / (SQRT3 * 3));
+        return function() { return `M 0,${-y*2} L ${-SQRT3*y},${y} L ${SQRT3*y},${y} Z` };
+    }
+
+    function symbol_triangle_left(size)
+    {
+        const SQRT3 = Math.sqrt(3);
+        const x = -Math.sqrt(size / (SQRT3 * 3));
+        return function() { return `M ${x*2},0 L ${-x},${-SQRT3*x} L ${-x},${SQRT3*x} Z` };
+    }
+
+    function symbol_triangle_right(size)
+    {
+        const SQRT3 = Math.sqrt(3);
+        const x = -Math.sqrt(size / (SQRT3 * 3));
+        return function() { return `M ${-x*2},0 L ${x},${-SQRT3*x} L ${x},${SQRT3*x} Z` };
+    }
+
+    const SYMBOL_SIZE = 60; // Area in square pixels
+
+    const SYMBOL_ORDER = [
+        d3.symbol().type(d3.symbolCircle).size(SYMBOL_SIZE),
+        d3.symbol().type(d3.symbolTriangle).size(SYMBOL_SIZE),  // Triangle up
+        d3.symbol().type(d3.symbolCross).size(SYMBOL_SIZE),
+        d3.symbol().type(d3.symbolSquare).size(SYMBOL_SIZE),
+        d3.symbol().type(d3.symbolDiamond).size(SYMBOL_SIZE),
+        d3.symbol().type(d3.symbolStar).size(SYMBOL_SIZE),
+        symbol_triangle_down(SYMBOL_SIZE),
+        d3.symbol().type(d3.symbolWye).size(SYMBOL_SIZE),
+        d3.symbol().type(d3.symbolDiamond2).size(SYMBOL_SIZE),
+        symbol_triangle_left(SYMBOL_SIZE),
+        symbol_triangle_right(SYMBOL_SIZE),
+    ];
+
+    let fail_symbol;
+    {
+        // d3.symbolX only works with stroking, which we don't want, as we're already using that for highlighting
+        // Use a custom path, defined as two filled rectangles rotated 45 degrees, i.e. "x"
+        const R = 7;
+        const W = 2.5;
+        const r = R / Math.sqrt(2);
+        const w = W / Math.sqrt(2);
+        fail_symbol = `M ${-r+w/2},${-r-w/2} l ${-w},${w} l ${2*r},${2*r} l ${w},${-w} l ${-2*r},${-2*r} Z
+            M ${r-w/2},${-r-w/2} l ${-2*r},${2*r} l ${w},${w} l ${2*r},${-2*r} l ${-w},${-w} Z`;
+    }
 
     // XXX perhaps make API serve types in the results. As the DB records do not store
     // types we can only derive those from parameter names.
@@ -584,6 +637,14 @@ export default defineComponent({
         update_plot(true);
     }
     */
+
+    function protected_y_scale(v)
+    {
+        if (y_logscale.value && v == 0)
+            return y_scale(LOGSCALE_ZERO);
+
+        return y_scale(v);
+    }
 
     function study_changed()
     {
@@ -892,6 +953,36 @@ export default defineComponent({
         update_plot(true);
     }
 
+    function sorted_unique_attribute(records, attribute)
+    {
+        let set = new Set();
+        let have_missing = false;
+
+        records.forEach((r) => {
+            if (attribute in r)
+            {
+                const value = toRaw(r[attribute]);
+                if (value != MISSING)
+                    set.add(value);
+                else
+                    have_missing = true;
+            }
+            else
+                console.warn(`Attribute ${attribute} not defined on record ${r}, shouldn't happen!`);
+        });
+
+        //console.log(set);
+
+        let res = [...set].sort();
+
+        // Put missing at the end
+        if (have_missing)
+            res.push(MISSING);
+
+        console.log('sorted_unique_attribute(..., ', attribute, ') -> ', res);
+        return res;
+    }
+
     // Filter data, based on user selection (X selection, Y selection, filters)
     function filter_data()
     {
@@ -1008,10 +1099,14 @@ export default defineComponent({
         num_ignored_records.value = null_nan_count;
         num_filtered_records.value = filtered_records.length;
 
-        // Determine value unit by looking at the first filtered record (assumes unit is consistent over all records)
-        // XXX this might pick up the unit of a failed test?
+        // Determine value unit by looking at the first and last filtered records (assumes unit is consistent over all records)
         if (num_filtered_records.value)
-            y_unit.value = filtered_records[0].pv_unit;
+        {
+            let unit = filtered_records[0].pv_unit;
+            if (unit == "unitless")
+                unit = filtered_records[filtered_records.length-1].pv_unit;
+            y_unit.value = unit;
+        }
         else
             y_unit.value = '(none)';
 
@@ -1165,7 +1260,7 @@ export default defineComponent({
         
         console.log('shape categories', shape_categories);
         if (shape_categories.length > SYMBOL_ORDER.length)
-            console.warn('More shape categories than symbols!');
+            console.warn(`More shape categories (${shape_categories.length}) than symbols (${SYMBOL_ORDER.length})! Will use shapes more than once.`);
 
         processing_data.value = false;
 
@@ -1899,36 +1994,6 @@ export default defineComponent({
         g_brush_y.call(brush_y.move, [PLOT_MARGIN_TOP, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]);
     }    
 
-    function sorted_unique_attribute(records, attribute)
-    {
-        let set = new Set();
-        let have_missing = false;
-
-        records.forEach((r) => {
-            if (attribute in r)
-            {
-                const value = toRaw(r[attribute]);
-                if (value != MISSING)
-                    set.add(value);
-                else
-                    have_missing = true;
-            }
-            else
-                console.warn(`Attribute ${attribute} not defined on record ${r}, shouldn't happen!`);
-        });
-
-        //console.log(set);
-
-        let res = [...set].sort();
-
-        // Put missing at the end
-        if (have_missing)
-            res.push(MISSING);
-
-        console.log('sorted_unique_attribute(..., ', attribute, ') -> ', res);
-        return res;
-    }
-
     // Datetime range in UTC
     function update_x_ticks(t0, t1)
     {
@@ -2352,13 +2417,14 @@ export default defineComponent({
             }
         }
 
-        // Symbols    
+        // Symbols
         let symbol_generator_map = {};
         shape_categories.map(function(e,i) {
-            symbol_generator_map[e] = d3.symbol().type(SYMBOL_ORDER[i]).size(SYMBOL_SIZE)
+            symbol_generator_map[e] = SYMBOL_ORDER[i % SYMBOL_ORDER.length];
         });
 
         console.log('symbol_generator_map', symbol_generator_map);
+
 
         // Gather data in lines
         // XXX Update data?
@@ -2506,26 +2572,9 @@ export default defineComponent({
                     .x(d => //@ts-ignore
                         x_scale(d.timestamp))
                     .y(d => //@ts-ignore
-                        y_scale(+d.pv_value))
+                        protected_y_scale(+d.pv_value))
                     )
                   ;
-
-            // Symbol markers for data points
-            //const fail_symbol = d3.symbol(d3.symbolX);
-            // Use a custom path, defined as two filled rectangles rotated 45 degrees.
-            // d3.symbolX only works with stroking, which we don't want, as we're already using that for highlighting
-            const R = 7;
-            const W = 2.5;
-            const r = R / Math.sqrt(2);
-            const w = W / Math.sqrt(2);
-            // x
-            const fail_symbol = `M ${-r+w/2},${-r-w/2} l ${-w},${w} l ${2*r},${2*r} l ${w},${-w} l ${-2*r},${-2*r} Z
-                M ${r-w/2},${-r-w/2} l ${-2*r},${2*r} l ${w},${w} l ${2*r},${-2*r} l ${-w},${-w} Z`;
-            // !
-            //const R = 20;
-            //const W = 2;
-            //const fail_symbol = `M ${-W/2},${-W/2-(R-2*W)} l 0,${R-2*W} l ${W},0 l 0,${-(R-2*W)} Z
-                //M ${-W/2},${W/2} l 0,${W} l ${W},0 l 0,${-W} Z`;
 
             markers_group
                 .selectAll(".plot-marker")
@@ -2533,14 +2582,15 @@ export default defineComponent({
                 .join("path")
                     .attr("class", "plot-marker")
                     // We use stroke to highlight the current marker in the tooltip handler, and it starts out as none (i.e. not highlighted).
-                    // In this way we don't have to restore to what it would have been when the highlight stops, and thus store the color to restore somewhere.
+                    // In this way we can set the stroke to a color to easily highlight a marker, without having to restore it to an overwritten
+                    // color set before (which we would need to store somewhere). We can simply reset it to 'none' to remove the highlight.
                     .attr("stroke", "none")
                     .attr("stroke-width", 2)
                     .attr("stroke-opacity", 0.9)
                     .attr("fill", d => color_map[color_func(d)])
                     //.attr("fill", d => d.result == "success" ? color_map[color_func(d)] : "red")
                     .attr("d", d => d.result == "success" ? symbol_generator_map[shape_func(d)]() : fail_symbol)
-                    .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)
+                    .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${protected_y_scale(+d.pv_value)})`)
                     .on("mouseover", marker_mouseover)
                     .on("mousemove", marker_mousemove)
                     .on("mouseleave", marker_mouseleave)
@@ -2560,7 +2610,7 @@ export default defineComponent({
                     .attr("stroke", "none")
                     .attr("fill", d => color_map[color_func(d)])
                     .attr("d", d => symbol_generator_map[shape_func(d)]())
-                    .attr("transform", d => `translate(${x_scale(x_func(d))}, ${y_scale(+d.pv_value)})`)
+                    .attr("transform", d => `translate(${x_scale(x_func(d))}, ${protected_y_scale(+d.pv_value)})`)
                     .on("mouseover", marker_mouseover)
                     .on("mousemove", marker_mousemove)
                     .on("mouseleave", marker_mouseleave)
@@ -2581,7 +2631,7 @@ export default defineComponent({
                 // Initial X value, will be altered by layout below in many cases
                 d.x = x_scale(x_func(d));
                 // Y value based on pv_value, will stay fixed
-                d.y = y_scale(+d.pv_value);
+                d.y = protected_y_scale(+d.pv_value);
             });
 
             // For each X category value we create a separate beeswarm plot (group)
@@ -2623,11 +2673,11 @@ export default defineComponent({
                 console.log(`min ${min_value}, q1 ${q1_value}, median ${median_value}, q3 ${q3_value}, max ${max_value}`);
 
                 const stats_center_x = group_records[0].x;
-                const min_y = y_scale(min_value);
-                const max_y = y_scale(max_value);
-                const median_y = y_scale(median_value);
-                const q1_y = y_scale(q1_value);
-                const q3_y = y_scale(q3_value);
+                const min_y = protected_y_scale(min_value);
+                const max_y = protected_y_scale(max_value);
+                const median_y = protected_y_scale(median_value);
+                const q1_y = protected_y_scale(q1_value);
+                const q3_y = protected_y_scale(q3_value);
 
                 statistics.push([stats_center_x, min_y, q1_y, median_y, q3_y, max_y]);
 
@@ -3062,7 +3112,7 @@ export default defineComponent({
         {
             // @ts-ignore
             main_svg.selectAll(".plot-marker")
-                .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${y_scale(+d.pv_value)})`)
+                .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${protected_y_scale(+d.pv_value)})`)
                 ;
 
             // @ts-ignore
@@ -3071,7 +3121,7 @@ export default defineComponent({
                   .x(d => //@ts-ignore
                       x_scale(d.timestamp))
                   .y(d => //@ts-ignore
-                      y_scale(+d.pv_value))
+                      protected_y_scale(+d.pv_value))
                 )
                 ;
         }
@@ -3080,7 +3130,7 @@ export default defineComponent({
             // Beeswarm plot
             // @ts-ignore
             main_svg.selectAll(".plot-marker")
-                .attr("transform", d => `translate(${d.x}, ${y_scale(+d.pv_value)})`)
+                .attr("transform", d => `translate(${d.x}, ${protected_y_scale(+d.pv_value)})`)
                 ;
         }
 
