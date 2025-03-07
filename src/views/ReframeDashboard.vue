@@ -631,6 +631,8 @@ export default defineComponent({
     let stats_group = null;
     let legend_group = null;
     let tooltip_div = null;
+    let last_mouse_offset = [0, 0];
+    let marker_quadtree = d3.quadtree();
 
     let brush_x_left_label = null, brush_x_right_label = null;
     let brush_y_low_label = null, brush_y_high_label = null;
@@ -642,6 +644,8 @@ export default defineComponent({
 
     let line_groups = [];
     let color_map = {};
+
+    let highlighted_record = null;
 
     /*
     function clear_plot()
@@ -1283,6 +1287,8 @@ export default defineComponent({
         console.log('shape categories', shape_categories);
         if (shape_categories.length > SYMBOL_ORDER.length)
             console.warn(`More shape categories (${shape_categories.length}) than symbols (${SYMBOL_ORDER.length})! Will use shapes more than once.`);
+
+        // Quad-tree for picking
 
         processing_data.value = false;
 
@@ -2516,6 +2522,12 @@ export default defineComponent({
 
             //console.log(line_groups.length, 'line segments', line_groups);
 
+            marker_quadtree = d3.quadtree(filtered_records,
+                d => x_scale(d.timestamp),
+                d => protected_y_scale(+d.pv_value));
+
+            console.log(`marker_quadtree ${marker_quadtree.size()} entries, extent ${marker_quadtree.extent()}`);
+
             canvas_draw_plot(color_map, line_groups);
         }
         else
@@ -2863,6 +2875,12 @@ export default defineComponent({
                         .style("stroke", "black")
                     ;
             }
+
+            marker_quadtree = d3.quadtree(filtered_records,
+                d => x_scale(d.timestamp),
+                d => protected_y_scale(+d.pv_value));
+
+            console.log(`marker_quadtree ${marker_quadtree.size()} entries, extent ${marker_quadtree.extent()}`);
         }
 
         if (x_variable.value == "timestamp" || !y_boxplot.value)
@@ -3212,6 +3230,21 @@ export default defineComponent({
             window.open(d.git_link, "_blank");
     }
 
+    function canvas_mousemove(event) {
+        console.log(`canvas_mousemove() offset ${event.offsetX} ${event.offsetY}`);
+        last_mouse_offset = [event.offsetX, event.offsetY];
+
+        let graph_x = event.offsetX - PLOT_MARGIN_LEFT;
+        let graph_y = event.offsetY - PLOT_MARGIN_TOP;
+        if (graph_x >= 0 && graph_x <= GRAPH_WIDTH && graph_y >= 0 && graph_y <= GRAPH_HEIGHT)
+        {
+            highlighted_record = marker_quadtree.find(graph_x, graph_y);
+            console.log('quadtree closest', highlighted_record);
+
+            canvas_draw_plot(color_map, line_groups);
+        }
+    }
+
     onMounted(() => {
         store.dispatch(`reframe/get_studies`).then(()=>{
             store.dispatch(`reframe/get_groups`, {'study': 'default'})
@@ -3225,6 +3258,8 @@ export default defineComponent({
 
         setup_plot();
         canvas_draw_plot(color_map, line_groups);
+
+        plot_canvas.addEventListener('mousemove', canvas_mousemove);
 
         // Force an initial resizing
         resize_plot();
@@ -3443,6 +3478,18 @@ export default defineComponent({
                 plot_context.setTransform(saved_transform);
             });
 
+            // Highlighted record
+
+            if (highlighted_record)
+            {
+                plot_context.strokeStyle = "black";
+                plot_context.lineWidth = 3;
+                plot_context.beginPath();
+                plot_context.arc(x_scale(highlighted_record.timestamp), protected_y_scale(+highlighted_record.pv_value),
+                    6, 0, 2*Math.PI);
+                plot_context.stroke();
+            }
+
         plot_context.restore();
 
         // Title and subtitle
@@ -3547,13 +3594,18 @@ export default defineComponent({
             plot_context.strokeStyle = "lightgrey";
 
             plot_context.beginPath();
-            plot_context.moveTo(0, 0);
-            plot_context.lineTo(PLOT_WIDTH, PLOT_HEIGHT);
-            plot_context.stroke();
+                plot_context.moveTo(0, 0);
+                plot_context.lineTo(PLOT_WIDTH, PLOT_HEIGHT);
 
-            plot_context.beginPath();
-            plot_context.moveTo(PLOT_WIDTH, 0);
-            plot_context.lineTo(0, PLOT_HEIGHT);
+                plot_context.moveTo(PLOT_WIDTH, 0);
+                plot_context.lineTo(0, PLOT_HEIGHT);
+
+                // Mouse
+                plot_context.moveTo(last_mouse_offset[0], 0);
+                plot_context.lineTo(last_mouse_offset[0], PLOT_HEIGHT);
+                plot_context.moveTo(0, last_mouse_offset[1]);
+                plot_context.lineTo(PLOT_WIDTH, last_mouse_offset[1]);
+
             plot_context.stroke();
 
             // Drawing and canvas stats
