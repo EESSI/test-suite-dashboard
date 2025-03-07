@@ -3499,8 +3499,10 @@ export default defineComponent({
                 plot_context.strokeStyle = "black";
                 plot_context.lineWidth = 3;
                 plot_context.beginPath();
-                plot_context.arc(x_scale(highlighted_record.timestamp), protected_y_scale(+highlighted_record.pv_value),
-                    6, 0, 2*Math.PI);
+                const cx = x_scale(highlighted_record.timestamp);
+                const cy = protected_y_scale(+highlighted_record.pv_value);
+                const S = 13;
+                plot_context.rect(cx-S/2, cy-S/2, S, S);
                 plot_context.stroke();
             }
 
