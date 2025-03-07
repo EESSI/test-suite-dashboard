@@ -3239,7 +3239,8 @@ export default defineComponent({
             window.open(d.git_link, "_blank");
     }
 
-    function canvas_mousemove(event) {
+    function canvas_mousemove(event)
+    {
         console.log(`canvas_mousemove() offset ${event.offsetX} ${event.offsetY}`);
         last_mouse_offset = [event.offsetX, event.offsetY];
 
@@ -3247,16 +3248,19 @@ export default defineComponent({
         let graph_y = event.offsetY - PLOT_MARGIN_TOP;
         if (graph_x >= 0 && graph_x <= GRAPH_WIDTH && graph_y >= 0 && graph_y <= GRAPH_HEIGHT)
         {
+            const prev_highlighted_record = highlighted_record;
             highlighted_record = marker_quadtree.find(event.offsetX, event.offsetY, 6);
             console.log('quadtree closest', highlighted_record);
 
-            canvas_draw_plot(color_map, line_groups);
-        }
+            if (highlighted_record)
+                show_tooltip(event, highlighted_record);
+            else
+                hide_tooltip();
 
-        if (highlighted_record)
-            show_tooltip(event, highlighted_record);
-        else
-            hide_tooltip();
+            // Replot to show/hide highlight
+            if (prev_highlighted_record != highlighted_record)
+                canvas_draw_plot(color_map, line_groups);
+        }
     }
 
     onMounted(() => {
@@ -3496,12 +3500,12 @@ export default defineComponent({
 
             if (highlighted_record)
             {
-                plot_context.strokeStyle = "black";
-                plot_context.lineWidth = 3;
-                plot_context.beginPath();
                 const cx = x_scale(highlighted_record.timestamp);
                 const cy = protected_y_scale(+highlighted_record.pv_value);
                 const S = 13;
+                plot_context.strokeStyle = "black";
+                plot_context.lineWidth = 3;
+                plot_context.beginPath();
                 plot_context.rect(cx-S/2, cy-S/2, S, S);
                 plot_context.stroke();
             }
