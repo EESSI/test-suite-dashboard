@@ -482,133 +482,67 @@ export default defineComponent({
 
     const MISSING_COLOR = '#ff00ff';
 
-    // Symbol markers for data points.
-    // We define a few ourselves, as we need symbols that can be drawn using
-    // fill only. Some of D3's symbols can only be drawn using stroking,
-    // see https://d3js.org/d3-shape/symbol#symbolsFill
-    // and https://d3js.org/d3-shape/symbol#symbolsStroke
+    // Symbol markers for data points
+
+    // Area in square pixels
+    const SYMBOL_SIZE = 60;
 
     function symbol_triangle_down(size)
     {
         const SQRT3 = Math.sqrt(3);
         const y = -Math.sqrt(size / (SQRT3 * 3));
-        return function() { return `M 0,${-y*2} L ${-SQRT3*y},${y} L ${SQRT3*y},${y} Z` };
+        return function(ctx) {
+            ctx.moveTo(0, -y*2);
+            ctx.lineTo(-SQRT3*y, y);
+            ctx.lineTo(SQRT3*y, y);
+            ctx.closePath();
+        };
     }
 
     function symbol_triangle_left(size)
     {
         const SQRT3 = Math.sqrt(3);
-        const x = -Math.sqrt(size / (SQRT3 * 3));
-        return function() { return `M ${x*2},0 L ${-x},${-SQRT3*x} L ${-x},${SQRT3*x} Z` };
+        const x = Math.sqrt(size / (SQRT3 * 3));
+        return function(ctx) {
+            ctx.moveTo(-x*2, 0);
+            ctx.lineTo(x, -SQRT3*x);
+            ctx.lineTo(x, SQRT3*x);
+            ctx.closePath();
+        };
     }
 
     function symbol_triangle_right(size)
     {
         const SQRT3 = Math.sqrt(3);
-        const x = -Math.sqrt(size / (SQRT3 * 3));
-        return function() { return `M ${-x*2},0 L ${x},${-SQRT3*x} L ${x},${SQRT3*x} Z` };
-    }
-
-    const SYMBOL_SIZE = 60; // Area in square pixels
-
-    const SYMBOL_ORDER = [
-        d3.symbol().type(d3.symbolCircle).size(SYMBOL_SIZE),
-        d3.symbol().type(d3.symbolTriangle).size(SYMBOL_SIZE),  // Triangle up
-        d3.symbol().type(d3.symbolCross).size(SYMBOL_SIZE),
-        d3.symbol().type(d3.symbolSquare).size(SYMBOL_SIZE),
-        d3.symbol().type(d3.symbolDiamond).size(SYMBOL_SIZE),
-        d3.symbol().type(d3.symbolStar).size(SYMBOL_SIZE),
-        symbol_triangle_down(SYMBOL_SIZE),
-        d3.symbol().type(d3.symbolWye).size(SYMBOL_SIZE),
-        d3.symbol().type(d3.symbolDiamond2).size(SYMBOL_SIZE),
-        symbol_triangle_left(SYMBOL_SIZE),
-        symbol_triangle_right(SYMBOL_SIZE),
-    ];
-
-    function symbol_circle2(size)
-    {
-        const R = Math.sqrt(size / Math.PI);
-        return function(ctx, fill=true) {
-            ctx.beginPath();
-            ctx.arc(0, 0, R, 0, 2*Math.PI);
-            fill ? ctx.fill() : ctx.stroke();
-        }
-    }
-
-    function symbol_triangle_up2(size)
-    {
-        const SQRT3 = Math.sqrt(3);
-        const y = -Math.sqrt(size / (SQRT3 * 3));
-        return function(ctx, fill=true) {
-            ctx.beginPath();
-            ctx.moveTo(0, y*2);
-            ctx.lineTo(-SQRT3*y, -y);
-            ctx.lineTo(SQRT3*y, -y);
-            ctx.closePath();
-            fill ? ctx.fill() : ctx.stroke();
-        };
-    }
-
-    function symbol_triangle_down2(size)
-    {
-        const SQRT3 = Math.sqrt(3);
-        const y = -Math.sqrt(size / (SQRT3 * 3));
-        return function(ctx, fill=true) {
-            ctx.beginPath();
-            ctx.moveTo(0, -y*2);
-            ctx.lineTo(-SQRT3*y, y);
-            ctx.lineTo(SQRT3*y, y);
-            ctx.closePath();
-            fill ? ctx.fill() : ctx.stroke();
-        };
-    }
-
-    function symbol_triangle_left2(size)
-    {
-        const SQRT3 = Math.sqrt(3);
-        const x = -Math.sqrt(size / (SQRT3 * 3));
-        return function(ctx, fill=true) {
-            ctx.beginPath();
-            ctx.moveTo(-x*2, 0);
-            ctx.lineTo(x, -SQRT3*x);
-            ctx.lineTo(x, SQRT3*x);
-            ctx.closePath();
-            fill ? ctx.fill() : ctx.stroke();
-        };
-    }
-
-    function symbol_triangle_right2(size)
-    {
-        const SQRT3 = Math.sqrt(3);
-        const x = -Math.sqrt(size / (SQRT3 * 3));
-        return function(ctx, fill=true) {
-            ctx.beginPath();
+        const x = Math.sqrt(size / (SQRT3 * 3));
+        return function(ctx) {
             ctx.moveTo(x*2, 0);
             ctx.lineTo(-x, -SQRT3*x);
             ctx.lineTo(-x, SQRT3*x);
             ctx.closePath();
-            fill ? ctx.fill() : ctx.stroke();
         };
     }
 
-    let symbol_generator_map2 = {};
-
-    const SYMBOL_ORDER2 = [
-        symbol_circle2(SYMBOL_SIZE),
-        symbol_triangle_up2(SYMBOL_SIZE),
-        // cross (plus)
-        // square
-        // thin diamond
-        // star
-        symbol_triangle_down2(SYMBOL_SIZE),
-        // asterisk
-        // wye
-        // diamond2
-        symbol_triangle_left2(SYMBOL_SIZE),
-        symbol_triangle_right2(SYMBOL_SIZE),
+    // This probably uses an implementation detail of D3, but we don't expect it to change anytime soon
+    const SYMBOL_ORDER = [
+        ctx => d3.symbolsFill[0].draw(ctx, SYMBOL_SIZE),    // Circle
+        ctx => d3.symbolsFill[5].draw(ctx, SYMBOL_SIZE),    // Triangle up
+        ctx => d3.symbolsFill[1].draw(ctx, SYMBOL_SIZE),    // Cross
+        ctx => d3.symbolsFill[3].draw(ctx, SYMBOL_SIZE),    // Square
+        ctx => d3.symbolsFill[2].draw(ctx, SYMBOL_SIZE),    // Diamond
+        ctx => d3.symbolsFill[4].draw(ctx, SYMBOL_SIZE),    // Star
+        symbol_triangle_down(SYMBOL_SIZE),
+        ctx => d3.symbolsFill[6].draw(ctx, SYMBOL_SIZE),    // Wye
+        ctx => d3.symbolsStroke[2].draw(ctx, SYMBOL_SIZE),  // Diamond2
+        symbol_triangle_left(SYMBOL_SIZE),
+        ctx => d3.symbolsStroke[0].draw(ctx, SYMBOL_SIZE),  // Asterisk
+        ctx => d3.symbolsStroke[3].draw(ctx, SYMBOL_SIZE),  // Plus
+        symbol_triangle_right(SYMBOL_SIZE),
     ];
 
-    function draw_fail_symbol(ctx)
+    let symbol_generator_map2 = {};
+
+    function draw_symbol_failed(ctx)
     {
         const L = 14;
         const W = 2.5;
@@ -623,19 +557,6 @@ export default defineComponent({
         ctx.rect(-L/2, -W/2, L, W);
         ctx.fill();
     }
-
-    let fail_symbol;
-    {
-        // d3.symbolX only works with stroking, which we don't want, as we're already using that for highlighting
-        // Use a custom path, defined as two filled rectangles rotated 45 degrees, i.e. "x"
-        const R = 7;
-        const W = 2.5;
-        const r = R / Math.sqrt(2);
-        const w = W / Math.sqrt(2);
-        fail_symbol = `M ${-r+w/2},${-r-w/2} l ${-w},${w} l ${2*r},${2*r} l ${w},${-w} l ${-2*r},${-2*r} Z
-            M ${r-w/2},${-r-w/2} l ${-2*r},${2*r} l ${w},${w} l ${2*r},${-2*r} l ${-w},${-w} Z`;
-    }
-
 
     const legend_item_height = 24;
     const legend_color_block_width = 16;
@@ -2517,7 +2438,7 @@ export default defineComponent({
         symbol_generator_map2 = {};
         shape_categories.map(function(e,i) {
             symbol_generator_map[e] = SYMBOL_ORDER[i % SYMBOL_ORDER.length];
-            symbol_generator_map2[e] = SYMBOL_ORDER2[i % SYMBOL_ORDER2.length];
+            symbol_generator_map2[e] = SYMBOL_ORDER[i % SYMBOL_ORDER.length];
         });
 
         console.log('symbol_generator_map', symbol_generator_map);
@@ -3482,7 +3403,7 @@ export default defineComponent({
 
             // Y value (rotated)
             plot_context.font = "16px sans-serif";
-            const saved_transform = plot_context.getTransform();
+            let saved_transform = plot_context.getTransform();
             //plot_context.resetTransform();
             //plot_context.scale(window.devicePixelRatio, window.devicePixelRatio);
             plot_context.translate(10, PLOT_MARGIN_TOP+GRAPH_HEIGHT/2);
@@ -3556,23 +3477,23 @@ export default defineComponent({
 
             plot_context.setLineDash([]);
 
+            saved_transform = plot_context.getTransform();
             filtered_records.forEach(d => {
-                plot_context.fillStyle = color_map[color_func(d)];
-                // XXX todo: shapes
-                // Symbol d => d.result == "success" ? symbol_generator_map[shape_func(d)]() : fail_symbol
-
                 plot_context.translate(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
+                plot_context.fillStyle = color_map[color_func(d)];
 
                 if (d.result == "success")
                 {
                     const draw_func = symbol_generator_map2[shape_func(d)];
+
+                    plot_context.beginPath();
                     draw_func(plot_context);
+                    plot_context.fill();
                 }
                 else
-                    draw_fail_symbol(plot_context);
+                    draw_symbol_failed(plot_context);
 
-                plot_context.resetTransform();
-                plot_context.scale(window.devicePixelRatio, window.devicePixelRatio);
+                plot_context.setTransform(saved_transform);
             });
 
         plot_context.restore();
@@ -3645,16 +3566,19 @@ export default defineComponent({
                 plot_context.font = "14px sans-serif";
                 plot_context.textBaseline = "middle";
                 shape_categories.forEach(value => {
-                    let shape_func = symbol_generator_map2[value];
+                    const draw_func = symbol_generator_map2[value];
 
                     plot_context.fillStyle = "black";
                     plot_context.fillText(value != MISSING ? value : "<missing>", legend_color_block_width+8, y);
 
                     plot_context.strokeStyle = "#999";
                     plot_context.lineWidth = 2;
+
                     const saved_transform = plot_context.getTransform();
                     plot_context.translate(10, y);
-                    shape_func(plot_context, false);
+                        plot_context.beginPath();
+                        draw_func(plot_context);
+                        plot_context.stroke();
                     plot_context.setTransform(saved_transform);
 
                     y += legend_item_height;
