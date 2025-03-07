@@ -664,6 +664,7 @@ export default defineComponent({
     {
         store.dispatch(`reframe/get_tests`, {'study':study.value, 'group':group.value})
         test.value = '';
+        canvas_draw_plot(new Map(), []);
     }
 
     function start_date_cleared()
@@ -3422,10 +3423,21 @@ export default defineComponent({
         const t0 = new Date().getTime();
 
         plot_context.resetTransform();
+        plot_context.translate(0.5, 0.5);
         plot_context.scale(window.devicePixelRatio, window.devicePixelRatio);
 
         //console.log('draw_plot()', plot_canvas.width, plot_canvas.height, PLOT_WIDTH, PLOT_HEIGHT);
         plot_context.clearRect(0, 0, plot_canvas.width, plot_canvas.height);
+
+        if (test.value == '')
+        {
+            // Empty plot
+            plot_context.font = "16px sans-serif";
+            plot_context.textAlign = "center";
+            plot_context.textBaseline = "middle";
+            plot_context.fillText("Select a group and test on the left", PLOT_MARGIN_LEFT+GRAPH_WIDTH/2, PLOT_MARGIN_TOP+GRAPH_HEIGHT/2);
+            return;
+        }
 
         // Helper lines to see canvas size
         plot_context.lineWidth = 1;
@@ -3440,6 +3452,93 @@ export default defineComponent({
         plot_context.moveTo(PLOT_WIDTH, 0);
         plot_context.lineTo(0, PLOT_HEIGHT);
         plot_context.stroke();
+
+        // Axes and grid
+        plot_context.save();
+            let xdom = x_scale.domain();
+            let ydom = y_scale.domain();
+
+            plot_context.font = "13px sans-serif";
+            plot_context.textAlign = "center";
+            plot_context.textBaseline = "top";
+            plot_context.fillStyle = "black";
+
+            //
+            // X ticks and labels
+            //
+
+            const x_tick_format = x_axis.tickFormat();
+
+            // Domain extent
+            plot_context.fillText(x_tick_format(xdom[0]), PLOT_MARGIN_LEFT, PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
+            plot_context.fillText(x_tick_format(xdom[1]), PLOT_MARGIN_LEFT+GRAPH_WIDTH, PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
+
+            // Tick labels
+            const x_ticks = x_axis.tickValues();
+            x_ticks.forEach(tick => {
+                plot_context.fillText(x_tick_format(tick), x_scale(tick), PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
+            });
+
+            // Grid lines
+            plot_context.beginPath();
+            plot_context.strokeStyle = "lightgrey";
+            x_ticks.forEach(tick => {
+                const x = x_scale(tick);
+                plot_context.moveTo(x, PLOT_MARGIN_TOP);
+                plot_context.lineTo(x, PLOT_MARGIN_TOP+GRAPH_HEIGHT);
+            })
+            plot_context.stroke();
+
+            // X variable
+            plot_context.fillText(x_variable.value, PLOT_MARGIN_LEFT+GRAPH_WIDTH/2, PLOT_MARGIN_TOP+GRAPH_HEIGHT+30);
+
+            //
+            // Y ticks and labels
+            //
+            plot_context.textAlign = "right";
+            plot_context.textBaseline = "middle";
+            plot_context.fillStyle = "black";
+
+            const y_tick_format = d3.format("g");
+
+            plot_context.fillText(y_tick_format(ydom[1]), PLOT_MARGIN_LEFT-10, PLOT_MARGIN_TOP);
+            plot_context.fillText(y_tick_format(ydom[0]), PLOT_MARGIN_LEFT-10, PLOT_MARGIN_TOP+GRAPH_HEIGHT);
+
+            let y_ticks = y_axis.tickValues();
+            if (y_ticks == null)
+                y_ticks = y_scale.ticks.apply(y_scale);
+
+            // Tick labels
+            y_ticks.forEach(tick => {
+                console.log('ytick', tick);
+                plot_context.fillText(y_tick_format(tick), PLOT_MARGIN_LEFT-10, y_scale(tick));
+            });
+
+            // Grid lines
+            plot_context.beginPath();
+            plot_context.strokeStyle = "lightgrey";
+            y_ticks.forEach(tick => {
+                const y = y_scale(tick);
+                plot_context.moveTo(PLOT_MARGIN_LEFT, y);
+                plot_context.lineTo(PLOT_MARGIN_LEFT+GRAPH_WIDTH, y);
+            })
+            plot_context.stroke();
+
+            // Y value (rotated)
+            const saved_transform = plot_context.getTransform();
+            //plot_context.resetTransform();
+            //plot_context.scale(window.devicePixelRatio, window.devicePixelRatio);
+            plot_context.translate(10, PLOT_MARGIN_TOP+GRAPH_HEIGHT/2);
+            plot_context.rotate(-0.5*Math.PI);
+            plot_context.textAlign = "center";
+            plot_context.textBaseline = "top";
+            let y_label = `${y_variable.value} (${y_unit.value})`;
+            if (y_logscale.value)
+                y_label += " • logarithmic";
+            plot_context.fillText(y_label, 0, 0);
+            plot_context.setTransform(saved_transform);
+
+        plot_context.restore();
 
         // Graph
         plot_context.save();
@@ -3522,84 +3621,11 @@ export default defineComponent({
 
         plot_context.restore();
 
-        // Axes
-        plot_context.save();
-            let xdom = x_scale.domain();
-            let ydom = y_scale.domain();
-
-            plot_context.font = "13px sans-serif";
-            plot_context.textAlign = "center";
-            plot_context.textBaseline = "top";
-
-            //
-            // X ticks and labels
-            //
-
-            const x_tick_format = x_axis.tickFormat();
-
-            // Domain extent
-            if (x_tick_format)
-            {
-                plot_context.fillText(x_tick_format(xdom[0]), PLOT_MARGIN_LEFT, PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
-                plot_context.fillText(x_tick_format(xdom[1]), PLOT_MARGIN_LEFT+GRAPH_WIDTH, PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
-            }
-
-            // Labels
-            const x_ticks = x_axis.tickValues();
-            if (x_ticks)    // XXX special-case an empty plot
-            {
-                x_ticks.forEach(tick => {
-                    plot_context.fillText(x_tick_format(tick), x_scale(tick), PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
-                });
-            }
-
-            // X variable
-            plot_context.fillText(x_variable.value, PLOT_MARGIN_LEFT+GRAPH_WIDTH/2, PLOT_MARGIN_TOP+GRAPH_HEIGHT+30);
-
-            //
-            // Y ticks and labels
-            //
-            plot_context.textAlign = "right";
-            plot_context.textBaseline = "middle";
-
-            const y_tick_format = d3.format("g");
-
-            plot_context.fillText(y_tick_format(ydom[1]), PLOT_MARGIN_LEFT-10, PLOT_MARGIN_TOP);
-            plot_context.fillText(y_tick_format(ydom[0]), PLOT_MARGIN_LEFT-10, PLOT_MARGIN_TOP+GRAPH_HEIGHT);
-
-            let y_ticks = y_axis.tickValues();
-            if (y_ticks == null)
-                y_ticks = y_scale.ticks.apply(y_scale);
-            if (y_ticks)    // XXX special-case an empty plot
-            {
-                y_ticks.forEach(tick => {
-                    console.log('ytick', tick);
-                    plot_context.fillText(y_tick_format(tick), PLOT_MARGIN_LEFT-10, y_scale(tick));
-                });
-            }
-            else
-                console.log('y_ticks', y_ticks);
-
-            // Y value
-            const saved_transform = plot_context.getTransform();
-            //plot_context.resetTransform();
-            //plot_context.scale(window.devicePixelRatio, window.devicePixelRatio);
-            plot_context.translate(10, PLOT_MARGIN_TOP+GRAPH_HEIGHT/2);
-            plot_context.rotate(-0.5*Math.PI);
-            plot_context.textAlign = "center";
-            plot_context.textBaseline = "top";
-            let y_label = `${y_variable.value} (${y_unit.value})`;
-            if (y_logscale.value)
-                y_label += " &bull; logarithmic";
-            plot_context.fillText(y_label, 0, 0);
-            plot_context.setTransform(saved_transform);
-
-        plot_context.restore();
-
         // Title and subtitle
         plot_context.save();
             plot_context.font = "bold 16px sans-serif";
             plot_context.textAlign = "center";
+            plot_context.fillStyle = "black";
             plot_context.fillText(title, PLOT_MARGIN_LEFT+GRAPH_WIDTH/2, 20);
             plot_context.fillText(subtitle, PLOT_MARGIN_LEFT+GRAPH_WIDTH/2, 40);
         plot_context.restore();
@@ -3607,9 +3633,13 @@ export default defineComponent({
         const t1 = new Date().getTime();
 
         console.log('draw', t0, t1, t1-t0);
+
+        // Debug output
+        plot_context.font = "13px sans-serif";
+        plot_context.textAlign = "left";
+        plot_context.fillStyle = "lightgrey";
         plot_context.fillText(`canvas: ${plot_canvas.width} x ${plot_canvas.height} (${PLOT_WIDTH} x ${PLOT_HEIGHT})`, 10, 10);
         plot_context.fillText(`last draw: ${t1-t0}ms`, 10, 30);
-
     }
 
     return {
