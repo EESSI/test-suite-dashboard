@@ -450,7 +450,7 @@ export default defineComponent({
 
     const PLOT_MARGIN_TOP = 50;
     const PLOT_MARGIN_BOTTOM = 80;
-    const PLOT_MARGIN_LEFT = 100;
+    const PLOT_MARGIN_LEFT = 140;
     const PLOT_MARGIN_RIGHT = 220;
 
     let GRAPH_WIDTH = PLOT_WIDTH - PLOT_MARGIN_LEFT - PLOT_MARGIN_RIGHT;
@@ -3010,140 +3010,7 @@ export default defineComponent({
         }
 
         // Legend
-
-        color_legend_entries = [];
-        color_categories.forEach(function(value) {
-            color_legend_entries.push([color_map[value], value]);
-        });
-        console.log('color_legend_entries', color_legend_entries);
-
-        // Use an array of indices (0..n-1) as data in the d3 calls below, instead of the values directly
-        let color_legend_indices = Array.from(Array(color_legend_entries.length).keys());
-        let shape_indices = Array.from(Array(shape_categories.length).keys());
-
-        console.log('color_categories', color_categories, 'color_indices', color_legend_indices);
-
-        let legend_captions = [];
-        let shape_y = 0;
-
-        // Color and shape legend caption
-        let color_legend_variable = color_variable.value;
-        if (color_variable.value != '' && !y_boxplot.value)
-        {
-            if (color_variable.value == "system")
-                color_legend_variable = "System";
-            else if (color_variable.value == "environment")
-                color_legend_variable = "Environment";
-            else if (color_variable.value == "software_stack")
-                color_legend_variable = "Software stack";
-
-            legend_captions.push(color_legend_variable);
-            shape_y = (color_legend_indices.length+2)*legend_item_height;
-        }
-
-        // XXX consistent shape order in legend and shape-node-type pairing?
-        let shape_legend_variable = shape_variable.value;
-        if (shape_variable.value != '' && !y_boxplot.value)
-        {
-            if (shape_variable.value == "system")
-                shape_legend_variable = "System";
-            else if (shape_variable.value == "environment")
-                shape_legend_variable = "Environment";
-            else if (shape_variable.value == "software_stack")
-                shape_legend_variable = "Software stack";
-
-            legend_captions.push(shape_legend_variable);
-        }
-
-        // Caption(s)
-        legend_group
-            .selectAll(".legend-caption")
-            // XXX little convoluted to it this way, but okay
-            .data(legend_captions)
-            .join("text")
-                .attr("class", "legend-caption")
-                .attr("x", 0)
-                .attr("y", (d,i) => i*shape_y)
-                .text(d => d)
-            ;
-
-        if (color_variable.value != '' && !y_boxplot.value)
-        {
-            // Color block and text
-            legend_group
-              .selectAll(".legend-color-block")
-              .data(color_legend_indices)
-              .join("rect")
-                  .attr("class", "legend-color-block")
-                  .attr("x", 0)
-                  .attr("y", i => legend_item_height*(i+1) - 0.5*legend_color_block_height)
-                  .attr("width", legend_color_block_width)
-                  .attr("height", legend_color_block_height)
-                  .attr("fill", i => color_legend_entries[i][0])
-              ;
-
-            legend_group
-              .selectAll(".legend-color-text")
-              .data(color_legend_indices)
-              .join("text")
-                  .attr("class", "legend-color-text")
-                  .attr("dominant-baseline", "middle")
-                  .attr("x", legend_color_block_width+8)
-                  .attr("y", i => legend_item_height*(i+1))
-                  .text(i => color_legend_entries[i][1] != MISSING ? color_legend_entries[i][1] : "<missing>")
-              ;
-        }
-        else
-        {
-            legend_group
-              .selectAll(".legend-color-block")
-              .remove()
-              ;
-
-            legend_group
-              .selectAll(".legend-color-text")
-              .remove()
-              ;
-        }
-
-        // Shape blocks and text
-        if (shape_variable.value != '' && !y_boxplot.value)
-        {
-            legend_group
-              .selectAll(".legend-shape-block")
-              .data(shape_indices)
-              .join("path")
-                  .attr("class", "legend-shape-block")
-                  .attr("transform", i => `translate(10, ${shape_y + (i+1)*legend_item_height})`)
-                  .attr("d", i => symbol_generator_map[shape_categories[i]]())
-                  .attr("stroke", "#999")
-                  .attr("stroke-width", 2)
-                  .attr("fill", "none")
-              ;
-
-            legend_group
-              .selectAll(".legend-shape-text")
-              .data(shape_indices)
-              .join("text")
-                  .attr("class", "legend-shape-text")
-                  .attr("dominant-baseline", "middle")
-                  .attr("x", legend_color_block_width+8)
-                  .attr("y", i => shape_y + legend_item_height*(i+1))
-                  .text(i => shape_categories[i] != MISSING ? shape_categories[i] : "<missing>")
-              ;
-        }
-        else
-        {
-            legend_group
-              .selectAll(".legend-shape-block")
-              .remove()
-              ;
-
-            legend_group
-              .selectAll(".legend-shape-text")
-              .remove()
-              ;              
-        }
+        console.log('color_categories', color_categories);
 
         processing_data.value = false;
         console.log(new Date(), 'update_plot() done');
@@ -3527,8 +3394,6 @@ export default defineComponent({
 
         // Axes and grid
         plot_context.save();
-            let xdom = x_scale.domain();
-            let ydom = y_scale.domain();
 
             plot_context.font = "13px sans-serif";
             plot_context.textAlign = "center";
@@ -3542,6 +3407,7 @@ export default defineComponent({
             const x_tick_format = x_axis.tickFormat();
 
             // Domain extent
+            let xdom = x_scale.domain();
             plot_context.fillText(x_tick_format(xdom[0]), PLOT_MARGIN_LEFT, PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
             plot_context.fillText(x_tick_format(xdom[1]), PLOT_MARGIN_LEFT+GRAPH_WIDTH, PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
 
@@ -3562,17 +3428,20 @@ export default defineComponent({
             plot_context.stroke();
 
             // X variable
+            plot_context.font = "16px sans-serif";
             plot_context.fillText(x_variable.value, PLOT_MARGIN_LEFT+GRAPH_WIDTH/2, PLOT_MARGIN_TOP+GRAPH_HEIGHT+30);
 
             //
             // Y ticks and labels
             //
+            plot_context.font = "16px sans-serif";
             plot_context.textAlign = "right";
             plot_context.textBaseline = "middle";
             plot_context.fillStyle = "black";
 
             const y_tick_format = d3.format("g");
 
+            let ydom = y_scale.domain();
             plot_context.fillText(y_tick_format(ydom[1]), PLOT_MARGIN_LEFT-10, PLOT_MARGIN_TOP);
             plot_context.fillText(y_tick_format(ydom[0]), PLOT_MARGIN_LEFT-10, PLOT_MARGIN_TOP+GRAPH_HEIGHT);
 
@@ -3596,6 +3465,7 @@ export default defineComponent({
             plot_context.stroke();
 
             // Y value (rotated)
+            plot_context.font = "16px sans-serif";
             const saved_transform = plot_context.getTransform();
             //plot_context.resetTransform();
             //plot_context.scale(window.devicePixelRatio, window.devicePixelRatio);
