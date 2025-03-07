@@ -10,7 +10,6 @@
             <div class="btn-group" role="group">
               <button class="btn btn-sm btn-dark m-0 mr-1" @click="export_jpg()">Save to JPG</button>
               <button class="btn btn-sm btn-dark m-0 mr-1" @click="export_png()">Save to PNG</button>
-              <button class="btn btn-sm btn-dark m-0" @click="export_svg()">Save to SVG</button>
             </div>
           </div>
 
@@ -3033,77 +3032,20 @@ export default defineComponent({
         update_plot(false);
     }
 
-    function serialize_svg() 
-    {
-        // After https://observablehq.com/@mbostock/saving-svg
-        const xmlns = "http://www.w3.org/2000/xmlns/";
-        const xlinkns = "http://www.w3.org/1999/xlink";
-        const svgns = "http://www.w3.org/2000/svg";
-
-        // Assume svg is d3 object
-        // @ts-ignore
-        let svg_node = main_svg.node().cloneNode(true);
-
-        // Update some attributes
-        const fragment = window.location.href + "#";
-        const walker = document.createTreeWalker(svg_node, NodeFilter.SHOW_ELEMENT);
-        while (walker.nextNode()) {
-          for (const attr of (walker.currentNode as any).attributes) {
-            if (attr.value.includes(fragment)) {
-              attr.value = attr.value.replace(fragment, "#");
-            }
-          }
-        }
-
-        svg_node.setAttributeNS(xmlns, "xmlns", svgns);
-        svg_node.setAttributeNS(xmlns, "xmlns:xlink", xlinkns);
-
-        // Serialize
-        const serializer = new window.XMLSerializer;
-        const string = serializer.serializeToString(svg_node);
-        console.log(`serialize() returning ${string.length} bytes`);
-        return new Blob([string], {type: "image/svg+xml"});
-    }
-
-    function rasterize(imgtype) 
-    {
-        let resolve, reject;
-        const promise = new Promise((y, n) => (resolve = y, reject = n));
-        const image = new Image;
-        image.onerror = reject;
-        image.onload = () => {
-            // @ts-ignore
-            const rect = main_svg.node().getBoundingClientRect();
-            let canvas = document.createElement('canvas');
-            canvas.width = PLOT_WIDTH;
-            canvas.height = PLOT_HEIGHT;
-            const context = canvas.getContext('2d');//rect.width, rect.height);
-            context.drawImage(image, 0, 0, rect.width, rect.height);
-            context.canvas.toBlob(resolve, imgtype);
-        };
-        image.src = URL.createObjectURL(serialize_svg());
-        return promise;
-    }
-
     function export_name()
     {
         const f = d3.timeFormat("%Y%m%d-%H%M%S");
         return `${f(new Date())}-${group.value}-${test.value}-${y_variable.value}`;
     }
 
-    function export_svg()
-    {
-        saveAs(serialize_svg(), export_name()+'.svg')
-    }
-
     function export_png()
     {
-        rasterize('image/png').then(b => saveAs(b as Blob, export_name()+'.png'))
+        plot_canvas.toBlob((blob) => saveAs(blob, export_name()+'.png'), "image/png");
     }
 
     function export_jpg()
     {
-        rasterize('image/jpeg').then(b => saveAs(b as Blob, export_name()+'.jpg'))
+        plot_canvas.toBlob((blob) => saveAs(blob, export_name()+'.png'), "image/jpeg", 0.95);
     }
 
     // Tooltip mouse handlers
@@ -3303,7 +3245,11 @@ export default defineComponent({
         plot_context.scale(window.devicePixelRatio, window.devicePixelRatio);
 
         //console.log('draw_plot()', plot_canvas.width, plot_canvas.height, PLOT_WIDTH, PLOT_HEIGHT);
-        plot_context.clearRect(0, 0, plot_canvas.width, plot_canvas.height);
+        // Clear with white, for PNG/JPG export
+        plot_context.beginPath();
+        plot_context.fillStyle = "white";
+        plot_context.rect(0, 0, plot_canvas.width, plot_canvas.height);
+        plot_context.fill();
 
         if (test.value == '')
         {
@@ -3660,7 +3606,7 @@ export default defineComponent({
       setup_plot, update_plot, canvas_draw_plot,
       selected_parameter_filters,
       num_matching_records, num_failed_records, num_filtered_records, num_ignored_records,
-      export_svg, export_png, export_jpg,
+      export_png, export_jpg,
       instructions,
       missing
     } 
