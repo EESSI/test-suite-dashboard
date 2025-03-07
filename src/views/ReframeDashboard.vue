@@ -1797,23 +1797,19 @@ export default defineComponent({
         g_brush_y.call(brush_y.move, [PLOT_MARGIN_TOP, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]);
     }
 
-    function resize_plot(width, height)
+    function resize_plot()
     {
-        if (height > 800)
-          height = 800;
-        
-        PLOT_WIDTH = width;
-        PLOT_HEIGHT = height;
+        const pc_rect = plot_container.node().getBoundingClientRect();
+        console.log(`resize_plot() plot_container ${pc_rect.width}x${pc_rect.height}`);
+        const rect = plot_canvas.getBoundingClientRect();
+        console.log(`resize_plot() canvas.getBoundingClientRect() L${rect.left},T${rect.top} ${rect.width}x${rect.height}`);
+        const dpr = window.devicePixelRatio;
+        console.log(`resize_plot() window.devicePixelRatio=${dpr}`);
 
-        plot_container
-            .attr("width", PLOT_WIDTH)
-            .attr("height", PLOT_HEIGHT);
+        PLOT_WIDTH = pc_rect.width - 10;
+        PLOT_HEIGHT = (pc_rect.height <= 800 ? pc_rect.height : 800) - 10;
 
         // Based on https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Optimizing_canvas#scaling_for_high_resolution_displays
-        const dpr = window.devicePixelRatio;
-        const rect = plot_canvas.getBoundingClientRect();
-        console.log(`resize_plot(${width},${height}) window.devicePixelRatio=${dpr} canvas.getBoundingClientRect() L${rect.left},T${rect.top} ${rect.width}x${rect.height}`);
-
         plot_canvas.width = PLOT_WIDTH * dpr;
         plot_canvas.height = PLOT_HEIGHT * dpr;
         plot_canvas.style.width = `${PLOT_WIDTH}px`
@@ -1823,56 +1819,6 @@ export default defineComponent({
         GRAPH_HEIGHT = PLOT_HEIGHT - PLOT_MARGIN_BOTTOM - PLOT_MARGIN_TOP;
 
         canvas_draw_plot(color_map, line_groups);
-
-        d3.select("#x-zoom")
-            .attr("width", PLOT_WIDTH)
-            .attr("height", 70);
-
-        d3.select("#x-zoom")
-            .attr("width", 80)
-            .attr("height", PLOT_HEIGHT);
-
-        console.log('main_svg', main_svg);
-        main_svg
-            // @ts-ignore
-            .attr("width", PLOT_WIDTH)
-            .attr("height", PLOT_HEIGHT)
-            .attr("viewBox", `0 0 ${PLOT_WIDTH} ${PLOT_HEIGHT}`);
-
-        g_xaxis
-            .attr("transform", `translate(0,${PLOT_HEIGHT - PLOT_MARGIN_BOTTOM})`);
-
-        g_yaxis
-            .attr("transform", `translate(${PLOT_MARGIN_LEFT},0)`);
-
-        clippath_rect
-            .attr("x", PLOT_MARGIN_LEFT-6)
-            .attr("y", PLOT_MARGIN_TOP-6)
-            .attr("width", GRAPH_WIDTH+2*6)
-            .attr("height", GRAPH_HEIGHT+2*6);
-
-        legend_group
-            .attr("transform", `translate(${PLOT_WIDTH-PLOT_MARGIN_RIGHT+16},${PLOT_MARGIN_TOP+16})`);
-
-        title_text
-            .attr("x", PLOT_MARGIN_LEFT+GRAPH_WIDTH/2)
-            .attr("y", 20);
-
-        subtitle_text
-            .attr("x", PLOT_MARGIN_LEFT+GRAPH_WIDTH/2)
-            .attr("y", 40);
-
-        x_label_text
-            .attr("x", PLOT_MARGIN_LEFT+GRAPH_WIDTH/2)
-            .attr("y", PLOT_MARGIN_TOP+GRAPH_HEIGHT+75);
-
-        let yl_x = 12;
-        let yl_y = GRAPH_HEIGHT/2;
-
-        y_label_text
-            .attr("x", yl_x)
-            .attr("y", yl_y)
-            .attr("transform", `translate(${yl_x},${yl_y}) rotate(-90) translate(${-yl_x},${-yl_y})`);
 
         x_range_time = [PLOT_MARGIN_LEFT, PLOT_WIDTH - PLOT_MARGIN_RIGHT];    // [left, right]
         y_range = [PLOT_HEIGHT - PLOT_MARGIN_BOTTOM, PLOT_MARGIN_TOP];        // [bottom, top]
@@ -1955,6 +1901,7 @@ export default defineComponent({
             .attr('x', y_brush_plot_width/2)
             .attr('y', PLOT_MARGIN_BOTTOM-2*y_brush_handle_height);
 
+        // XXX not needed for canvas
         replot_data();
     }
 
@@ -3280,7 +3227,7 @@ export default defineComponent({
         canvas_draw_plot(color_map, line_groups);
 
         // Force an initial resizing
-        resize_plot(PLOT_WIDTH, PLOT_HEIGHT);
+        resize_plot();
     })
 
     window.addEventListener("resize", () => {
@@ -3290,7 +3237,7 @@ export default defineComponent({
             let height = plot_container.node().offsetHeight;
             console.log(`plot container resized to ${width},${height}`);
             if (width > 0 && height > 0)
-                resize_plot(width, height);
+                resize_plot();
         }
     });
 
