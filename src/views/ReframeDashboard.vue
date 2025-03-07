@@ -719,6 +719,9 @@ export default defineComponent({
     let color_categories = [];
     let shape_categories = [];
 
+    let line_groups = [];
+    let color_map = {};
+
     /*
     function clear_plot()
     {
@@ -1898,8 +1901,7 @@ export default defineComponent({
         GRAPH_WIDTH = PLOT_WIDTH - PLOT_MARGIN_LEFT - PLOT_MARGIN_RIGHT;
         GRAPH_HEIGHT = PLOT_HEIGHT - PLOT_MARGIN_BOTTOM - PLOT_MARGIN_TOP;
 
-        // XXX pass actual colormap and lines
-        canvas_draw_plot(new Map(), []);
+        canvas_draw_plot(color_map, line_groups);
 
         d3.select("#x-zoom")
             .attr("width", PLOT_WIDTH)
@@ -2451,7 +2453,7 @@ export default defineComponent({
         // Color and shape mapping
         // We use a fixed color scheme for system and environment, for meaningful and consistent interpretation
         
-        let color_map = {};
+        color_map = {};
         let next_missing_color_index = 0;
         if (color_variable.value == "system")
         {
@@ -2546,7 +2548,7 @@ export default defineComponent({
             });
 
             // XXX rename in line_segments
-            let line_groups = [];
+            line_groups = [];
 
             //@ts-ignore
             d3.flatGroup(filtered_records, ...keys).forEach(function(group) {
@@ -3049,7 +3051,7 @@ export default defineComponent({
 
         console.log(new Date(), 'replot_data() done');
 
-        canvas_draw_plot(new Map(), []);
+        canvas_draw_plot(color_map, line_groups);
     }
 
     function x_variable_changed()
@@ -3354,7 +3356,7 @@ export default defineComponent({
         plot_context = plot_canvas.getContext('2d');
 
         setup_plot();
-        canvas_draw_plot(new Map(), []);
+        canvas_draw_plot(color_map, line_groups);
 
         // Force an initial resizing
         resize_plot(PLOT_WIDTH, PLOT_HEIGHT);
