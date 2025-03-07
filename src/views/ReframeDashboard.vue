@@ -3409,9 +3409,9 @@ export default defineComponent({
             const x_tick_format = x_axis.tickFormat();
 
             // Domain extent
-            let xdom = x_scale.domain();
-            plot_context.fillText(x_tick_format(xdom[0]), PLOT_MARGIN_LEFT, PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
-            plot_context.fillText(x_tick_format(xdom[1]), PLOT_MARGIN_LEFT+GRAPH_WIDTH, PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
+            //let xdom = x_scale.domain();
+            //plot_context.fillText(x_tick_format(xdom[0]), PLOT_MARGIN_LEFT, PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
+            //plot_context.fillText(x_tick_format(xdom[1]), PLOT_MARGIN_LEFT+GRAPH_WIDTH, PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
 
             // Tick labels
             const x_ticks = x_axis.tickValues();
@@ -3443,9 +3443,9 @@ export default defineComponent({
 
             const y_tick_format = d3.format("g");
 
-            let ydom = y_scale.domain();
-            plot_context.fillText(y_tick_format(ydom[1]), PLOT_MARGIN_LEFT-10, PLOT_MARGIN_TOP);
-            plot_context.fillText(y_tick_format(ydom[0]), PLOT_MARGIN_LEFT-10, PLOT_MARGIN_TOP+GRAPH_HEIGHT);
+            //let ydom = y_scale.domain();
+            //plot_context.fillText(y_tick_format(ydom[1]), PLOT_MARGIN_LEFT-10, PLOT_MARGIN_TOP);
+            //plot_context.fillText(y_tick_format(ydom[0]), PLOT_MARGIN_LEFT-10, PLOT_MARGIN_TOP+GRAPH_HEIGHT);
 
             let y_ticks = y_axis.tickValues();
             if (y_ticks == null)
@@ -3457,7 +3457,7 @@ export default defineComponent({
                 // Label only powers of ten
                 let [min_value, max_value] = y_scale.domain();
                 let tick = min_value;
-                while (tick < max_value)
+                while (tick <= max_value)
                 {
                     plot_context.fillText(y_tick_format(tick), PLOT_MARGIN_LEFT-10, y_scale(tick));
                     tick *= 10;
