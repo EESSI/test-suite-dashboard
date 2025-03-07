@@ -525,6 +525,89 @@ export default defineComponent({
         symbol_triangle_right(SYMBOL_SIZE),
     ];
 
+    function symbol_circle2(size)
+    {
+        const R = Math.sqrt(size / Math.PI);
+        return function(ctx, fill=true) {
+            ctx.beginPath();
+            ctx.arc(0, 0, R, 0, 2*Math.PI);
+            fill ? ctx.fill() : ctx.stroke();
+        }
+    }
+
+    function symbol_triangle_up2(size)
+    {
+        const SQRT3 = Math.sqrt(3);
+        const y = -Math.sqrt(size / (SQRT3 * 3));
+        return function(ctx, fill=true) {
+            ctx.beginPath();
+            ctx.moveTo(0, y*2);
+            ctx.lineTo(-SQRT3*y, -y);
+            ctx.lineTo(SQRT3*y, -y);
+            ctx.closePath();
+            fill ? ctx.fill() : ctx.stroke();
+        };
+    }
+
+    function symbol_triangle_down2(size)
+    {
+        const SQRT3 = Math.sqrt(3);
+        const y = -Math.sqrt(size / (SQRT3 * 3));
+        return function(ctx, fill=true) {
+            ctx.beginPath();
+            ctx.moveTo(0, -y*2);
+            ctx.lineTo(-SQRT3*y, y);
+            ctx.lineTo(SQRT3*y, y);
+            ctx.closePath();
+            fill ? ctx.fill() : ctx.stroke();
+        };
+    }
+
+    function symbol_triangle_left2(size)
+    {
+        const SQRT3 = Math.sqrt(3);
+        const x = -Math.sqrt(size / (SQRT3 * 3));
+        return function(ctx, fill=true) {
+            ctx.beginPath();
+            ctx.moveTo(-x*2, 0);
+            ctx.lineTo(x, -SQRT3*x);
+            ctx.lineTo(x, SQRT3*x);
+            ctx.closePath();
+            fill ? ctx.fill() : ctx.stroke();
+        };
+    }
+
+    function symbol_triangle_right2(size)
+    {
+        const SQRT3 = Math.sqrt(3);
+        const x = -Math.sqrt(size / (SQRT3 * 3));
+        return function(ctx, fill=true) {
+            ctx.beginPath();
+            ctx.moveTo(x*2, 0);
+            ctx.lineTo(-x, -SQRT3*x);
+            ctx.lineTo(-x, SQRT3*x);
+            ctx.closePath();
+            fill ? ctx.fill() : ctx.stroke();
+        };
+    }
+
+    let symbol_generator_map2 = {};
+
+    const SYMBOL_ORDER2 = [
+        symbol_circle2(SYMBOL_SIZE),
+        symbol_triangle_up2(SYMBOL_SIZE),
+        // cross (plus)
+        // square
+        // thin diamond
+        // star
+        symbol_triangle_down2(SYMBOL_SIZE),
+        // asterisk
+        // wye
+        // diamond2
+        symbol_triangle_left2(SYMBOL_SIZE),
+        symbol_triangle_right2(SYMBOL_SIZE),
+    ];
+
     function draw_fail_symbol(ctx)
     {
         const L = 14;
@@ -552,6 +635,14 @@ export default defineComponent({
         fail_symbol = `M ${-r+w/2},${-r-w/2} l ${-w},${w} l ${2*r},${2*r} l ${w},${-w} l ${-2*r},${-2*r} Z
             M ${r-w/2},${-r-w/2} l ${-2*r},${2*r} l ${w},${w} l ${2*r},${-2*r} l ${-w},${-w} Z`;
     }
+
+
+    const legend_item_height = 24;
+    const legend_color_block_width = 16;
+    const legend_color_block_height = 5;
+    //const legend_symbol_size = 16;
+
+    let color_legend_entries = [];
 
     // XXX perhaps make API serve types in the results. As the DB records do not store
     // types we can only derive those from parameter names.
@@ -1810,9 +1901,6 @@ export default defineComponent({
         // XXX pass actual colormap and lines
         canvas_draw_plot(new Map(), []);
 
-
-
-
         d3.select("#x-zoom")
             .attr("width", PLOT_WIDTH)
             .attr("height", 70);
@@ -2424,11 +2512,14 @@ export default defineComponent({
 
         // Symbols
         let symbol_generator_map = {};
+        symbol_generator_map2 = {};
         shape_categories.map(function(e,i) {
             symbol_generator_map[e] = SYMBOL_ORDER[i % SYMBOL_ORDER.length];
+            symbol_generator_map2[e] = SYMBOL_ORDER2[i % SYMBOL_ORDER2.length];
         });
 
         console.log('symbol_generator_map', symbol_generator_map);
+        console.log('symbol_generator_map2', symbol_generator_map2);
 
         // Gather data in lines
         // XXX Update data?
@@ -2920,16 +3011,11 @@ export default defineComponent({
 
         // Legend
 
-        const legend_item_height = 24;
-        const legend_color_block_width = 16;
-        const legend_color_block_height = 5;
-        //const legend_symbol_size = 16;
-        
-        let color_legend_entries = [];
+        color_legend_entries = [];
         color_categories.forEach(function(value) {
             color_legend_entries.push([color_map[value], value]);
         });
-        //console.log('color_legend_entries', color_legend_entries);
+        console.log('color_legend_entries', color_legend_entries);
 
         // Use an array of indices (0..n-1) as data in the d3 calls below, instead of the values directly
         let color_legend_indices = Array.from(Array(color_legend_entries.length).keys());
@@ -3423,7 +3509,7 @@ export default defineComponent({
         const t0 = new Date().getTime();
 
         plot_context.resetTransform();
-        plot_context.translate(0.5, 0.5);
+        //plot_context.translate(0.5, 0.5);
         plot_context.scale(window.devicePixelRatio, window.devicePixelRatio);
 
         //console.log('draw_plot()', plot_canvas.width, plot_canvas.height, PLOT_WIDTH, PLOT_HEIGHT);
@@ -3510,7 +3596,6 @@ export default defineComponent({
 
             // Tick labels
             y_ticks.forEach(tick => {
-                console.log('ytick', tick);
                 plot_context.fillText(y_tick_format(tick), PLOT_MARGIN_LEFT-10, y_scale(tick));
             });
 
@@ -3597,9 +3682,9 @@ export default defineComponent({
 
             // Markers
 
+            plot_context.setLineDash([]);
+
             filtered_records.forEach(d => {
-                // XXX todo: any other styling needed
-                // .attr("class", "plot-marker")
                 plot_context.fillStyle = color_map[color_func(d)];
                 // XXX todo: shapes
                 // Symbol d => d.result == "success" ? symbol_generator_map[shape_func(d)]() : fail_symbol
@@ -3608,9 +3693,8 @@ export default defineComponent({
 
                 if (d.result == "success")
                 {
-                    plot_context.beginPath();
-                    plot_context.arc(0, 0, 4, 0, 2*Math.PI);
-                    plot_context.fill();
+                    const draw_func = symbol_generator_map2[shape_func(d)];
+                    draw_func(plot_context);
                 }
                 else
                     draw_fail_symbol(plot_context);
@@ -3630,16 +3714,97 @@ export default defineComponent({
             plot_context.fillText(subtitle, PLOT_MARGIN_LEFT+GRAPH_WIDTH/2, 40);
         plot_context.restore();
 
+        // Color and shape legend
+        plot_context.save();
+            plot_context.translate(PLOT_MARGIN_LEFT+GRAPH_WIDTH+20, PLOT_MARGIN_TOP);
+            let y = 0;
+
+            let color_legend_variable = color_variable.value;
+            if (color_variable.value != '' && !y_boxplot.value)
+            {
+                if (color_variable.value == "system")
+                    color_legend_variable = "System";
+                else if (color_variable.value == "environment")
+                    color_legend_variable = "Environment";
+                else if (color_variable.value == "software_stack")
+                    color_legend_variable = "Software stack";
+            }
+
+            plot_context.font = "bold 14px sans-serif";
+            plot_context.textAlign = "left";
+            plot_context.textBaseline = "top";
+            plot_context.fillStyle = "black";
+            plot_context.fillText(color_legend_variable, 0, y);
+            y += 30;
+
+            plot_context.font = "14px sans-serif";
+            plot_context.textBaseline = "middle";
+            color_categories.forEach(value => {
+                let color = color_map[value];
+
+                plot_context.fillStyle = "black";
+                plot_context.fillText(value != MISSING ? value : "<missing>", legend_color_block_width+8, y);
+
+                plot_context.beginPath();
+                plot_context.fillStyle = color;
+                plot_context.rect(0, y-0.5*legend_color_block_height, legend_color_block_width, legend_color_block_height);
+                plot_context.fill();
+
+                y += legend_item_height;
+            });
+
+            let shape_legend_variable = shape_variable.value;
+            if (shape_variable.value != '' && !y_boxplot.value)
+            {
+                if (shape_variable.value == "system")
+                    shape_legend_variable = "System";
+                else if (shape_variable.value == "environment")
+                    shape_legend_variable = "Environment";
+                else if (shape_variable.value == "software_stack")
+                    shape_legend_variable = "Software stack";
+            }
+
+            y += 20;
+
+            plot_context.font = "bold 14px sans-serif";
+            plot_context.fillStyle = "black";
+            plot_context.fillText(shape_legend_variable, 0, y);
+            y += 20;
+
+            plot_context.font = "14px sans-serif";
+            plot_context.textBaseline = "middle";
+            shape_categories.forEach(value => {
+                let shape_func = symbol_generator_map2[value];
+
+                plot_context.fillStyle = "black";
+                plot_context.fillText(value != MISSING ? value : "<missing>", legend_color_block_width+8, y);
+
+                plot_context.fillStyle = "#999";
+                plot_context.lineWidth = 2;
+                const saved_transform = plot_context.getTransform();
+                plot_context.translate(10, y);
+                shape_func(plot_context, false);
+                plot_context.setTransform(saved_transform);
+
+                y += legend_item_height;
+            });
+
+        plot_context.restore();
+
+
         const t1 = new Date().getTime();
 
         console.log('draw', t0, t1, t1-t0);
 
         // Debug output
-        plot_context.font = "13px sans-serif";
-        plot_context.textAlign = "left";
-        plot_context.fillStyle = "lightgrey";
-        plot_context.fillText(`canvas: ${plot_canvas.width} x ${plot_canvas.height} (${PLOT_WIDTH} x ${PLOT_HEIGHT})`, 10, 10);
-        plot_context.fillText(`last draw: ${t1-t0}ms`, 10, 30);
+        if (t1 > 0)
+        {
+            plot_context.font = "13px sans-serif";
+            plot_context.textAlign = "left";
+            plot_context.fillStyle = "lightgrey";
+            plot_context.fillText(`canvas: ${plot_canvas.width} x ${plot_canvas.height} (${PLOT_WIDTH} x ${PLOT_HEIGHT}) dpr = ${window.devicePixelRatio}`, 10, 10);
+            plot_context.fillText(`last draw: ${t1-t0}ms`, 10, 30);
+        }
     }
 
     return {
