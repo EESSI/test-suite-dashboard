@@ -595,9 +595,9 @@ export default defineComponent({
     let full_x_domain = [...x_domain];
     let full_y_domain = [...y_domain];
 
-    let x_range_time = [PLOT_MARGIN_LEFT, PLOT_WIDTH - PLOT_MARGIN_RIGHT];    // [left, right]
-    let x_range_category;   // Depends on number of categories
-    let y_range = [PLOT_HEIGHT - PLOT_MARGIN_BOTTOM, PLOT_MARGIN_TOP];        // [bottom, top]
+    let x_range_time = [PLOT_MARGIN_LEFT, PLOT_WIDTH - PLOT_MARGIN_RIGHT];  // [left, right]
+    let x_range_category;                                                   // Depends on number of categories
+    let y_range = [PLOT_HEIGHT - PLOT_MARGIN_BOTTOM, PLOT_MARGIN_TOP];      // [bottom, top]
 
     // Helper functions to access the correct attribute during plotting
     let x_func = null;
@@ -2545,7 +2545,7 @@ export default defineComponent({
                     .attr("d", d => symbol_generator_map[shape_func(d)]())
                     .attr("transform", d => `translate(${x_scale(x_func(d))}, ${protected_y_scale(+d.pv_value)})`)
                     .on("mouseover", marker_mouseover)
-                    .on("mousemove", marker_mousemove)
+                    //.on("mousemove", marker_mousemove)
                     .on("mouseleave", marker_mouseleave)
                     .on("mousedown", marker_mousedown)
                 ;
@@ -3146,8 +3146,10 @@ export default defineComponent({
             return p.value;
     }
 
-    function marker_mousemove(event, d) {
-        const [x, y] = d3.pointer(event, main_svg);
+    function show_tooltip(event, d)
+    {
+        const x = event.clientX;
+        const y = event.clientY;
         
         let s = '<table class="tooltip-table">';
         s += `
@@ -3213,16 +3215,23 @@ export default defineComponent({
         const left = right - tooltip_width;    
 
         tooltip_div
-          .style('left', `${left}px`)          
-          .style('width', `${tooltip_width}px`)
-          .style('top', `${y-70}px`)
-          ;
+            .style("opacity", 1)
+            .style('left', `${left}px`)
+            .style('width', `${tooltip_width}px`)
+            .style('top', `${y-70}px`)
+            ;
+    }
 
-        d3.select(event.currentTarget)
-          .style("stroke", "black")
-          .style("stroke-width", 3)
-          .style("opacity", 1)
-          ;
+    function hide_tooltip()
+    {
+        tooltip_div
+            //.transition()
+                //.duration(150)
+                .style('opacity', 0)
+                .style('pointer-events', 'none')
+                //.style('right', `3000px`)
+                //.style('top', `3000px`)
+                ;
     }
 
     function marker_mousedown(event, d) {
@@ -3238,11 +3247,16 @@ export default defineComponent({
         let graph_y = event.offsetY - PLOT_MARGIN_TOP;
         if (graph_x >= 0 && graph_x <= GRAPH_WIDTH && graph_y >= 0 && graph_y <= GRAPH_HEIGHT)
         {
-            highlighted_record = marker_quadtree.find(graph_x, graph_y);
+            highlighted_record = marker_quadtree.find(event.offsetX, event.offsetY, 6);
             console.log('quadtree closest', highlighted_record);
 
             canvas_draw_plot(color_map, line_groups);
         }
+
+        if (highlighted_record)
+            show_tooltip(event, highlighted_record);
+        else
+            hide_tooltip();
     }
 
     onMounted(() => {
