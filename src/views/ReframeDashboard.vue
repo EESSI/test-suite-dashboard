@@ -3452,9 +3452,23 @@ export default defineComponent({
                 y_ticks = y_scale.ticks.apply(y_scale);
 
             // Tick labels
-            y_ticks.forEach(tick => {
-                plot_context.fillText(y_tick_format(tick), PLOT_MARGIN_LEFT-10, y_scale(tick));
-            });
+            if (y_logscale.value)
+            {
+                // Label only powers of ten
+                let [min_value, max_value] = y_scale.domain();
+                let tick = min_value;
+                while (tick < max_value)
+                {
+                    plot_context.fillText(y_tick_format(tick), PLOT_MARGIN_LEFT-10, y_scale(tick));
+                    tick *= 10;
+                }
+            }
+            else
+            {
+                y_ticks.forEach(tick => {
+                    plot_context.fillText(y_tick_format(tick), PLOT_MARGIN_LEFT-10, y_scale(tick));
+                });
+            }
 
             // Grid lines
             plot_context.beginPath();
