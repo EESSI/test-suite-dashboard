@@ -3525,20 +3525,6 @@ export default defineComponent({
             return;
         }
 
-        // Helper lines to see canvas size
-        plot_context.lineWidth = 1;
-        plot_context.strokeStyle = "lightgrey";
-
-        plot_context.beginPath();
-        plot_context.moveTo(0, 0);
-        plot_context.lineTo(PLOT_WIDTH, PLOT_HEIGHT);
-        plot_context.stroke();
-
-        plot_context.beginPath();
-        plot_context.moveTo(PLOT_WIDTH, 0);
-        plot_context.lineTo(0, PLOT_HEIGHT);
-        plot_context.stroke();
-
         // Axes and grid
         plot_context.save();
             let xdom = x_scale.domain();
@@ -3720,7 +3706,7 @@ export default defineComponent({
             let y = 0;
 
             let color_legend_variable = color_variable.value;
-            if (color_variable.value != '' && !y_boxplot.value)
+            if (color_variable.value != '')
             {
                 if (color_variable.value == "system")
                     color_legend_variable = "System";
@@ -3728,33 +3714,35 @@ export default defineComponent({
                     color_legend_variable = "Environment";
                 else if (color_variable.value == "software_stack")
                     color_legend_variable = "Software stack";
+
+                plot_context.font = "bold 14px sans-serif";
+                plot_context.textAlign = "left";
+                plot_context.textBaseline = "top";
+                plot_context.fillStyle = "black";
+                plot_context.fillText(color_legend_variable, 0, y);
+                y += 30;
+
+                plot_context.font = "14px sans-serif";
+                plot_context.textBaseline = "middle";
+                color_categories.forEach(value => {
+                    let color = color_map[value];
+
+                    plot_context.fillStyle = "black";
+                    plot_context.fillText(value != MISSING ? value : "<missing>", legend_color_block_width+8, y);
+
+                    plot_context.beginPath();
+                    plot_context.fillStyle = color;
+                    plot_context.rect(0, y-0.5*legend_color_block_height, legend_color_block_width, legend_color_block_height);
+                    plot_context.fill();
+
+                    y += legend_item_height;
+                });
+
+                y += 20;
             }
 
-            plot_context.font = "bold 14px sans-serif";
-            plot_context.textAlign = "left";
-            plot_context.textBaseline = "top";
-            plot_context.fillStyle = "black";
-            plot_context.fillText(color_legend_variable, 0, y);
-            y += 30;
-
-            plot_context.font = "14px sans-serif";
-            plot_context.textBaseline = "middle";
-            color_categories.forEach(value => {
-                let color = color_map[value];
-
-                plot_context.fillStyle = "black";
-                plot_context.fillText(value != MISSING ? value : "<missing>", legend_color_block_width+8, y);
-
-                plot_context.beginPath();
-                plot_context.fillStyle = color;
-                plot_context.rect(0, y-0.5*legend_color_block_height, legend_color_block_width, legend_color_block_height);
-                plot_context.fill();
-
-                y += legend_item_height;
-            });
-
             let shape_legend_variable = shape_variable.value;
-            if (shape_variable.value != '' && !y_boxplot.value)
+            if (shape_variable.value != '')
             {
                 if (shape_variable.value == "system")
                     shape_legend_variable = "System";
@@ -3762,32 +3750,30 @@ export default defineComponent({
                     shape_legend_variable = "Environment";
                 else if (shape_variable.value == "software_stack")
                     shape_legend_variable = "Software stack";
-            }
 
-            y += 20;
-
-            plot_context.font = "bold 14px sans-serif";
-            plot_context.fillStyle = "black";
-            plot_context.fillText(shape_legend_variable, 0, y);
-            y += 20;
-
-            plot_context.font = "14px sans-serif";
-            plot_context.textBaseline = "middle";
-            shape_categories.forEach(value => {
-                let shape_func = symbol_generator_map2[value];
-
+                plot_context.font = "bold 14px sans-serif";
                 plot_context.fillStyle = "black";
-                plot_context.fillText(value != MISSING ? value : "<missing>", legend_color_block_width+8, y);
+                plot_context.fillText(shape_legend_variable, 0, y);
+                y += 20;
 
-                plot_context.fillStyle = "#999";
-                plot_context.lineWidth = 2;
-                const saved_transform = plot_context.getTransform();
-                plot_context.translate(10, y);
-                shape_func(plot_context, false);
-                plot_context.setTransform(saved_transform);
+                plot_context.font = "14px sans-serif";
+                plot_context.textBaseline = "middle";
+                shape_categories.forEach(value => {
+                    let shape_func = symbol_generator_map2[value];
 
-                y += legend_item_height;
-            });
+                    plot_context.fillStyle = "black";
+                    plot_context.fillText(value != MISSING ? value : "<missing>", legend_color_block_width+8, y);
+
+                    plot_context.strokeStyle = "#999";
+                    plot_context.lineWidth = 2;
+                    const saved_transform = plot_context.getTransform();
+                    plot_context.translate(10, y);
+                    shape_func(plot_context, false);
+                    plot_context.setTransform(saved_transform);
+
+                    y += legend_item_height;
+                });
+            }
 
         plot_context.restore();
 
@@ -3799,6 +3785,21 @@ export default defineComponent({
         // Debug output
         if (t1 > 0)
         {
+            // Helper lines to see canvas size
+            plot_context.lineWidth = 1;
+            plot_context.strokeStyle = "lightgrey";
+
+            plot_context.beginPath();
+            plot_context.moveTo(0, 0);
+            plot_context.lineTo(PLOT_WIDTH, PLOT_HEIGHT);
+            plot_context.stroke();
+
+            plot_context.beginPath();
+            plot_context.moveTo(PLOT_WIDTH, 0);
+            plot_context.lineTo(0, PLOT_HEIGHT);
+            plot_context.stroke();
+
+            // Drawing and canvas stats
             plot_context.font = "13px sans-serif";
             plot_context.textAlign = "left";
             plot_context.fillStyle = "lightgrey";
