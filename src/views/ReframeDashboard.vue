@@ -1800,8 +1800,6 @@ export default defineComponent({
 
         plot_canvas.width = PLOT_WIDTH * dpr;
         plot_canvas.height = PLOT_HEIGHT * dpr;
-        // Even thought this call here shouldn't do anything at this point, apparently it does...
-        plot_context.scale(window.devicePixelRatio, window.devicePixelRatio);
         plot_canvas.style.width = `${PLOT_WIDTH}px`
         plot_canvas.style.height = `${PLOT_HEIGHT}px`
 
@@ -2227,25 +2225,6 @@ export default defineComponent({
             }
         }
 
-        // @ts-ignore
-        main_svg.select("#title")
-            .html(title);
-        // @ts-ignore
-        main_svg.select("#subtitle")
-            .html(subtitle);
-
-        // @ts-ignore
-        main_svg.select("#x-label")
-            .html(`${x_variable.value}`);
-
-        let y_label = `${y_variable.value} (${y_unit.value})`;
-        if (y_logscale.value)
-            y_label += " &bull; logarithmic";
-
-        // @ts-ignore
-        main_svg.select("#y-label")
-            .html(y_label);
-
         // Update axes
         if (x_variable.value == "timestamp")
         {                    
@@ -2450,7 +2429,6 @@ export default defineComponent({
 
         console.log('symbol_generator_map', symbol_generator_map);
 
-
         // Gather data in lines
         // XXX Update data?
 
@@ -2575,52 +2553,6 @@ export default defineComponent({
             });
 
             //console.log(line_groups.length, 'line segments', line_groups);
-
-            //
-            // Lines
-            //
-
-            // Lines themselves
-            lines_group
-                .selectAll(".plot-line")
-                .data(line_groups)
-                .join("path")
-                  .attr("class", "plot-line")
-                  // First record defines color for whole line
-                  .attr("stroke", d => color_map[color_func(d[0])])
-                  .attr("fill", "none")
-                  .attr("stroke-width", d => d[0].result == "success" ? 2 : 1)
-                  .attr("stroke-opacity", 0.9)
-                  .attr("stroke-dasharray", d => d[0].result == "success" ? "none" : "2,3")
-                  .attr("d", 
-                    d3.line()
-                    .x(d => //@ts-ignore
-                        x_scale(d.timestamp))
-                    .y(d => //@ts-ignore
-                        protected_y_scale(+d.pv_value))
-                    )
-                  ;
-
-            markers_group
-                .selectAll(".plot-marker")
-                .data(filtered_records)
-                .join("path")
-                    .attr("class", "plot-marker")
-                    // We use stroke to highlight the current marker in the tooltip handler, and it starts out as none (i.e. not highlighted).
-                    // In this way we can set the stroke to a color to easily highlight a marker, without having to restore it to an overwritten
-                    // color set before (which we would need to store somewhere). We can simply reset it to 'none' to remove the highlight.
-                    .attr("stroke", "none")
-                    .attr("stroke-width", 2)
-                    .attr("stroke-opacity", 0.9)
-                    .attr("fill", d => color_map[color_func(d)])
-                    //.attr("fill", d => d.result == "success" ? color_map[color_func(d)] : "red")
-                    .attr("d", d => d.result == "success" ? symbol_generator_map[shape_func(d)]() : fail_symbol)
-                    .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${protected_y_scale(+d.pv_value)})`)
-                    .on("mouseover", marker_mouseover)
-                    .on("mousemove", marker_mousemove)
-                    .on("mouseleave", marker_mouseleave)
-                    .on("mousedown", marker_mousedown)
-                ;
 
             canvas_draw_plot(color_map, line_groups);
         }
@@ -3489,7 +3421,8 @@ export default defineComponent({
     {
         const t0 = new Date().getTime();
 
-        // plot_context.scale(window.devicePixelRatio, window.devicePixelRatio); is active at this point
+        plot_context.resetTransform();
+        plot_context.scale(window.devicePixelRatio, window.devicePixelRatio);
 
         //console.log('draw_plot()', plot_canvas.width, plot_canvas.height, PLOT_WIDTH, PLOT_HEIGHT);
         plot_context.clearRect(0, 0, plot_canvas.width, plot_canvas.height);
@@ -3508,11 +3441,6 @@ export default defineComponent({
         plot_context.lineTo(0, PLOT_HEIGHT);
         plot_context.stroke();
 
-        plot_context.beginPath();
-        plot_context.moveTo(PLOT_WIDTH/2, 0);
-        plot_context.lineTo(PLOT_WIDTH/2, PLOT_HEIGHT);
-        plot_context.stroke();
-
         // Graph
         plot_context.save();
 
@@ -3527,6 +3455,7 @@ export default defineComponent({
             plot_context.stroke();
 
             // Lines
+
             line_groups.forEach(line => {
                 // First record defines color for whole line
                 // color_func() returns '#rrggbb', append 0xe5 for 0.9 opacity
@@ -3597,17 +3526,74 @@ export default defineComponent({
         plot_context.save();
             let xdom = x_scale.domain();
             let ydom = y_scale.domain();
+
             plot_context.font = "13px sans-serif";
-            // X
             plot_context.textAlign = "center";
             plot_context.textBaseline = "top";
-            plot_context.fillText(xdom[0], PLOT_MARGIN_LEFT, PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
-            plot_context.fillText(xdom[1], PLOT_MARGIN_LEFT+GRAPH_WIDTH, PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
-            // Y
+
+            //
+            // X ticks and labels
+            //
+
+            const x_tick_format = x_axis.tickFormat();
+
+            // Domain extent
+            if (x_tick_format)
+            {
+                plot_context.fillText(x_tick_format(xdom[0]), PLOT_MARGIN_LEFT, PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
+                plot_context.fillText(x_tick_format(xdom[1]), PLOT_MARGIN_LEFT+GRAPH_WIDTH, PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
+            }
+
+            // Labels
+            const x_ticks = x_axis.tickValues();
+            if (x_ticks)    // XXX special-case an empty plot
+            {
+                x_ticks.forEach(tick => {
+                    plot_context.fillText(x_tick_format(tick), x_scale(tick), PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
+                });
+            }
+
+            // X variable
+            plot_context.fillText(x_variable.value, PLOT_MARGIN_LEFT+GRAPH_WIDTH/2, PLOT_MARGIN_TOP+GRAPH_HEIGHT+30);
+
+            //
+            // Y ticks and labels
+            //
             plot_context.textAlign = "right";
             plot_context.textBaseline = "middle";
-            plot_context.fillText(ydom[1], PLOT_MARGIN_LEFT-10, PLOT_MARGIN_TOP);
-            plot_context.fillText(ydom[0], PLOT_MARGIN_LEFT-10, PLOT_MARGIN_TOP+GRAPH_HEIGHT);
+
+            const y_tick_format = d3.format("g");
+
+            plot_context.fillText(y_tick_format(ydom[1]), PLOT_MARGIN_LEFT-10, PLOT_MARGIN_TOP);
+            plot_context.fillText(y_tick_format(ydom[0]), PLOT_MARGIN_LEFT-10, PLOT_MARGIN_TOP+GRAPH_HEIGHT);
+
+            let y_ticks = y_axis.tickValues();
+            if (y_ticks == null)
+                y_ticks = y_scale.ticks.apply(y_scale);
+            if (y_ticks)    // XXX special-case an empty plot
+            {
+                y_ticks.forEach(tick => {
+                    console.log('ytick', tick);
+                    plot_context.fillText(y_tick_format(tick), PLOT_MARGIN_LEFT-10, y_scale(tick));
+                });
+            }
+            else
+                console.log('y_ticks', y_ticks);
+
+            // Y value
+            const saved_transform = plot_context.getTransform();
+            //plot_context.resetTransform();
+            //plot_context.scale(window.devicePixelRatio, window.devicePixelRatio);
+            plot_context.translate(10, PLOT_MARGIN_TOP+GRAPH_HEIGHT/2);
+            plot_context.rotate(-0.5*Math.PI);
+            plot_context.textAlign = "center";
+            plot_context.textBaseline = "top";
+            let y_label = `${y_variable.value} (${y_unit.value})`;
+            if (y_logscale.value)
+                y_label += " &bull; logarithmic";
+            plot_context.fillText(y_label, 0, 0);
+            plot_context.setTransform(saved_transform);
+
         plot_context.restore();
 
         // Title and subtitle
