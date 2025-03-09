@@ -3220,6 +3220,7 @@ export default defineComponent({
         canvas_draw_plot(color_map, line_groups);
 
         plot_canvas.addEventListener('mousemove', canvas_mousemove);
+        plot_canvas.addEventListener('mouseleave', hide_tooltip);
 
         // Force an initial resizing
         resize_plot();
@@ -3236,6 +3237,18 @@ export default defineComponent({
         }
     });
 
+    /*
+    Can optimize drawing by using several layered canvas-es, even off-screen:
+    - titles, plot outline, legends, grid, axes
+    - plot lines and markers
+    - highlight
+
+    By redrawing only some of these during interaction, and keeping others static, we can save drawing time.
+    The highlight layer could even be a mini-canvas that is drawn at the position of the highlight using
+    the drawImage(image, dx, dy) coordinates
+
+    See https://stackoverflow.com/a/3008863 and https://stackoverflow.com/a/28800335
+    */
     function canvas_draw_plot(color_map, line_groups)
     {
         const t0 = new Date().getTime();
