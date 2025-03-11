@@ -3415,8 +3415,13 @@ export default defineComponent({
 
         ctx.restore();
 
-        // Graph
+        // Graph itself
         ctx.save();
+
+            // Clip rectangle
+            ctx.beginPath();
+            ctx.rect(PLOT_MARGIN_LEFT, PLOT_MARGIN_TOP, GRAPH_WIDTH, GRAPH_HEIGHT);
+            ctx.clip();
 
             // Graph-local coordinates
             //ctx.translate(PLOT_MARGIN_LEFT, PLOT_MARGIN_TOP);
