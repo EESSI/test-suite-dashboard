@@ -650,8 +650,8 @@ export default defineComponent({
     const HIGHLIGHT_OFFSET = 2;
     let highlighted_record = null;
     let highlight_canvas = null;
-    let offscreen_canvas = null;
-    let offscreen_context = null;
+    let plot_canvas = null;
+    let plot_context = null;
 
     /*
     function clear_plot()
@@ -1312,13 +1312,14 @@ export default defineComponent({
         view_canvas = d3.select('#view-canvas').node();
         view_context = view_canvas.getContext('2d');
 
-        offscreen_canvas = document.createElement('canvas');
-        offscreen_context = offscreen_canvas.getContext('2d');
+        plot_canvas = document.createElement('canvas');
+        plot_context = plot_canvas.getContext('2d');
 
         highlight_canvas = document.createElement('canvas');
         highlight_canvas.width = HIGHLIGHT_SIZE + 2*HIGHLIGHT_OFFSET;
         highlight_canvas.height = HIGHLIGHT_SIZE + 2*HIGHLIGHT_OFFSET;
 
+        // One-time draw of highlight marker
         let ctx = highlight_canvas.getContext('2d');
         ctx.fillStyle = 'none';
         ctx.strokeStyle = 'black';
@@ -1326,9 +1327,6 @@ export default defineComponent({
         ctx.beginPath();
         ctx.rect(HIGHLIGHT_OFFSET, HIGHLIGHT_OFFSET, HIGHLIGHT_SIZE, HIGHLIGHT_SIZE);
         ctx.stroke();
-
-
-
 
 
 
@@ -1852,8 +1850,8 @@ export default defineComponent({
         view_canvas.style.width = `${PLOT_WIDTH}px`
         view_canvas.style.height = `${PLOT_HEIGHT}px`
 
-        offscreen_canvas.width = PLOT_WIDTH * dpr;
-        offscreen_canvas.height = PLOT_HEIGHT * dpr;
+        plot_canvas.width = PLOT_WIDTH * dpr;
+        plot_canvas.height = PLOT_HEIGHT * dpr;
 
         x_range_time = [PLOT_MARGIN_LEFT, PLOT_WIDTH - PLOT_MARGIN_RIGHT];    // [left, right]
         y_range = [PLOT_HEIGHT - PLOT_MARGIN_BOTTOM, PLOT_MARGIN_TOP];        // [bottom, top]
@@ -3274,7 +3272,7 @@ export default defineComponent({
         const t0 = new Date().getTime();
 
         // XXX only replot if needed!
-        draw_plot(offscreen_context, color_map, line_groups);
+        draw_plot(plot_context, color_map, line_groups);
 
         view_context.resetTransform();
 
@@ -3285,7 +3283,7 @@ export default defineComponent({
         view_context.fill();
 
         // Is already scaled by dpr itself, no need to scale when showing on-screen
-        view_context.drawImage(offscreen_canvas, 0, 0);
+        view_context.drawImage(plot_canvas, 0, 0);
 
         // Other elements on the visible canvas do need dpr scaling
         view_context.scale(window.devicePixelRatio, window.devicePixelRatio);
