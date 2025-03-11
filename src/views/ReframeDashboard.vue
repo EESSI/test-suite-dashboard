@@ -1824,13 +1824,16 @@ export default defineComponent({
         console.log(`resize_plot() view_canvas.getBoundingClientRect() L${rect.left},T${rect.top} ${rect.width}x${rect.height}`);
         console.log(`resize_plot() window.devicePixelRatio=${dpr}`);
 
+        // Save current brush selection, as we store it in pixels
+        // and thus needs to be recomputed after resizing
+        const brush_x_selection_normalized = [(brush_x_selection[0]-PLOT_MARGIN_LEFT)/GRAPH_WIDTH, (brush_x_selection[1]-PLOT_MARGIN_LEFT)/GRAPH_WIDTH];
+        const brush_y_selection_normalized = [(brush_y_selection[0]-PLOT_MARGIN_TOP)/GRAPH_HEIGHT, (brush_y_selection[1]-PLOT_MARGIN_TOP)/GRAPH_HEIGHT];
+
         PLOT_WIDTH = pc_rect.width - 10;
         PLOT_HEIGHT = (pc_rect.height <= 800 ? pc_rect.height : 800) - 10;
 
         GRAPH_WIDTH = PLOT_WIDTH - PLOT_MARGIN_LEFT - PLOT_MARGIN_RIGHT;
         GRAPH_HEIGHT = PLOT_HEIGHT - PLOT_MARGIN_BOTTOM - PLOT_MARGIN_TOP;
-
-        // XXX update brush selection
 
         // Based on https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Optimizing_canvas#scaling_for_high_resolution_displays
         // Rendered size
@@ -1850,6 +1853,7 @@ export default defineComponent({
         if (x_variable.value == "timestamp")
         {
             x_scale.range(x_range_time);
+            // XXX do we really need to store a separate brush scale?
             brush_x_scale.range(x_range_time);            
         }
         else
@@ -1863,61 +1867,12 @@ export default defineComponent({
         }
 
         y_scale.range(y_range);
+        // XXX do we really need to store a separate brush scale?
         brush_y_scale.range(y_range);    
 
-        // X brush
-
-        d3.select("#x-zoom-svg")
-            .attr("width", PLOT_WIDTH)
-            .attr("height", x_brush_plot_height)
-            .attr("viewBox", [0, 0, PLOT_WIDTH, x_brush_plot_height]);
-
-        g_brush_x_background_rect
-            .attr("width", GRAPH_WIDTH)
-            .attr("height", X_BRUSH_BAR_HEIGHT)
-            .attr("x", PLOT_MARGIN_LEFT)
-            .attr("y", x_brush_margin_top);
-
-        brush_x
-            .extent([[PLOT_MARGIN_LEFT, x_brush_margin_top], [PLOT_WIDTH - PLOT_MARGIN_RIGHT, x_brush_margin_top + X_BRUSH_BAR_HEIGHT]]);
-
-        g_brush_x
-            .call(brush_x);
-
-        brush_x_left_label
-            .attr('x', 0)
-            .attr('y', x_brush_margin_top+X_BRUSH_BAR_HEIGHT + 13);
-
-        brush_x_right_label
-            .attr('x', 0)   // XXX fix
-            .attr('y', x_brush_margin_top+X_BRUSH_BAR_HEIGHT + 25);
-
-        // Y brush
-
-        d3.select("#y-zoom-svg")
-            .attr("width", y_brush_plot_width)
-            .attr("height", PLOT_HEIGHT)
-            .attr("viewBox", [0, 0, y_brush_plot_width, PLOT_HEIGHT]);
-
-        g_brush_y_background_rect
-            .attr("width", y_brush_bar_width)
-            .attr("height", GRAPH_HEIGHT)
-            .attr("x", y_brush_margin_left)
-            .attr("y", PLOT_MARGIN_TOP);
-
-        brush_y
-            .extent([[y_brush_margin_left, PLOT_MARGIN_TOP], [y_brush_margin_left + y_brush_bar_width, PLOT_HEIGHT - PLOT_MARGIN_BOTTOM]]);
-
-        g_brush_y
-            .call(brush_y);
-
-        brush_y_high_label
-            .attr('x', y_brush_plot_width/2)
-            .attr('y', PLOT_HEIGHT-PLOT_MARGIN_TOP-2*y_brush_handle_height);
-
-        brush_y_low_label
-            .attr('x', y_brush_plot_width/2)
-            .attr('y', PLOT_MARGIN_BOTTOM-2*y_brush_handle_height);
+        // Brush selection
+        brush_x_selection = [PLOT_MARGIN_LEFT+brush_x_selection_normalized[0]*GRAPH_WIDTH, PLOT_MARGIN_LEFT+brush_x_selection_normalized[1]*GRAPH_WIDTH];
+        brush_y_selection = [PLOT_MARGIN_TOP+brush_y_selection_normalized[0]*GRAPH_HEIGHT, PLOT_MARGIN_TOP+brush_y_selection_normalized[1]*GRAPH_HEIGHT];
 
         update_marker_quadtree();
         view_draw(color_map, line_groups);
