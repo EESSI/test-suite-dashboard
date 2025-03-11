@@ -2818,11 +2818,14 @@ export default defineComponent({
 
     function update_marker_quadtree()
     {
+        const t0 = new Date().getTime();
+
         marker_quadtree = d3.quadtree(filtered_records,
             d => x_scale(d.timestamp),
             d => protected_y_scale(+d.pv_value));
 
-        console.log(`update_marker_quadtree(): ${marker_quadtree.size()} entries, extent ${marker_quadtree.extent()}`);
+        const t1 = new Date().getTime();
+        console.log(`update_marker_quadtree(): took ${t1-t0}ms, ${marker_quadtree.size()} entries, extent ${marker_quadtree.extent()}`);
     }
 
     function x_variable_changed()
