@@ -586,14 +586,15 @@ export default defineComponent({
     let overall_x_categories = [];
     let overall_value_extent = [0,0];
 
-    // Current plot domain (might be zoomed)
-    let x_domain = [...overall_time_extent];
-    let y_domain = [...overall_value_extent];
-
     // Unzoomed
-    let full_x_domain = [...x_domain];
-    let full_y_domain = [...y_domain];
+    let full_x_domain = [...overall_time_extent];
+    let full_y_domain = [...overall_value_extent];
 
+    // Current plot domain (might be zoomed)
+    let x_domain = [...full_x_domain];
+    let y_domain = [...full_y_domain];
+
+    // For plotting
     let x_range_time = [PLOT_MARGIN_LEFT, PLOT_WIDTH - PLOT_MARGIN_RIGHT];  // [left, right]
     let x_range_category;                                                   // Depends on number of categories
     let y_range = [PLOT_HEIGHT - PLOT_MARGIN_BOTTOM, PLOT_MARGIN_TOP];      // [bottom, top]
@@ -611,6 +612,10 @@ export default defineComponent({
     let brush_x_scale = x_type([0,1], x_range_time);
     let brush_y_scale = y_type([0,1], y_range);
     let brush_x = null, brush_y = null;
+    // Domain
+    let brush_x_selection = [0, 1];
+    let brush_y_selection = [0, 1];
+
     let g_brush_x = null, g_brush_y = null;
     let g_brush_x_background_rect = null;
     let g_brush_y_background_rect = null;
@@ -1946,7 +1951,7 @@ export default defineComponent({
             console.log('x (category): domain ', x_domain, 'range ', x_range_category);
         }
 
-        g_brush_x.call(brush_x.move, [PLOT_MARGIN_LEFT, PLOT_WIDTH-PLOT_MARGIN_RIGHT]);
+        brush_x_selection = [PLOT_MARGIN_LEFT, PLOT_WIDTH-PLOT_MARGIN_RIGHT];
     }
 
     function reset_y_zoom()
@@ -1976,7 +1981,7 @@ export default defineComponent({
 
         console.log('y: domain ', y_domain, 'range ', y_range, 'zero?', y_zero.value, 'nice?', y_nice.value);
 
-        g_brush_y.call(brush_y.move, [PLOT_MARGIN_TOP, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]);
+        brush_y_selection = [PLOT_MARGIN_TOP, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM];
     }    
 
     // Datetime range in UTC
@@ -3100,9 +3105,9 @@ export default defineComponent({
             window.open(d.git_link, "_blank");
     }
 
-    function canvas_mousemove(event)
+    function view_canvas_mousemove(event)
     {
-        console.log(`canvas_mousemove() offset ${event.offsetX} ${event.offsetY}`);
+        console.log(`view_canvas_mousemove() offset ${event.offsetX} ${event.offsetY}`);
         last_mouse_offset = [event.offsetX, event.offsetY];
 
         // Check for highlighted marker
@@ -3126,6 +3131,62 @@ export default defineComponent({
         }
     }
 
+    function view_canvas_mousewheel(event)
+    {
+        if (x_variable.value != "timestamp")
+        {
+            // Beeswarm mode, no brushing possible
+            return;
+        }
+
+        console.log(`view_canvas_mousewheel() deltaY=${event.deltaY}`);
+
+        if (event.shiftKey)
+        {
+            // Zoom Y
+            console.log(`brush_y_scale domain ${brush_y_scale.domain()}, range ${brush_y_scale.range()}`);
+            console.log(`before zoom update brush_y_selection ${brush_y_selection}`);
+
+            let dy = brush_y_selection[1] - brush_y_selection[0];
+            let cy = brush_y_selection[0] + 0.5*dy;
+
+            const ZOOM_STEP = 1.1;
+            if (event.deltaY > 0)
+                dy /= ZOOM_STEP;
+            else
+                dy *= ZOOM_STEP;
+
+            brush_y_selection = [cy - 0.5*dy, cy + 0.5*dy];
+
+            const [y1, y0] = brush_y_selection.map(brush_y_scale.invert);
+            console.log('new Y selection', brush_y_selection, y0, y1);
+
+            update_y_value_range(y0, y1);
+        }
+        else
+        {
+            // Zoom X
+            console.log(`brush_x_scale domain ${brush_x_scale.domain()}, range ${brush_x_scale.range()}`);
+            console.log(`before zoom update brush_x_selection ${brush_x_selection}`);
+
+            let dx = brush_x_selection[1] - brush_x_selection[0];
+            let cx = brush_x_selection[0] + 0.5*dx;
+
+            const ZOOM_STEP = 1.1;
+            if (event.deltaY > 0)
+                dx /= ZOOM_STEP;
+            else
+                dx *= ZOOM_STEP;
+
+            brush_x_selection = [cx - 0.5*dx, cx + 0.5*dx];
+
+            const [t0, t1] = brush_x_selection.map(brush_x_scale.invert);
+            console.log('new X selection', brush_x_selection, t0, t1);
+
+            update_plot_time_range(t0, t1);
+        }
+    }
+
     onMounted(() => {
         store.dispatch(`reframe/get_studies`).then(()=>{
             store.dispatch(`reframe/get_groups`, {'study': 'default'})
@@ -3140,7 +3201,10 @@ export default defineComponent({
 
         view_draw(color_map, line_groups);
 
-        view_canvas.addEventListener('mousemove', canvas_mousemove);
+        view_canvas.addEventListener('mousemove', view_canvas_mousemove);
+        // See https://developer.mozilla.org/en-US/docs/Web/API/Element/wheel_event for
+        // why wheel and not mousewheel (the latter is deprecated)
+        view_canvas.addEventListener('wheel', view_canvas_mousewheel);
         view_canvas.addEventListener('mouseleave', hide_tooltip);
     })
 
@@ -3249,6 +3313,7 @@ export default defineComponent({
             ctx.font = "16px sans-serif";
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
+            ctx.fillStyle = "black";
             ctx.fillText("Select a group and test on the left", PLOT_MARGIN_LEFT+GRAPH_WIDTH/2, PLOT_MARGIN_TOP+GRAPH_HEIGHT/2);
             return;
         }
