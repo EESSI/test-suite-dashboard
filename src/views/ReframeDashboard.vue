@@ -2041,8 +2041,7 @@ export default defineComponent({
         x_scale.domain(x_domain);
 
         update_x_ticks(t0, t1);
-
-        // XXX update picking quadtree
+        update_marker_quadtree();
 
         view_draw(color_map, line_groups);
     }
@@ -2055,7 +2054,7 @@ export default defineComponent({
         y_domain = [y0, y1];
         y_scale.domain(y_domain);
 
-        // XXX update picking quadtree
+        update_marker_quadtree();
 
         view_draw(color_map, line_groups);
     }
@@ -3395,7 +3394,7 @@ export default defineComponent({
 
             // Clip rectangle. Slightly larger than the graph area to allow markers to be
             // less clipped
-            const CLIP_MARGIN = 4;
+            const CLIP_MARGIN = 5;
             ctx.beginPath();
             ctx.rect(PLOT_MARGIN_LEFT-CLIP_MARGIN, PLOT_MARGIN_TOP-CLIP_MARGIN, GRAPH_WIDTH+2*CLIP_MARGIN, GRAPH_HEIGHT+2*CLIP_MARGIN);
             ctx.clip();
