@@ -624,8 +624,6 @@ export default defineComponent({
     let title_text = null, subtitle_text = null;
     let x_label_text = null, y_label_text = null;
 
-    let y_axis = null;
-    let g_yaxis = null;
     let lines_group = null;
     let markers_group = null;
     let stats_group = null;
@@ -655,6 +653,8 @@ export default defineComponent({
 
     let x_tick_format = d => d3.timeFormat('%d/%m/%y')(d as Date);
     let x_tick_values = [];
+
+    const y_tick_format = d3.format("g");
 
     /*
     function clear_plot()
@@ -1441,20 +1441,6 @@ export default defineComponent({
             .text(SVG_STYLE);
 
         //
-        // Axes
-        //
-
-        y_axis = d3.axisLeft(y_scale);
-
-        g_yaxis = main_svg.append("g")
-            // @ts-ignore
-            .attr("class", "axis")
-            .attr("class", "y-axis")
-            .call(y_axis)
-            //.call(g => g.select(".domain").remove())            // Remove the vertical line
-            ;
-
-        //
         // Tooltip for markers
         //
 
@@ -1869,8 +1855,6 @@ export default defineComponent({
 
         y_scale.range(y_range);
         brush_y_scale.range(y_range);    
-        y_axis.tickSize(-GRAPH_WIDTH);
-        g_yaxis.call(y_axis);        
 
         // X brush
 
@@ -1992,9 +1976,6 @@ export default defineComponent({
 
         console.log('y: domain ', y_domain, 'range ', y_range, 'zero?', y_zero.value, 'nice?', y_nice.value);
 
-        y_axis.scale(y_scale);
-        g_yaxis.call(y_axis);
-
         g_brush_y.call(brush_y.move, [PLOT_MARGIN_TOP, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]);
     }    
 
@@ -2107,10 +2088,6 @@ export default defineComponent({
         // Update scale
         y_domain = [y0, y1];
         y_scale.domain(y_domain);
-
-        // Update Y axis
-        // @ts-ignore
-        main_svg.selectAll(".y-axis").call(y_axis);
 
         view_draw(color_map, line_groups);
     }
@@ -2293,12 +2270,6 @@ export default defineComponent({
             // XXX todo
         }
 
-        y_axis = d3.axisLeft(y_scale)
-            .tickSize(-GRAPH_WIDTH)     // Horizontal grid lines
-            //.tickSizeOuter(0)
-            .ticks(10, ",~r")
-            ;
-
         // Heuristic for deciding when to switch to staggered X labels
         // We use length 5 for "missing", to have some width for that group
         const max_category_length = Math.max(...(overall_x_categories.map(el => el != MISSING ? el.length : 5)));
@@ -2306,8 +2277,6 @@ export default defineComponent({
         {
             // XXX todo: switch to staggered X ticks
         }
-
-        g_yaxis.call(y_axis);
 
         // Color and shape mapping
         // We use a fixed color scheme for system and environment, for meaningful and consistent interpretation
@@ -3328,20 +3297,14 @@ export default defineComponent({
             ctx.textBaseline = "middle";
             ctx.fillStyle = "black";
 
-            const y_tick_format = d3.format("g");
-
             //let ydom = y_scale.domain();
             //ctx.fillText(y_tick_format(ydom[1]), PLOT_MARGIN_LEFT-10, PLOT_MARGIN_TOP);
             //ctx.fillText(y_tick_format(ydom[0]), PLOT_MARGIN_LEFT-10, PLOT_MARGIN_TOP+GRAPH_HEIGHT);
 
-            let y_ticks = y_axis.tickValues();
-            if (y_ticks == null)
-                y_ticks = y_scale.ticks.apply(y_scale);
-
             // Tick labels
             if (y_logscale.value)
             {
-                // Label only powers of ten
+                // Ticks only for the powers of ten
                 let [min_value, max_value] = y_scale.domain();
                 let tick = min_value;
                 while (tick <= max_value)
@@ -3352,6 +3315,7 @@ export default defineComponent({
             }
             else
             {
+                const y_ticks = y_scale.ticks.apply(y_scale);
                 y_ticks.forEach(tick => {
                     ctx.fillText(y_tick_format(tick), PLOT_MARGIN_LEFT-10, y_scale(tick));
                 });
