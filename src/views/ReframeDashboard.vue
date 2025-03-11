@@ -351,13 +351,13 @@
       <!-- 2nd column: main plot -->
       <div class="d-flex flex-column justify-content-start flex-grow-1 w-100 m-0 p-0 col-9">
 
-        <div id='plot-container' class="d-flex card shadow flex-grow-1 m-0 p-1">
+        <div id='view-container' class="d-flex card shadow flex-grow-1 m-0 p-1">
             <!-- re-enable help for plot at some point -->
             <!--<div class="instructions" @click="instructions = 'graph'">
               <img v-if="instructions == 'graph'" class="icon" src="@/assets/instructions128active.png"/>
               <img v-else class="icon" src="@/assets/instructions128.png"/>
             </div>-->
-            <canvas id='plot-canvas' class='plot-canvas' width=256 height=256 tabindex='0' style="border:1px solid #000000;"></canvas>
+            <canvas id='view-canvas' class='view-canvas' width=256 height=256 tabindex='0' style="border:1px solid #000000;"></canvas>
         </div>
 
         <div class="d-flex card shadow flex-grow-0 m-0 mt-1 p-1">
@@ -615,9 +615,10 @@ export default defineComponent({
     let g_brush_x_background_rect = null;
     let g_brush_y_background_rect = null;
 
-    let plot_container = null;
-    let plot_canvas = null;
-    let plot_context = null;
+    let view_container = null;
+    let view_canvas = null;
+    let view_context = null;
+
     let main_svg = null;
     let clippath_rect = null;
     let title_text = null, subtitle_text = null;
@@ -688,7 +689,7 @@ export default defineComponent({
     {
         store.dispatch(`reframe/get_tests`, {'study':study.value, 'group':group.value})
         test.value = '';
-        canvas_draw(new Map(), []);
+        view_draw(new Map(), []);
     }
 
     function start_date_cleared()
@@ -1307,9 +1308,9 @@ export default defineComponent({
     {
         console.log('setup_plot()');
 
-        plot_container = d3.select('#plot-container');
-        plot_canvas = d3.select('#plot-canvas').node();
-        plot_context = plot_canvas.getContext('2d');
+        view_container = d3.select('#view-container');
+        view_canvas = d3.select('#view-canvas').node();
+        view_context = view_canvas.getContext('2d');
 
         offscreen_canvas = document.createElement('canvas');
         offscreen_context = offscreen_canvas.getContext('2d');
@@ -1465,7 +1466,7 @@ export default defineComponent({
         // Tooltip for markers
         //
 
-        tooltip_div = plot_container.append("div")
+        tooltip_div = view_container.append("div")
             .attr("class", "tooltip")
             .style("opacity", 0)
             .style("stroke", "none")
@@ -1830,9 +1831,9 @@ export default defineComponent({
 
     function resize_plot()
     {
-        const pc_rect = plot_container.node().getBoundingClientRect();
-        console.log(`resize_plot() plot_container ${pc_rect.width}x${pc_rect.height}`);
-        const rect = plot_canvas.getBoundingClientRect();
+        const pc_rect = view_container.node().getBoundingClientRect();
+        console.log(`resize_plot() view_container ${pc_rect.width}x${pc_rect.height}`);
+        const rect = view_canvas.getBoundingClientRect();
         console.log(`resize_plot() canvas.getBoundingClientRect() L${rect.left},T${rect.top} ${rect.width}x${rect.height}`);
         const dpr = window.devicePixelRatio;
         console.log(`resize_plot() window.devicePixelRatio=${dpr}`);
@@ -1845,11 +1846,11 @@ export default defineComponent({
 
         // Based on https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Optimizing_canvas#scaling_for_high_resolution_displays
         // Rendered size
-        plot_canvas.width = PLOT_WIDTH * dpr;
-        plot_canvas.height = PLOT_HEIGHT * dpr;
+        view_canvas.width = PLOT_WIDTH * dpr;
+        view_canvas.height = PLOT_HEIGHT * dpr;
         // On-screen (visible) size
-        plot_canvas.style.width = `${PLOT_WIDTH}px`
-        plot_canvas.style.height = `${PLOT_HEIGHT}px`
+        view_canvas.style.width = `${PLOT_WIDTH}px`
+        view_canvas.style.height = `${PLOT_HEIGHT}px`
 
         offscreen_canvas.width = PLOT_WIDTH * dpr;
         offscreen_canvas.height = PLOT_HEIGHT * dpr;
@@ -1936,7 +1937,7 @@ export default defineComponent({
             .attr('y', PLOT_MARGIN_BOTTOM-2*y_brush_handle_height);
 
         update_marker_quadtree();
-        canvas_draw(color_map, line_groups);
+        view_draw(color_map, line_groups);
 
         // XXX not needed for canvas
         replot_data();
@@ -2554,7 +2555,7 @@ export default defineComponent({
             //console.log(line_groups.length, 'line segments', line_groups);
 
             update_marker_quadtree();
-            canvas_draw(color_map, line_groups);
+            view_draw(color_map, line_groups);
         }
         else
         {
@@ -2968,7 +2969,7 @@ export default defineComponent({
 
         console.log(new Date(), 'replot_data() done');
 
-        canvas_draw(color_map, line_groups);
+        view_draw(color_map, line_groups);
     }
 
     function x_variable_changed()
@@ -3072,12 +3073,12 @@ export default defineComponent({
 
     function export_png()
     {
-        plot_canvas.toBlob((blob) => saveAs(blob, export_name()+'.png'), "image/png");
+        view_canvas.toBlob((blob) => saveAs(blob, export_name()+'.png'), "image/png");
     }
 
     function export_jpg()
     {
-        plot_canvas.toBlob((blob) => saveAs(blob, export_name()+'.png'), "image/jpeg", 0.95);
+        view_canvas.toBlob((blob) => saveAs(blob, export_name()+'.png'), "image/jpeg", 0.95);
     }
 
     // Tooltip mouse handlers
@@ -3235,7 +3236,7 @@ export default defineComponent({
             // XXX this needs to be changed to when to redraw
             // Replot to show/hide highlight
             if (prev_highlighted_record != highlighted_record)
-                canvas_draw(color_map, line_groups);
+                view_draw(color_map, line_groups);
         }
     }
 
@@ -3251,82 +3252,83 @@ export default defineComponent({
         // Force an initial resizing
         resize_plot();
 
-        canvas_draw(color_map, line_groups);
+        view_draw(color_map, line_groups);
 
-        plot_canvas.addEventListener('mousemove', canvas_mousemove);
-        plot_canvas.addEventListener('mouseleave', hide_tooltip);
+        view_canvas.addEventListener('mousemove', canvas_mousemove);
+        view_canvas.addEventListener('mouseleave', hide_tooltip);
     })
 
     window.addEventListener("resize", () => {
-        if (plot_container.node())
+        if (view_container.node())
         {
-            let width = plot_container.node().offsetWidth;
-            let height = plot_container.node().offsetHeight;
+            let width = view_container.node().offsetWidth;
+            let height = view_container.node().offsetHeight;
             console.log(`plot container resized to ${width},${height}`);
             if (width > 0 && height > 0)
                 resize_plot();
         }
     });
 
-    function canvas_draw(color_map, line_groups)
+    function view_draw(color_map, line_groups)
     {
         const t0 = new Date().getTime();
 
         // XXX only replot if needed!
-        canvas_draw_plot(offscreen_context, color_map, line_groups);
+        draw_plot(offscreen_context, color_map, line_groups);
 
-        plot_context.resetTransform();
+        view_context.resetTransform();
 
         // Clear
-        plot_context.beginPath();
-        plot_context.fillStyle = "white";
-        plot_context.rect(0, 0, plot_canvas.width, plot_canvas.height);
-        plot_context.fill();
+        view_context.beginPath();
+        view_context.fillStyle = "white";
+        view_context.rect(0, 0, view_canvas.width, view_canvas.height);
+        view_context.fill();
 
         // Is already scaled by dpr itself, no need to scale when showing on-screen
-        plot_context.drawImage(offscreen_canvas, 0, 0);
+        view_context.drawImage(offscreen_canvas, 0, 0);
 
         // Other elements on the visible canvas do need dpr scaling
-        plot_context.scale(window.devicePixelRatio, window.devicePixelRatio);
+        view_context.scale(window.devicePixelRatio, window.devicePixelRatio);
 
         if (highlighted_record)
         {
             const cx = x_scale(highlighted_record.timestamp);
             const cy = protected_y_scale(+highlighted_record.pv_value);
-            plot_context.drawImage(highlight_canvas, cx-HIGHLIGHT_SIZE/2-HIGHLIGHT_OFFSET, cy-HIGHLIGHT_SIZE/2-HIGHLIGHT_OFFSET);
+            view_context.drawImage(highlight_canvas, cx-HIGHLIGHT_SIZE/2-HIGHLIGHT_OFFSET, cy-HIGHLIGHT_SIZE/2-HIGHLIGHT_OFFSET);
         }
 
         const t1 = new Date().getTime();
 
-        console.log('draw', t0, t1, t1-t0);
+        console.log('view draw', t0, t1, t1-t0);
 
         // Debug output
         if (t1 > 0)
         {
             // Helper lines to see canvas size
-            plot_context.lineWidth = 1;
-            plot_context.strokeStyle = "lightgrey";
+            view_context.lineWidth = 1;
+            view_context.strokeStyle = "lightgrey";
 
-            plot_context.beginPath();
+            view_context.beginPath();
                 // Canvas cross
-                plot_context.moveTo(0, 0);
-                plot_context.lineTo(PLOT_WIDTH, PLOT_HEIGHT);
-                plot_context.moveTo(PLOT_WIDTH, 0);
-                plot_context.lineTo(0, PLOT_HEIGHT);
+                view_context.moveTo(0, 0);
+                view_context.lineTo(PLOT_WIDTH, PLOT_HEIGHT);
+                view_context.moveTo(PLOT_WIDTH, 0);
+                view_context.lineTo(0, PLOT_HEIGHT);
 
                 // Mouse cross-hairs
-                plot_context.moveTo(last_mouse_offset[0], 0);
-                plot_context.lineTo(last_mouse_offset[0], PLOT_HEIGHT);
-                plot_context.moveTo(0, last_mouse_offset[1]);
-                plot_context.lineTo(PLOT_WIDTH, last_mouse_offset[1]);
-            plot_context.stroke();
+                view_context.moveTo(last_mouse_offset[0], 0);
+                view_context.lineTo(last_mouse_offset[0], PLOT_HEIGHT);
+                view_context.moveTo(0, last_mouse_offset[1]);
+                view_context.lineTo(PLOT_WIDTH, last_mouse_offset[1]);
+            view_context.stroke();
 
             // Drawing and canvas stats
-            plot_context.font = "13px sans-serif";
-            plot_context.textAlign = "left";
-            plot_context.fillStyle = "lightgrey";
-            plot_context.fillText(`canvas: ${plot_canvas.width} x ${plot_canvas.height} (${PLOT_WIDTH} x ${PLOT_HEIGHT}) dpr = ${window.devicePixelRatio}`, 10, 10);
-            plot_context.fillText(`last draw: ${t1-t0}ms`, 10, 30);
+            view_context.font = "13px sans-serif";
+            view_context.textAlign = "left";
+            view_context.fillStyle = "lightgrey";
+            view_context.fillText(`view canvas: ${view_canvas.width} x ${view_canvas.height} (${PLOT_WIDTH} x ${PLOT_HEIGHT}) dpr = ${window.devicePixelRatio}`,
+                10, 10);
+            view_context.fillText(`last view draw: ${t1-t0}ms`, 10, 30);
         }
     }
 
@@ -3342,17 +3344,17 @@ export default defineComponent({
 
     See https://stackoverflow.com/a/3008863 and https://stackoverflow.com/a/28800335
     */
-    function canvas_draw_plot(ctx, color_map, line_groups)
+    function draw_plot(ctx, color_map, line_groups)
     {
         ctx.resetTransform();
         //ctx.translate(0.5, 0.5);
         ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
 
-        //console.log('draw_plot()', plot_canvas.width, plot_canvas.height, PLOT_WIDTH, PLOT_HEIGHT);
+        //console.log('draw_plot()', view_canvas.width, view_canvas.height, PLOT_WIDTH, PLOT_HEIGHT);
         // Clear with white, for PNG/JPG export
         ctx.beginPath();
         ctx.fillStyle = "white";
-        ctx.rect(0, 0, plot_canvas.width, plot_canvas.height);
+        ctx.rect(0, 0, view_canvas.width, view_canvas.height);
         ctx.fill();
 
         if (test.value == '')
@@ -3657,8 +3659,8 @@ export default defineComponent({
       y_logscale, y_zero, y_nice, y_boxplot,
       toggle_y_logscale, toggle_y_zero, toggle_y_nice, toggle_y_boxplot,
       system_filter_changed, environment_filter_changed, software_stack_filter_changed, parameter_filter_changed,      
-      plot_container, main_svg,
-      setup_plot, update_plot, canvas_draw_plot,
+      view_container, main_svg,
+      setup_plot, update_plot, draw_plot,
       selected_parameter_filters,
       num_matching_records, num_failed_records, num_filtered_records, num_ignored_records,
       export_png, export_jpg,
@@ -3724,7 +3726,7 @@ input[type="checkbox"]
     grid-template-columns: repeat(2, 1fr);    
 }
 
-.plot-context {
+.view-context {
     width: 100%;
     height: 100%;
 }
