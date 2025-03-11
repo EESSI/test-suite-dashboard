@@ -448,8 +448,8 @@ export default defineComponent({
     let PLOT_HEIGHT = 600;    // idem
 
     const PLOT_MARGIN_TOP = 50;
-    const PLOT_MARGIN_BOTTOM = 80;
-    const PLOT_MARGIN_LEFT = 140;
+    const PLOT_MARGIN_BOTTOM = 100;
+    const PLOT_MARGIN_LEFT = 160;
     const PLOT_MARGIN_RIGHT = 220;
 
     let GRAPH_WIDTH = PLOT_WIDTH - PLOT_MARGIN_LEFT - PLOT_MARGIN_RIGHT;
@@ -641,6 +641,18 @@ export default defineComponent({
     let brush_y_low_label = null, brush_y_high_label = null;
     const brush_time_format = d3.timeFormat('%d/%m/%y %H:%M');
     const brush_y_format = new Intl.NumberFormat('en-US');      // 1,000,000.123
+
+    const BRUSH_BAR_THICKNESS = 20;
+
+    const x_brush_plot_height = 60;
+    const x_brush_margin_top = 10;
+    const X_BRUSH_BAR_HEIGHT = 25;
+    const x_brush_handle_width = 10;
+
+    const y_brush_plot_width = 80;
+    const y_brush_margin_left = 30;
+    const y_brush_bar_width = 25;
+    const y_brush_handle_height = 10;
 
     let color_categories = [];
     let shape_categories = [];
@@ -1544,16 +1556,6 @@ export default defineComponent({
         setup_y_brush();
     }
 
-    const x_brush_plot_height = 60;
-    const x_brush_margin_top = 10;
-    const x_brush_bar_height = 25;
-    const x_brush_handle_width = 10;
-
-    const y_brush_plot_width = 80;
-    const y_brush_margin_left = 30;
-    const y_brush_bar_width = 25;
-    const y_brush_handle_height = 10;
-
     // https://observablehq.com/@d3/click-to-recenter-brush?collection=@d3/d3-brush
     // https://observablehq.com/@sarah37/snapping-range-slider-with-d3-brush
     function setup_x_brush()
@@ -1578,7 +1580,7 @@ export default defineComponent({
             ;
 
         brush_x = d3.brushX()
-            .extent([[PLOT_MARGIN_LEFT, x_brush_margin_top], [PLOT_WIDTH - PLOT_MARGIN_RIGHT, x_brush_margin_top+x_brush_bar_height]])
+            .extent([[PLOT_MARGIN_LEFT, x_brush_margin_top], [PLOT_WIDTH - PLOT_MARGIN_RIGHT, x_brush_margin_top+X_BRUSH_BAR_HEIGHT]])
             .on("brush", function(event) {
 
                 if (x_variable.value != "timestamp")
@@ -1628,7 +1630,7 @@ export default defineComponent({
             .attr("fill", "black")
             .attr("text-anchor", "middle")
             .attr('x', 0)
-            .attr('y', x_brush_margin_top+x_brush_bar_height + 13)
+            .attr('y', x_brush_margin_top+X_BRUSH_BAR_HEIGHT + 13)
             ;
 
         brush_x_right_label = g_brush_x.append('text')
@@ -1636,7 +1638,7 @@ export default defineComponent({
             .attr("fill", "black")
             .attr("text-anchor", "middle")
             .attr('x', 0)
-            .attr('y', x_brush_margin_top+x_brush_bar_height + 25)            
+            .attr('y', x_brush_margin_top+X_BRUSH_BAR_HEIGHT + 25)
             ;
 
         // Add brush handles    
@@ -1649,15 +1651,15 @@ export default defineComponent({
             return `
                 M${0},${x_brush_margin_top+0.5}
                 L${-f*(x_brush_handle_width+0.5)},${x_brush_margin_top+4}
-                L${-f*(x_brush_handle_width+0.5)},${x_brush_margin_top+x_brush_bar_height-4}
-                L${0},${x_brush_margin_top+x_brush_bar_height-0.5}
+                L${-f*(x_brush_handle_width+0.5)},${x_brush_margin_top+X_BRUSH_BAR_HEIGHT-4}
+                L${0},${x_brush_margin_top+X_BRUSH_BAR_HEIGHT-0.5}
                 Z
                 M${-f*3},${x_brush_margin_top+8}
-                v${x_brush_bar_height-16}
+                v${X_BRUSH_BAR_HEIGHT-16}
                 M${-f*5},${x_brush_margin_top+8}
-                v${x_brush_bar_height-16}
+                v${X_BRUSH_BAR_HEIGHT-16}
                 M${-f*7},${x_brush_margin_top+8}
-                v${x_brush_bar_height-16}
+                v${X_BRUSH_BAR_HEIGHT-16}
                 `;
         }
 
@@ -1870,23 +1872,23 @@ export default defineComponent({
 
         g_brush_x_background_rect
             .attr("width", GRAPH_WIDTH)
-            .attr("height", x_brush_bar_height)
+            .attr("height", X_BRUSH_BAR_HEIGHT)
             .attr("x", PLOT_MARGIN_LEFT)
             .attr("y", x_brush_margin_top);
 
         brush_x
-            .extent([[PLOT_MARGIN_LEFT, x_brush_margin_top], [PLOT_WIDTH - PLOT_MARGIN_RIGHT, x_brush_margin_top + x_brush_bar_height]]);
+            .extent([[PLOT_MARGIN_LEFT, x_brush_margin_top], [PLOT_WIDTH - PLOT_MARGIN_RIGHT, x_brush_margin_top + X_BRUSH_BAR_HEIGHT]]);
 
         g_brush_x
             .call(brush_x);
 
         brush_x_left_label
             .attr('x', 0)
-            .attr('y', x_brush_margin_top+x_brush_bar_height + 13);
+            .attr('y', x_brush_margin_top+X_BRUSH_BAR_HEIGHT + 13);
 
         brush_x_right_label
             .attr('x', 0)   // XXX fix
-            .attr('y', x_brush_margin_top+x_brush_bar_height + 25);
+            .attr('y', x_brush_margin_top+X_BRUSH_BAR_HEIGHT + 25);
 
         // Y brush
 
@@ -2083,6 +2085,8 @@ export default defineComponent({
 
         update_x_ticks(t0, t1);
 
+        // XXX update picking quadtree
+
         view_draw(color_map, line_groups);
     }
 
@@ -2093,6 +2097,8 @@ export default defineComponent({
         // Update scale
         y_domain = [y0, y1];
         y_scale.domain(y_domain);
+
+        // XXX update picking quadtree
 
         view_draw(color_map, line_groups);
     }
@@ -2870,43 +2876,43 @@ export default defineComponent({
 
     function y_variable_changed()
     {
-        reset_x_zoom();
-        reset_y_zoom();
+        //reset_x_zoom();
+        //reset_y_zoom();
         update_plot(true);
     }
 
     function color_variable_changed()
     {
-        reset_x_zoom();
-        reset_y_zoom();
+        //reset_x_zoom();
+        //reset_y_zoom();
         update_plot(true);
     }
 
     function shape_variable_changed()
     {
-        reset_x_zoom();
-        reset_y_zoom();
+        //reset_x_zoom();
+        //reset_y_zoom();
         update_plot(true);
     }
 
     function system_filter_changed()
     {
-        reset_x_zoom();
-        reset_y_zoom();
+        //reset_x_zoom();
+        //reset_y_zoom();
         update_plot(true);
     }
 
     function environment_filter_changed()
     {
-        reset_x_zoom();
-        reset_y_zoom();
+        //reset_x_zoom();
+        //reset_y_zoom();
         update_plot(true);
     }
 
     function software_stack_filter_changed()
     {
-        reset_x_zoom();
-        reset_y_zoom();
+        //reset_x_zoom();
+        //reset_y_zoom();
         update_plot(true);
     }
 
@@ -3133,6 +3139,12 @@ export default defineComponent({
 
     function view_canvas_mousewheel(event)
     {
+        if (event.ctrlKey)
+        {
+            // Don't bother trying to stay current when the browser is changed
+            return;
+        }
+
         if (x_variable.value != "timestamp")
         {
             // Beeswarm mode, no brushing possible
@@ -3156,7 +3168,10 @@ export default defineComponent({
             else
                 dy *= ZOOM_STEP;
 
-            brush_y_selection = [cy - 0.5*dy, cy + 0.5*dy];
+            brush_y_selection = [
+                Math.max(cy - 0.5*dy, PLOT_MARGIN_TOP),
+                Math.min(cy + 0.5*dy, PLOT_MARGIN_TOP+GRAPH_HEIGHT)
+            ];
 
             const [y1, y0] = brush_y_selection.map(brush_y_scale.invert);
             console.log('new Y selection', brush_y_selection, y0, y1);
@@ -3178,7 +3193,10 @@ export default defineComponent({
             else
                 dx *= ZOOM_STEP;
 
-            brush_x_selection = [cx - 0.5*dx, cx + 0.5*dx];
+            brush_x_selection = [
+                Math.max(cx - 0.5*dx, PLOT_MARGIN_LEFT),
+                Math.min(cx + 0.5*dx, PLOT_WIDTH-PLOT_MARGIN_RIGHT)
+            ];
 
             const [t0, t1] = brush_x_selection.map(brush_x_scale.invert);
             console.log('new X selection', brush_x_selection, t0, t1);
@@ -3403,7 +3421,7 @@ export default defineComponent({
             let saved_transform = ctx.getTransform();
             //ctx.resetTransform();
             //ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
-            ctx.translate(10, PLOT_MARGIN_TOP+GRAPH_HEIGHT/2);
+            ctx.translate(40, PLOT_MARGIN_TOP+GRAPH_HEIGHT/2);
             ctx.rotate(-0.5*Math.PI);
             ctx.textAlign = "center";
             ctx.textBaseline = "top";
@@ -3418,9 +3436,11 @@ export default defineComponent({
         // Graph itself
         ctx.save();
 
-            // Clip rectangle
+            // Clip rectangle. Slightly larger than the graph area to allow markers to be
+            // less clipped
+            const CLIP_MARGIN = 4;
             ctx.beginPath();
-            ctx.rect(PLOT_MARGIN_LEFT, PLOT_MARGIN_TOP, GRAPH_WIDTH, GRAPH_HEIGHT);
+            ctx.rect(PLOT_MARGIN_LEFT-CLIP_MARGIN, PLOT_MARGIN_TOP-CLIP_MARGIN, GRAPH_WIDTH+2*CLIP_MARGIN, GRAPH_HEIGHT+2*CLIP_MARGIN);
             ctx.clip();
 
             // Graph-local coordinates
@@ -3498,6 +3518,26 @@ export default defineComponent({
                 ctx.setTransform(saved_transform);
             });
 
+        ctx.restore();
+
+        // X and Y zoom brushes
+        ctx.save();
+            ctx.fillStyle = "grey";
+            ctx.lineWidth = 1;
+
+            // X and Y selection
+            ctx.strokeStyle = "grey";
+            ctx.beginPath();
+            ctx.rect(brush_x_selection[0], PLOT_HEIGHT-20-BRUSH_BAR_THICKNESS, brush_x_selection[1]-brush_x_selection[0], BRUSH_BAR_THICKNESS);
+            ctx.rect(20, brush_y_selection[0], BRUSH_BAR_THICKNESS, brush_y_selection[1]-brush_y_selection[0]);
+            ctx.fill();
+
+            // X and Y outline
+            ctx.strokeStyle = "black";
+            ctx.beginPath();
+            ctx.rect(PLOT_MARGIN_LEFT, PLOT_HEIGHT-20-BRUSH_BAR_THICKNESS, GRAPH_WIDTH, BRUSH_BAR_THICKNESS);
+            ctx.rect(20, PLOT_MARGIN_TOP, BRUSH_BAR_THICKNESS, GRAPH_HEIGHT);
+            ctx.stroke();
         ctx.restore();
 
         // Title and subtitle
