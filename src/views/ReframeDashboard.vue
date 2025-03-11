@@ -1830,6 +1830,8 @@ export default defineComponent({
         GRAPH_WIDTH = PLOT_WIDTH - PLOT_MARGIN_LEFT - PLOT_MARGIN_RIGHT;
         GRAPH_HEIGHT = PLOT_HEIGHT - PLOT_MARGIN_BOTTOM - PLOT_MARGIN_TOP;
 
+        // XXX update brush selection
+
         // Based on https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Optimizing_canvas#scaling_for_high_resolution_displays
         // Rendered size
         view_canvas.width = PLOT_WIDTH * dpr;
@@ -3421,7 +3423,7 @@ export default defineComponent({
             let saved_transform = ctx.getTransform();
             //ctx.resetTransform();
             //ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
-            ctx.translate(40, PLOT_MARGIN_TOP+GRAPH_HEIGHT/2);
+            ctx.translate(50, PLOT_MARGIN_TOP+GRAPH_HEIGHT/2);
             ctx.rotate(-0.5*Math.PI);
             ctx.textAlign = "center";
             ctx.textBaseline = "top";
