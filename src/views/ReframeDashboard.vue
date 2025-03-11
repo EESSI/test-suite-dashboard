@@ -2016,11 +2016,7 @@ export default defineComponent({
         // XXX should depend on plot width as well?
         if (tdiff_days <= 2)
         {
-            if (tdiff_days == 0 && t0 == t1)
-            {
-                x_tick_values = [t0];
-            }
-            else
+            if (tdiff_days > 0 || t0 != t1)
             {
                 // Variable number of ticks, with hour
                 let ticks = d3.timeTicks(t0, t1, 10);
@@ -2034,12 +2030,14 @@ export default defineComponent({
                 }
                 x_tick_values = ticks;
             }
+            else
+                x_tick_values = [t0];
+
             x_tick_format = d => d3.timeFormat('%d/%m/%y %H:%M')(d as Date);
         }
         else if (tdiff_days < 10)
         {
-            // XXX Show a tick at each day
-            x_tick_values = [];
+            x_tick_values = d3.timeDay.range(t0, t1);
             x_tick_format = d => d3.timeFormat('%d/%m/%y')(d as Date);
         }
         else
@@ -2284,7 +2282,7 @@ export default defineComponent({
 
         if (x_variable.value == "timestamp")
         {
-            // XXX really needed?
+            // XXX does this really need to be updated here?
             x_tick_format = d => d3.timeFormat('%d/%m/%y')(d as Date);
 
             update_x_ticks(full_x_domain[0], full_x_domain[1]);
@@ -2306,7 +2304,7 @@ export default defineComponent({
         const max_category_length = Math.max(...(overall_x_categories.map(el => el != MISSING ? el.length : 5)));
         if (x_variable.value != "timestamp" && max_category_length > 10 && overall_x_categories.length > 4)
         {
-            // XXX switch to staggered X ticks
+            // XXX todo: switch to staggered X ticks
         }
 
         g_yaxis.call(y_axis);
