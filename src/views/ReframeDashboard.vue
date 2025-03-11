@@ -645,10 +645,12 @@ export default defineComponent({
     let color_map = {};
 
     // Side of highlight square
-    const HIGHLIGHT_SIZE = 13;
+    const HIGHLIGHT_SIZE = 15;
     const HIGHLIGHT_OFFSET = 2;
     let highlighted_record = null;
     let highlight_canvas = null;
+    let offscreen_canvas = null;
+    let offscreen_context = null;
 
     /*
     function clear_plot()
@@ -686,7 +688,7 @@ export default defineComponent({
     {
         store.dispatch(`reframe/get_tests`, {'study':study.value, 'group':group.value})
         test.value = '';
-        canvas_draw_plot(new Map(), []);
+        canvas_draw(new Map(), []);
     }
 
     function start_date_cleared()
@@ -1305,16 +1307,29 @@ export default defineComponent({
     {
         console.log('setup_plot()');
 
+        plot_container = d3.select('#plot-container');
+        plot_canvas = d3.select('#plot-canvas').node();
+        plot_context = plot_canvas.getContext('2d');
+
+        offscreen_canvas = document.createElement('canvas');
+        offscreen_context = offscreen_canvas.getContext('2d');
+
         highlight_canvas = document.createElement('canvas');
         highlight_canvas.width = HIGHLIGHT_SIZE + 2*HIGHLIGHT_OFFSET;
         highlight_canvas.height = HIGHLIGHT_SIZE + 2*HIGHLIGHT_OFFSET;
 
         let ctx = highlight_canvas.getContext('2d');
+        ctx.fillStyle = 'none';
         ctx.strokeStyle = 'black';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.rect(HIGHLIGHT_OFFSET, HIGHLIGHT_OFFSET, HIGHLIGHT_SIZE, HIGHLIGHT_SIZE);
         ctx.stroke();
+
+
+
+
+
 
 
         // Main svg holding the plot
@@ -1825,14 +1840,19 @@ export default defineComponent({
         PLOT_WIDTH = pc_rect.width - 10;
         PLOT_HEIGHT = (pc_rect.height <= 800 ? pc_rect.height : 800) - 10;
 
+        GRAPH_WIDTH = PLOT_WIDTH - PLOT_MARGIN_LEFT - PLOT_MARGIN_RIGHT;
+        GRAPH_HEIGHT = PLOT_HEIGHT - PLOT_MARGIN_BOTTOM - PLOT_MARGIN_TOP;
+
         // Based on https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Optimizing_canvas#scaling_for_high_resolution_displays
+        // Rendered size
         plot_canvas.width = PLOT_WIDTH * dpr;
         plot_canvas.height = PLOT_HEIGHT * dpr;
+        // On-screen (visible) size
         plot_canvas.style.width = `${PLOT_WIDTH}px`
         plot_canvas.style.height = `${PLOT_HEIGHT}px`
 
-        GRAPH_WIDTH = PLOT_WIDTH - PLOT_MARGIN_LEFT - PLOT_MARGIN_RIGHT;
-        GRAPH_HEIGHT = PLOT_HEIGHT - PLOT_MARGIN_BOTTOM - PLOT_MARGIN_TOP;
+        offscreen_canvas.width = PLOT_WIDTH * dpr;
+        offscreen_canvas.height = PLOT_HEIGHT * dpr;
 
         x_range_time = [PLOT_MARGIN_LEFT, PLOT_WIDTH - PLOT_MARGIN_RIGHT];    // [left, right]
         y_range = [PLOT_HEIGHT - PLOT_MARGIN_BOTTOM, PLOT_MARGIN_TOP];        // [bottom, top]
@@ -1916,7 +1936,7 @@ export default defineComponent({
             .attr('y', PLOT_MARGIN_BOTTOM-2*y_brush_handle_height);
 
         update_marker_quadtree();
-        canvas_draw_plot(color_map, line_groups);
+        canvas_draw(color_map, line_groups);
 
         // XXX not needed for canvas
         replot_data();
@@ -2534,7 +2554,7 @@ export default defineComponent({
             //console.log(line_groups.length, 'line segments', line_groups);
 
             update_marker_quadtree();
-            canvas_draw_plot(color_map, line_groups);
+            canvas_draw(color_map, line_groups);
         }
         else
         {
@@ -2948,7 +2968,7 @@ export default defineComponent({
 
         console.log(new Date(), 'replot_data() done');
 
-        canvas_draw_plot(color_map, line_groups);
+        canvas_draw(color_map, line_groups);
     }
 
     function x_variable_changed()
@@ -3213,7 +3233,7 @@ export default defineComponent({
 
             // Replot to show/hide highlight
             if (prev_highlighted_record != highlighted_record)
-                canvas_draw_plot(color_map, line_groups);
+                canvas_draw(color_map, line_groups);
         }
     }
 
@@ -3224,18 +3244,15 @@ export default defineComponent({
 
         main_svg = d3.select('#main-svg');
 
-        plot_container = d3.select('#plot-container');
-        plot_canvas = d3.select('#plot-canvas').node();
-        plot_context = plot_canvas.getContext('2d');
-
         setup_plot();
-        canvas_draw_plot(color_map, line_groups);
-
-        plot_canvas.addEventListener('mousemove', canvas_mousemove);
-        plot_canvas.addEventListener('mouseleave', hide_tooltip);
 
         // Force an initial resizing
         resize_plot();
+
+        canvas_draw(color_map, line_groups);
+
+        plot_canvas.addEventListener('mousemove', canvas_mousemove);
+        plot_canvas.addEventListener('mouseleave', hide_tooltip);
     })
 
     window.addEventListener("resize", () => {
@@ -3249,6 +3266,61 @@ export default defineComponent({
         }
     });
 
+    function canvas_draw(color_map, line_groups)
+    {
+        const t0 = new Date().getTime();
+
+        // XXX only replot if needed!
+        canvas_draw_plot(offscreen_context, color_map, line_groups);
+
+        // Is already scaled by dpr itself, no need to scale when showing on-screen
+        plot_context.resetTransform();
+        plot_context.drawImage(offscreen_canvas, 0, 0);
+
+        // Other elements on the visible canvas do need dpr scaling
+        plot_context.scale(window.devicePixelRatio, window.devicePixelRatio);
+
+        if (highlighted_record)
+        {
+            const cx = x_scale(highlighted_record.timestamp);
+            const cy = protected_y_scale(+highlighted_record.pv_value);
+            plot_context.drawImage(highlight_canvas, cx-HIGHLIGHT_SIZE/2-HIGHLIGHT_OFFSET, cy-HIGHLIGHT_SIZE/2-HIGHLIGHT_OFFSET);
+        }
+
+        const t1 = new Date().getTime();
+
+        console.log('draw', t0, t1, t1-t0);
+
+        // Debug output
+        if (t1 > 0)
+        {
+            // Helper lines to see canvas size
+            plot_context.lineWidth = 1;
+            plot_context.strokeStyle = "lightgrey";
+
+            plot_context.beginPath();
+                // Canvas cross
+                plot_context.moveTo(0, 0);
+                plot_context.lineTo(PLOT_WIDTH, PLOT_HEIGHT);
+                plot_context.moveTo(PLOT_WIDTH, 0);
+                plot_context.lineTo(0, PLOT_HEIGHT);
+
+                // Mouse cross-hairs
+                plot_context.moveTo(last_mouse_offset[0], 0);
+                plot_context.lineTo(last_mouse_offset[0], PLOT_HEIGHT);
+                plot_context.moveTo(0, last_mouse_offset[1]);
+                plot_context.lineTo(PLOT_WIDTH, last_mouse_offset[1]);
+            plot_context.stroke();
+
+            // Drawing and canvas stats
+            plot_context.font = "13px sans-serif";
+            plot_context.textAlign = "left";
+            plot_context.fillStyle = "lightgrey";
+            plot_context.fillText(`canvas: ${plot_canvas.width} x ${plot_canvas.height} (${PLOT_WIDTH} x ${PLOT_HEIGHT}) dpr = ${window.devicePixelRatio}`, 10, 10);
+            plot_context.fillText(`last draw: ${t1-t0}ms`, 10, 30);
+        }
+    }
+
     /*
     Can optimize drawing by using several layered canvas-es, even off-screen:
     - titles, plot outline, legends, grid, axes
@@ -3261,38 +3333,36 @@ export default defineComponent({
 
     See https://stackoverflow.com/a/3008863 and https://stackoverflow.com/a/28800335
     */
-    function canvas_draw_plot(color_map, line_groups)
+    function canvas_draw_plot(ctx, color_map, line_groups)
     {
-        const t0 = new Date().getTime();
-
-        plot_context.resetTransform();
-        //plot_context.translate(0.5, 0.5);
-        plot_context.scale(window.devicePixelRatio, window.devicePixelRatio);
+        ctx.resetTransform();
+        //ctx.translate(0.5, 0.5);
+        ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
 
         //console.log('draw_plot()', plot_canvas.width, plot_canvas.height, PLOT_WIDTH, PLOT_HEIGHT);
         // Clear with white, for PNG/JPG export
-        plot_context.beginPath();
-        plot_context.fillStyle = "white";
-        plot_context.rect(0, 0, plot_canvas.width, plot_canvas.height);
-        plot_context.fill();
+        ctx.beginPath();
+        ctx.fillStyle = "white";
+        ctx.rect(0, 0, plot_canvas.width, plot_canvas.height);
+        ctx.fill();
 
         if (test.value == '')
         {
             // Empty plot
-            plot_context.font = "16px sans-serif";
-            plot_context.textAlign = "center";
-            plot_context.textBaseline = "middle";
-            plot_context.fillText("Select a group and test on the left", PLOT_MARGIN_LEFT+GRAPH_WIDTH/2, PLOT_MARGIN_TOP+GRAPH_HEIGHT/2);
+            ctx.font = "16px sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("Select a group and test on the left", PLOT_MARGIN_LEFT+GRAPH_WIDTH/2, PLOT_MARGIN_TOP+GRAPH_HEIGHT/2);
             return;
         }
 
         // Axes and grid
-        plot_context.save();
+        ctx.save();
 
-            plot_context.font = "13px sans-serif";
-            plot_context.textAlign = "center";
-            plot_context.textBaseline = "top";
-            plot_context.fillStyle = "black";
+            ctx.font = "13px sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "top";
+            ctx.fillStyle = "black";
 
             //
             // X ticks and labels
@@ -3302,42 +3372,42 @@ export default defineComponent({
 
             // Domain extent
             //let xdom = x_scale.domain();
-            //plot_context.fillText(x_tick_format(xdom[0]), PLOT_MARGIN_LEFT, PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
-            //plot_context.fillText(x_tick_format(xdom[1]), PLOT_MARGIN_LEFT+GRAPH_WIDTH, PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
+            //ctx.fillText(x_tick_format(xdom[0]), PLOT_MARGIN_LEFT, PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
+            //ctx.fillText(x_tick_format(xdom[1]), PLOT_MARGIN_LEFT+GRAPH_WIDTH, PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
 
             // Tick labels
             const x_ticks = x_axis.tickValues();
             x_ticks.forEach(tick => {
-                plot_context.fillText(x_tick_format(tick), x_scale(tick), PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
+                ctx.fillText(x_tick_format(tick), x_scale(tick), PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
             });
 
             // Grid lines
-            plot_context.beginPath();
-            plot_context.strokeStyle = "lightgrey";
+            ctx.beginPath();
+            ctx.strokeStyle = "lightgrey";
             x_ticks.forEach(tick => {
                 const x = x_scale(tick);
-                plot_context.moveTo(x, PLOT_MARGIN_TOP);
-                plot_context.lineTo(x, PLOT_MARGIN_TOP+GRAPH_HEIGHT);
+                ctx.moveTo(x, PLOT_MARGIN_TOP);
+                ctx.lineTo(x, PLOT_MARGIN_TOP+GRAPH_HEIGHT);
             })
-            plot_context.stroke();
+            ctx.stroke();
 
             // X variable
-            plot_context.font = "16px sans-serif";
-            plot_context.fillText(x_variable.value, PLOT_MARGIN_LEFT+GRAPH_WIDTH/2, PLOT_MARGIN_TOP+GRAPH_HEIGHT+30);
+            ctx.font = "16px sans-serif";
+            ctx.fillText(x_variable.value, PLOT_MARGIN_LEFT+GRAPH_WIDTH/2, PLOT_MARGIN_TOP+GRAPH_HEIGHT+30);
 
             //
             // Y ticks and labels
             //
-            plot_context.font = "16px sans-serif";
-            plot_context.textAlign = "right";
-            plot_context.textBaseline = "middle";
-            plot_context.fillStyle = "black";
+            ctx.font = "16px sans-serif";
+            ctx.textAlign = "right";
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = "black";
 
             const y_tick_format = d3.format("g");
 
             //let ydom = y_scale.domain();
-            //plot_context.fillText(y_tick_format(ydom[1]), PLOT_MARGIN_LEFT-10, PLOT_MARGIN_TOP);
-            //plot_context.fillText(y_tick_format(ydom[0]), PLOT_MARGIN_LEFT-10, PLOT_MARGIN_TOP+GRAPH_HEIGHT);
+            //ctx.fillText(y_tick_format(ydom[1]), PLOT_MARGIN_LEFT-10, PLOT_MARGIN_TOP);
+            //ctx.fillText(y_tick_format(ydom[0]), PLOT_MARGIN_LEFT-10, PLOT_MARGIN_TOP+GRAPH_HEIGHT);
 
             let y_ticks = y_axis.tickValues();
             if (y_ticks == null)
@@ -3351,56 +3421,56 @@ export default defineComponent({
                 let tick = min_value;
                 while (tick <= max_value)
                 {
-                    plot_context.fillText(y_tick_format(tick), PLOT_MARGIN_LEFT-10, y_scale(tick));
+                    ctx.fillText(y_tick_format(tick), PLOT_MARGIN_LEFT-10, y_scale(tick));
                     tick *= 10;
                 }
             }
             else
             {
                 y_ticks.forEach(tick => {
-                    plot_context.fillText(y_tick_format(tick), PLOT_MARGIN_LEFT-10, y_scale(tick));
+                    ctx.fillText(y_tick_format(tick), PLOT_MARGIN_LEFT-10, y_scale(tick));
                 });
             }
 
             // Grid lines
-            plot_context.beginPath();
-            plot_context.strokeStyle = "lightgrey";
+            ctx.beginPath();
+            ctx.strokeStyle = "lightgrey";
             y_ticks.forEach(tick => {
                 const y = y_scale(tick);
-                plot_context.moveTo(PLOT_MARGIN_LEFT, y);
-                plot_context.lineTo(PLOT_MARGIN_LEFT+GRAPH_WIDTH, y);
+                ctx.moveTo(PLOT_MARGIN_LEFT, y);
+                ctx.lineTo(PLOT_MARGIN_LEFT+GRAPH_WIDTH, y);
             })
-            plot_context.stroke();
+            ctx.stroke();
 
             // Y value (rotated)
-            plot_context.font = "16px sans-serif";
-            let saved_transform = plot_context.getTransform();
-            //plot_context.resetTransform();
-            //plot_context.scale(window.devicePixelRatio, window.devicePixelRatio);
-            plot_context.translate(10, PLOT_MARGIN_TOP+GRAPH_HEIGHT/2);
-            plot_context.rotate(-0.5*Math.PI);
-            plot_context.textAlign = "center";
-            plot_context.textBaseline = "top";
+            ctx.font = "16px sans-serif";
+            let saved_transform = ctx.getTransform();
+            //ctx.resetTransform();
+            //ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+            ctx.translate(10, PLOT_MARGIN_TOP+GRAPH_HEIGHT/2);
+            ctx.rotate(-0.5*Math.PI);
+            ctx.textAlign = "center";
+            ctx.textBaseline = "top";
             let y_label = `${y_variable.value} (${y_unit.value})`;
             if (y_logscale.value)
                 y_label += " • logarithmic";
-            plot_context.fillText(y_label, 0, 0);
-            plot_context.setTransform(saved_transform);
+            ctx.fillText(y_label, 0, 0);
+            ctx.setTransform(saved_transform);
 
-        plot_context.restore();
+        ctx.restore();
 
         // Graph
-        plot_context.save();
+        ctx.save();
 
             // Graph-local coordinates
-            //plot_context.translate(PLOT_MARGIN_LEFT, PLOT_MARGIN_TOP);
+            //ctx.translate(PLOT_MARGIN_LEFT, PLOT_MARGIN_TOP);
             // XXX todo: x and y scale currently take margins into account. could simply leave those off of the scales and use graph-local coordinates here
 
             // Graph outline
-            plot_context.strokeStyle = "black";
-            plot_context.beginPath();
-            plot_context.rect(PLOT_MARGIN_LEFT, PLOT_MARGIN_TOP, GRAPH_WIDTH, GRAPH_HEIGHT);
-            plot_context.stroke();
+            ctx.strokeStyle = "black";
+            ctx.beginPath();
+            ctx.rect(PLOT_MARGIN_LEFT, PLOT_MARGIN_TOP, GRAPH_WIDTH, GRAPH_HEIGHT);
+            ctx.stroke();
 
             // Lines
 
@@ -3408,16 +3478,16 @@ export default defineComponent({
                 // First record defines color for whole line
                 // color_func() returns '#rrggbb', append 0xe5 for 0.9 opacity
                 const d0 = line[0];
-                plot_context.strokeStyle = color_map[color_func(d0)] + 'e5';
+                ctx.strokeStyle = color_map[color_func(d0)] + 'e5';
 
                 let last_was_failure = false;
                 let use_failure_style = false;
 
-                plot_context.setLineDash([]);
-                plot_context.beginPath();
-                plot_context.lineWidth = 2;
-                plot_context.setLineDash([]);
-                plot_context.moveTo(x_scale(d0.timestamp), protected_y_scale(+d0.pv_value));
+                ctx.setLineDash([]);
+                ctx.beginPath();
+                ctx.lineWidth = 2;
+                ctx.setLineDash([]);
+                ctx.moveTo(x_scale(d0.timestamp), protected_y_scale(+d0.pv_value));
 
                 line.forEach((d,i) => {
 
@@ -3425,77 +3495,62 @@ export default defineComponent({
                     if (need_failure_style != use_failure_style)
                     {
                         // Stroke line up to this point since the style will change
-                        plot_context.stroke();
+                        ctx.stroke();
 
                         // Start new path
-                        plot_context.moveTo(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
-                        plot_context.beginPath();
+                        ctx.moveTo(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
+                        ctx.beginPath();
 
                         // Toggle line style (after beginPath)
                         use_failure_style = !use_failure_style;
-                        plot_context.setLineDash(use_failure_style ? [2,3] : []);
-                        plot_context.lineWidth = use_failure_style ? 1 : 2;
+                        ctx.setLineDash(use_failure_style ? [2,3] : []);
+                        ctx.lineWidth = use_failure_style ? 1 : 2;
                     }
 
-                    plot_context.lineTo(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
+                    ctx.lineTo(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
 
                     last_was_failure = d.result != "success";
                 });
-                plot_context.stroke();
+                ctx.stroke();
             })
 
             // Markers
 
-            plot_context.setLineDash([]);
+            ctx.setLineDash([]);
 
-            saved_transform = plot_context.getTransform();
+            saved_transform = ctx.getTransform();
             filtered_records.forEach(d => {
-                plot_context.translate(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
-                plot_context.fillStyle = color_map[color_func(d)];
+                ctx.translate(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
+                ctx.fillStyle = color_map[color_func(d)];
 
                 if (d.result == "success")
                 {
                     const draw_func = symbol_generator_map2[shape_func(d)];
 
-                    plot_context.beginPath();
-                    draw_func(plot_context);
-                    plot_context.fill();
+                    ctx.beginPath();
+                    draw_func(ctx);
+                    ctx.fill();
                 }
                 else
-                    draw_symbol_failed(plot_context);
+                    draw_symbol_failed(ctx);
 
-                plot_context.setTransform(saved_transform);
+                ctx.setTransform(saved_transform);
             });
 
-            // Highlighted record
-
-            if (highlighted_record)
-            {
-                const cx = x_scale(highlighted_record.timestamp);
-                const cy = protected_y_scale(+highlighted_record.pv_value);
-
-                const S = 13;
-                plot_context.strokeStyle = "black";
-                plot_context.lineWidth = 3;
-                plot_context.beginPath();
-                plot_context.rect(cx-S/2, cy-S/2, S, S);
-                plot_context.stroke();
-            }
-
-        plot_context.restore();
+        ctx.restore();
 
         // Title and subtitle
-        plot_context.save();
-            plot_context.font = "bold 16px sans-serif";
-            plot_context.textAlign = "center";
-            plot_context.fillStyle = "black";
-            plot_context.fillText(title, PLOT_MARGIN_LEFT+GRAPH_WIDTH/2, 20);
-            plot_context.fillText(subtitle, PLOT_MARGIN_LEFT+GRAPH_WIDTH/2, 40);
-        plot_context.restore();
+        ctx.save();
+            ctx.font = "bold 16px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillStyle = "black";
+            ctx.fillText(title, PLOT_MARGIN_LEFT+GRAPH_WIDTH/2, 20);
+            ctx.fillText(subtitle, PLOT_MARGIN_LEFT+GRAPH_WIDTH/2, 40);
+        ctx.restore();
 
         // Color and shape legend
-        plot_context.save();
-            plot_context.translate(PLOT_MARGIN_LEFT+GRAPH_WIDTH+20, PLOT_MARGIN_TOP);
+        ctx.save();
+            ctx.translate(PLOT_MARGIN_LEFT+GRAPH_WIDTH+20, PLOT_MARGIN_TOP);
             let y = 0;
 
             let color_legend_variable = color_variable.value;
@@ -3508,25 +3563,25 @@ export default defineComponent({
                 else if (color_variable.value == "software_stack")
                     color_legend_variable = "Software stack";
 
-                plot_context.font = "bold 14px sans-serif";
-                plot_context.textAlign = "left";
-                plot_context.textBaseline = "top";
-                plot_context.fillStyle = "black";
-                plot_context.fillText(color_legend_variable, 0, y);
+                ctx.font = "bold 14px sans-serif";
+                ctx.textAlign = "left";
+                ctx.textBaseline = "top";
+                ctx.fillStyle = "black";
+                ctx.fillText(color_legend_variable, 0, y);
                 y += 30;
 
-                plot_context.font = "14px sans-serif";
-                plot_context.textBaseline = "middle";
+                ctx.font = "14px sans-serif";
+                ctx.textBaseline = "middle";
                 color_categories.forEach(value => {
                     let color = color_map[value];
 
-                    plot_context.fillStyle = "black";
-                    plot_context.fillText(value != MISSING ? value : "<missing>", legend_color_block_width+8, y);
+                    ctx.fillStyle = "black";
+                    ctx.fillText(value != MISSING ? value : "<missing>", legend_color_block_width+8, y);
 
-                    plot_context.beginPath();
-                    plot_context.fillStyle = color;
-                    plot_context.rect(0, y-0.5*legend_color_block_height, legend_color_block_width, legend_color_block_height);
-                    plot_context.fill();
+                    ctx.beginPath();
+                    ctx.fillStyle = color;
+                    ctx.rect(0, y-0.5*legend_color_block_height, legend_color_block_width, legend_color_block_height);
+                    ctx.fill();
 
                     y += legend_item_height;
                 });
@@ -3544,69 +3599,34 @@ export default defineComponent({
                 else if (shape_variable.value == "software_stack")
                     shape_legend_variable = "Software stack";
 
-                plot_context.font = "bold 14px sans-serif";
-                plot_context.fillStyle = "black";
-                plot_context.fillText(shape_legend_variable, 0, y);
+                ctx.font = "bold 14px sans-serif";
+                ctx.fillStyle = "black";
+                ctx.fillText(shape_legend_variable, 0, y);
                 y += 20;
 
-                plot_context.font = "14px sans-serif";
-                plot_context.textBaseline = "middle";
+                ctx.font = "14px sans-serif";
+                ctx.textBaseline = "middle";
                 shape_categories.forEach(value => {
                     const draw_func = symbol_generator_map2[value];
 
-                    plot_context.fillStyle = "black";
-                    plot_context.fillText(value != MISSING ? value : "<missing>", legend_color_block_width+8, y);
+                    ctx.fillStyle = "black";
+                    ctx.fillText(value != MISSING ? value : "<missing>", legend_color_block_width+8, y);
 
-                    plot_context.strokeStyle = "#999";
-                    plot_context.lineWidth = 2;
+                    ctx.strokeStyle = "#999";
+                    ctx.lineWidth = 2;
 
-                    const saved_transform = plot_context.getTransform();
-                    plot_context.translate(10, y);
-                        plot_context.beginPath();
-                        draw_func(plot_context);
-                        plot_context.stroke();
-                    plot_context.setTransform(saved_transform);
+                    const saved_transform = ctx.getTransform();
+                    ctx.translate(10, y);
+                        ctx.beginPath();
+                        draw_func(ctx);
+                        ctx.stroke();
+                    ctx.setTransform(saved_transform);
 
                     y += legend_item_height;
                 });
             }
 
-        plot_context.restore();
-
-
-        const t1 = new Date().getTime();
-
-        console.log('draw', t0, t1, t1-t0);
-
-        // Debug output
-        if (t1 > 0)
-        {
-            // Helper lines to see canvas size
-            plot_context.lineWidth = 1;
-            plot_context.strokeStyle = "lightgrey";
-
-            plot_context.beginPath();
-                plot_context.moveTo(0, 0);
-                plot_context.lineTo(PLOT_WIDTH, PLOT_HEIGHT);
-
-                plot_context.moveTo(PLOT_WIDTH, 0);
-                plot_context.lineTo(0, PLOT_HEIGHT);
-
-                // Mouse
-                plot_context.moveTo(last_mouse_offset[0], 0);
-                plot_context.lineTo(last_mouse_offset[0], PLOT_HEIGHT);
-                plot_context.moveTo(0, last_mouse_offset[1]);
-                plot_context.lineTo(PLOT_WIDTH, last_mouse_offset[1]);
-
-            plot_context.stroke();
-
-            // Drawing and canvas stats
-            plot_context.font = "13px sans-serif";
-            plot_context.textAlign = "left";
-            plot_context.fillStyle = "lightgrey";
-            plot_context.fillText(`canvas: ${plot_canvas.width} x ${plot_canvas.height} (${PLOT_WIDTH} x ${PLOT_HEIGHT}) dpr = ${window.devicePixelRatio}`, 10, 10);
-            plot_context.fillText(`last draw: ${t1-t0}ms`, 10, 30);
-        }
+        ctx.restore();
     }
 
     return {
