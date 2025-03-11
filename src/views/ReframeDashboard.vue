@@ -644,7 +644,11 @@ export default defineComponent({
     let line_groups = [];
     let color_map = {};
 
+    // Side of highlight square
+    const HIGHLIGHT_SIZE = 13;
+    const HIGHLIGHT_OFFSET = 2;
     let highlighted_record = null;
+    let highlight_canvas = null;
 
     /*
     function clear_plot()
@@ -1301,11 +1305,18 @@ export default defineComponent({
     {
         console.log('setup_plot()');
 
-/*        plot_container
-            .attr("width", PLOT_WIDTH)
-            .attr("height", PLOT_HEIGHT)
-            ;
-*/
+        highlight_canvas = document.createElement('canvas');
+        highlight_canvas.width = HIGHLIGHT_SIZE + 2*HIGHLIGHT_OFFSET;
+        highlight_canvas.height = HIGHLIGHT_SIZE + 2*HIGHLIGHT_OFFSET;
+
+        let ctx = highlight_canvas.getContext('2d');
+        ctx.strokeStyle = 'black';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.rect(HIGHLIGHT_OFFSET, HIGHLIGHT_OFFSET, HIGHLIGHT_SIZE, HIGHLIGHT_SIZE);
+        ctx.stroke();
+
+
         // Main svg holding the plot
         main_svg
             .attr("width", PLOT_WIDTH)
@@ -1823,8 +1834,6 @@ export default defineComponent({
         GRAPH_WIDTH = PLOT_WIDTH - PLOT_MARGIN_LEFT - PLOT_MARGIN_RIGHT;
         GRAPH_HEIGHT = PLOT_HEIGHT - PLOT_MARGIN_BOTTOM - PLOT_MARGIN_TOP;
 
-        canvas_draw_plot(color_map, line_groups);
-
         x_range_time = [PLOT_MARGIN_LEFT, PLOT_WIDTH - PLOT_MARGIN_RIGHT];    // [left, right]
         y_range = [PLOT_HEIGHT - PLOT_MARGIN_BOTTOM, PLOT_MARGIN_TOP];        // [bottom, top]
 
@@ -1905,6 +1914,9 @@ export default defineComponent({
         brush_y_low_label
             .attr('x', y_brush_plot_width/2)
             .attr('y', PLOT_MARGIN_BOTTOM-2*y_brush_handle_height);
+
+        update_marker_quadtree();
+        canvas_draw_plot(color_map, line_groups);
 
         // XXX not needed for canvas
         replot_data();
@@ -2521,12 +2533,7 @@ export default defineComponent({
 
             //console.log(line_groups.length, 'line segments', line_groups);
 
-            marker_quadtree = d3.quadtree(filtered_records,
-                d => x_scale(d.timestamp),
-                d => protected_y_scale(+d.pv_value));
-
-            console.log(`marker_quadtree ${marker_quadtree.size()} entries, extent ${marker_quadtree.extent()}`);
-
+            update_marker_quadtree();
             canvas_draw_plot(color_map, line_groups);
         }
         else
@@ -2875,11 +2882,7 @@ export default defineComponent({
                     ;
             }
 
-            marker_quadtree = d3.quadtree(filtered_records,
-                d => x_scale(d.timestamp),
-                d => protected_y_scale(+d.pv_value));
-
-            console.log(`marker_quadtree ${marker_quadtree.size()} entries, extent ${marker_quadtree.extent()}`);
+            update_marker_quadtree();
         }
 
         if (x_variable.value == "timestamp" || !y_boxplot.value)
@@ -2901,6 +2904,15 @@ export default defineComponent({
 
         processing_data.value = false;
         console.log(new Date(), 'update_plot() done');
+    }
+
+    function update_marker_quadtree()
+    {
+        marker_quadtree = d3.quadtree(filtered_records,
+            d => x_scale(d.timestamp),
+            d => protected_y_scale(+d.pv_value));
+
+        console.log(`update_marker_quadtree(): ${marker_quadtree.size()} entries, extent ${marker_quadtree.extent()}`);
     }
 
     function replot_data()
@@ -3461,6 +3473,7 @@ export default defineComponent({
             {
                 const cx = x_scale(highlighted_record.timestamp);
                 const cy = protected_y_scale(+highlighted_record.pv_value);
+
                 const S = 13;
                 plot_context.strokeStyle = "black";
                 plot_context.lineWidth = 3;
