@@ -3301,10 +3301,12 @@ export default defineComponent({
             //ctx.fillText(y_tick_format(ydom[1]), PLOT_MARGIN_LEFT-10, PLOT_MARGIN_TOP);
             //ctx.fillText(y_tick_format(ydom[0]), PLOT_MARGIN_LEFT-10, PLOT_MARGIN_TOP+GRAPH_HEIGHT);
 
+            const y_ticks = y_scale.ticks.apply(y_scale);
+
             // Tick labels
             if (y_logscale.value)
             {
-                // Ticks only for the powers of ten
+                // Show tick labels only for the powers of ten
                 let [min_value, max_value] = y_scale.domain();
                 let tick = min_value;
                 while (tick <= max_value)
@@ -3315,13 +3317,13 @@ export default defineComponent({
             }
             else
             {
-                const y_ticks = y_scale.ticks.apply(y_scale);
+                // Tick label at each tick value
                 y_ticks.forEach(tick => {
                     ctx.fillText(y_tick_format(tick), PLOT_MARGIN_LEFT-10, y_scale(tick));
                 });
             }
 
-            // Grid lines
+            // Grid lines for each tick value
             ctx.beginPath();
             ctx.strokeStyle = "lightgrey";
             y_ticks.forEach(tick => {
@@ -3331,7 +3333,7 @@ export default defineComponent({
             })
             ctx.stroke();
 
-            // Y value (rotated)
+            // Y axis label (rotated)
             ctx.font = "16px sans-serif";
             let saved_transform = ctx.getTransform();
             //ctx.resetTransform();
