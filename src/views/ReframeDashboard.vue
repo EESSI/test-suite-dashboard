@@ -624,8 +624,8 @@ export default defineComponent({
     let title_text = null, subtitle_text = null;
     let x_label_text = null, y_label_text = null;
 
-    let x_axis = null, y_axis = null;
-    let g_xaxis = null, g_yaxis = null;
+    let y_axis = null;
+    let g_yaxis = null;
     let lines_group = null;
     let markers_group = null;
     let stats_group = null;
@@ -652,6 +652,9 @@ export default defineComponent({
     let highlight_canvas = null;
     let plot_canvas = null;
     let plot_context = null;
+
+    let x_tick_format = d => d3.timeFormat('%d/%m/%y')(d as Date);
+    let x_tick_values = [];
 
     /*
     function clear_plot()
@@ -1441,16 +1444,7 @@ export default defineComponent({
         // Axes
         //
 
-        x_axis = d3.axisBottom(x_scale);
         y_axis = d3.axisLeft(y_scale);
-
-        g_xaxis = main_svg.append("g")
-            // @ts-ignore
-            .attr("class", "axis")
-            .attr("class", "x-axis")
-            .call(x_axis)
-            //.call(g => g.select(".domain").remove())            // Remove the horizontal line
-            ;
 
         g_yaxis = main_svg.append("g")
             // @ts-ignore
@@ -1861,7 +1855,6 @@ export default defineComponent({
         if (x_variable.value == "timestamp")
         {
             x_scale.range(x_range_time);
-            x_axis.tickSize(-GRAPH_HEIGHT);
             brush_x_scale.range(x_range_time);            
         }
         else
@@ -1873,9 +1866,6 @@ export default defineComponent({
                 x_range_category.push(PLOT_MARGIN_LEFT+(0.5+i)*sep);
             x_scale.range(x_range_category);
         }
-
-        x_axis.scale(x_scale)            
-        g_xaxis.call(x_axis);   
 
         y_scale.range(y_range);
         brush_y_scale.range(y_range);    
@@ -1972,9 +1962,6 @@ export default defineComponent({
             console.log('x (category): domain ', x_domain, 'range ', x_range_category);
         }
 
-        x_axis.scale(x_scale);
-        g_xaxis.call(x_axis);
-
         g_brush_x.call(brush_x.move, [PLOT_MARGIN_LEFT, PLOT_WIDTH-PLOT_MARGIN_RIGHT]);
     }
 
@@ -2031,7 +2018,7 @@ export default defineComponent({
         {
             if (tdiff_days == 0 && t0 == t1)
             {
-                x_axis.tickValues([t0]);
+                x_tick_values = [t0];
             }
             else
             {
@@ -2045,16 +2032,15 @@ export default defineComponent({
                         tmp.push(ticks[i]);
                     ticks = tmp;
                 }
-               x_axis.tickValues(ticks);
+                x_tick_values = ticks;
             }
-            x_axis.tickFormat(d => d3.timeFormat('%d/%m/%y %H:%M')(d as Date));
+            x_tick_format = d => d3.timeFormat('%d/%m/%y %H:%M')(d as Date);
         }
         else if (tdiff_days < 10)
         {
-            // Show a tick at each day
-            x_axis.tickValues(null)
-                .ticks(d3.timeDay)
-                .tickFormat(d => d3.timeFormat('%d/%m/%y')(d as Date));
+            // XXX Show a tick at each day
+            x_tick_values = [];
+            x_tick_format = d => d3.timeFormat('%d/%m/%y')(d as Date);
         }
         else
         {
@@ -2097,10 +2083,10 @@ export default defineComponent({
                 let tmp = [];
                 for (let i = 0; i < ticks.length; i += 2)
                     tmp.push(ticks[i]);
-                ticks = tmp;
             }
-            x_axis.tickValues(ticks)
-                .tickFormat(d => d3.timeFormat('%d/%m/%y')(d as Date));
+            x_tick_values = ticks;
+
+            x_tick_format = d => d3.timeFormat('%d/%m/%y')(d as Date);
         }
     }
 
@@ -2109,16 +2095,9 @@ export default defineComponent({
         console.log(`update_plot_time_range(${t0}, ${t1})`);
 
         x_domain = [t0, t1];
-
         x_scale.domain(x_domain);
-        // Is this really needed, as the same scale is already set?
-        x_axis.scale(x_scale);
 
         update_x_ticks(t0, t1);
-
-        // Update X axis
-        // @ts-ignore
-        main_svg.selectAll(".x-axis").call(x_axis);
 
         view_draw(color_map, line_groups);
     }
@@ -2305,23 +2284,15 @@ export default defineComponent({
 
         if (x_variable.value == "timestamp")
         {
-            // Time
-            x_axis = d3.axisBottom(x_scale)
-                .tickSize(-GRAPH_HEIGHT)        // Vertical grid lines
-                //.tickSizeOuter(0)             // Enabling this causes black border opposite axes to not get rendered
-                .tickFormat(d => d3.timeFormat('%d/%m/%y')(d as Date))   // XXX work around typing issue
-                .tickPadding(16)                // Space above the ticks, to place them further from the plot edge
-                ;
+            // XXX really needed?
+            x_tick_format = d => d3.timeFormat('%d/%m/%y')(d as Date);
 
             update_x_ticks(full_x_domain[0], full_x_domain[1]);
         }
         else
         {
             // Categorical (beeswarm)
-            x_axis = d3.axisBottom(x_scale)
-                .tickSizeOuter(0)
-                //.tickFormat(v => v != MISSING ? (v as string) : "<missing>")
-                ;      
+            // XXX todo
         }
 
         y_axis = d3.axisLeft(y_scale)
@@ -2335,22 +2306,9 @@ export default defineComponent({
         const max_category_length = Math.max(...(overall_x_categories.map(el => el != MISSING ? el.length : 5)));
         if (x_variable.value != "timestamp" && max_category_length > 10 && overall_x_categories.length > 4)
         {
-            g_xaxis.call(x_axis)
-                .selectAll("text")
-                    // Staggered Y position, blegh
-                    .attr("transform", function (d, i) { return `translate(0,${i%3*20})`; })
-                    //.style("text-anchor", "start")
-                    // Slightly rotated. Not great, not terrible.
-                    /*.style("text-anchor", "end")
-                        //.attr("dx", "-.8em")
-                        .attr("dy", ".15em")
-                        .attr("transform", "rotate(-20)")*/
-                    ;
+            // XXX switch to staggered X ticks
         }
-        else
-            g_xaxis.call(x_axis);
 
-        //g_xaxis.style("visibility", "hidden");
         g_yaxis.call(y_axis);
 
         // Color and shape mapping
@@ -3340,23 +3298,20 @@ export default defineComponent({
             // X ticks and labels
             //
 
-            const x_tick_format = x_axis.tickFormat();
-
             // Domain extent
             //let xdom = x_scale.domain();
             //ctx.fillText(x_tick_format(xdom[0]), PLOT_MARGIN_LEFT, PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
             //ctx.fillText(x_tick_format(xdom[1]), PLOT_MARGIN_LEFT+GRAPH_WIDTH, PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
 
             // Tick labels
-            const x_ticks = x_axis.tickValues();
-            x_ticks.forEach(tick => {
+            x_tick_values.forEach(tick => {
                 ctx.fillText(x_tick_format(tick), x_scale(tick), PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
             });
 
             // Grid lines
             ctx.beginPath();
             ctx.strokeStyle = "lightgrey";
-            x_ticks.forEach(tick => {
+            x_tick_values.forEach(tick => {
                 const x = x_scale(tick);
                 ctx.moveTo(x, PLOT_MARGIN_TOP);
                 ctx.lineTo(x, PLOT_MARGIN_TOP+GRAPH_HEIGHT);
