@@ -1697,7 +1697,7 @@ export default defineComponent({
                 // @ts-ignore
                 //d3.select(this.parentNode).call(brush.move, [PLOT_MARGIN_LEFT, PLOT_WIDTH-PLOT_MARGIN_RIGHT]);
                 reset_x_zoom();
-                replot_data();
+                view_draw(color_map, line_groups);
             })        
             ;
 
@@ -1819,7 +1819,7 @@ export default defineComponent({
                 // @ts-ignore
                 d3.select(this.parentNode).call(brush_y.move, [PLOT_MARGIN_TOP, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]);
                 reset_y_zoom();
-                replot_data();
+                view_draw(color_map, line_groups);
             })
             ;
 
@@ -1830,10 +1830,11 @@ export default defineComponent({
     function resize_plot()
     {
         const pc_rect = view_container.node().getBoundingClientRect();
-        console.log(`resize_plot() view_container ${pc_rect.width}x${pc_rect.height}`);
         const rect = view_canvas.getBoundingClientRect();
-        console.log(`resize_plot() canvas.getBoundingClientRect() L${rect.left},T${rect.top} ${rect.width}x${rect.height}`);
         const dpr = window.devicePixelRatio;
+
+        console.log(`resize_plot() view_container ${pc_rect.width}x${pc_rect.height}`);
+        console.log(`resize_plot() view_canvas.getBoundingClientRect() L${rect.left},T${rect.top} ${rect.width}x${rect.height}`);
         console.log(`resize_plot() window.devicePixelRatio=${dpr}`);
 
         PLOT_WIDTH = pc_rect.width - 10;
@@ -1850,6 +1851,7 @@ export default defineComponent({
         view_canvas.style.width = `${PLOT_WIDTH}px`
         view_canvas.style.height = `${PLOT_HEIGHT}px`
 
+        // Off-screen plot canvas
         plot_canvas.width = PLOT_WIDTH * dpr;
         plot_canvas.height = PLOT_HEIGHT * dpr;
 
@@ -1936,9 +1938,6 @@ export default defineComponent({
 
         update_marker_quadtree();
         view_draw(color_map, line_groups);
-
-        // XXX not needed for canvas
-        replot_data();
     }
 
     function reset_x_zoom()
@@ -2121,7 +2120,7 @@ export default defineComponent({
         // @ts-ignore
         main_svg.selectAll(".x-axis").call(x_axis);
 
-        replot_data();
+        view_draw(color_map, line_groups);
     }
 
     function update_y_value_range(y0, y1)
@@ -2136,7 +2135,7 @@ export default defineComponent({
         // @ts-ignore
         main_svg.selectAll(".y-axis").call(y_axis);
 
-        replot_data();
+        view_draw(color_map, line_groups);
     }
 
     // XXX need to split into several parts, need more granularity in calling this function
@@ -2932,42 +2931,6 @@ export default defineComponent({
             d => protected_y_scale(+d.pv_value));
 
         console.log(`update_marker_quadtree(): ${marker_quadtree.size()} entries, extent ${marker_quadtree.extent()}`);
-    }
-
-    function replot_data()
-    {
-        // Data unchanged, simply replot
-        console.log(new Date(), 'replot_data()');
-
-        if (x_variable.value == "timestamp")
-        {
-            // @ts-ignore
-            main_svg.selectAll(".plot-marker")
-                .attr("transform", d => `translate(${x_scale(d.timestamp)}, ${protected_y_scale(+d.pv_value)})`)
-                ;
-
-            // @ts-ignore
-            main_svg.selectAll(".plot-line")
-                .attr("d", d3.line()
-                  .x(d => //@ts-ignore
-                      x_scale(d.timestamp))
-                  .y(d => //@ts-ignore
-                      protected_y_scale(+d.pv_value))
-                )
-                ;
-        }
-        else
-        {
-            // Beeswarm plot
-            // @ts-ignore
-            main_svg.selectAll(".plot-marker")
-                .attr("transform", d => `translate(${d.x}, ${protected_y_scale(+d.pv_value)})`)
-                ;
-        }
-
-        console.log(new Date(), 'replot_data() done');
-
-        view_draw(color_map, line_groups);
     }
 
     function x_variable_changed()
