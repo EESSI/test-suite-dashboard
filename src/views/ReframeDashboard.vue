@@ -3218,6 +3218,7 @@ export default defineComponent({
         console.log(`canvas_mousemove() offset ${event.offsetX} ${event.offsetY}`);
         last_mouse_offset = [event.offsetX, event.offsetY];
 
+        // Check for highlighted marker
         let graph_x = event.offsetX - PLOT_MARGIN_LEFT;
         let graph_y = event.offsetY - PLOT_MARGIN_TOP;
         if (graph_x >= 0 && graph_x <= GRAPH_WIDTH && graph_y >= 0 && graph_y <= GRAPH_HEIGHT)
@@ -3231,6 +3232,7 @@ export default defineComponent({
             else
                 hide_tooltip();
 
+            // XXX this needs to be changed to when to redraw
             // Replot to show/hide highlight
             if (prev_highlighted_record != highlighted_record)
                 canvas_draw(color_map, line_groups);
@@ -3273,8 +3275,15 @@ export default defineComponent({
         // XXX only replot if needed!
         canvas_draw_plot(offscreen_context, color_map, line_groups);
 
-        // Is already scaled by dpr itself, no need to scale when showing on-screen
         plot_context.resetTransform();
+
+        // Clear
+        plot_context.beginPath();
+        plot_context.fillStyle = "white";
+        plot_context.rect(0, 0, plot_canvas.width, plot_canvas.height);
+        plot_context.fill();
+
+        // Is already scaled by dpr itself, no need to scale when showing on-screen
         plot_context.drawImage(offscreen_canvas, 0, 0);
 
         // Other elements on the visible canvas do need dpr scaling
