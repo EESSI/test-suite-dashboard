@@ -444,8 +444,9 @@ export default defineComponent({
     // Plot is the full area of the SVG, including axes, ticks and labels, title and subtitle, legends.
     // Graph is the actual graphical elements, i.e. lines or dots.
 
-    let PLOT_WIDTH = 1280;    // Should match #x/y-zoom
-    let PLOT_HEIGHT = 600;    // idem
+    // Initial size
+    let PLOT_WIDTH = 1280;
+    let PLOT_HEIGHT = 600;
 
     const PLOT_MARGIN_TOP = 50;
     const PLOT_MARGIN_BOTTOM = 100;
@@ -1554,8 +1555,8 @@ export default defineComponent({
 
         // Save current brush selection, as we store it in pixels
         // and thus needs to be recomputed after resizing
-        const brush_x_selection_normalized = [(brush_x_selection[0]-PLOT_MARGIN_LEFT)/GRAPH_WIDTH, (brush_x_selection[1]-PLOT_MARGIN_LEFT)/GRAPH_WIDTH];
-        const brush_y_selection_normalized = [(brush_y_selection[0]-PLOT_MARGIN_TOP)/GRAPH_HEIGHT, (brush_y_selection[1]-PLOT_MARGIN_TOP)/GRAPH_HEIGHT];
+        const brush_x_selection_normalized = [(brush_x_selection[0]-BRUSH_X_LEFT)/GRAPH_WIDTH, (brush_x_selection[1]-BRUSH_X_LEFT)/GRAPH_WIDTH];
+        const brush_y_selection_normalized = [(brush_y_selection[0]-BRUSH_Y_TOP)/GRAPH_HEIGHT, (brush_y_selection[1]-BRUSH_Y_TOP)/GRAPH_HEIGHT];
 
         PLOT_WIDTH = pc_rect.width - 10;
         PLOT_HEIGHT = (pc_rect.height <= 800 ? pc_rect.height : 800) - 10;
