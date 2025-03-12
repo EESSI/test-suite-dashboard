@@ -570,10 +570,9 @@ export default defineComponent({
         ctx.fill();
     }
 
-    const legend_item_height = 24;
-    const legend_color_block_width = 16;
-    const legend_color_block_height = 5;
-    //const legend_symbol_size = 16;
+    const LEGEND_ITEM_HEIGHT = 24;
+    const LEGEND_COLOR_BLOCK_WIDTH = 16;
+    const LEGEND_COLOR_BLOCK_HEIGHT = 5;
 
     let title = "", subtitle = "";
 
@@ -644,6 +643,8 @@ export default defineComponent({
     const HIGHLIGHT_SIZE = 15;
     const HIGHLIGHT_OFFSET = 2;
     let highlighted_record = null;
+
+    // Canvases
     let highlight_canvas = null;
     let plot_canvas = null;
     let plot_context = null;
@@ -2393,7 +2394,7 @@ export default defineComponent({
         update_plot(false);
     }
 
-    function export_name()
+    function make_export_name()
     {
         const f = d3.timeFormat("%Y%m%d-%H%M%S");
         return `${f(new Date())}-${group.value}-${test.value}-${y_variable.value}`;
@@ -2401,12 +2402,12 @@ export default defineComponent({
 
     function export_png()
     {
-        view_canvas.toBlob((blob) => saveAs(blob, export_name()+'.png'), "image/png");
+        view_canvas.toBlob((blob) => saveAs(blob, make_export_name()+'.png'), "image/png");
     }
 
     function export_jpg()
     {
-        view_canvas.toBlob((blob) => saveAs(blob, export_name()+'.png'), "image/jpeg", 0.95);
+        view_canvas.toBlob((blob) => saveAs(blob, make_export_name()+'.png'), "image/jpeg", 0.95);
     }
 
     function string_value(s)
@@ -2754,7 +2755,7 @@ export default defineComponent({
             view_context.font = "13px sans-serif";
             view_context.textAlign = "left";
             view_context.fillStyle = "lightgrey";
-            view_context.fillText(`view canvas: ${view_canvas.width} x ${view_canvas.height} (${VIEW_WIDTH} x ${VIEW_HEIGHT}) dpr = ${window.devicePixelRatio}`,
+            view_context.fillText(`view canvas: rendered ${view_canvas.width} x ${view_canvas.height}, displayed ${VIEW_WIDTH} x ${VIEW_HEIGHT}, devicePixelRatio = ${window.devicePixelRatio}`,
                 10, 10);
             view_context.fillText(`last view draw: ${t1-t0}ms`, 10, 30);
         }
@@ -3037,14 +3038,14 @@ export default defineComponent({
                     let color = color_map[value];
 
                     ctx.fillStyle = "black";
-                    ctx.fillText(value != MISSING ? value : "<missing>", legend_color_block_width+8, y);
+                    ctx.fillText(value != MISSING ? value : "<missing>", LEGEND_COLOR_BLOCK_WIDTH+8, y);
 
                     ctx.beginPath();
                     ctx.fillStyle = color;
-                    ctx.rect(0, y-0.5*legend_color_block_height, legend_color_block_width, legend_color_block_height);
+                    ctx.rect(0, y-0.5*LEGEND_COLOR_BLOCK_HEIGHT, LEGEND_COLOR_BLOCK_WIDTH, LEGEND_COLOR_BLOCK_HEIGHT);
                     ctx.fill();
 
-                    y += legend_item_height;
+                    y += LEGEND_ITEM_HEIGHT;
                 });
 
                 y += 20;
@@ -3071,7 +3072,7 @@ export default defineComponent({
                     const draw_func = symbol_generator_map[value];
 
                     ctx.fillStyle = "black";
-                    ctx.fillText(value != MISSING ? value : "<missing>", legend_color_block_width+8, y);
+                    ctx.fillText(value != MISSING ? value : "<missing>", LEGEND_COLOR_BLOCK_WIDTH+8, y);
 
                     ctx.strokeStyle = "#999";
                     ctx.lineWidth = 2;
@@ -3083,7 +3084,7 @@ export default defineComponent({
                         ctx.stroke();
                     ctx.setTransform(saved_transform);
 
-                    y += legend_item_height;
+                    y += LEGEND_ITEM_HEIGHT;
                 });
             }
 
