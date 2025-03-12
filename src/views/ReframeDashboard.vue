@@ -2834,12 +2834,22 @@ export default defineComponent({
             if (prev_highlighted_record != highlighted_record)
                 view_draw(color_map, line_groups);
         }
-        else if (mouse_over_x_brush(event) || mouse_over_y_brush(event))
-        {
-            view_canvas.style.cursor = 'crosshair';
-        }
         else
-            view_canvas.style.cursor = 'default';
+        {
+            if (highlighted_record)
+            {
+                hide_tooltip();
+                highlighted_record = null;
+                view_draw(color_map, line_groups);
+            }
+
+            if (mouse_over_x_brush(event) || mouse_over_y_brush(event))
+            {
+                view_canvas.style.cursor = 'crosshair';
+            }
+            else
+                view_canvas.style.cursor = 'default';
+        }
     }
 
     function view_canvas_mousedown(event)
@@ -2945,7 +2955,6 @@ export default defineComponent({
         view_canvas.addEventListener('wheel', view_canvas_mousewheel);
 
         view_canvas.addEventListener('mouseleave', hide_tooltip);
-
     })
 
     window.addEventListener("resize", () => {
@@ -2982,6 +2991,7 @@ export default defineComponent({
 
         if (highlighted_record)
         {
+            //console.log('highlighted_record', highlighted_record);
             const cx = x_scale(highlighted_record.timestamp);
             const cy = protected_y_scale(+highlighted_record.pv_value);
             view_context.drawImage(highlight_canvas, cx-HIGHLIGHT_SIZE/2-HIGHLIGHT_OFFSET, cy-HIGHLIGHT_SIZE/2-HIGHLIGHT_OFFSET);
