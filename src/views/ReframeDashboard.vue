@@ -689,7 +689,7 @@ export default defineComponent({
     {
         store.dispatch(`reframe/get_tests`, {'study':study.value, 'group':group.value})
         test.value = '';
-        view_draw(new Map(), []);
+        view_draw();
     }
 
     function start_date_cleared()
@@ -1409,7 +1409,7 @@ export default defineComponent({
         brush_y_selection = [BRUSH_Y_TOP+brush_y_selection_normalized[0]*GRAPH_HEIGHT, BRUSH_Y_TOP+brush_y_selection_normalized[1]*GRAPH_HEIGHT];
 
         update_marker_quadtree();
-        view_draw(color_map, line_groups);
+        view_draw();
     }
 
     function reset_x_zoom()
@@ -1577,7 +1577,7 @@ export default defineComponent({
         update_x_ticks(t0, t1);
         update_marker_quadtree();
 
-        view_draw(color_map, line_groups);
+        view_draw();
     }
 
     function update_y_value_range(y0, y1)
@@ -1590,7 +1590,7 @@ export default defineComponent({
 
         update_marker_quadtree();
 
-        view_draw(color_map, line_groups);
+        view_draw();
     }
 
     // XXX need to split into several parts, need more granularity in calling this function
@@ -1860,7 +1860,6 @@ export default defineComponent({
                 });
             });
 
-            // XXX rename in line_segments
             line_groups = [];
 
             //@ts-ignore
@@ -1962,7 +1961,7 @@ export default defineComponent({
             //console.log(line_groups.length, 'line segments', line_groups);
 
             update_marker_quadtree();
-            view_draw(color_map, line_groups);
+            view_draw();
         }
         else
         {
@@ -2282,11 +2281,6 @@ export default defineComponent({
             update_marker_quadtree();
         }
 
-        if (x_variable.value == "timestamp" || !y_boxplot.value)
-        {
-            // Hide any stats box plot
-        }
-
         // Legend
         console.log('color_categories', color_categories);
 
@@ -2568,7 +2562,7 @@ export default defineComponent({
             // XXX this needs to be changed to when to redraw
             // Replot to show/hide highlight
             if (prev_highlighted_record != highlighted_record)
-                view_draw(color_map, line_groups);
+                view_draw();
         }
         else
         {
@@ -2576,7 +2570,7 @@ export default defineComponent({
             {
                 hide_tooltip();
                 highlighted_record = null;
-                view_draw(color_map, line_groups);
+                view_draw();
             }
 
             if (mouse_over_x_brush(event) || mouse_over_y_brush(event))
@@ -2680,7 +2674,7 @@ export default defineComponent({
         // Force an initial resizing
         resize_plot();
 
-        view_draw(color_map, line_groups);
+        view_draw();
 
         view_canvas.addEventListener('mousemove', view_canvas_mousemove);
         view_canvas.addEventListener('mousedown', view_canvas_mousedown);
@@ -2702,7 +2696,7 @@ export default defineComponent({
         }
     });
 
-    function view_draw(color_map, line_groups)
+    function view_draw()
     {
         const t0 = new Date().getTime();
 
@@ -3285,22 +3279,6 @@ input[type="checkbox"]
 /* Disabled scoped style, due to issues with D3 elements not picking up the CSS style */
 
 <style>
-
-/* Brush */
-
-rect.selection {
-    stroke: black;
-    fill: #ddd;
-    fill-opacity: 1.0;
-}
-
-.brush text {
-    font: 13px sans-serif;
-    -webkit-user-select: none; /* Safari */
-    -moz-user-select: none; /* Firefox */
-    -ms-user-select: none; /* IE10+/Edge */
-    user-select: none; /* Standard */
-}
 
 /* Tooltip */
 
