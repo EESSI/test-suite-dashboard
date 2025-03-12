@@ -609,16 +609,13 @@ export default defineComponent({
     let y_type : any = d3.scaleLinear;
     let x_scale = x_type([0,1], x_range_time);
     let y_scale = y_type([0,1], y_range);
+
     let brush_x_scale = x_type([0,1], x_range_time);
     let brush_y_scale = y_type([0,1], y_range);
     let brush_x = null, brush_y = null;
-    // Domain
+    // Domain subset (i.e. pixels)
     let brush_x_selection = [0, 1];
     let brush_y_selection = [0, 1];
-
-    let g_brush_x = null, g_brush_y = null;
-    let g_brush_x_background_rect = null;
-    let g_brush_y_background_rect = null;
 
     let view_container = null;
     let view_canvas = null;
@@ -637,22 +634,14 @@ export default defineComponent({
     let last_mouse_offset = [0, 0];
     let marker_quadtree = d3.quadtree();
 
-    let brush_x_left_label = null, brush_x_right_label = null;
-    let brush_y_low_label = null, brush_y_high_label = null;
     const brush_time_format = d3.timeFormat('%d/%m/%y %H:%M');
     const brush_y_format = new Intl.NumberFormat('en-US');      // 1,000,000.123
 
     const BRUSH_BAR_THICKNESS = 20;
-
-    const x_brush_plot_height = 60;
-    const x_brush_margin_top = 10;
-    const X_BRUSH_BAR_HEIGHT = 25;
-    const x_brush_handle_width = 10;
-
-    const y_brush_plot_width = 80;
-    const y_brush_margin_left = 30;
-    const y_brush_bar_width = 25;
-    const y_brush_handle_height = 10;
+    let BRUSH_X_LEFT = PLOT_MARGIN_LEFT;
+    let BRUSH_X_TOP = PLOT_HEIGHT-20-BRUSH_BAR_THICKNESS;
+    let BRUSH_Y_LEFT = 20;
+    let BRUSH_Y_TOP = PLOT_MARGIN_TOP;
 
     let color_categories = [];
     let shape_categories = [];
@@ -1551,267 +1540,6 @@ export default defineComponent({
             .attr("class", "y_label")
             .attr("text-anchor", "middle")
            ;
-
-        setup_x_brush();
-        setup_y_brush();
-    }
-
-    // https://observablehq.com/@d3/click-to-recenter-brush?collection=@d3/d3-brush
-    // https://observablehq.com/@sarah37/snapping-range-slider-with-d3-brush
-    function setup_x_brush()
-    {
-        console.log('setup_x_brush()')
-        // XXX assumes x value is time, should hide brush if x is different value
-
-        const svg = d3.select("#x-zoom-svg")
-              //.attr("style", "width: 100%; height: 100%")
-              //.attr("style", "background-color: red")
-              .style("-webkit-tap-highlight-color", "transparent")
-              ;
-
-        // Background outlining full brush area, drawn *after* the brush selection,
-        // to make sure stroke outline is visible
-        g_brush_x_background_rect = svg.append("rect")
-            // @ts-ignore
-            .attr("id", "brush_x_background")
-            .attr("stroke", "#eee")
-            .attr("fill", "#eee")
-            .attr("shape-rendering", "crispEdges")
-            ;
-
-        brush_x = d3.brushX()
-            .extent([[PLOT_MARGIN_LEFT, x_brush_margin_top], [PLOT_WIDTH - PLOT_MARGIN_RIGHT, x_brush_margin_top+X_BRUSH_BAR_HEIGHT]])
-            .on("brush", function(event) {
-
-                if (x_variable.value != "timestamp")
-                {
-                    // Beeswarm mode, no brushing possible
-                    return;
-                }
-
-                console.log('X brush brush()', 'type', event.type, 'selection', event.selection, 'sourceEvent', event.sourceEvent, 'mode', event.mode);
-                const selection = event.selection;
-
-                console.log('X brush scale: domain', brush_x_scale.domain(), 'range', brush_x_scale.range());
-                const [t0, t1] = selection.map(brush_x_scale.invert);
-                console.log('X selection', selection, t0, t1);
-                
-                if (event.sourceEvent)
-                    update_plot_time_range(t0, t1);
-
-                // Update and move labels
-                brush_x_left_label.attr('x', selection[0]-5)
-                    .text(brush_time_format(t0));
-                brush_x_right_label.attr('x', selection[1]-5)
-                    .text(brush_time_format(t1));
-
-                // Move brush handles
-                handle.attr("display", null).attr("transform", function(d, i) { return `translate(${selection[i]},0)`; });
-
-                // Update view
-                // @ts-ignore
-                console.log('main_svg.node()', main_svg.node());
-                // main_svg.node() is typed as SVGSVGElement, as and such has no value attribute
-                // @ts-ignore
-                main_svg.node().value = selection.map(d => brush_x_scale.invert(d));
-                // @ts-ignore
-                main_svg.node().dispatchEvent(new CustomEvent("input"));
-            });
-
-        g_brush_x = svg.append("g")
-            // @ts-ignore
-            .attr("class", "brush")
-            .call(brush_x)
-            ;
-
-        // labels
-        brush_x_left_label = g_brush_x.append('text')
-            .attr('id', 'left_label')
-            .attr("fill", "black")
-            .attr("text-anchor", "middle")
-            .attr('x', 0)
-            .attr('y', x_brush_margin_top+X_BRUSH_BAR_HEIGHT + 13)
-            ;
-
-        brush_x_right_label = g_brush_x.append('text')
-            .attr('id', 'right_label')
-            .attr("fill", "black")
-            .attr("text-anchor", "middle")
-            .attr('x', 0)
-            .attr('y', x_brush_margin_top+X_BRUSH_BAR_HEIGHT + 25)
-            ;
-
-        // Add brush handles    
-        let brushResizePath = function(d) {
-            var f = +(d.type == "e") ? 1 : -1;
-            // move to: M x y
-            // line to: L x y
-            // horizontal line: H y, h dy
-            // close path: Z
-            return `
-                M${0},${x_brush_margin_top+0.5}
-                L${-f*(x_brush_handle_width+0.5)},${x_brush_margin_top+4}
-                L${-f*(x_brush_handle_width+0.5)},${x_brush_margin_top+X_BRUSH_BAR_HEIGHT-4}
-                L${0},${x_brush_margin_top+X_BRUSH_BAR_HEIGHT-0.5}
-                Z
-                M${-f*3},${x_brush_margin_top+8}
-                v${X_BRUSH_BAR_HEIGHT-16}
-                M${-f*5},${x_brush_margin_top+8}
-                v${X_BRUSH_BAR_HEIGHT-16}
-                M${-f*7},${x_brush_margin_top+8}
-                v${X_BRUSH_BAR_HEIGHT-16}
-                `;
-        }
-
-        let handle = g_brush_x.selectAll(".handle--custom")
-            .data([{type: "w"}, {type: "e"}])
-            .join("path")
-                .attr("class", "handle--custom")
-                .attr("stroke", "black")
-                .attr("fill", "lightgrey")
-                .attr("cursor", "ew-resize")
-                .attr("shape-rendering", "crispEdges")
-                .attr("d", brushResizePath);        
-        
-        g_brush_x.selectAll(".overlay")
-            .each(function(d) {
-                // @ts-ignore
-                d.type = "selection"; 
-            })
-            .on("mousedown touchstart", function (event) {
-                // Clicking outside current selection will select the full range                
-                g_brush_x.call(brush_x.move, [PLOT_MARGIN_LEFT, PLOT_WIDTH-PLOT_MARGIN_RIGHT]);
-                // @ts-ignore
-                //d3.select(this.parentNode).call(brush.move, [PLOT_MARGIN_LEFT, PLOT_WIDTH-PLOT_MARGIN_RIGHT]);
-                reset_x_zoom();
-                view_draw(color_map, line_groups);
-            })        
-            ;
-
-        // Select the entire range initially        
-        g_brush_x.call(brush_x.move, [PLOT_MARGIN_LEFT, PLOT_WIDTH-PLOT_MARGIN_RIGHT]);
-    }
-
-    function setup_y_brush()
-    {
-        const svg = d3.select("#y-zoom-svg")
-              //.attr("style", "width: 100%; height: 100%")
-              //.attr("style", "background-color: red")
-              .style("-webkit-tap-highlight-color", "transparent")
-              ;
-
-        // Background outlining full brush area
-        g_brush_y_background_rect = svg.append("rect")
-            // @ts-ignore
-            .attr("id", "brush_y_background")
-            .attr("stroke", "#eee")
-            .attr("fill", "#eee")
-            .attr("shape-rendering", "crispEdges")        
-            ;
-
-        brush_y = d3.brushY()
-            .extent([[y_brush_margin_left, PLOT_MARGIN_TOP], [y_brush_margin_left+y_brush_bar_width, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]])
-            .on("brush", function(event) {
-                console.log('Y brush brush');
-
-                const selection = event.selection;
-
-                console.log('Y brush scale: domain', brush_y_scale.domain(), 'range', brush_y_scale.range());
-                console.log(brush_y_scale.domain(), brush_y_scale.range());
-
-                const [y1, y0] = selection.map(brush_y_scale.invert);            
-                console.log('Y selection', selection, y0, y1);
-
-                if (event.sourceEvent)
-                    update_y_value_range(y0, y1);
-
-                // Update and move labels
-                brush_y_high_label.attr('y', selection[0]-16)
-                    .text(brush_y_format.format(y1));
-                brush_y_low_label.attr('y', selection[1]+16)
-                    .text(brush_y_format.format(y0));
-
-                // Move brush handles
-                handle.attr("display", null).attr("transform", function(d, i) { return `translate(0,${selection[i]})`; });            
-
-                // Update view
-                // @ts-ignore
-                main_svg.node().value = selection.map(d => brush_y_scale.invert(d));
-                // @ts-ignore
-                main_svg.node().dispatchEvent(new CustomEvent("input"));
-            });
-
-        g_brush_y = svg.append("g")
-            // @ts-ignore
-            .attr("class", "brush")
-            .call(brush_y)
-            ;
-
-        // labels
-        brush_y_high_label = g_brush_y.append('text')
-            .attr('id', 'high_label')
-            .attr("fill", "black")
-            .attr("text-anchor", "middle")
-            .attr("dominant-baseline", "hanging")
-            .attr('x', y_brush_plot_width/2)
-            .attr('y', PLOT_HEIGHT-PLOT_MARGIN_TOP-2*y_brush_handle_height)            
-            ;
-
-        brush_y_low_label = g_brush_y.append('text')
-            .attr('id', 'low_label')
-            .attr("fill", "black")
-            .attr("text-anchor", "middle")
-            .attr('x', y_brush_plot_width/2)
-            .attr('y', PLOT_MARGIN_BOTTOM-2*y_brush_handle_height)
-            ;
-
-        // Add brush handles    
-        let brushResizePath = function(d) {
-            var f = +(d.type == "n") ? 1 : -1;
-            // move to: M x y
-            // horizontal line: H y, h dy
-            // close path: Z
-            return `
-                M${y_brush_margin_left+0.5},${0}
-                L${y_brush_margin_left+4},${f*(y_brush_handle_height+0.5)}
-                L${y_brush_margin_left+y_brush_bar_width-4},${f*(y_brush_handle_height+0.5)}
-                L${y_brush_margin_left+y_brush_bar_width-0.5},${0}
-                Z
-                M${y_brush_margin_left+8},${f*3}
-                h${y_brush_bar_width-16}
-                M${y_brush_margin_left+8},${f*5}
-                h${y_brush_bar_width-16}
-                M${y_brush_margin_left+8},${f*7}
-                h${y_brush_bar_width-16}
-                `;
-        }
-
-        let handle = g_brush_y.selectAll(".handle--custom")
-            .data([{type: "n"}, {type: "s"}])
-            .join("path")
-                .attr("class", "handle--custom")
-                .attr("stroke", "black")
-                .attr("fill", "lightgrey")
-                .attr("cursor", "ns-resize")
-                .attr("shape-rendering", "crispEdges")
-                .attr("d", brushResizePath);        
-        
-        g_brush_y.selectAll(".overlay")
-            .each(function(d) { 
-                // @ts-ignore
-                d.type = "selection"; 
-            })
-            .on("mousedown touchstart", function (event) {
-                // Clicking outside current selection will select the full range
-                // @ts-ignore
-                d3.select(this.parentNode).call(brush_y.move, [PLOT_MARGIN_TOP, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]);
-                reset_y_zoom();
-                view_draw(color_map, line_groups);
-            })
-            ;
-
-        // Select the entire range initially        
-        g_brush_y.call(brush_y.move, [PLOT_MARGIN_TOP, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM]);
     }
 
     function resize_plot()
@@ -1870,9 +1598,14 @@ export default defineComponent({
         // XXX do we really need to store a separate brush scale?
         brush_y_scale.range(y_range);    
 
+        BRUSH_X_LEFT = PLOT_MARGIN_LEFT;
+        BRUSH_X_TOP = PLOT_HEIGHT-20-BRUSH_BAR_THICKNESS;
+        BRUSH_Y_LEFT = 20;
+        BRUSH_Y_TOP = PLOT_MARGIN_TOP;
+
         // Brush selection
-        brush_x_selection = [PLOT_MARGIN_LEFT+brush_x_selection_normalized[0]*GRAPH_WIDTH, PLOT_MARGIN_LEFT+brush_x_selection_normalized[1]*GRAPH_WIDTH];
-        brush_y_selection = [PLOT_MARGIN_TOP+brush_y_selection_normalized[0]*GRAPH_HEIGHT, PLOT_MARGIN_TOP+brush_y_selection_normalized[1]*GRAPH_HEIGHT];
+        brush_x_selection = [BRUSH_X_LEFT+brush_x_selection_normalized[0]*GRAPH_WIDTH, BRUSH_X_LEFT+brush_x_selection_normalized[1]*GRAPH_WIDTH];
+        brush_y_selection = [BRUSH_Y_TOP+brush_y_selection_normalized[0]*GRAPH_HEIGHT, BRUSH_Y_TOP+brush_y_selection_normalized[1]*GRAPH_HEIGHT];
 
         update_marker_quadtree();
         view_draw(color_map, line_groups);
@@ -1910,7 +1643,7 @@ export default defineComponent({
             console.log('x (category): domain ', x_domain, 'range ', x_range_category);
         }
 
-        brush_x_selection = [PLOT_MARGIN_LEFT, PLOT_WIDTH-PLOT_MARGIN_RIGHT];
+        brush_x_selection = [BRUSH_X_LEFT, BRUSH_X_LEFT+GRAPH_WIDTH];
     }
 
     function reset_y_zoom()
@@ -1940,7 +1673,7 @@ export default defineComponent({
 
         console.log('y: domain ', y_domain, 'range ', y_range, 'zero?', y_zero.value, 'nice?', y_nice.value);
 
-        brush_y_selection = [PLOT_MARGIN_TOP, PLOT_HEIGHT-PLOT_MARGIN_BOTTOM];
+        brush_y_selection = [BRUSH_Y_TOP, BRUSH_Y_TOP+GRAPH_HEIGHT];
     }    
 
     // Datetime range in UTC
@@ -2155,13 +1888,9 @@ export default defineComponent({
             // while the brush should always use the full domain/range
             brush_x_scale = x_type(x_domain, x_range_time);//.nice();            
 
-            // @ts-ignore
-            brush_x_left_label.text(brush_time_format(x_domain[0]));
-            // @ts-ignore
-            brush_x_right_label.text(brush_time_format(x_domain[1]));
-
-            g_brush_x.style('visibility', 'visible');
-            g_brush_x_background_rect.style('visibility', 'visible');
+            // XXX
+            //brush_x_left_label.text(brush_time_format(x_domain[0]));
+            //brush_x_right_label.text(brush_time_format(x_domain[1]));
         }
         else
         {
@@ -2181,19 +1910,9 @@ export default defineComponent({
             x_type = d3.scaleOrdinal;
             x_scale = x_type(x_domain, x_range_category);
 
-            g_brush_x.style('visibility', 'hidden');
-            g_brush_x_background_rect.style('visibility', 'hidden');
-
             if (y_boxplot.value)
             {
                 // Don't allow Y zooming in boxplot mode
-                g_brush_y.style('visibility', 'hidden');
-                g_brush_y_background_rect.style('visibility', 'hidden');
-            }
-            else
-            {
-                g_brush_y.style('visibility', 'visible');
-                g_brush_y_background_rect.style('visibility', 'visible');
             }
         }
 
@@ -2219,8 +1938,9 @@ export default defineComponent({
             brush_y_scale.nice();
         }
 
-        brush_y_low_label.text(brush_y_format.format(brush_y_scale.domain()[0]));
-        brush_y_high_label.text(brush_y_format.format(brush_y_scale.domain()[1]));
+        // XXX brush Y labels
+        // brush_y_low_label.text(brush_y_format.format(brush_y_scale.domain()[0]));
+        // brush_y_high_label.text(brush_y_format.format(brush_y_scale.domain()[1]));
 
         // Axes
 
@@ -3070,15 +2790,34 @@ export default defineComponent({
             window.open(d.git_link, "_blank");
     }
 
+    function mouse_over_graph(event)
+    {
+        let graph_x = event.offsetX - PLOT_MARGIN_LEFT;
+        let graph_y = event.offsetY - PLOT_MARGIN_TOP;
+        return graph_x >= 0 && graph_x <= GRAPH_WIDTH && graph_y >= 0 && graph_y <= GRAPH_HEIGHT;
+    }
+
+    function mouse_over_x_brush(event)
+    {
+        let brush_x = event.offsetX - BRUSH_X_LEFT;
+        let brush_y = event.offsetY - BRUSH_X_TOP;
+        return brush_x >= 0 && brush_x <= GRAPH_WIDTH && brush_y >= 0 && brush_y <= BRUSH_BAR_THICKNESS;
+    }
+
+    function mouse_over_y_brush(event)
+    {
+        let brush_x = event.offsetX - BRUSH_Y_LEFT;
+        let brush_y = event.offsetY - BRUSH_Y_TOP;
+        return brush_x >= 0 && brush_x <= BRUSH_BAR_THICKNESS && brush_y >= 0 && brush_y <= GRAPH_HEIGHT;
+    }
+
     function view_canvas_mousemove(event)
     {
         console.log(`view_canvas_mousemove() offset ${event.offsetX} ${event.offsetY}`);
         last_mouse_offset = [event.offsetX, event.offsetY];
 
         // Check for highlighted marker
-        let graph_x = event.offsetX - PLOT_MARGIN_LEFT;
-        let graph_y = event.offsetY - PLOT_MARGIN_TOP;
-        if (graph_x >= 0 && graph_x <= GRAPH_WIDTH && graph_y >= 0 && graph_y <= GRAPH_HEIGHT)
+        if (mouse_over_graph(event))
         {
             const prev_highlighted_record = highlighted_record;
             highlighted_record = marker_quadtree.find(event.offsetX, event.offsetY, 6);
@@ -3093,6 +2832,26 @@ export default defineComponent({
             // Replot to show/hide highlight
             if (prev_highlighted_record != highlighted_record)
                 view_draw(color_map, line_groups);
+        }
+        else if (mouse_over_x_brush(event) || mouse_over_y_brush(event))
+        {
+            view_canvas.style.cursor = 'crosshair';
+        }
+        else
+            view_canvas.style.cursor = 'default';
+    }
+
+    function view_canvas_mousedown(event)
+    {
+        if (mouse_over_x_brush(event))
+        {
+            reset_x_zoom();
+            update_plot(false);
+        }
+        else if (mouse_over_y_brush(event))
+        {
+            reset_y_zoom();
+            update_plot(false);
         }
     }
 
@@ -3179,10 +2938,13 @@ export default defineComponent({
         view_draw(color_map, line_groups);
 
         view_canvas.addEventListener('mousemove', view_canvas_mousemove);
+        view_canvas.addEventListener('mousedown', view_canvas_mousedown);
         // See https://developer.mozilla.org/en-US/docs/Web/API/Element/wheel_event for
         // why wheel and not mousewheel (the latter is deprecated)
         view_canvas.addEventListener('wheel', view_canvas_mousewheel);
+
         view_canvas.addEventListener('mouseleave', hide_tooltip);
+
     })
 
     window.addEventListener("resize", () => {
@@ -3484,18 +3246,18 @@ export default defineComponent({
             ctx.fillStyle = "grey";
             ctx.lineWidth = 1;
 
-            // X and Y selection
+            // X and Y selection boxes
             ctx.strokeStyle = "grey";
             ctx.beginPath();
-            ctx.rect(brush_x_selection[0], PLOT_HEIGHT-20-BRUSH_BAR_THICKNESS, brush_x_selection[1]-brush_x_selection[0], BRUSH_BAR_THICKNESS);
-            ctx.rect(20, brush_y_selection[0], BRUSH_BAR_THICKNESS, brush_y_selection[1]-brush_y_selection[0]);
+            ctx.rect(brush_x_selection[0], BRUSH_X_TOP, brush_x_selection[1]-brush_x_selection[0], BRUSH_BAR_THICKNESS);
+            ctx.rect(BRUSH_Y_LEFT, brush_y_selection[0], BRUSH_BAR_THICKNESS, brush_y_selection[1]-brush_y_selection[0]);
             ctx.fill();
 
-            // X and Y outline
+            // X and Y brush outlines
             ctx.strokeStyle = "black";
             ctx.beginPath();
-            ctx.rect(PLOT_MARGIN_LEFT, PLOT_HEIGHT-20-BRUSH_BAR_THICKNESS, GRAPH_WIDTH, BRUSH_BAR_THICKNESS);
-            ctx.rect(20, PLOT_MARGIN_TOP, BRUSH_BAR_THICKNESS, GRAPH_HEIGHT);
+            ctx.rect(BRUSH_X_LEFT, BRUSH_X_TOP, GRAPH_WIDTH, BRUSH_BAR_THICKNESS);
+            ctx.rect(BRUSH_Y_LEFT, BRUSH_Y_TOP, BRUSH_BAR_THICKNESS, GRAPH_HEIGHT);
             ctx.stroke();
         ctx.restore();
 
