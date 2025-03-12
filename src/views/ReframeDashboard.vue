@@ -441,21 +441,6 @@ export default defineComponent({
     const instructions = ref("");
     const missing = ref(MISSING);
 
-    // Plot is the full area of the SVG, including axes, ticks and labels, title and subtitle, legends.
-    // Graph is the actual graphical elements, i.e. lines or dots.
-
-    // Initial size
-    let VIEW_WIDTH = 1280;
-    let VIEW_HEIGHT = 600;
-
-    const VIEW_MARGIN_TOP = 50;
-    const VIEW_MARGIN_BOTTOM = 100;
-    const VIEW_MARGIN_LEFT = 160;
-    const VIEW_MARGIN_RIGHT = 220;
-
-    let GRAPH_WIDTH = VIEW_WIDTH - VIEW_MARGIN_LEFT - VIEW_MARGIN_RIGHT;
-    let GRAPH_HEIGHT = VIEW_HEIGHT - VIEW_MARGIN_BOTTOM - VIEW_MARGIN_TOP;
-
     // Well-defined (and fixed) colors per system node type and environment, for consistency and easy interpretation
     // XXX remove snellius:thin when DB is updated to use snellius:rome only
     const SYSTEM_TYPE_ORDER = [
@@ -481,6 +466,33 @@ export default defineComponent({
     const SOFTWARE_STACK_COLORS = ['#e41a1c', '#377eb8', '#00cba1', '#984ea3', '#05a400']
 
     const MISSING_COLOR = '#ff00ff';
+
+    // XXX perhaps make API serve types in the results. As the DB records do not store
+    // types we can only derive those from parameter names.
+    const INT_PARAMETERS = [
+        'array_size', 'arraysize',
+        'gpn',
+        'messagesize',
+        'N', 'n_cores', 'n_gpus', 'n_processes', 'num_subdomains', 'nnodes',
+        'omp_threads',
+        'ppn',
+        'size', 'streams'
+    ];
+
+    // View is the full area of the visible canvas, including axes, ticks and labels, title and subtitle, legends.
+    // Graph is the actual graphical elements, i.e. lines, markers, grid.
+
+    // Margins
+    const VIEW_MARGIN_TOP = 50;
+    const VIEW_MARGIN_BOTTOM = 100;
+    const VIEW_MARGIN_LEFT = 160;
+    const VIEW_MARGIN_RIGHT = 220;
+
+    // Initial size
+    let VIEW_WIDTH = 1280;
+    let VIEW_HEIGHT = 600;
+    let GRAPH_WIDTH = VIEW_WIDTH - VIEW_MARGIN_LEFT - VIEW_MARGIN_RIGHT;
+    let GRAPH_HEIGHT = VIEW_HEIGHT - VIEW_MARGIN_BOTTOM - VIEW_MARGIN_TOP;
 
     // Symbol markers for data points
 
@@ -564,18 +576,6 @@ export default defineComponent({
     //const legend_symbol_size = 16;
 
     let color_legend_entries = [];
-
-    // XXX perhaps make API serve types in the results. As the DB records do not store
-    // types we can only derive those from parameter names.
-    const INT_PARAMETERS = [
-        'array_size', 'arraysize',
-        'gpn',
-        'messagesize', 
-        'N', 'n_cores', 'n_gpus', 'n_processes', 'num_subdomains', 'nnodes',
-        'omp_threads',
-        'ppn',
-        'size', 'streams'
-    ];
 
     let title = "", subtitle = "";
 
