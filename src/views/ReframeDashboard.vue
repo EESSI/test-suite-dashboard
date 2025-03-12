@@ -445,16 +445,16 @@ export default defineComponent({
     // Graph is the actual graphical elements, i.e. lines or dots.
 
     // Initial size
-    let PLOT_WIDTH = 1280;
-    let PLOT_HEIGHT = 600;
+    let VIEW_WIDTH = 1280;
+    let VIEW_HEIGHT = 600;
 
-    const PLOT_MARGIN_TOP = 50;
-    const PLOT_MARGIN_BOTTOM = 100;
-    const PLOT_MARGIN_LEFT = 160;
-    const PLOT_MARGIN_RIGHT = 220;
+    const VIEW_MARGIN_TOP = 50;
+    const VIEW_MARGIN_BOTTOM = 100;
+    const VIEW_MARGIN_LEFT = 160;
+    const VIEW_MARGIN_RIGHT = 220;
 
-    let GRAPH_WIDTH = PLOT_WIDTH - PLOT_MARGIN_LEFT - PLOT_MARGIN_RIGHT;
-    let GRAPH_HEIGHT = PLOT_HEIGHT - PLOT_MARGIN_BOTTOM - PLOT_MARGIN_TOP;
+    let GRAPH_WIDTH = VIEW_WIDTH - VIEW_MARGIN_LEFT - VIEW_MARGIN_RIGHT;
+    let GRAPH_HEIGHT = VIEW_HEIGHT - VIEW_MARGIN_BOTTOM - VIEW_MARGIN_TOP;
 
     // Well-defined (and fixed) colors per system node type and environment, for consistency and easy interpretation
     // XXX remove snellius:thin when DB is updated to use snellius:rome only
@@ -596,9 +596,9 @@ export default defineComponent({
     let y_domain = [...full_y_domain];
 
     // For plotting
-    let x_range_time = [PLOT_MARGIN_LEFT, PLOT_WIDTH - PLOT_MARGIN_RIGHT];  // [left, right]
+    let x_range_time = [VIEW_MARGIN_LEFT, VIEW_WIDTH - VIEW_MARGIN_RIGHT];  // [left, right]
     let x_range_category;                                                   // Depends on number of categories
-    let y_range = [PLOT_HEIGHT - PLOT_MARGIN_BOTTOM, PLOT_MARGIN_TOP];      // [bottom, top]
+    let y_range = [VIEW_HEIGHT - VIEW_MARGIN_BOTTOM, VIEW_MARGIN_TOP];      // [bottom, top]
 
     // Helper functions to access the correct attribute during plotting
     let x_func = null;
@@ -639,10 +639,10 @@ export default defineComponent({
     const brush_y_format = new Intl.NumberFormat('en-US');      // 1,000,000.123
 
     const BRUSH_BAR_THICKNESS = 20;
-    let BRUSH_X_LEFT = PLOT_MARGIN_LEFT;
-    let BRUSH_X_TOP = PLOT_HEIGHT-20-BRUSH_BAR_THICKNESS;
+    let BRUSH_X_LEFT = VIEW_MARGIN_LEFT;
+    let BRUSH_X_TOP = VIEW_HEIGHT-20-BRUSH_BAR_THICKNESS;
     let BRUSH_Y_LEFT = 20;
-    let BRUSH_Y_TOP = PLOT_MARGIN_TOP;
+    let BRUSH_Y_TOP = VIEW_MARGIN_TOP;
 
     let color_categories = [];
     let shape_categories = [];
@@ -1343,8 +1343,8 @@ export default defineComponent({
 
         // Main svg holding the plot
         main_svg
-            .attr("width", PLOT_WIDTH)
-            .attr("height", PLOT_HEIGHT)
+            .attr("width", VIEW_WIDTH)
+            .attr("height", VIEW_HEIGHT)
             .attr("style", "width: 100%; height: 100%")
             .style("background-color", "white")
             .style("-webkit-tap-highlight-color", "transparent")
@@ -1558,26 +1558,26 @@ export default defineComponent({
         const brush_x_selection_normalized = [(brush_x_selection[0]-BRUSH_X_LEFT)/GRAPH_WIDTH, (brush_x_selection[1]-BRUSH_X_LEFT)/GRAPH_WIDTH];
         const brush_y_selection_normalized = [(brush_y_selection[0]-BRUSH_Y_TOP)/GRAPH_HEIGHT, (brush_y_selection[1]-BRUSH_Y_TOP)/GRAPH_HEIGHT];
 
-        PLOT_WIDTH = pc_rect.width - 10;
-        PLOT_HEIGHT = (pc_rect.height <= 800 ? pc_rect.height : 800) - 10;
+        VIEW_WIDTH = pc_rect.width - 10;
+        VIEW_HEIGHT = (pc_rect.height <= 800 ? pc_rect.height : 800) - 10;
 
-        GRAPH_WIDTH = PLOT_WIDTH - PLOT_MARGIN_LEFT - PLOT_MARGIN_RIGHT;
-        GRAPH_HEIGHT = PLOT_HEIGHT - PLOT_MARGIN_BOTTOM - PLOT_MARGIN_TOP;
+        GRAPH_WIDTH = VIEW_WIDTH - VIEW_MARGIN_LEFT - VIEW_MARGIN_RIGHT;
+        GRAPH_HEIGHT = VIEW_HEIGHT - VIEW_MARGIN_BOTTOM - VIEW_MARGIN_TOP;
 
         // Based on https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Optimizing_canvas#scaling_for_high_resolution_displays
         // Rendered size
-        view_canvas.width = PLOT_WIDTH * dpr;
-        view_canvas.height = PLOT_HEIGHT * dpr;
+        view_canvas.width = VIEW_WIDTH * dpr;
+        view_canvas.height = VIEW_HEIGHT * dpr;
         // On-screen (visible) size
-        view_canvas.style.width = `${PLOT_WIDTH}px`
-        view_canvas.style.height = `${PLOT_HEIGHT}px`
+        view_canvas.style.width = `${VIEW_WIDTH}px`
+        view_canvas.style.height = `${VIEW_HEIGHT}px`
 
         // Off-screen plot canvas
-        plot_canvas.width = PLOT_WIDTH * dpr;
-        plot_canvas.height = PLOT_HEIGHT * dpr;
+        plot_canvas.width = VIEW_WIDTH * dpr;
+        plot_canvas.height = VIEW_HEIGHT * dpr;
 
-        x_range_time = [PLOT_MARGIN_LEFT, PLOT_WIDTH - PLOT_MARGIN_RIGHT];    // [left, right]
-        y_range = [PLOT_HEIGHT - PLOT_MARGIN_BOTTOM, PLOT_MARGIN_TOP];        // [bottom, top]
+        x_range_time = [VIEW_MARGIN_LEFT, VIEW_WIDTH - VIEW_MARGIN_RIGHT];    // [left, right]
+        y_range = [VIEW_HEIGHT - VIEW_MARGIN_BOTTOM, VIEW_MARGIN_TOP];        // [bottom, top]
 
         if (x_variable.value == "timestamp")
         {
@@ -1591,7 +1591,7 @@ export default defineComponent({
             const sep = GRAPH_WIDTH / overall_x_categories.length;
             x_range_category = [];
             for (let i = 0; i < overall_x_categories.length; i++)
-                x_range_category.push(PLOT_MARGIN_LEFT+(0.5+i)*sep);
+                x_range_category.push(VIEW_MARGIN_LEFT+(0.5+i)*sep);
             x_scale.range(x_range_category);
         }
 
@@ -1599,10 +1599,10 @@ export default defineComponent({
         // XXX do we really need to store a separate brush scale?
         brush_y_scale.range(y_range);    
 
-        BRUSH_X_LEFT = PLOT_MARGIN_LEFT;
-        BRUSH_X_TOP = PLOT_HEIGHT-20-BRUSH_BAR_THICKNESS;
+        BRUSH_X_LEFT = VIEW_MARGIN_LEFT;
+        BRUSH_X_TOP = VIEW_HEIGHT-20-BRUSH_BAR_THICKNESS;
         BRUSH_Y_LEFT = 20;
-        BRUSH_Y_TOP = PLOT_MARGIN_TOP;
+        BRUSH_Y_TOP = VIEW_MARGIN_TOP;
 
         // Brush selection
         brush_x_selection = [BRUSH_X_LEFT+brush_x_selection_normalized[0]*GRAPH_WIDTH, BRUSH_X_LEFT+brush_x_selection_normalized[1]*GRAPH_WIDTH];
@@ -1636,7 +1636,7 @@ export default defineComponent({
             const sep = GRAPH_WIDTH / overall_x_categories.length;
             x_range_category = [];
             for (let i = 0; i < overall_x_categories.length; i++)
-                x_range_category.push(PLOT_MARGIN_LEFT+(0.5+i)*sep);
+                x_range_category.push(VIEW_MARGIN_LEFT+(0.5+i)*sep);
 
             x_type = d3.scaleOrdinal;
             x_scale = x_type(x_domain, x_range_category);
@@ -1904,7 +1904,7 @@ export default defineComponent({
             const sep = GRAPH_WIDTH / overall_x_categories.length;
             x_range_category = [];
             for (let i = 0; i < overall_x_categories.length; i++)
-                x_range_category.push(PLOT_MARGIN_LEFT+(0.5+i)*sep);
+                x_range_category.push(VIEW_MARGIN_LEFT+(0.5+i)*sep);
 
             console.log('x (category): domain ', x_domain, 'range ', x_range_category);
 
@@ -2793,8 +2793,8 @@ export default defineComponent({
 
     function mouse_over_graph(event)
     {
-        let graph_x = event.offsetX - PLOT_MARGIN_LEFT;
-        let graph_y = event.offsetY - PLOT_MARGIN_TOP;
+        let graph_x = event.offsetX - VIEW_MARGIN_LEFT;
+        let graph_y = event.offsetY - VIEW_MARGIN_TOP;
         return graph_x >= 0 && graph_x <= GRAPH_WIDTH && graph_y >= 0 && graph_y <= GRAPH_HEIGHT;
     }
 
@@ -2888,8 +2888,8 @@ export default defineComponent({
                 dy *= ZOOM_STEP;
 
             brush_y_selection = [
-                Math.max(cy - 0.5*dy, PLOT_MARGIN_TOP),
-                Math.min(cy + 0.5*dy, PLOT_MARGIN_TOP+GRAPH_HEIGHT)
+                Math.max(cy - 0.5*dy, VIEW_MARGIN_TOP),
+                Math.min(cy + 0.5*dy, VIEW_MARGIN_TOP+GRAPH_HEIGHT)
             ];
 
             const [y1, y0] = brush_y_selection.map(brush_y_scale.invert);
@@ -2913,8 +2913,8 @@ export default defineComponent({
                 dx *= ZOOM_STEP;
 
             brush_x_selection = [
-                Math.max(cx - 0.5*dx, PLOT_MARGIN_LEFT),
-                Math.min(cx + 0.5*dx, PLOT_WIDTH-PLOT_MARGIN_RIGHT)
+                Math.max(cx - 0.5*dx, VIEW_MARGIN_LEFT),
+                Math.min(cx + 0.5*dx, VIEW_WIDTH-VIEW_MARGIN_RIGHT)
             ];
 
             const [t0, t1] = brush_x_selection.map(brush_x_scale.invert);
@@ -3001,22 +3001,22 @@ export default defineComponent({
             view_context.beginPath();
                 // Canvas cross
                 view_context.moveTo(0, 0);
-                view_context.lineTo(PLOT_WIDTH, PLOT_HEIGHT);
-                view_context.moveTo(PLOT_WIDTH, 0);
-                view_context.lineTo(0, PLOT_HEIGHT);
+                view_context.lineTo(VIEW_WIDTH, VIEW_HEIGHT);
+                view_context.moveTo(VIEW_WIDTH, 0);
+                view_context.lineTo(0, VIEW_HEIGHT);
 
                 // Mouse cross-hairs
                 view_context.moveTo(last_mouse_offset[0], 0);
-                view_context.lineTo(last_mouse_offset[0], PLOT_HEIGHT);
+                view_context.lineTo(last_mouse_offset[0], VIEW_HEIGHT);
                 view_context.moveTo(0, last_mouse_offset[1]);
-                view_context.lineTo(PLOT_WIDTH, last_mouse_offset[1]);
+                view_context.lineTo(VIEW_WIDTH, last_mouse_offset[1]);
             view_context.stroke();
 
             // Drawing and canvas stats
             view_context.font = "13px sans-serif";
             view_context.textAlign = "left";
             view_context.fillStyle = "lightgrey";
-            view_context.fillText(`view canvas: ${view_canvas.width} x ${view_canvas.height} (${PLOT_WIDTH} x ${PLOT_HEIGHT}) dpr = ${window.devicePixelRatio}`,
+            view_context.fillText(`view canvas: ${view_canvas.width} x ${view_canvas.height} (${VIEW_WIDTH} x ${VIEW_HEIGHT}) dpr = ${window.devicePixelRatio}`,
                 10, 10);
             view_context.fillText(`last view draw: ${t1-t0}ms`, 10, 30);
         }
@@ -3040,7 +3040,7 @@ export default defineComponent({
         //ctx.translate(0.5, 0.5);
         ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
 
-        //console.log('draw_plot()', view_canvas.width, view_canvas.height, PLOT_WIDTH, PLOT_HEIGHT);
+        //console.log('draw_plot()', view_canvas.width, view_canvas.height, VIEW_WIDTH, VIEW_HEIGHT);
         // Clear with white, for PNG/JPG export
         ctx.beginPath();
         ctx.fillStyle = "white";
@@ -3054,7 +3054,7 @@ export default defineComponent({
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             ctx.fillStyle = "black";
-            ctx.fillText("Select a group and test on the left", PLOT_MARGIN_LEFT+GRAPH_WIDTH/2, PLOT_MARGIN_TOP+GRAPH_HEIGHT/2);
+            ctx.fillText("Select a group and test on the left", VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, VIEW_MARGIN_TOP+GRAPH_HEIGHT/2);
             return;
         }
 
@@ -3072,12 +3072,12 @@ export default defineComponent({
 
             // Domain extent
             //let xdom = x_scale.domain();
-            //ctx.fillText(x_tick_format(xdom[0]), PLOT_MARGIN_LEFT, PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
-            //ctx.fillText(x_tick_format(xdom[1]), PLOT_MARGIN_LEFT+GRAPH_WIDTH, PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
+            //ctx.fillText(x_tick_format(xdom[0]), VIEW_MARGIN_LEFT, VIEW_MARGIN_TOP+GRAPH_HEIGHT+10);
+            //ctx.fillText(x_tick_format(xdom[1]), VIEW_MARGIN_LEFT+GRAPH_WIDTH, VIEW_MARGIN_TOP+GRAPH_HEIGHT+10);
 
             // Tick labels
             x_tick_values.forEach(tick => {
-                ctx.fillText(x_tick_format(tick), x_scale(tick), PLOT_MARGIN_TOP+GRAPH_HEIGHT+10);
+                ctx.fillText(x_tick_format(tick), x_scale(tick), VIEW_MARGIN_TOP+GRAPH_HEIGHT+10);
             });
 
             // Grid lines
@@ -3085,14 +3085,14 @@ export default defineComponent({
             ctx.strokeStyle = "lightgrey";
             x_tick_values.forEach(tick => {
                 const x = x_scale(tick);
-                ctx.moveTo(x, PLOT_MARGIN_TOP);
-                ctx.lineTo(x, PLOT_MARGIN_TOP+GRAPH_HEIGHT);
+                ctx.moveTo(x, VIEW_MARGIN_TOP);
+                ctx.lineTo(x, VIEW_MARGIN_TOP+GRAPH_HEIGHT);
             })
             ctx.stroke();
 
             // X variable
             ctx.font = "16px sans-serif";
-            ctx.fillText(x_variable.value, PLOT_MARGIN_LEFT+GRAPH_WIDTH/2, PLOT_MARGIN_TOP+GRAPH_HEIGHT+30);
+            ctx.fillText(x_variable.value, VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, VIEW_MARGIN_TOP+GRAPH_HEIGHT+30);
 
             //
             // Y ticks and labels
@@ -3103,8 +3103,8 @@ export default defineComponent({
             ctx.fillStyle = "black";
 
             //let ydom = y_scale.domain();
-            //ctx.fillText(y_tick_format(ydom[1]), PLOT_MARGIN_LEFT-10, PLOT_MARGIN_TOP);
-            //ctx.fillText(y_tick_format(ydom[0]), PLOT_MARGIN_LEFT-10, PLOT_MARGIN_TOP+GRAPH_HEIGHT);
+            //ctx.fillText(y_tick_format(ydom[1]), VIEW_MARGIN_LEFT-10, VIEW_MARGIN_TOP);
+            //ctx.fillText(y_tick_format(ydom[0]), VIEW_MARGIN_LEFT-10, VIEW_MARGIN_TOP+GRAPH_HEIGHT);
 
             const y_ticks = y_scale.ticks.apply(y_scale);
 
@@ -3116,7 +3116,7 @@ export default defineComponent({
                 let tick = min_value;
                 while (tick <= max_value)
                 {
-                    ctx.fillText(y_tick_format(tick), PLOT_MARGIN_LEFT-10, y_scale(tick));
+                    ctx.fillText(y_tick_format(tick), VIEW_MARGIN_LEFT-10, y_scale(tick));
                     tick *= 10;
                 }
             }
@@ -3124,7 +3124,7 @@ export default defineComponent({
             {
                 // Tick label at each tick value
                 y_ticks.forEach(tick => {
-                    ctx.fillText(y_tick_format(tick), PLOT_MARGIN_LEFT-10, y_scale(tick));
+                    ctx.fillText(y_tick_format(tick), VIEW_MARGIN_LEFT-10, y_scale(tick));
                 });
             }
 
@@ -3133,8 +3133,8 @@ export default defineComponent({
             ctx.strokeStyle = "lightgrey";
             y_ticks.forEach(tick => {
                 const y = y_scale(tick);
-                ctx.moveTo(PLOT_MARGIN_LEFT, y);
-                ctx.lineTo(PLOT_MARGIN_LEFT+GRAPH_WIDTH, y);
+                ctx.moveTo(VIEW_MARGIN_LEFT, y);
+                ctx.lineTo(VIEW_MARGIN_LEFT+GRAPH_WIDTH, y);
             })
             ctx.stroke();
 
@@ -3143,7 +3143,7 @@ export default defineComponent({
             let saved_transform = ctx.getTransform();
             //ctx.resetTransform();
             //ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
-            ctx.translate(50, PLOT_MARGIN_TOP+GRAPH_HEIGHT/2);
+            ctx.translate(50, VIEW_MARGIN_TOP+GRAPH_HEIGHT/2);
             ctx.rotate(-0.5*Math.PI);
             ctx.textAlign = "center";
             ctx.textBaseline = "top";
@@ -3162,17 +3162,17 @@ export default defineComponent({
             // less clipped
             const CLIP_MARGIN = 5;
             ctx.beginPath();
-            ctx.rect(PLOT_MARGIN_LEFT-CLIP_MARGIN, PLOT_MARGIN_TOP-CLIP_MARGIN, GRAPH_WIDTH+2*CLIP_MARGIN, GRAPH_HEIGHT+2*CLIP_MARGIN);
+            ctx.rect(VIEW_MARGIN_LEFT-CLIP_MARGIN, VIEW_MARGIN_TOP-CLIP_MARGIN, GRAPH_WIDTH+2*CLIP_MARGIN, GRAPH_HEIGHT+2*CLIP_MARGIN);
             ctx.clip();
 
             // Graph-local coordinates
-            //ctx.translate(PLOT_MARGIN_LEFT, PLOT_MARGIN_TOP);
+            //ctx.translate(VIEW_MARGIN_LEFT, VIEW_MARGIN_TOP);
             // XXX todo: x and y scale currently take margins into account. could simply leave those off of the scales and use graph-local coordinates here
 
             // Graph outline
             ctx.strokeStyle = "black";
             ctx.beginPath();
-            ctx.rect(PLOT_MARGIN_LEFT, PLOT_MARGIN_TOP, GRAPH_WIDTH, GRAPH_HEIGHT);
+            ctx.rect(VIEW_MARGIN_LEFT, VIEW_MARGIN_TOP, GRAPH_WIDTH, GRAPH_HEIGHT);
             ctx.stroke();
 
             // Lines
@@ -3267,13 +3267,13 @@ export default defineComponent({
             ctx.font = "bold 16px sans-serif";
             ctx.textAlign = "center";
             ctx.fillStyle = "black";
-            ctx.fillText(title, PLOT_MARGIN_LEFT+GRAPH_WIDTH/2, 20);
-            ctx.fillText(subtitle, PLOT_MARGIN_LEFT+GRAPH_WIDTH/2, 40);
+            ctx.fillText(title, VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, 20);
+            ctx.fillText(subtitle, VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, 40);
         ctx.restore();
 
         // Color and shape legend
         ctx.save();
-            ctx.translate(PLOT_MARGIN_LEFT+GRAPH_WIDTH+20, PLOT_MARGIN_TOP);
+            ctx.translate(VIEW_MARGIN_LEFT+GRAPH_WIDTH+20, VIEW_MARGIN_TOP);
             let y = 0;
 
             let color_legend_variable = color_variable.value;
