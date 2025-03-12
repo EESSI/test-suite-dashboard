@@ -552,7 +552,7 @@ export default defineComponent({
         symbol_triangle_right(SYMBOL_SIZE),
     ];
 
-    let symbol_generator_map2 = {};
+    let symbol_generator_map = {};
 
     function draw_symbol_failed(ctx)
     {
@@ -574,8 +574,6 @@ export default defineComponent({
     const legend_color_block_width = 16;
     const legend_color_block_height = 5;
     //const legend_symbol_size = 16;
-
-    let color_legend_entries = [];
 
     let title = "", subtitle = "";
 
@@ -613,7 +611,6 @@ export default defineComponent({
 
     let brush_x_scale = x_type([0,1], x_range_time);
     let brush_y_scale = y_type([0,1], y_range);
-    let brush_x = null, brush_y = null;
     // Domain subset (i.e. pixels)
     let brush_x_selection = [0, 1];
     let brush_y_selection = [0, 1];
@@ -622,21 +619,14 @@ export default defineComponent({
     let view_canvas = null;
     let view_context = null;
 
-    let main_svg = null;
-    let clippath_rect = null;
-    let title_text = null, subtitle_text = null;
-    let x_label_text = null, y_label_text = null;
-
-    let lines_group = null;
-    let markers_group = null;
-    let stats_group = null;
-    let legend_group = null;
     let tooltip_div = null;
+    const TOOLTIP_FORMAT_TIME = d3.timeFormat("%a %d/%m/%Y &bull; %H:%M:%S.%L (local)");
+
     let last_mouse_offset = [0, 0];
     let marker_quadtree = d3.quadtree();
 
-    const brush_time_format = d3.timeFormat('%d/%m/%y %H:%M');
-    const brush_y_format = new Intl.NumberFormat('en-US');      // 1,000,000.123
+    const BRUSH_TIME_FORMAT = d3.timeFormat('%d/%m/%y %H:%M');
+    const BRUSH_Y_FORMAT = new Intl.NumberFormat('en-US');      // 1,000,000.123
 
     const BRUSH_BAR_THICKNESS = 20;
     let BRUSH_X_LEFT = VIEW_MARGIN_LEFT;
@@ -1338,118 +1328,7 @@ export default defineComponent({
         ctx.rect(HIGHLIGHT_OFFSET, HIGHLIGHT_OFFSET, HIGHLIGHT_SIZE, HIGHLIGHT_SIZE);
         ctx.stroke();
 
-
-
-
-        // Main svg holding the plot
-        main_svg
-            .attr("width", VIEW_WIDTH)
-            .attr("height", VIEW_HEIGHT)
-            .attr("style", "width: 100%; height: 100%")
-            .style("background-color", "white")
-            .style("-webkit-tap-highlight-color", "transparent")
-            ;
-
-        // Use an inline <style> in the SVG itself, instead of styling through CSS.
-        // We need to do it this way as we otherwise cannot export the SVG (and JPG/PNG)
-        // with styling applied: the SVG elements would only contain references to 
-        // the CSS styling, but adding the actual styling declarations to the SVG is impossible,
-        // as Vue doesn't support accessing <style> blocks (e.g. Template Ref doesn't work on <style>).
-        // Using SVG_STYLE below is a fairly okay workaround.
-
-        const SVG_STYLE = `
-            /* Axis, ticks and grid */
-
-            .axis path, .axis line {
-              fill: none;
-              stroke: #000;
-              shape-rendering: crispEdges;
-            }
-
-            .tick text {
-              font: 16px sans-serif;
-              -webkit-user-select: none; /* Safari */
-              -moz-user-select: none; /* Firefox */
-              -ms-user-select: none; /* IE10+/Edge */
-              user-select: none; /* Standard */
-            }
-
-            .x-axis .tick text {
-                font: 13px sans-serif;
-            }
-
-            g.x-axis g.tick line {
-                stroke: #888;
-                stroke-width: 0.5;
-            }
-
-            g.y-axis g.tick line {
-                stroke: #aaa;
-                stroke-width: 0.5;
-            }
-
-            /* Title */
-
-            text.title, text.subtitle {
-                font-family: sans-serif;
-                font-size: 14px;
-                font-weight: bold;
-                -webkit-user-select: none; /* Safari */
-                -moz-user-select: none; /* Firefox */
-                -ms-user-select: none; /* IE10+/Edge */
-                user-select: none; /* Standard */
-            }
-
-            /* X and Y labels */
-            text.x_label, text.y_label {
-                font-family: sans-serif;
-                font-size: 16px;
-                //font-weight: bold;
-                -webkit-user-select: none; /* Safari */
-                -moz-user-select: none; /* Firefox */
-                -ms-user-select: none; /* IE10+/Edge */
-                user-select: none; /* Standard */
-            }
-
-            /* Legend */
-
-            .legend text {
-              font-family: sans-serif;
-              -webkit-user-select: none; /* Safari */
-              -moz-user-select: none; /* Firefox */
-              -ms-user-select: none; /* IE10+/Edge */
-              user-select: none; /* Standard */
-            }
-
-            .legend-caption {
-              color: black;
-              font-weight: bold;
-            }
-
-            .legend-color-text {
-              color: black;
-            }
-
-            .legend-shape-text {
-              color: black;
-            }
-
-            /* Statistics box plot */
-
-            .stats {
-                stroke-width: 2;
-                shape-rendering: crispEdges;
-                pointer-events: none;
-            }
-        `;
-
-        // @ts-ignore
-        main_svg.append('style')
-            .text(SVG_STYLE);
-
-        //
         // Tooltip for markers
-        //
 
         tooltip_div = view_container.append("div")
             .attr("class", "tooltip")
@@ -1462,85 +1341,6 @@ export default defineComponent({
         tooltip_div.append("text")
             .attr("class", "tooltip-text")
             ;
-
-        //
-        // Clip path to clip away markers/lines outside of the plot when using zooming.
-        // Slightly larger than graph area to not clip away markers spanning axes/sides
-        //
-
-        let clip_path = main_svg.append("clipPath")
-            // @ts-ignore
-            .attr("id", "clip")
-            ;
-
-        clippath_rect = clip_path.append("rect");
-
-        //
-        // Main visual elements (clipped)
-        //
-        
-        lines_group = main_svg.append("g")
-            // @ts-ignore
-            .attr("id", "lines")
-            .attr("clip-path", "url(#clip)")
-            ;
-
-        markers_group = main_svg.append("g")
-            // @ts-ignore
-            .attr("id", "markers")
-            .attr("clip-path", "url(#clip)")
-            ;
-
-        // Optional min-q1-median-q3-max indicator (beeswarm plot only)
-        stats_group = main_svg.append("g")
-            // @ts-ignore
-            .attr("id", "stats")
-            .attr("clip-path", "url(#clip)")
-            ;
-
-        //
-        // Legend
-        //
-        
-        legend_group = main_svg.append("g")
-            // @ts-ignore
-            .attr("id", "legend")
-            .attr("class", "legend")
-            ;
-
-        // Title
-
-        const title_group = main_svg.append("g")
-            // @ts-ignore
-            .attr("id", "title-group");
-
-        title_text = title_group.append("text")
-            .attr("id", "title")
-            .attr("class", "title")
-            .attr("text-anchor", "middle")
-            ;
-
-        subtitle_text = title_group.append("text")
-            .attr("id", "subtitle")
-            .attr("class", "subtitle")
-            .attr("text-anchor", "middle")
-            ;
-
-        // X and Y labels
-
-        x_label_text = main_svg.append("text")
-            // @ts-ignore
-            .attr("id", "x-label")
-            .attr("class", "x_label")
-            .attr("text-anchor", "middle")
-            ;
-
-        y_label_text = main_svg.append("text")
-            // @ts-ignore
-            .attr("id", "y-label")
-            .attr("class", "y_label")
-            .attr("text-anchor", "middle")
-           ;
     }
 
     function resize_plot()
@@ -1890,8 +1690,8 @@ export default defineComponent({
             brush_x_scale = x_type(x_domain, x_range_time);//.nice();            
 
             // XXX
-            //brush_x_left_label.text(brush_time_format(x_domain[0]));
-            //brush_x_right_label.text(brush_time_format(x_domain[1]));
+            //brush_x_left_label.text(BRUSH_TIME_FORMAT(x_domain[0]));
+            //brush_x_right_label.text(BRUSH_TIME_FORMAT(x_domain[1]));
         }
         else
         {
@@ -1940,8 +1740,8 @@ export default defineComponent({
         }
 
         // XXX brush Y labels
-        // brush_y_low_label.text(brush_y_format.format(brush_y_scale.domain()[0]));
-        // brush_y_high_label.text(brush_y_format.format(brush_y_scale.domain()[1]));
+        // brush_y_low_label.text(BRUSH_Y_FORMAT.format(brush_y_scale.domain()[0]));
+        // brush_y_high_label.text(BRUSH_Y_FORMAT.format(brush_y_scale.domain()[1]));
 
         // Axes
 
@@ -2029,15 +1829,12 @@ export default defineComponent({
         }
 
         // Symbols
-        let symbol_generator_map = {};
-        symbol_generator_map2 = {};
+        symbol_generator_map = {};
         shape_categories.map(function(e,i) {
             symbol_generator_map[e] = SYMBOL_ORDER[i % SYMBOL_ORDER.length];
-            symbol_generator_map2[e] = SYMBOL_ORDER[i % SYMBOL_ORDER.length];
         });
 
         console.log('symbol_generator_map', symbol_generator_map);
-        console.log('symbol_generator_map2', symbol_generator_map2);
 
         // Gather data in lines
         // XXX Update data?
@@ -2170,30 +1967,6 @@ export default defineComponent({
         else
         {
             // Beeswarm plot
-            markers_group
-                .selectAll(".plot-marker")
-                .data(filtered_records)
-                .join("path")            
-                    .attr("class", "plot-marker")
-                    // We use stroke to highlight the current marker in the tooltip handler, and so set it to none here.
-                    // In this way we don't have to restore to what it would have been (and thus store the value somewhere).
-                    .attr("stroke", "none")
-                    .attr("fill", d => color_map[color_func(d)])
-                    .attr("d", d => symbol_generator_map[shape_func(d)]())
-                    .attr("transform", d => `translate(${x_scale(x_func(d))}, ${protected_y_scale(+d.pv_value)})`)
-                    .on("mouseover", marker_mouseover)
-                    //.on("mousemove", marker_mousemove)
-                    .on("mouseleave", marker_mouseleave)
-                    .on("mousedown", marker_mousedown)
-                ;
-
-            // Hide lines
-            // XXX this actually removes them
-            // @ts-ignore
-            main_svg.selectAll(".plot-line")
-              .remove()
-              ;
-
             // XXX make sure system time uses fixed sort order, and not alphabetical
 
             // Initialize marker target positions
@@ -2415,10 +2188,6 @@ export default defineComponent({
             });
 
             // Update final marker positions of all groups
-            // @ts-ignore
-            main_svg.selectAll(".plot-marker")
-                .attr("transform", d => `translate(${d.x}, ${d.y})`)        
-                ;
 
             // Update statistics overlay for all groups
 
@@ -2426,11 +2195,7 @@ export default defineComponent({
             
             if (y_boxplot.value)
             {
-                // @ts-ignore
-                main_svg.selectAll(".plot-marker")
-                    .remove()
-                    ;
-
+                /*
                 // XXX there must be a better way to add the different elements of a
                 // single box plot in one go...
                 stats_group
@@ -2511,6 +2276,7 @@ export default defineComponent({
                         .style("fill", "none")
                         .style("stroke", "black")
                     ;
+                */
             }
 
             update_marker_quadtree();
@@ -2519,15 +2285,6 @@ export default defineComponent({
         if (x_variable.value == "timestamp" || !y_boxplot.value)
         {
             // Hide any stats box plot
-            stats_group
-                .selectAll("rect")
-                .remove()
-                ;
-
-            stats_group
-                .selectAll("line")
-                .remove()
-                ;
         }
 
         // Legend
@@ -2658,29 +2415,6 @@ export default defineComponent({
         view_canvas.toBlob((blob) => saveAs(blob, export_name()+'.png'), "image/jpeg", 0.95);
     }
 
-    // Tooltip mouse handlers
-
-    function marker_mouseover(event) {
-        tooltip_div.style("opacity", 1);
-    }
-
-    function marker_mouseleave(event) {
-        tooltip_div
-            //.transition()
-                //.duration(150)
-                .style('opacity', 0)
-                .style('pointer-events', 'none')
-                //.style('right', `3000px`)
-                //.style('top', `3000px`)
-                ;
-
-        d3.select(event.currentTarget)
-          .style("stroke", "none")
-          ;        
-    }
-
-    const tooltip_format_time = d3.timeFormat("%a %d/%m/%Y &bull; %H:%M:%S.%L (local)");
-
     function string_value(s)
     {
         if (s == "")
@@ -2706,7 +2440,7 @@ export default defineComponent({
         let s = '<table class="tooltip-table">';
         s += `
             <tr><td><b>testcase id</b>          <td>${d.id}</tr>
-            <tr><td><b>timestamp</b>            <td>${tooltip_format_time(d.timestamp)}</tr>            
+            <tr><td><b>timestamp</b>            <td>${TOOLTIP_FORMAT_TIME(d.timestamp)}</tr>
             `;
 
         if (d.result != "success")
@@ -2724,7 +2458,7 @@ export default defineComponent({
             }
         }
         else
-            s += `<tr><td><b>${y_variable.value}</b>  <td><b>${brush_y_format.format(d.pv_value)} ${y_unit.value}</b></tr>`;
+            s += `<tr><td><b>${y_variable.value}</b>  <td><b>${BRUSH_Y_FORMAT.format(d.pv_value)} ${y_unit.value}</b></tr>`;
 
         s += `
             <tr style="background-color: lightgrey"><td><b>system</b>               <td>${string_value(d.system)}</tr>
@@ -2786,10 +2520,12 @@ export default defineComponent({
                 ;
     }
 
+    /*
     function marker_mousedown(event, d) {
         if (event.buttons == 1 && d.git_link)
             window.open(d.git_link, "_blank");
-    }
+    }*/
+
 
     function mouse_over_graph(event)
     {
@@ -2938,8 +2674,6 @@ export default defineComponent({
         store.dispatch(`reframe/get_studies`).then(()=>{
             store.dispatch(`reframe/get_groups`, {'study': 'default'})
         });
-
-        main_svg = d3.select('#main-svg');
 
         setup_plot();
 
@@ -3238,7 +2972,7 @@ export default defineComponent({
 
                 if (d.result == "success")
                 {
-                    const draw_func = symbol_generator_map2[shape_func(d)];
+                    const draw_func = symbol_generator_map[shape_func(d)];
 
                     ctx.beginPath();
                     draw_func(ctx);
@@ -3340,7 +3074,7 @@ export default defineComponent({
                 ctx.font = "14px sans-serif";
                 ctx.textBaseline = "middle";
                 shape_categories.forEach(value => {
-                    const draw_func = symbol_generator_map2[value];
+                    const draw_func = symbol_generator_map[value];
 
                     ctx.fillStyle = "black";
                     ctx.fillText(value != MISSING ? value : "<missing>", legend_color_block_width+8, y);
@@ -3381,7 +3115,7 @@ export default defineComponent({
       y_logscale, y_zero, y_nice, y_boxplot,
       toggle_y_logscale, toggle_y_zero, toggle_y_nice, toggle_y_boxplot,
       system_filter_changed, environment_filter_changed, software_stack_filter_changed, parameter_filter_changed,      
-      view_container, main_svg,
+      view_container,
       setup_plot, update_plot, draw_plot,
       selected_parameter_filters,
       num_matching_records, num_failed_records, num_filtered_records, num_ignored_records,
