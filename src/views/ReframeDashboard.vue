@@ -1427,8 +1427,8 @@ export default defineComponent({
 
         // Based on https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Optimizing_canvas#scaling_for_high_resolution_displays
         // Rendered size
-        view_canvas.width = VIEW_WIDTH * dpr;
-        view_canvas.height = VIEW_HEIGHT * dpr;
+        view_canvas.width = Math.floor(VIEW_WIDTH * dpr);
+        view_canvas.height = Math.floor(VIEW_HEIGHT * dpr);
         // On-screen (visible) size
         view_canvas.style.width = `${VIEW_WIDTH}px`
         view_canvas.style.height = `${VIEW_HEIGHT}px`
