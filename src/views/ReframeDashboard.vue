@@ -443,27 +443,26 @@ export default defineComponent({
 
     // Well-defined (and fixed) colors per system node type and environment, for consistency and easy interpretation
     // XXX remove snellius:thin when DB is updated to use snellius:rome only
-    const SYSTEM_TYPE_ORDER = [
-        'snellius:thin', 'snellius:rome', 'snellius:genoa',
-        'snellius:fat',
-        'snellius:gpu', 'snellius:gpu_a100', 'snellius:gpu_h100',
-        'snellius:himem_4tb', 'snellius:himem_8tb',
-        'lumi:standard'];
-    const SYSTEM_TYPE_COLORS = [
-        '#377eb8', '#377eb8', '#00cbcc',
-        '#984ea3',
-        '#049000', '#049000', '#19e81b',
-        '#ff8000', '#e41a1c',
-        '#da008c'];
-    // XXX handle colors for other types of data, not present in the list
+    const SYSTEM_TYPE_COLORS = {
+        'snellius:thin'     : '#377eb8',
+        'snellius:rome'     : '#377eb8',
+        'snellius:genoa'    : '#00cbcc',
+        'snellius:fat'      : '#984ea3',
+        'snellius:gpu'      : '#049000',
+        'snellius:gpu_a100' : '#049000',
+        'snellius:gpu_h100' : '#19e81b',
+        'snellius:himem_4tb': '#ff8000',
+        'snellius:himem_8tb': '#e41a1c',
+        'lumi:standard'     : '#da008c'
+    };
 
-    const ENVIRONMENT_TYPE_ORDER = ['eb-foss', 'eb-intel', 'eb-foss-mpi', 'eb-intel-mpi'];
     // XXX assumes we won't plot eb-foss and eb-foss-mpi in the same graph, as they use the same color
-    const ENVIRONMENT_TYPE_COLORS = ['#5cb200', '#0068b5', '#5cb200', '#0068b5'];
-    // XXX handle other environments, if any
-
-    const SOFTWARE_STACK_ORDER = ['production', '2021', '2022', '2023', '2024'];
-    const SOFTWARE_STACK_COLORS = ['#e41a1c', '#377eb8', '#00cba1', '#984ea3', '#05a400']
+    const ENVIRONMENT_TYPE_COLORS = {
+        'eb-foss'       : '#5cb200',
+        'eb-foss-mpi'   : '#5cb200',
+        'eb-intel'      : '#0068b5',
+        'eb-intel-mpi'  : '#0068b5'
+    };
 
     const MISSING_COLOR = '#ff00ff';
 
@@ -549,20 +548,22 @@ export default defineComponent({
     }
 
     // This probably uses an implementation detail of D3, but we don't expect it to change anytime soon
+    // Apparently, the list for d3.symbolsStroke in https://d3js.org/d3-shape/symbol#symbolsStroke
+    // is wrong, see https://github.com/d3/d3-shape/blob/main/src/symbol.js#L29 for the actual list
     const SYMBOL_ORDER = [
         ctx => d3.symbolsFill[0].draw(ctx, SYMBOL_SIZE),    // Circle
         ctx => d3.symbolsFill[5].draw(ctx, SYMBOL_SIZE),    // Triangle up
-        ctx => d3.symbolsFill[1].draw(ctx, SYMBOL_SIZE),    // Cross
+        ctx => d3.symbolsFill[1].draw(ctx, SYMBOL_SIZE),    // Cross (thick +)
+        //ctx => d3.symbolsStroke[1].draw(ctx, SYMBOL_SIZE),  // Plus (thin)  XXX can't stroke
         ctx => d3.symbolsFill[3].draw(ctx, SYMBOL_SIZE),    // Square
-        ctx => d3.symbolsFill[2].draw(ctx, SYMBOL_SIZE),    // Diamond
-        ctx => d3.symbolsFill[4].draw(ctx, SYMBOL_SIZE),    // Star
-        symbol_triangle_down(SYMBOL_SIZE),
+        //ctx => d3.symbolsStroke[4].draw(ctx, SYMBOL_SIZE),  // Asterisk XXX really can't stroke
         ctx => d3.symbolsFill[6].draw(ctx, SYMBOL_SIZE),    // Wye
-        ctx => d3.symbolsStroke[2].draw(ctx, SYMBOL_SIZE),  // Diamond2
-        symbol_triangle_left(SYMBOL_SIZE),
-        ctx => d3.symbolsStroke[0].draw(ctx, SYMBOL_SIZE),  // Asterisk
-        ctx => d3.symbolsStroke[3].draw(ctx, SYMBOL_SIZE),  // Plus
-        symbol_triangle_right(SYMBOL_SIZE),
+        symbol_triangle_down(SYMBOL_SIZE),                  // Triangle down
+        symbol_triangle_left(SYMBOL_SIZE),                  // Triangle left
+        ctx => d3.symbolsStroke[5].draw(ctx, SYMBOL_SIZE),  // Diamond2
+        symbol_triangle_right(SYMBOL_SIZE),                 // Triangle right
+        ctx => d3.symbolsFill[4].draw(ctx, SYMBOL_SIZE),    // Star
+        ctx => d3.symbolsFill[2].draw(ctx, SYMBOL_SIZE),    // Diamond
     ];
 
     let symbol_generator_map = {};
@@ -1034,7 +1035,7 @@ export default defineComponent({
         console.log(`longest_parameter_value "${longest_parameter_value}"`);
         plot_context.font = LEGEND_ENTRY_FONT;
         VIEW_MARGIN_RIGHT = LEGEND_MARGIN_LEFT+LEGEND_COLOR_BLOCK_WIDTH+LEGEND_BLOCK_TEXT_SEPARATION
-            +plot_context.measureText(longest_parameter_value).width+10;
+            +plot_context.measureText(longest_parameter_value).width+15;
         resize_plot();
 
         // XXX user might want to keep zoom
@@ -1243,21 +1244,21 @@ export default defineComponent({
             {
                 // Order categories by the fixed system type order
                 overall_x_categories = sorted_unique_attribute(filtered_records, "system");
-                overall_x_categories.sort((a,b) => SYSTEM_TYPE_ORDER.indexOf(a) - SYSTEM_TYPE_ORDER.indexOf(b));
+                //overall_x_categories.sort((a,b) => SYSTEM_TYPE_ORDER.indexOf(a) - SYSTEM_TYPE_ORDER.indexOf(b));
                 x_func = r => r.system;
             }
             else if (x_variable.value == "environment")
             {
                 // Order categories by the fixed environment type order
                 overall_x_categories = sorted_unique_attribute(filtered_records, "environment");
-                overall_x_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
+                //overall_x_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
                 x_func = r => r.environment;
             }
             else if (x_variable.value == "software_stack")
             {
                 // Order categories by the fixed software stack order
                 overall_x_categories = sorted_unique_attribute(filtered_records, "software_stack");
-                overall_x_categories.sort((a,b) => SOFTWARE_STACK_ORDER.indexOf(a) - SOFTWARE_STACK_ORDER.indexOf(b));
+                //overall_x_categories.sort((a,b) => SOFTWARE_STACK_ORDER.indexOf(a) - SOFTWARE_STACK_ORDER.indexOf(b));
                 x_func = r => r.software_stack;
             }
             else
@@ -1285,19 +1286,19 @@ export default defineComponent({
         {
             // Order categories by the fixed system type order
             color_categories = sorted_unique_attribute(filtered_records, "system");
-            color_categories.sort((a,b) => SYSTEM_TYPE_ORDER.indexOf(a) - SYSTEM_TYPE_ORDER.indexOf(b));
+            //color_categories.sort((a,b) => SYSTEM_TYPE_ORDER.indexOf(a) - SYSTEM_TYPE_ORDER.indexOf(b));
             color_func = r => r.system;
         }
         else if (color_variable.value == "environment")
         {
             color_categories = sorted_unique_attribute(filtered_records, "environment");
-            color_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
+            //color_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
             color_func = r => r.environment;
         }
         else if (color_variable.value == "software_stack")
         {
             color_categories = sorted_unique_attribute(filtered_records, "software_stack");
-            color_categories.sort((a,b) => SOFTWARE_STACK_ORDER.indexOf(a) - SOFTWARE_STACK_ORDER.indexOf(b));
+            //color_categories.sort((a,b) => SOFTWARE_STACK_ORDER.indexOf(a) - SOFTWARE_STACK_ORDER.indexOf(b));
             color_func = r => r.software_stack;
         }
         else if (color_variable.value != '')
@@ -1828,46 +1829,46 @@ export default defineComponent({
 
         // Color and shape mapping
         // We use a fixed color scheme for system and environment, for meaningful and consistent interpretation
+        // (e.g. Snellius GPU nodes are always shown in green)
+        // XXX Need to handle MISSING here in all cases?
         
         color_map = {};
         let next_missing_color_index = 0;
         if (color_variable.value == "system")
         {
             color_categories.map(function(e) {
-                let index = SYSTEM_TYPE_ORDER.indexOf(e);
-                if (index == -1)
+
+                if (e in SYSTEM_TYPE_COLORS)
+                    color_map[e] = SYSTEM_TYPE_COLORS[e];
+                else
                 {
                     console.warn(`Unknown node type "${e}" in determining color map!`);
-                    color_map[e] = d3.schemePaired[next_missing_color_index++];
+                    color_map[e] = d3.schemePaired[next_missing_color_index % d3.schemePaired.length];
+                    next_missing_color_index++;
                 }
-                else
-                    color_map[SYSTEM_TYPE_ORDER[index]] = SYSTEM_TYPE_COLORS[index];
+
             });
         }
         else if (color_variable.value == "environment")
         {
             color_categories.map(function(e) {
-                let index = ENVIRONMENT_TYPE_ORDER.indexOf(e);
-                if (index == -1)
+
+                if (e in ENVIRONMENT_TYPE_COLORS)
+                    color_map[e] = ENVIRONMENT_TYPE_COLORS[e];
+                else
                 {
                     console.warn(`Unknown environment type "${e}" in determining color map!`);
-                    color_map[e] = d3.schemePaired[next_missing_color_index++];
+                    color_map[e] = d3.schemePaired[next_missing_color_index % d3.schemePaired.length];
+                    next_missing_color_index++
                 }
-                else
-                    color_map[ENVIRONMENT_TYPE_ORDER[index]] = ENVIRONMENT_TYPE_COLORS[index];
+
             });
         }
         else if (color_variable.value == "software_stack")
         {
             color_categories.map(function(e) {
-                let index = SOFTWARE_STACK_ORDER.indexOf(e);
-                if (index == -1)
-                {
-                    console.warn(`Unknown software stack "${e}" in determining color map!`);
-                    color_map[e] = d3.schemePaired[next_missing_color_index++];
-                }
-                else
-                    color_map[SOFTWARE_STACK_ORDER[index]] = SOFTWARE_STACK_COLORS[index];
+                color_map[e] = d3.schemePaired[next_missing_color_index % d3.schemePaired.length];
+                next_missing_color_index++;
             });
         }
         else
@@ -1891,6 +1892,7 @@ export default defineComponent({
         // Symbols
         symbol_generator_map = {};
         shape_categories.map(function(e,i) {
+            console.log(`symbol_generator_map[${e}] = SYMBOL_ORDER[${i % SYMBOL_ORDER.length}] (${SYMBOL_ORDER.length})`);
             symbol_generator_map[e] = SYMBOL_ORDER[i % SYMBOL_ORDER.length];
         });
 
