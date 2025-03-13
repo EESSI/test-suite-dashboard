@@ -479,20 +479,33 @@ export default defineComponent({
         'size', 'streams'
     ];
 
-    // View is the full area of the visible canvas, including axes, ticks and labels, title and subtitle, legends.
-    // Graph is the actual graphical elements, i.e. lines, markers, grid.
+    // View is the full area of the visible canvas, including axes, ticks, labels, grid, title and subtitle, legends.
+    // Graph is the actual graphical elements, i.e. data point markers and lines.
+
+    // Initial size
+    // On-screen (visible) size! Not the offscreen size scaled by devicePixelRatio
+    let VIEW_WIDTH = 1280;
+    let VIEW_HEIGHT = 600;
 
     // Margins
     const VIEW_MARGIN_TOP = 50;
     const VIEW_MARGIN_BOTTOM = 100;
     const VIEW_MARGIN_LEFT = 160;
-    const VIEW_MARGIN_RIGHT = 220;
+    let VIEW_MARGIN_RIGHT = 220;        // Gets updated in response to parameter string changes when loading new dataset
 
-    // Initial size
-    let VIEW_WIDTH = 1280;
-    let VIEW_HEIGHT = 600;
+    const LEGEND_MARGIN_LEFT = 20;
+    const LEGEND_BLOCK_TEXT_SEPARATION = 8;
+
     let GRAPH_WIDTH = VIEW_WIDTH - VIEW_MARGIN_LEFT - VIEW_MARGIN_RIGHT;
     let GRAPH_HEIGHT = VIEW_HEIGHT - VIEW_MARGIN_BOTTOM - VIEW_MARGIN_TOP;
+
+    // Fonts
+    const TITLE_FONT = "bold 16px sans-serif";
+    const XY_LABEL_FONT = "16px sans-serif";
+    const TICK_LABEL_FONT = "13px sans-serif";
+    const LEGEND_TITLE_FONT = "bold 14px sans-serif"
+    const LEGEND_ENTRY_FONT = "14px sans-serif";
+    const EMPTY_PLOT_FONT = "16px sans-serif";
 
     // Symbol markers for data points
 
@@ -977,6 +990,52 @@ export default defineComponent({
                     console.warn(`Parameter ${parameter.key} does not list any values`);
             }
         });
+
+        // Base right margin on max length of legend entries
+
+        function longest_string(arr)
+        {
+            let max_length = 0;
+            let longest_value = "";
+
+            arr.forEach(value => {
+                const s = String(value);
+                const n = s.length;
+                if (n > max_length)
+                {
+                    longest_value = s;
+                    max_length = n;
+                }
+            });
+
+            return longest_value;
+        }
+
+        let longest_parameter_value = "";
+
+        let s = longest_string(systems.value);
+        if (s.length > longest_parameter_value.length)
+            longest_parameter_value = s;
+
+        s = longest_string(environments.value);
+        if (s.length > longest_parameter_value.length)
+            longest_parameter_value = s;
+
+        s = longest_string(software_stacks.value);
+        if (s.length > longest_parameter_value.length)
+            longest_parameter_value = s;
+
+        unfiltered_parameters.value.forEach(parameter => {
+            s = longest_string(parameter.values);
+            if (s.length > longest_parameter_value.length)
+                longest_parameter_value = s;
+        });
+
+        console.log(`longest_parameter_value "${longest_parameter_value}"`);
+        plot_context.font = LEGEND_ENTRY_FONT;
+        VIEW_MARGIN_RIGHT = LEGEND_MARGIN_LEFT+LEGEND_COLOR_BLOCK_WIDTH+LEGEND_BLOCK_TEXT_SEPARATION
+            +plot_context.measureText(longest_parameter_value).width+10;
+        resize_plot();
 
         // XXX user might want to keep zoom
         reset_x_zoom();
@@ -2521,6 +2580,7 @@ export default defineComponent({
             window.open(d.git_link, "_blank");
     }*/
 
+    // Mouse event offsetX/Y coordinates are in displayed resolution of the canvas
 
     function mouse_over_graph(event)
     {
@@ -2712,7 +2772,7 @@ export default defineComponent({
         view_context.rect(0, 0, view_canvas.width, view_canvas.height);
         view_context.fill();
 
-        // Is already scaled by dpr itself, no need to scale when showing on-screen
+        // plot_canvas is already scaled by dpr itself, no need to scale when showing on-screen
         view_context.drawImage(plot_canvas, 0, 0);
 
         // Other elements on the visible canvas do need dpr scaling
@@ -2789,7 +2849,7 @@ export default defineComponent({
         if (test.value == '')
         {
             // Empty plot
-            ctx.font = "16px sans-serif";
+            ctx.font = EMPTY_PLOT_FONT;
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             ctx.fillStyle = "black";
@@ -2800,7 +2860,7 @@ export default defineComponent({
         // Axes and grid
         ctx.save();
 
-            ctx.font = "13px sans-serif";
+            ctx.font = TICK_LABEL_FONT;
             ctx.textAlign = "center";
             ctx.textBaseline = "top";
             ctx.fillStyle = "black";
@@ -2830,13 +2890,13 @@ export default defineComponent({
             ctx.stroke();
 
             // X variable
-            ctx.font = "16px sans-serif";
+            ctx.font = XY_LABEL_FONT;
             ctx.fillText(x_variable.value, VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, VIEW_MARGIN_TOP+GRAPH_HEIGHT+30);
 
             //
             // Y ticks and labels
             //
-            ctx.font = "16px sans-serif";
+            ctx.font = TICK_LABEL_FONT;
             ctx.textAlign = "right";
             ctx.textBaseline = "middle";
             ctx.fillStyle = "black";
@@ -2878,7 +2938,7 @@ export default defineComponent({
             ctx.stroke();
 
             // Y axis label (rotated)
-            ctx.font = "16px sans-serif";
+            ctx.font = XY_LABEL_FONT;
             let saved_transform = ctx.getTransform();
             //ctx.resetTransform();
             //ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
@@ -3003,7 +3063,7 @@ export default defineComponent({
 
         // Title and subtitle
         ctx.save();
-            ctx.font = "bold 16px sans-serif";
+            ctx.font = TITLE_FONT;
             ctx.textAlign = "center";
             ctx.fillStyle = "black";
             ctx.fillText(title, VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, 20);
@@ -3012,7 +3072,7 @@ export default defineComponent({
 
         // Color and shape legend
         ctx.save();
-            ctx.translate(VIEW_MARGIN_LEFT+GRAPH_WIDTH+20, VIEW_MARGIN_TOP);
+            ctx.translate(VIEW_MARGIN_LEFT+GRAPH_WIDTH+LEGEND_MARGIN_LEFT, VIEW_MARGIN_TOP);
             let y = 0;
 
             let color_legend_variable = color_variable.value;
@@ -3025,24 +3085,26 @@ export default defineComponent({
                 else if (color_variable.value == "software_stack")
                     color_legend_variable = "Software stack";
 
-                ctx.font = "bold 14px sans-serif";
+                ctx.font = LEGEND_TITLE_FONT;
                 ctx.textAlign = "left";
                 ctx.textBaseline = "top";
                 ctx.fillStyle = "black";
                 ctx.fillText(color_legend_variable, 0, y);
                 y += 30;
 
-                ctx.font = "14px sans-serif";
+                ctx.font = LEGEND_ENTRY_FONT;
                 ctx.textBaseline = "middle";
                 color_categories.forEach(value => {
                     let color = color_map[value];
 
                     ctx.fillStyle = "black";
-                    ctx.fillText(value != MISSING ? value : "<missing>", LEGEND_COLOR_BLOCK_WIDTH+8, y);
+                    ctx.fillText(value != MISSING ? value : "<missing>",
+                        LEGEND_COLOR_BLOCK_WIDTH+LEGEND_BLOCK_TEXT_SEPARATION, y);
 
                     ctx.beginPath();
                     ctx.fillStyle = color;
-                    ctx.rect(0, y-0.5*LEGEND_COLOR_BLOCK_HEIGHT, LEGEND_COLOR_BLOCK_WIDTH, LEGEND_COLOR_BLOCK_HEIGHT);
+                    ctx.rect(0, y-0.5*LEGEND_COLOR_BLOCK_HEIGHT,
+                        LEGEND_COLOR_BLOCK_WIDTH, LEGEND_COLOR_BLOCK_HEIGHT);
                     ctx.fill();
 
                     y += LEGEND_ITEM_HEIGHT;
@@ -3061,18 +3123,19 @@ export default defineComponent({
                 else if (shape_variable.value == "software_stack")
                     shape_legend_variable = "Software stack";
 
-                ctx.font = "bold 14px sans-serif";
+                ctx.font = LEGEND_TITLE_FONT;
                 ctx.fillStyle = "black";
                 ctx.fillText(shape_legend_variable, 0, y);
                 y += 20;
 
-                ctx.font = "14px sans-serif";
+                ctx.font = LEGEND_ENTRY_FONT;
                 ctx.textBaseline = "middle";
                 shape_categories.forEach(value => {
                     const draw_func = symbol_generator_map[value];
 
                     ctx.fillStyle = "black";
-                    ctx.fillText(value != MISSING ? value : "<missing>", LEGEND_COLOR_BLOCK_WIDTH+8, y);
+                    ctx.fillText(value != MISSING ? value : "<missing>",
+                        LEGEND_COLOR_BLOCK_WIDTH+LEGEND_BLOCK_TEXT_SEPARATION, y);
 
                     ctx.strokeStyle = "#999";
                     ctx.lineWidth = 2;
