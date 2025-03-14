@@ -644,7 +644,7 @@ export default defineComponent({
 
     let marker_quadtree = d3.quadtree();
 
-    const BRUSH_TIME_FORMAT = d3.timeFormat('%d/%m/%y %H:%M');
+    //const BRUSH_TIME_FORMAT = d3.timeFormat('%d/%m/%y %H:%M');
     const BRUSH_Y_FORMAT = new Intl.NumberFormat('en-US');      // 1,000,000.123
 
     const BRUSH_BAR_THICKNESS = 20;
@@ -3171,7 +3171,7 @@ export default defineComponent({
                 ctx.setLineDash([]);
                 ctx.moveTo(x_scale(d0.timestamp), protected_y_scale(+d0.pv_value));
 
-                line.forEach((d,i) => {
+                line.forEach(d => {
 
                     let need_failure_style = last_was_failure || (d.result != "success");
                     if (need_failure_style != use_failure_style)
