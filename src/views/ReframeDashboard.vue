@@ -385,6 +385,8 @@ export default defineComponent({
   name: 'ReframeDashboard',
 
   setup(){
+    const DEBUG_PLOT = false;
+
     // Can't directly plot zero when in log-scale, so substitute a really
     // small value.
     const LOGSCALE_ZERO = 1e-6;
@@ -2906,8 +2908,7 @@ export default defineComponent({
 
         console.log('view draw', t0, t1, t1-t0);
 
-        // Debug output
-        if (t1 > 0)
+        if (DEBUG_PLOT)
         {
             // Helper lines to see canvas size
             view_context.lineWidth = 1;
