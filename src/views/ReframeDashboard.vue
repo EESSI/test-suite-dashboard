@@ -627,8 +627,8 @@ export default defineComponent({
     let brush_x_selection = [0, 1];
     let brush_y_selection = [0, 1];
     // Domain subset (i.e. values)!
-    let saved_brush_x_selection = [0, 1];
-    let saved_brush_y_selection = [0, 1];
+    let saved_brush_x_domain_selection = [0, 1];
+    let saved_brush_y_domain_selection = [0, 1];
 
     let view_container = null;
     let view_canvas = null;
@@ -1472,8 +1472,8 @@ export default defineComponent({
             if (restore_brush)
             {
                 x_domain = [
-                    Math.max(saved_brush_x_selection[0], full_x_domain[0]),
-                    Math.min(full_x_domain[1], saved_brush_x_selection[1])
+                    Math.max(saved_brush_x_domain_selection[0], full_x_domain[0]),
+                    Math.min(full_x_domain[1], saved_brush_x_domain_selection[1])
                 ];
                 x_scale = x_type(x_domain, x_range_time);
                 update_x_ticks(x_domain[0], x_domain[1]);
@@ -1594,17 +1594,17 @@ export default defineComponent({
 
     function save_brush_x_selection()
     {
-        saved_brush_x_selection = brush_x_selection.map(brush_x_scale.invert);
+        saved_brush_x_domain_selection = brush_x_selection.map(brush_x_scale.invert);
     }
 
     function save_brush_y_selection()
     {
-        saved_brush_y_selection = brush_y_selection.map(brush_y_scale.invert);
+        saved_brush_y_domain_selection = brush_y_selection.map(brush_y_scale.invert);
     }
 
     function restore_brush_x_selection()
     {
-        const s : Array<number> = saved_brush_x_selection.map(brush_x_scale);
+        const s : Array<number> = saved_brush_x_domain_selection.map(brush_x_scale);
         brush_x_selection = [
             Math.max(s[0], BRUSH_X_LEFT),
             Math.min(s[1], BRUSH_X_LEFT+GRAPH_WIDTH)
@@ -1613,7 +1613,7 @@ export default defineComponent({
 
     function restore_brush_y_selection()
     {
-        const s : Array<number> = saved_brush_y_selection.map(brush_y_scale);
+        const s : Array<number> = saved_brush_y_domain_selection.map(brush_y_scale);
         brush_y_selection = [
             Math.max(s[0], BRUSH_Y_TOP),
             Math.min(s[1], BRUSH_Y_TOP+GRAPH_HEIGHT)
