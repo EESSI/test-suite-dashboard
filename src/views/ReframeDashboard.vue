@@ -2479,7 +2479,6 @@ export default defineComponent({
     {
         y_logscale.value = !y_logscale.value;
         y_zero.value = false;
-        reset_x_zoom(); // Call to update_plot() will screw up X zoom if we don't call this, see #57
         reset_y_zoom();
         update_plot();
     }
@@ -2487,7 +2486,6 @@ export default defineComponent({
     function toggle_y_zero()
     {
         y_zero.value = !y_zero.value;
-        reset_x_zoom(); // Call to update_plot() will screw up X zoom if we don't call this, see #57
         reset_y_zoom();
         update_plot();
     }
@@ -2495,7 +2493,6 @@ export default defineComponent({
     function toggle_y_nice()
     {
         y_nice.value = !y_nice.value;
-        reset_x_zoom(); // Call to update_plot() will screw up X zoom if we don't call this, see #57
         reset_y_zoom();
         update_plot();
     }
@@ -2629,13 +2626,7 @@ export default defineComponent({
                 ;
     }
 
-    /*
-    function marker_mousedown(event, d) {
-        if (event.buttons == 1 && d.git_link)
-            window.open(d.git_link, "_blank");
-    }*/
-
-    // Mouse event offsetX/Y coordinates are in displayed resolution of the canvas
+    // Mouse event offsetX/Y coordinates are in *displayed* resolution of the canvas
 
     function mouse_over_graph(event)
     {
@@ -3402,27 +3393,6 @@ html, body{
   font-size: 12pt;
 }
 
-/*
-header{
-  display: flex;
-  justify-content: left; 
-  padding: .5rem;
-  gap: 1rem;
-  background-color: #eee;
-}
-.hor{
-  display: flex;
-  width: 100%;
-  height: 100%;
-}*/
-/*
-#app{
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-}
-*/
 input{
   width: 100%;
 }
@@ -3431,30 +3401,6 @@ input[type="checkbox"]
 {
   display: inline-block;
   width: auto;
-}
-
-/* placement of plot + brushes */
-
-.gridlayout-wrapper {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);    
-}
-
-.view-context {
-    width: 100%;
-    height: 100%;
-}
-
-.x-zoom {
-    grid-row: 2;
-    grid-column: 2;
-    background-color: #fff;
-}
-
-.y-zoom {
-    grid-row: 1;
-    grid-column: 1;
-    background-color: #fff;
 }
 
 /* Statistics in left column */
