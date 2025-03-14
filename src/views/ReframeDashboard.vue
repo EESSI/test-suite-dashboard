@@ -680,7 +680,8 @@ export default defineComponent({
         shape_categories = [];
         reset_x_zoom();
         reset_y_zoom();
-        update_plot(true);
+        filter_data();
+        update_plot();
     }
     */
 
@@ -1032,6 +1033,8 @@ export default defineComponent({
                 longest_parameter_value = s;
         });
 
+        filter_data();
+
         console.log(`longest_parameter_value "${longest_parameter_value}"`);
         plot_context.font = LEGEND_ENTRY_FONT;
         VIEW_MARGIN_RIGHT = LEGEND_MARGIN_LEFT+LEGEND_COLOR_BLOCK_WIDTH+LEGEND_BLOCK_TEXT_SEPARATION
@@ -1043,7 +1046,7 @@ export default defineComponent({
         reset_y_zoom();
 
         // Update the plot
-        update_plot(true);
+        update_plot();
     }
 
     function sorted_unique_attribute(records, attribute)
@@ -1355,7 +1358,173 @@ export default defineComponent({
         if (shape_categories.length > SYMBOL_ORDER.length)
             console.warn(`More shape categories (${shape_categories.length}) than symbols (${SYMBOL_ORDER.length})! Will use shapes more than once.`);
 
-        // Quad-tree for picking
+        // Update axes
+        if (x_variable.value == "timestamp")
+        {
+            full_x_domain = [...overall_time_extent];
+            x_domain = [...overall_time_extent];
+
+            console.log('x (time): domain ', x_domain, 'range ', x_range_time);
+
+            x_type = d3.scaleTime;
+            x_scale = x_type(x_domain, x_range_time);//.nice();
+
+            // Needs to be a separate instance for the brush, as we update the plot x_scale/y_scale in response to brushing,
+            // while the brush should always use the full domain/range
+            brush_x_scale = x_type(x_domain, x_range_time);//.nice();
+
+            // XXX
+            //brush_x_left_label.text(BRUSH_TIME_FORMAT(x_domain[0]));
+            //brush_x_right_label.text(BRUSH_TIME_FORMAT(x_domain[1]));
+        }
+        else
+        {
+            // Beeswarm plot
+
+            // Ordinal X scale
+            full_x_domain = [...overall_x_categories];
+            x_domain = [...overall_x_categories];
+
+            const sep = GRAPH_WIDTH / overall_x_categories.length;
+            x_range_category = [];
+            for (let i = 0; i < overall_x_categories.length; i++)
+                x_range_category.push(VIEW_MARGIN_LEFT+(0.5+i)*sep);
+
+            console.log('x (category): domain ', x_domain, 'range ', x_range_category);
+
+            x_type = d3.scaleOrdinal;
+            x_scale = x_type(x_domain, x_range_category);
+
+            if (y_boxplot.value)
+            {
+                // Don't allow Y zooming in boxplot mode
+                // XXX
+            }
+        }
+
+        full_y_domain = [...overall_value_extent];
+        y_domain = [...overall_value_extent];
+
+        if (y_logscale.value)
+            full_y_domain[0] = y_domain[0] = Math.max(y_domain[0], 1e-6);
+        else if (y_zero.value)
+            full_y_domain[0] = y_domain[0] = Math.min(y_domain[0], 0.0);
+
+        console.log('y: domain ', y_domain, 'range ', y_range, 'y_zero?', y_zero.value, 'nice?', y_nice.value);
+
+        y_type = y_logscale.value ? d3.scaleLog : d3.scaleLinear;
+        // nice() isn't always "nicer" when using d3.scaleLog (e.g. lots of unused domain space),
+        // but it can also be much worse when not using nice(), so we have it enabled by default
+        y_scale = y_type(y_domain, y_range);
+        brush_y_scale = y_type(full_y_domain, y_range);
+
+        if (y_nice.value)
+        {
+            y_scale = y_scale.nice();
+            brush_y_scale.nice();
+        }
+
+        // XXX brush Y labels
+        // brush_y_low_label.text(BRUSH_Y_FORMAT.format(brush_y_scale.domain()[0]));
+        // brush_y_high_label.text(BRUSH_Y_FORMAT.format(brush_y_scale.domain()[1]));
+
+        // Axes
+
+        if (x_variable.value == "timestamp")
+        {
+            // XXX does this really need to be updated here?
+            x_tick_format = d => d3.timeFormat('%d/%m/%y')(d as Date);
+
+            update_x_ticks(full_x_domain[0], full_x_domain[1]);
+        }
+        else
+        {
+            // Categorical (beeswarm)
+            // XXX todo
+        }
+
+        // Heuristic for deciding when to switch to staggered X labels
+        // We use length 5 for "missing", to have some width for that group
+        const max_category_length = Math.max(...(overall_x_categories.map(el => el != MISSING ? el.length : 5)));
+        if (x_variable.value != "timestamp" && max_category_length > 10 && overall_x_categories.length > 4)
+        {
+            // XXX todo: switch to staggered X ticks
+        }
+
+        // Color and shape mapping
+        // We use a fixed color scheme for system and environment, for meaningful and consistent interpretation
+        // (e.g. Snellius GPU nodes are always shown in green)
+        // XXX Need to handle MISSING here in all cases?
+
+        color_map = {};
+        let next_missing_color_index = 0;
+        if (color_variable.value == "system")
+        {
+            color_categories.map(function(e) {
+
+                if (e in SYSTEM_TYPE_COLORS)
+                {
+                    color_map[e] = SYSTEM_TYPE_COLORS[e];
+                }
+                else
+                {
+                    console.warn(`Unknown node type "${e}" in determining color map!`);
+                    color_map[e] = d3.schemePaired[next_missing_color_index % d3.schemePaired.length];
+                    next_missing_color_index++;
+                }
+
+            });
+        }
+        else if (color_variable.value == "environment")
+        {
+            color_categories.map(function(e) {
+
+                if (e in ENVIRONMENT_TYPE_COLORS)
+                {
+                    color_map[e] = ENVIRONMENT_TYPE_COLORS[e];
+                }
+                else
+                {
+                    console.warn(`Unknown environment type "${e}" in determining color map!`);
+                    color_map[e] = d3.schemePaired[next_missing_color_index % d3.schemePaired.length];
+                    next_missing_color_index++
+                }
+
+            });
+        }
+        else if (color_variable.value == "software_stack")
+        {
+            color_categories.map(function(e) {
+                color_map[e] = d3.schemePaired[next_missing_color_index % d3.schemePaired.length];
+                next_missing_color_index++;
+            });
+        }
+        else
+        {
+            if (color_categories.length > 10)
+            {
+                console.warn(`More than 10 color categories, switching to rainbow color map`);
+                const N = color_categories.length;
+                color_categories.map(function(e,i) {
+                    color_map[e] = toRaw(e) == MISSING ? MISSING_COLOR : d3.interpolateRainbow(i/N);
+                });
+            }
+            else
+            {
+                color_categories.map(function(e,i) {
+                    color_map[e] = toRaw(e) == MISSING ? MISSING_COLOR : d3.schemeCategory10[i];
+                });
+            }
+        }
+
+        // Symbols
+        symbol_generator_map = {};
+        shape_categories.map(function(e,i) {
+            console.log(`symbol_generator_map[${e}] = SYMBOL_ORDER[${i % SYMBOL_ORDER.length}] (${SYMBOL_ORDER.length})`);
+            symbol_generator_map[e] = SYMBOL_ORDER[i % SYMBOL_ORDER.length];
+        });
+
+        console.log('symbol_generator_map', symbol_generator_map);
 
         processing_data.value = false;
 
@@ -1654,16 +1823,444 @@ export default defineComponent({
         view_draw();
     }
 
-    // XXX need to split into several parts, need more granularity in calling this function
-    function update_plot(do_filter)
+    function update_line_groups()
     {
-        console.log(new Date(), `update_plot(${do_filter})`);
+        // Each set of points for a specific (system, environment, software stack, parameters...) combination will be connected with a line.
+
+        // Group records by system, environment and software stack, plus any test parameters on the data points
+        let keys = [r => r.system, r => r.environment];
+        if (software_stack.value != "production")
+            keys.push(r => r.software_stack);
+
+        let params = Array.from(occurring_parameter_values.keys());
+        params.forEach(function(pname) {
+            keys.push(function(r) {
+                let tp = r.test_parameters.find(e => e.name == pname);
+                if (!tp)
+                    return MISSING;
+                else
+                    return tp.value;
+            });
+        });
+
+        line_groups = [];
+
+        //@ts-ignore
+        d3.flatGroup(filtered_records, ...keys).forEach(function(group) {
+
+            // group = [ key1, key2, ..., values ]
+            let line_records = group[group.length-1];
+
+            // Sort by timestamp
+            line_records.sort(function(a, b) {
+                return a.timestamp - b.timestamp;
+            })
+            //console.log('line_records', line_records);
+
+            // Split into segments, based on success yes/no
+            let segments = [];
+            let segment = [];
+            let last_result = line_records[0].result == 'success';
+
+            line_records.forEach(r => {
+                if ((r.result == 'success') != last_result)
+                {
+                    // Start new segment
+                    segments.push(segment);
+                    last_result = r.result == 'success';
+                    segment = [r];
+                }
+                else
+                    segment.push(r);
+            });
+
+            if (segment.length > 0)
+                segments.push(segment);
+
+            // For segments of non-successful tests set their Y value based on the previous/next
+            // successful result (to have some continuity in the lines, as there is no actual value
+            // associated with non-successful results). Also copy prev/next successful record,
+            // to get dotted lines to/from the first/last non-successful marker.
+            segments.forEach((segment, index) => {
+
+                if (segment[0].result == "success")
+                    return true;
+
+                // Defaults for when there's only a single failed segment, no good value available
+                // XXX what makes sense? for higher-is-better 0 is okay, but for lower-is-better it should be the max of the scale...
+                // plus 0 causes issue in log-scale mode
+                let value = `${FAILED_Y_VALUE}`;
+                let unit = "unitless";
+
+                if (index > 0)
+                {
+                    // Take last successful test value
+                    const prev_segment = segments[index-1];
+                    const prev_record = prev_segment[prev_segment.length-1];
+                    value = prev_record.pv_value;
+                    unit = prev_record.pv_unit;
+                }
+                // First segment has failures, take next successful test value
+                // index == 0 at this point
+                else if (segments.length > 1)
+                {
+                    const next_segment = segments[index+1];
+                    const next_record = next_segment[0];
+                    value = next_record.pv_value;
+                    unit = next_record.pv_unit;
+                }
+
+                // Update the values in the records used during plotting
+                segment.forEach(r => {
+                    r.pv_value = value;
+                    r.pv_unit = unit;
+                });
+
+                // Add begin/end "records" as needed to link up failure segments
+                // to success segments
+                if (index > 0)
+                {
+                    const prev_segment = segments[index-1];
+                    const prev_record = prev_segment[prev_segment.length-1];
+                    let copy_prev = { ...toRaw(prev_record) };
+                    copy_prev.result = segment[0].result;
+                    segment.splice(0, 0, copy_prev);
+                }
+
+                if (index+1 < segments.length)
+                {
+                    const next_segment = segments[index+1];
+                    const next_record = next_segment[0];
+                    let copy_next = { ...toRaw(next_record) };
+                    copy_next.result = segment[0].result;
+                    segment.push(copy_next);
+                }
+            });
+
+            segments.forEach(s => line_groups.push(s));
+
+        });
+
+        //console.log(line_groups.length, 'line segments', line_groups);
+    }
+
+    function update_beeswarm_groups()
+    {
+        // Initialize marker target positions
+        filtered_records.forEach(function(d) {
+            // Initial X value, will be altered by layout below in many cases
+            d.x = x_scale(x_func(d));
+            // Y value based on pv_value, will stay fixed
+            d.y = protected_y_scale(+d.pv_value);
+        });
+
+        // For each X category value we create a separate beeswarm plot (group)
+        const num_groups = overall_x_categories.length;
+
+        // Maximum width (in pixels) of each group, to make sure markers of different
+        // groups don't overlap after layout
+        const max_group_width = 0.95 * GRAPH_WIDTH / num_groups;
+
+        // Marker radius in pixels
+        const R = 5, R2 = R*R;
+
+        // Gather statistics for each group
+        let statistics = [];
+
+        // Layout each group separately
+        d3.flatGroup(filtered_records, r => x_func(r)).forEach(function(group, index) {
+
+            let group_records = group[group.length-1];
+
+            // Sort by increasing pv_value, for computing statistics. This is
+            // crucial for d3.quantileSorted() to return correct results!
+            group_records.sort(function(a,b) {
+                return (+a.pv_value) - (+b.pv_value);
+            });
+            console.log('group_records', group_records);
+
+            const min_value = +group_records[0].pv_value;
+            const max_value = +group_records[group_records.length-1].pv_value;
+            const median_value = d3.median(group_records,
+                //@ts-ignore
+                r => +r.pv_value);
+            const q1_value = d3.quantileSorted(group_records, 0.25,
+                //@ts-ignore
+                r => +r.pv_value);
+            const q3_value = d3.quantileSorted(group_records, 0.75,
+                //@ts-ignore
+                r => +r.pv_value);
+            console.log(`min ${min_value}, q1 ${q1_value}, median ${median_value}, q3 ${q3_value}, max ${max_value}`);
+
+            const stats_center_x = group_records[0].x;
+            const min_y = protected_y_scale(min_value);
+            const max_y = protected_y_scale(max_value);
+            const median_y = protected_y_scale(median_value);
+            const q1_y = protected_y_scale(q1_value);
+            const q3_y = protected_y_scale(q3_value);
+
+            statistics.push([stats_center_x, min_y, q1_y, median_y, q3_y, max_y]);
+
+            // Sort by decreasing Y value, as we build up the beeswarm from
+            // bottom to top in the SVG.
+            // XXX if we end up supporting varying marker sizes this needs
+            // to change to y+radius, to sort by lowest point on the marker
+            group_records.sort(function(a,b) {
+                return b.y - a.y;
+            });
+
+            //console.log('group records', group_records);
+
+            // Add markers one by one, moving upwards in the plot, checking
+            // for overlap with already placed markers. We don't need to check
+            // against all placed markers, but only those that have overlap in Y.
+            // We keep track of a small set of "active" markers: the ones placed
+            // last, and most likely to have an overlapping Y range. As we build up
+            // going upwards we can decide when an active marker can no longer overlap
+            // in Y with the points left to place, keeping the number of active markers
+            // (and thus placement positions) manageable.
+
+            // Bootstrap with a single marker (array stores index in group_records)
+            let active_markers = [0];
+
+            let placement_options = [];
+            let make_inactive = new Set();
+
+            let comps = 0;
+            let max_active_markers = 0;
+
+            // Insert all the other markers one-by-one, going upwards
+            for (var i = 1; i < group_records.length; i++)
+            {
+                let n = group_records[i];
+
+                // The most optimal place for this marker, based on its associated
+                // data.
+                const target_x = n.x;
+                const target_y = n.y;
+
+                //console.log(`checking ${i}, ${n.pv_value} (${target_x},${target_y})`);
+                //console.log(`active markers`, active_markers);
+
+                // Determine potential overlap with active markers
+                placement_options = [];
+                make_inactive.clear();
+                let overlap = false;
+
+                if (active_markers.length > max_active_markers)
+                    max_active_markers = active_markers.length;
+
+                active_markers.forEach(function (a_idx)
+                {
+                    const a = group_records[a_idx];
+                    const a_y = a.y;
+                    const dy = a_y - target_y;
+                    //console.log(`target Y ${target_y}, active marker Y ${a_y}`);
+
+                    if (dy > 2*R)
+                    {
+                        // No overlap possible, Y too far apart, marker no longer active
+                        //console.log(`no Y overlap, making ${a_idx} inactive`);
+                        make_inactive.add(a_idx);
+                        return;
+                    }
+
+                    const a_x = a.x;
+                    const dx = a_x - target_x;
+
+                    if (dx*dx + dy*dy < 4*R2)
+                    {
+                        // Found an overlapping active marker
+                        //console.log(`actual overlap with ${a_idx} (${a_x},${a_y})`);
+                        comps++;
+                        overlap = true;
+                    }
+
+                    // Generate two candidate positions based on this active marker's placement:
+                    // just left-of and right-of the active marker, at the target Y value
+                    // XXX shouldn't we check if the candidate positions overlap existing markers?
+                    // Also, we re-generate the same cadindate positions for markers that stay active,
+                    // not entirely optimal
+                    const cdx = Math.sqrt(4*R2 + 16 - dy*dy);
+                    const cx1 = a_x - cdx;
+                    const cx2 = a_x + cdx;
+                    //console.log(`candidates from ${a_idx}: cx1 ${cx1}, cx2 ${cx2}`);
+
+                    placement_options.push(cx1);
+                    placement_options.push(cx2);
+                });
+
+                //console.log(`overlap ${overlap}, placement_options ${placement_options}`);
+
+                // Remove inactive markers from the active list
+                make_inactive.forEach(function(idx: any) {
+                    active_markers.splice(active_markers.indexOf(idx), 1);
+                });
+
+                if (overlap)
+                {
+                    // Check all placement options against leftover active markers,
+                    // take non-overlapping placement with lowest X difference from target X
+                    //console.log(`checking ${placement_options.length} options for overlap against active markers`, active_markers);
+
+                    let best_abs_dx = 1000*GRAPH_WIDTH;
+                    let best_cx = 0.0;
+
+                    placement_options.forEach(function(cx)
+                    {
+                        //console.log(`testing cx ${cx}, best_abs_dx = ${best_abs_dx}`, active_markers);
+                        const abs_dx = Math.abs(cx - target_x);
+                        if (abs_dx >= best_abs_dx)
+                        {
+                            // Don't bother, can't improve best found so far
+                            return;
+                        }
+
+                        for (var j = 0; j < active_markers.length; j++)
+                        {
+                            const a_idx = active_markers[j];
+                            const a = group_records[a_idx];
+                            const dx = a.x - cx;
+                            const dy = a.y - target_y;
+
+                            if (dx*dx + dy*dy < 4*R2)
+                            {
+                                comps++;
+                                //console.log('overlaps!', dx, dy);
+                                // Have at least one active marker overlapping with this
+                                // placement option, so ignore this placement option further
+                                return;
+                            }
+                        }
+
+                        //console.log(`new best ${best_cx} (${best_abs_dx})`);
+                        best_abs_dx = abs_dx;
+                        best_cx = cx;
+                    });
+
+                    if (best_abs_dx < 999*GRAPH_WIDTH)
+                    {
+                        // Update marker with best X placement found
+                        //console.log(`best cx ${best_cx} (${best_abs_dx})`);
+
+                        // Enforce maximum group width
+                        if (best_cx < n.x)
+                            n.x = Math.max(best_cx, n.x-0.45*max_group_width);
+                        else
+                            n.x = Math.min(best_cx, n.x+0.45*max_group_width);
+                    }
+                    else
+                    {
+                        // Don't update, keep marker at least in the plot
+                        console.warn(`No valid placement option found!`);
+                    }
+                }
+                // else: can leave marker at target location, no overlap
+
+                // Marker just placed is now active
+                active_markers.push(i);
+            }
+
+            console.log(`group ${index}, ${comps} comps, max active markers ${max_active_markers}`);
+        });
+
+        // Update statistics overlay for all groups
+
+        const box_width = 30;
+
+        if (y_boxplot.value)
+        {
+            /*
+            // XXX there must be a better way to add the different elements of a
+            // single box plot in one go...
+            stats_group
+                .selectAll(".stats-box")
+                .data(statistics)
+                .join("rect")
+                    .attr("class", "stats stats-box")
+                    // [stats_center_x, min_y, q1_y, median_y, q3_y, max_y]
+                    .attr("x", d => d[0]-0.5*box_width)
+                    .attr("y", d => d[4])
+                    .attr("width", box_width)
+                    .attr("height", d => d[2] - d[4])
+                    .style("fill", "none")
+                    .style("stroke", "black")
+                ;
+
+            stats_group
+                .selectAll(".stats-median")
+                .data(statistics)
+                .join("line")
+                    .attr("class", "stats stats-median")
+                    .attr("x1", d => d[0]-0.5*box_width)
+                    .attr("x2", d => d[0]+0.5*box_width)
+                    .attr("y1", d => d[3])
+                    .attr("y2", d => d[3])
+                    .style("fill", "none")
+                    .style("stroke", "black")
+                ;
+
+            stats_group
+                .selectAll(".stats-upper-vline")
+                .data(statistics)
+                .join("line")
+                    .attr("class", "stats stats-upper-vline")
+                    .attr("x1", d => d[0])
+                    .attr("x2", d => d[0])
+                    .attr("y1", d => d[4])
+                    .attr("y2", d => d[5])
+                    .style("fill", "none")
+                    .style("stroke", "black")
+                ;
+
+            stats_group
+                .selectAll(".stats-lower-vline")
+                .data(statistics)
+                .join("line")
+                    .attr("class", "stats stats-lower-vline")
+                    .attr("x1", d => d[0])
+                    .attr("x2", d => d[0])
+                    .attr("y1", d => d[1])
+                    .attr("y2", d => d[2])
+                    .style("fill", "none")
+                    .style("stroke", "black")
+                ;
+
+            stats_group
+                .selectAll(".stats-upper-hline")
+                .data(statistics)
+                .join("line")
+                    .attr("class", "stats stats-upper-hline")
+                    .attr("x1", d => d[0]-0.5*box_width)
+                    .attr("x2", d => d[0]+0.5*box_width)
+                    .attr("y1", d => d[5])
+                    .attr("y2", d => d[5])
+                    .style("fill", "none")
+                    .style("stroke", "black")
+                ;
+
+            stats_group
+                .selectAll(".stats-lower-hline")
+                .data(statistics)
+                .join("line")
+                    .attr("class", "stats stats-lower-hline")
+                    .attr("x1", d => d[0]-0.5*box_width)
+                    .attr("x2", d => d[0]+0.5*box_width)
+                    .attr("y1", d => d[1])
+                    .attr("y2", d => d[1])
+                    .style("fill", "none")
+                    .style("stroke", "black")
+                ;
+            */
+        }
+    }
+
+    // XXX need to split into several parts, need more granularity in calling this function
+    function update_plot()
+    {
+        console.log(new Date(), `update_plot()`);
 
         processing_data.value = true;
-
-        // Filter the test records based on system, environment and parameter values chosen by the user (if any)
-        if (do_filter)
-            filter_data();
 
         // Title
 
@@ -1719,7 +2316,7 @@ export default defineComponent({
 
         // XXX check size instead of bool value
         if (selected_parameter_filters.value)
-        { 
+        {
             console.log('TITLE', selected_parameter_filters.value);
             for (let [param_name, param_value] of selected_parameter_filters.value)
             {
@@ -1735,613 +2332,22 @@ export default defineComponent({
             }
         }
 
-        // Update axes
-        if (x_variable.value == "timestamp")
-        {                    
-            full_x_domain = [...overall_time_extent];
-            x_domain = [...overall_time_extent];
-
-            console.log('x (time): domain ', x_domain, 'range ', x_range_time);
-
-            x_type = d3.scaleTime;
-            x_scale = x_type(x_domain, x_range_time);//.nice();
-
-            // Needs to be a separate instance for the brush, as we update the plot x_scale/y_scale in response to brushing,
-            // while the brush should always use the full domain/range
-            brush_x_scale = x_type(x_domain, x_range_time);//.nice();            
-
-            // XXX
-            //brush_x_left_label.text(BRUSH_TIME_FORMAT(x_domain[0]));
-            //brush_x_right_label.text(BRUSH_TIME_FORMAT(x_domain[1]));
-        }
-        else
-        {
-            // Beeswarm plot
-
-            // Ordinal X scale
-            full_x_domain = [...overall_x_categories];
-            x_domain = [...overall_x_categories];
-
-            const sep = GRAPH_WIDTH / overall_x_categories.length;
-            x_range_category = [];
-            for (let i = 0; i < overall_x_categories.length; i++)
-                x_range_category.push(VIEW_MARGIN_LEFT+(0.5+i)*sep);
-
-            console.log('x (category): domain ', x_domain, 'range ', x_range_category);
-
-            x_type = d3.scaleOrdinal;
-            x_scale = x_type(x_domain, x_range_category);
-
-            if (y_boxplot.value)
-            {
-                // Don't allow Y zooming in boxplot mode
-            }
-        }
-
-        full_y_domain = [...overall_value_extent];
-        y_domain = [...overall_value_extent];
-
-        if (y_logscale.value)
-            full_y_domain[0] = y_domain[0] = Math.max(y_domain[0], 1e-6);
-        else if (y_zero.value)
-            full_y_domain[0] = y_domain[0] = Math.min(y_domain[0], 0.0);
-
-        console.log('y: domain ', y_domain, 'range ', y_range, 'y_zero?', y_zero.value, 'nice?', y_nice.value);
-
-        y_type = y_logscale.value ? d3.scaleLog : d3.scaleLinear;
-        // nice() isn't always "nicer" when using d3.scaleLog (e.g. lots of unused domain space), 
-        // but it can also be much worse when not using nice(), so we have it enabled by default
-        y_scale = y_type(y_domain, y_range);
-        brush_y_scale = y_type(full_y_domain, y_range);
-
-        if (y_nice.value)
-        {
-            y_scale = y_scale.nice();
-            brush_y_scale.nice();
-        }
-
-        // XXX brush Y labels
-        // brush_y_low_label.text(BRUSH_Y_FORMAT.format(brush_y_scale.domain()[0]));
-        // brush_y_high_label.text(BRUSH_Y_FORMAT.format(brush_y_scale.domain()[1]));
-
-        // Axes
-
-        if (x_variable.value == "timestamp")
-        {
-            // XXX does this really need to be updated here?
-            x_tick_format = d => d3.timeFormat('%d/%m/%y')(d as Date);
-
-            update_x_ticks(full_x_domain[0], full_x_domain[1]);
-        }
-        else
-        {
-            // Categorical (beeswarm)
-            // XXX todo
-        }
-
-        // Heuristic for deciding when to switch to staggered X labels
-        // We use length 5 for "missing", to have some width for that group
-        const max_category_length = Math.max(...(overall_x_categories.map(el => el != MISSING ? el.length : 5)));
-        if (x_variable.value != "timestamp" && max_category_length > 10 && overall_x_categories.length > 4)
-        {
-            // XXX todo: switch to staggered X ticks
-        }
-
-        // Color and shape mapping
-        // We use a fixed color scheme for system and environment, for meaningful and consistent interpretation
-        // (e.g. Snellius GPU nodes are always shown in green)
-        // XXX Need to handle MISSING here in all cases?
-        
-        color_map = {};
-        let next_missing_color_index = 0;
-        if (color_variable.value == "system")
-        {
-            color_categories.map(function(e) {
-
-                if (e in SYSTEM_TYPE_COLORS)
-                    color_map[e] = SYSTEM_TYPE_COLORS[e];
-                else
-                {
-                    console.warn(`Unknown node type "${e}" in determining color map!`);
-                    color_map[e] = d3.schemePaired[next_missing_color_index % d3.schemePaired.length];
-                    next_missing_color_index++;
-                }
-
-            });
-        }
-        else if (color_variable.value == "environment")
-        {
-            color_categories.map(function(e) {
-
-                if (e in ENVIRONMENT_TYPE_COLORS)
-                    color_map[e] = ENVIRONMENT_TYPE_COLORS[e];
-                else
-                {
-                    console.warn(`Unknown environment type "${e}" in determining color map!`);
-                    color_map[e] = d3.schemePaired[next_missing_color_index % d3.schemePaired.length];
-                    next_missing_color_index++
-                }
-
-            });
-        }
-        else if (color_variable.value == "software_stack")
-        {
-            color_categories.map(function(e) {
-                color_map[e] = d3.schemePaired[next_missing_color_index % d3.schemePaired.length];
-                next_missing_color_index++;
-            });
-        }
-        else
-        {
-            if (color_categories.length > 10)
-            {
-                console.warn(`More than 10 color categories, switching to rainbow color map`);
-                const N = color_categories.length;
-                color_categories.map(function(e,i) {
-                    color_map[e] = toRaw(e) == MISSING ? MISSING_COLOR : d3.interpolateRainbow(i/N);
-                });
-            }
-            else
-            {
-                color_categories.map(function(e,i) {
-                    color_map[e] = toRaw(e) == MISSING ? MISSING_COLOR : d3.schemeCategory10[i];
-                });
-            }
-        }
-
-        // Symbols
-        symbol_generator_map = {};
-        shape_categories.map(function(e,i) {
-            console.log(`symbol_generator_map[${e}] = SYMBOL_ORDER[${i % SYMBOL_ORDER.length}] (${SYMBOL_ORDER.length})`);
-            symbol_generator_map[e] = SYMBOL_ORDER[i % SYMBOL_ORDER.length];
-        });
-
-        console.log('symbol_generator_map', symbol_generator_map);
-
-        // Gather data in lines
-        // XXX Update data?
+        // Gather data in lines/groups and draw
 
         if (x_variable.value == "timestamp")
         {
             // Line plot
-            // Each set of points for a specific (system, environment, software stack, parameters...) combination will become a line.
-
-            // Group records by system, environment and software stack, plus any test parameters on the data points
-            let keys = [r => r.system, r => r.environment];
-            if (software_stack.value != "production")
-                keys.push(r => r.software_stack);
-
-            let params = Array.from(occurring_parameter_values.keys());
-            params.forEach(function(pname) {
-                keys.push(function(r) {
-                    let tp = r.test_parameters.find(e => e.name == pname);
-                    if (!tp)
-                        return MISSING;
-                    else
-                        return tp.value;
-                });
-            });
-
-            line_groups = [];
-
-            //@ts-ignore
-            d3.flatGroup(filtered_records, ...keys).forEach(function(group) {
-
-                // group = [ key1, key2, ..., values ]
-                let line_records = group[group.length-1];
-
-                // Sort by timestamp
-                line_records.sort(function(a, b) {
-                    return a.timestamp - b.timestamp;
-                })
-                //console.log('line_records', line_records);
-
-                // Split into segments, based on success yes/no
-                let segments = [];
-                let segment = [];
-                let last_result = line_records[0].result == 'success';
-
-                line_records.forEach(r => {
-                    if ((r.result == 'success') != last_result)
-                    {
-                        // Start new segment
-                        segments.push(segment);
-                        last_result = r.result == 'success';
-                        segment = [r];
-                    }
-                    else
-                        segment.push(r);
-                });
-
-                if (segment.length > 0)
-                    segments.push(segment);
-
-                // For segments of non-successful tests set their Y value based on the previous/next
-                // successful result (to have some continuity in the lines, as there is no actual value
-                // associated with non-successful results). Also copy prev/next successful record,
-                // to get dotted lines to/from the first/last non-successful marker.
-                segments.forEach((segment, index) => {
-
-                    if (segment[0].result == "success")
-                        return true;
-
-                    // Defaults for when there's only a single failed segment, no good value available
-                    // XXX what makes sense? for higher-is-better 0 is okay, but for lower-is-better it should be the max of the scale...
-                    // plus 0 causes issue in log-scale mode
-                    let value = `${FAILED_Y_VALUE}`;
-                    let unit = "unitless";
-
-                    if (index > 0)
-                    {
-                        // Take last successful test value
-                        const prev_segment = segments[index-1];
-                        const prev_record = prev_segment[prev_segment.length-1];
-                        value = prev_record.pv_value;
-                        unit = prev_record.pv_unit;
-                    }
-                    // First segment has failures, take next successful test value
-                    // index == 0 at this point
-                    else if (segments.length > 1)
-                    {
-                        const next_segment = segments[index+1];
-                        const next_record = next_segment[0];
-                        value = next_record.pv_value;
-                        unit = next_record.pv_unit;
-                    }
-
-                    // Update the values in the records used during plotting
-                    segment.forEach(r => {
-                        r.pv_value = value;
-                        r.pv_unit = unit;
-                    });
-
-                    // Add begin/end "records" as needed to link up failure segments
-                    // to success segments
-                    if (index > 0)
-                    {
-                        const prev_segment = segments[index-1];
-                        const prev_record = prev_segment[prev_segment.length-1];
-                        let copy_prev = { ...toRaw(prev_record) };
-                        copy_prev.result = segment[0].result;
-                        segment.splice(0, 0, copy_prev);
-                    }
-
-                    if (index+1 < segments.length)
-                    {
-                        const next_segment = segments[index+1];
-                        const next_record = next_segment[0];
-                        let copy_next = { ...toRaw(next_record) };
-                        copy_next.result = segment[0].result;
-                        segment.push(copy_next);
-                    }
-                });
-
-                segments.forEach(s => line_groups.push(s));
-
-            });
-
-            //console.log(line_groups.length, 'line segments', line_groups);
-
-            update_marker_quadtree();
-            view_draw();
+            update_line_groups();
         }
         else
         {
             // Beeswarm plot
             // XXX make sure system time uses fixed sort order, and not alphabetical
-
-            // Initialize marker target positions
-            filtered_records.forEach(function(d) {
-                // Initial X value, will be altered by layout below in many cases
-                d.x = x_scale(x_func(d));
-                // Y value based on pv_value, will stay fixed
-                d.y = protected_y_scale(+d.pv_value);
-            });
-
-            // For each X category value we create a separate beeswarm plot (group)
-            const num_groups = overall_x_categories.length;
-
-            // Maximum width (in pixels) of each group, to make sure markers of different
-            // groups don't overlap after layout
-            const max_group_width = 0.95 * GRAPH_WIDTH / num_groups;
-
-            // Marker radius in pixels
-            const R = 5, R2 = R*R;
-
-            // Gather statistics for each group
-            let statistics = [];
-
-            // Layout each group separately
-            d3.flatGroup(filtered_records, r => x_func(r)).forEach(function(group, index) {
-
-                let group_records = group[group.length-1];
-
-                // Sort by increasing pv_value, for computing statistics. This is
-                // crucial for d3.quantileSorted() to return correct results!
-                group_records.sort(function(a,b) {
-                    return (+a.pv_value) - (+b.pv_value);
-                });
-                console.log('group_records', group_records);
-
-                const min_value = +group_records[0].pv_value;
-                const max_value = +group_records[group_records.length-1].pv_value;              
-                const median_value = d3.median(group_records, 
-                    //@ts-ignore
-                    r => +r.pv_value);
-                const q1_value = d3.quantileSorted(group_records, 0.25, 
-                    //@ts-ignore
-                    r => +r.pv_value);
-                const q3_value = d3.quantileSorted(group_records, 0.75, 
-                    //@ts-ignore
-                    r => +r.pv_value);
-                console.log(`min ${min_value}, q1 ${q1_value}, median ${median_value}, q3 ${q3_value}, max ${max_value}`);
-
-                const stats_center_x = group_records[0].x;
-                const min_y = protected_y_scale(min_value);
-                const max_y = protected_y_scale(max_value);
-                const median_y = protected_y_scale(median_value);
-                const q1_y = protected_y_scale(q1_value);
-                const q3_y = protected_y_scale(q3_value);
-
-                statistics.push([stats_center_x, min_y, q1_y, median_y, q3_y, max_y]);
-
-                // Sort by decreasing Y value, as we build up the beeswarm from
-                // bottom to top in the SVG.
-                // XXX if we end up supporting varying marker sizes this needs
-                // to change to y+radius, to sort by lowest point on the marker
-                group_records.sort(function(a,b) {
-                    return b.y - a.y;
-                });
-
-                //console.log('group records', group_records);
-
-                // Add markers one by one, moving upwards in the plot, checking
-                // for overlap with already placed markers. We don't need to check
-                // against all placed markers, but only those that have overlap in Y. 
-                // We keep track of a small set of "active" markers: the ones placed
-                // last, and most likely to have an overlapping Y range. As we build up
-                // going upwards we can decide when an active marker can no longer overlap
-                // in Y with the points left to place, keeping the number of active markers
-                // (and thus placement positions) manageable.
-
-                // Bootstrap with a single marker (array stores index in group_records)
-                let active_markers = [0];
-
-                let placement_options = [];
-                let make_inactive = new Set();
-
-                let comps = 0;
-                let max_active_markers = 0;
-
-                // Insert all the other markers one-by-one, going upwards
-                for (var i = 1; i < group_records.length; i++)
-                {
-                    let n = group_records[i];
-
-                    // The most optimal place for this marker, based on its associated
-                    // data.
-                    const target_x = n.x;
-                    const target_y = n.y;
-
-                    //console.log(`checking ${i}, ${n.pv_value} (${target_x},${target_y})`);
-                    //console.log(`active markers`, active_markers);
-
-                    // Determine potential overlap with active markers
-                    placement_options = [];
-                    make_inactive.clear();
-                    let overlap = false;
-
-                    if (active_markers.length > max_active_markers)
-                        max_active_markers = active_markers.length;
-
-                    active_markers.forEach(function (a_idx)
-                    {
-                        const a = group_records[a_idx];
-                        const a_y = a.y;
-                        const dy = a_y - target_y;
-                        //console.log(`target Y ${target_y}, active marker Y ${a_y}`);
-
-                        if (dy > 2*R)
-                        {
-                            // No overlap possible, Y too far apart, marker no longer active
-                            //console.log(`no Y overlap, making ${a_idx} inactive`);
-                            make_inactive.add(a_idx);
-                            return;
-                        }
-
-                        const a_x = a.x;
-                        const dx = a_x - target_x;
-
-                        if (dx*dx + dy*dy < 4*R2)
-                        {
-                            // Found an overlapping active marker
-                            //console.log(`actual overlap with ${a_idx} (${a_x},${a_y})`);
-                            comps++;
-                            overlap = true;
-                        }
-
-                        // Generate two candidate positions based on this active marker's placement:
-                        // just left-of and right-of the active marker, at the target Y value
-                        // XXX shouldn't we check if the candidate positions overlap existing markers?
-                        // Also, we re-generate the same cadindate positions for markers that stay active,
-                        // not entirely optimal
-                        const cdx = Math.sqrt(4*R2 + 16 - dy*dy);
-                        const cx1 = a_x - cdx;
-                        const cx2 = a_x + cdx;
-                        //console.log(`candidates from ${a_idx}: cx1 ${cx1}, cx2 ${cx2}`);
-
-                        placement_options.push(cx1);
-                        placement_options.push(cx2);
-                    });
-
-                    //console.log(`overlap ${overlap}, placement_options ${placement_options}`);
-
-                    // Remove inactive markers from the active list
-                    make_inactive.forEach(function(idx: any) {
-                        active_markers.splice(active_markers.indexOf(idx), 1);
-                    });
-
-                    if (overlap)
-                    {
-                        // Check all placement options against leftover active markers,
-                        // take non-overlapping placement with lowest X difference from target X
-                        //console.log(`checking ${placement_options.length} options for overlap against active markers`, active_markers);
-
-                        let best_abs_dx = 1000*GRAPH_WIDTH;
-                        let best_cx = 0.0;
-
-                        placement_options.forEach(function(cx)
-                        {
-                            //console.log(`testing cx ${cx}, best_abs_dx = ${best_abs_dx}`, active_markers);
-                            const abs_dx = Math.abs(cx - target_x);
-                            if (abs_dx >= best_abs_dx)
-                            {
-                                // Don't bother, can't improve best found so far
-                                return;
-                            }
-
-                            for (var j = 0; j < active_markers.length; j++)
-                            {
-                                const a_idx = active_markers[j];
-                                const a = group_records[a_idx];
-                                const dx = a.x - cx;
-                                const dy = a.y - target_y;
-
-                                if (dx*dx + dy*dy < 4*R2)
-                                {        
-                                    comps++;
-                                    //console.log('overlaps!', dx, dy);
-                                    // Have at least one active marker overlapping with this
-                                    // placement option, so ignore this placement option further
-                                    return;
-                                }
-                            }
-
-                            //console.log(`new best ${best_cx} (${best_abs_dx})`);
-                            best_abs_dx = abs_dx;
-                            best_cx = cx;
-                        });
-
-                        if (best_abs_dx < 999*GRAPH_WIDTH)
-                        {
-                            // Update marker with best X placement found
-                            //console.log(`best cx ${best_cx} (${best_abs_dx})`);
-
-                            // Enforce maximum group width
-                            if (best_cx < n.x)
-                                n.x = Math.max(best_cx, n.x-0.45*max_group_width);
-                            else
-                                n.x = Math.min(best_cx, n.x+0.45*max_group_width);
-                        }
-                        else
-                        {
-                            // Don't update, keep marker at least in the plot
-                            console.warn(`No valid placement option found!`);
-                        }
-                    }
-                    // else: can leave marker at target location, no overlap
-
-                    // Marker just placed is now active
-                    active_markers.push(i);
-                }
-
-                console.log(`group ${index}, ${comps} comps, max active markers ${max_active_markers}`);
-            });
-
-            // Update final marker positions of all groups
-
-            // Update statistics overlay for all groups
-
-            const box_width = 30;
-            
-            if (y_boxplot.value)
-            {
-                /*
-                // XXX there must be a better way to add the different elements of a
-                // single box plot in one go...
-                stats_group
-                    .selectAll(".stats-box")
-                    .data(statistics)
-                    .join("rect")
-                        .attr("class", "stats stats-box")
-                        // [stats_center_x, min_y, q1_y, median_y, q3_y, max_y]
-                        .attr("x", d => d[0]-0.5*box_width)
-                        .attr("y", d => d[4])
-                        .attr("width", box_width)
-                        .attr("height", d => d[2] - d[4])
-                        .style("fill", "none")
-                        .style("stroke", "black")
-                    ;
-
-                stats_group
-                    .selectAll(".stats-median")
-                    .data(statistics)
-                    .join("line")
-                        .attr("class", "stats stats-median")
-                        .attr("x1", d => d[0]-0.5*box_width)
-                        .attr("x2", d => d[0]+0.5*box_width)
-                        .attr("y1", d => d[3])
-                        .attr("y2", d => d[3])
-                        .style("fill", "none")
-                        .style("stroke", "black")
-                    ;
-
-                stats_group
-                    .selectAll(".stats-upper-vline")
-                    .data(statistics)
-                    .join("line")
-                        .attr("class", "stats stats-upper-vline")
-                        .attr("x1", d => d[0])
-                        .attr("x2", d => d[0])
-                        .attr("y1", d => d[4])
-                        .attr("y2", d => d[5])
-                        .style("fill", "none")
-                        .style("stroke", "black")
-                    ;
-
-                stats_group
-                    .selectAll(".stats-lower-vline")
-                    .data(statistics)
-                    .join("line")
-                        .attr("class", "stats stats-lower-vline")
-                        .attr("x1", d => d[0])
-                        .attr("x2", d => d[0])
-                        .attr("y1", d => d[1])
-                        .attr("y2", d => d[2])
-                        .style("fill", "none")
-                        .style("stroke", "black")
-                    ;
-
-                stats_group
-                    .selectAll(".stats-upper-hline")
-                    .data(statistics)
-                    .join("line")
-                        .attr("class", "stats stats-upper-hline")
-                        .attr("x1", d => d[0]-0.5*box_width)
-                        .attr("x2", d => d[0]+0.5*box_width)
-                        .attr("y1", d => d[5])
-                        .attr("y2", d => d[5])
-                        .style("fill", "none")
-                        .style("stroke", "black")
-                    ;
-
-                stats_group
-                    .selectAll(".stats-lower-hline")
-                    .data(statistics)
-                    .join("line")
-                        .attr("class", "stats stats-lower-hline")
-                        .attr("x1", d => d[0]-0.5*box_width)
-                        .attr("x2", d => d[0]+0.5*box_width)
-                        .attr("y1", d => d[1])
-                        .attr("y2", d => d[1])
-                        .style("fill", "none")
-                        .style("stroke", "black")
-                    ;
-                */
-            }
-
-            update_marker_quadtree();
+            update_beeswarm_groups();
         }
+
+        update_marker_quadtree();
+        view_draw();
 
         // Legend
         console.log('color_categories', color_categories);
@@ -2364,49 +2370,56 @@ export default defineComponent({
 
     function x_variable_changed()
     {
-        update_plot(true);
+        filter_data();
+        update_plot();
     }
 
     function y_variable_changed()
     {
         //reset_x_zoom();
         //reset_y_zoom();
-        update_plot(true);
+        filter_data();
+        update_plot();
     }
 
     function color_variable_changed()
     {
         //reset_x_zoom();
         //reset_y_zoom();
-        update_plot(true);
+        filter_data();      // XXX needed?
+        update_plot();
     }
 
     function shape_variable_changed()
     {
         //reset_x_zoom();
         //reset_y_zoom();
-        update_plot(true);
+        filter_data();
+        update_plot();
     }
 
     function system_filter_changed()
     {
         //reset_x_zoom();
         //reset_y_zoom();
-        update_plot(true);
+        filter_data();
+        update_plot();
     }
 
     function environment_filter_changed()
     {
         //reset_x_zoom();
         //reset_y_zoom();
-        update_plot(true);
+        filter_data();
+        update_plot();
     }
 
     function software_stack_filter_changed()
     {
         //reset_x_zoom();
         //reset_y_zoom();
-        update_plot(true);
+        filter_data();
+        update_plot();
     }
 
     function parameter_filter_changed(param_name, param_value)
@@ -2419,7 +2432,8 @@ export default defineComponent({
 
         reset_x_zoom();
         reset_y_zoom();
-        update_plot(true);
+        filter_data();
+        update_plot();
     }
 
     function toggle_y_logscale()
@@ -2428,7 +2442,7 @@ export default defineComponent({
         y_zero.value = false;
         reset_x_zoom(); // Call to update_plot() will screw up X zoom if we don't call this, see #57
         reset_y_zoom();
-        update_plot(false);
+        update_plot();
     }
 
     function toggle_y_zero()
@@ -2436,7 +2450,7 @@ export default defineComponent({
         y_zero.value = !y_zero.value;
         reset_x_zoom(); // Call to update_plot() will screw up X zoom if we don't call this, see #57
         reset_y_zoom();
-        update_plot(false);
+        update_plot();
     }
 
     function toggle_y_nice()
@@ -2444,7 +2458,7 @@ export default defineComponent({
         y_nice.value = !y_nice.value;
         reset_x_zoom(); // Call to update_plot() will screw up X zoom if we don't call this, see #57
         reset_y_zoom();
-        update_plot(false);
+        update_plot();
     }
 
     function toggle_y_boxplot()
@@ -2452,7 +2466,7 @@ export default defineComponent({
         y_boxplot.value = !y_boxplot.value;
         if (y_boxplot.value)
             reset_y_zoom();
-        update_plot(false);
+        update_plot();
     }
 
     function make_export_name()
@@ -2650,12 +2664,12 @@ export default defineComponent({
         if (mouse_over_x_brush(event))
         {
             reset_x_zoom();
-            update_plot(false);
+            update_plot();
         }
         else if (mouse_over_y_brush(event))
         {
             reset_y_zoom();
-            update_plot(false);
+            update_plot();
         }
     }
 
