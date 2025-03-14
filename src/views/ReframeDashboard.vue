@@ -2977,13 +2977,17 @@ export default defineComponent({
             // Clip rectangle. Slightly larger than the graph area to allow markers to be
             // less clipped
             const CLIP_MARGIN = 5;
+            const GRAPH_CLIPPED_LEFT = VIEW_MARGIN_LEFT-CLIP_MARGIN;
+            const GRAPH_CLIPPED_TOP = VIEW_MARGIN_TOP-CLIP_MARGIN;
+            const GRAPH_CLIPPED_WIDTH = GRAPH_WIDTH+2*CLIP_MARGIN;
+            const GRAPH_CLIPPED_HEIGHT = GRAPH_HEIGHT+2*CLIP_MARGIN;
             ctx.beginPath();
-            ctx.rect(VIEW_MARGIN_LEFT-CLIP_MARGIN, VIEW_MARGIN_TOP-CLIP_MARGIN, GRAPH_WIDTH+2*CLIP_MARGIN, GRAPH_HEIGHT+2*CLIP_MARGIN);
+            ctx.rect(GRAPH_CLIPPED_LEFT, GRAPH_CLIPPED_TOP, GRAPH_CLIPPED_WIDTH, GRAPH_CLIPPED_HEIGHT);
             ctx.clip();
 
             // Graph-local coordinates
             //ctx.translate(VIEW_MARGIN_LEFT, VIEW_MARGIN_TOP);
-            // XXX todo: x and y scale currently take margins into account. could simply leave those off of the scales and use graph-local coordinates here
+            // XXX idea: x and y scale currently take margins into account. could simply leave those off of the scales and use graph-local coordinates here
 
             // Graph outline
             ctx.strokeStyle = "black";
@@ -3017,8 +3021,8 @@ export default defineComponent({
                         ctx.stroke();
 
                         // Start new path
-                        ctx.moveTo(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
                         ctx.beginPath();
+                        ctx.moveTo(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
 
                         // Toggle line style (after beginPath)
                         use_failure_style = !use_failure_style;
@@ -3035,25 +3039,36 @@ export default defineComponent({
 
             // Markers
 
+            const GRAPH_CLIPPED_RIGHT = GRAPH_CLIPPED_LEFT + GRAPH_CLIPPED_WIDTH - 1;
+            const GRAPH_CLIPPED_BOTTOM = GRAPH_CLIPPED_TOP + GRAPH_CLIPPED_HEIGHT - 1;
+
             ctx.setLineDash([]);
 
             saved_transform = ctx.getTransform();
             filtered_records.forEach(d => {
-                ctx.translate(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
-                ctx.fillStyle = color_map[color_func(d)];
-
-                if (d.result == "success")
+                const x = x_scale(d.timestamp);
+                const y = protected_y_scale(+d.pv_value);
+                // Do manual culling here, to avoid a lot of draw and transform calls when zoomed in
+                // Is probably a minor speed up, line drawing would benefit more, but is somewhat
+                // more complex to implement efficiently.
+                if (x >= GRAPH_CLIPPED_LEFT && x <= GRAPH_CLIPPED_RIGHT && y >= GRAPH_CLIPPED_TOP && y <= GRAPH_CLIPPED_BOTTOM)
                 {
-                    const draw_func = symbol_generator_map[shape_func(d)];
+                    ctx.translate(x, y);
+                    ctx.fillStyle = color_map[color_func(d)];
 
-                    ctx.beginPath();
-                    draw_func(ctx);
-                    ctx.fill();
+                    if (d.result == "success")
+                    {
+                        const draw_func = symbol_generator_map[shape_func(d)];
+
+                        ctx.beginPath();
+                        draw_func(ctx);
+                        ctx.fill();
+                    }
+                    else
+                        draw_symbol_failed(ctx);
+
+                    ctx.setTransform(saved_transform);
                 }
-                else
-                    draw_symbol_failed(ctx);
-
-                ctx.setTransform(saved_transform);
             });
 
         ctx.restore();
