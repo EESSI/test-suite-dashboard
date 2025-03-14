@@ -1158,6 +1158,81 @@ export default defineComponent({
         console.log('shape categories', shape_categories);
         if (shape_categories.length > SYMBOL_ORDER.length)
             console.warn(`More shape categories (${shape_categories.length}) than symbols (${SYMBOL_ORDER.length})! Will use shapes more than once.`);
+
+        // Color and shape mapping
+        // We use a fixed color scheme for system and environment, for meaningful and consistent interpretation
+        // (e.g. Snellius GPU nodes are always shown in green)
+        // XXX Need to handle MISSING here in all cases?
+
+        color_map = {};
+        let next_missing_color_index = 0;
+        if (color_variable.value == "system")
+        {
+            color_categories.map(function(e) {
+
+                if (e in SYSTEM_TYPE_COLORS)
+                {
+                    color_map[e] = SYSTEM_TYPE_COLORS[e];
+                }
+                else
+                {
+                    console.warn(`Unknown node type "${e}" in determining color map!`);
+                    color_map[e] = d3.schemePaired[next_missing_color_index % d3.schemePaired.length];
+                    next_missing_color_index++;
+                }
+
+            });
+        }
+        else if (color_variable.value == "environment")
+        {
+            color_categories.map(function(e) {
+
+                if (e in ENVIRONMENT_TYPE_COLORS)
+                {
+                    color_map[e] = ENVIRONMENT_TYPE_COLORS[e];
+                }
+                else
+                {
+                    console.warn(`Unknown environment type "${e}" in determining color map!`);
+                    color_map[e] = d3.schemePaired[next_missing_color_index % d3.schemePaired.length];
+                    next_missing_color_index++
+                }
+
+            });
+        }
+        else if (color_variable.value == "software_stack")
+        {
+            color_categories.map(function(e) {
+                color_map[e] = d3.schemePaired[next_missing_color_index % d3.schemePaired.length];
+                next_missing_color_index++;
+            });
+        }
+        else
+        {
+            if (color_categories.length > 10)
+            {
+                console.warn(`More than 10 color categories, switching to rainbow color map`);
+                const N = color_categories.length;
+                color_categories.map(function(e,i) {
+                    color_map[e] = toRaw(e) == MISSING ? MISSING_COLOR : d3.interpolateRainbow(i/N);
+                });
+            }
+            else
+            {
+                color_categories.map(function(e,i) {
+                    color_map[e] = toRaw(e) == MISSING ? MISSING_COLOR : d3.schemeCategory10[i];
+                });
+            }
+        }
+
+        // Symbols
+        symbol_generator_map = {};
+        shape_categories.map(function(e,i) {
+            console.log(`symbol_generator_map[${e}] = SYMBOL_ORDER[${i % SYMBOL_ORDER.length}] (${SYMBOL_ORDER.length})`);
+            symbol_generator_map[e] = SYMBOL_ORDER[i % SYMBOL_ORDER.length];
+        });
+
+        console.log('symbol_generator_map', symbol_generator_map);
     }
 
     // Filter data, based on user selection (X selection, Y selection, filters)
@@ -1363,7 +1438,6 @@ export default defineComponent({
         console.log('overall value extent', overall_value_extent);
 
         // Determine color and shape categories
-
         update_color_and_shape_categories();
 
         // Update axes
@@ -1458,81 +1532,6 @@ export default defineComponent({
         {
             // XXX todo: switch to staggered X ticks
         }
-
-        // Color and shape mapping
-        // We use a fixed color scheme for system and environment, for meaningful and consistent interpretation
-        // (e.g. Snellius GPU nodes are always shown in green)
-        // XXX Need to handle MISSING here in all cases?
-
-        color_map = {};
-        let next_missing_color_index = 0;
-        if (color_variable.value == "system")
-        {
-            color_categories.map(function(e) {
-
-                if (e in SYSTEM_TYPE_COLORS)
-                {
-                    color_map[e] = SYSTEM_TYPE_COLORS[e];
-                }
-                else
-                {
-                    console.warn(`Unknown node type "${e}" in determining color map!`);
-                    color_map[e] = d3.schemePaired[next_missing_color_index % d3.schemePaired.length];
-                    next_missing_color_index++;
-                }
-
-            });
-        }
-        else if (color_variable.value == "environment")
-        {
-            color_categories.map(function(e) {
-
-                if (e in ENVIRONMENT_TYPE_COLORS)
-                {
-                    color_map[e] = ENVIRONMENT_TYPE_COLORS[e];
-                }
-                else
-                {
-                    console.warn(`Unknown environment type "${e}" in determining color map!`);
-                    color_map[e] = d3.schemePaired[next_missing_color_index % d3.schemePaired.length];
-                    next_missing_color_index++
-                }
-
-            });
-        }
-        else if (color_variable.value == "software_stack")
-        {
-            color_categories.map(function(e) {
-                color_map[e] = d3.schemePaired[next_missing_color_index % d3.schemePaired.length];
-                next_missing_color_index++;
-            });
-        }
-        else
-        {
-            if (color_categories.length > 10)
-            {
-                console.warn(`More than 10 color categories, switching to rainbow color map`);
-                const N = color_categories.length;
-                color_categories.map(function(e,i) {
-                    color_map[e] = toRaw(e) == MISSING ? MISSING_COLOR : d3.interpolateRainbow(i/N);
-                });
-            }
-            else
-            {
-                color_categories.map(function(e,i) {
-                    color_map[e] = toRaw(e) == MISSING ? MISSING_COLOR : d3.schemeCategory10[i];
-                });
-            }
-        }
-
-        // Symbols
-        symbol_generator_map = {};
-        shape_categories.map(function(e,i) {
-            console.log(`symbol_generator_map[${e}] = SYMBOL_ORDER[${i % SYMBOL_ORDER.length}] (${SYMBOL_ORDER.length})`);
-            symbol_generator_map[e] = SYMBOL_ORDER[i % SYMBOL_ORDER.length];
-        });
-
-        console.log('symbol_generator_map', symbol_generator_map);
 
         processing_data.value = false;
 
@@ -2263,7 +2262,6 @@ export default defineComponent({
         }
     }
 
-    // XXX need to split into several parts, need more granularity in calling this function
     function update_plot()
     {
         console.log(new Date(), `update_plot()`);
