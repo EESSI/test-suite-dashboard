@@ -2404,9 +2404,14 @@ export default defineComponent({
     {
         const t0 = new Date().getTime();
 
-        marker_quadtree = d3.quadtree(filtered_records,
-            d => x_scale(d.timestamp),
-            d => protected_y_scale(+d.pv_value));
+        if (x_variable.value == "timestamp")
+        {
+            marker_quadtree = d3.quadtree(filtered_records,
+                d => x_scale(d.timestamp),
+                d => protected_y_scale(+d.pv_value));
+        }
+        else
+            marker_quadtree = d3.quadtree(filtered_records, d => d.x, d => d.y);
 
         const t1 = new Date().getTime();
         console.log(`update_marker_quadtree(): took ${t1-t0}ms, ${marker_quadtree.size()} entries, extent ${marker_quadtree.extent()}`);
@@ -2955,8 +2960,17 @@ export default defineComponent({
         if (highlighted_record)
         {
             //console.log('highlighted_record', highlighted_record);
-            const cx = x_scale(highlighted_record.timestamp);
-            const cy = protected_y_scale(+highlighted_record.pv_value);
+            let cx, cy;
+            if (x_variable.value == "timestamp")
+            {
+                cx = x_scale(highlighted_record.timestamp);
+                cy = protected_y_scale(+highlighted_record.pv_value);
+            }
+            else
+            {
+                cx = highlighted_record.x;
+                cy = highlighted_record.y;
+            }
             view_context.drawImage(highlight_canvas, cx-HIGHLIGHT_SIZE/2-HIGHLIGHT_OFFSET, cy-HIGHLIGHT_SIZE/2-HIGHLIGHT_OFFSET);
         }
 
@@ -2995,6 +3009,145 @@ export default defineComponent({
                 5, 20);
             view_context.fillText(`mouse mode: ${mouse_mode}`, 5, 35);
         }
+    }
+
+    const CLIP_MARGIN = 5;
+
+    function draw_line_graph(ctx)
+    {
+        const GRAPH_CLIPPED_LEFT = VIEW_MARGIN_LEFT-CLIP_MARGIN;
+        const GRAPH_CLIPPED_TOP = VIEW_MARGIN_TOP-CLIP_MARGIN;
+        const GRAPH_CLIPPED_WIDTH = GRAPH_WIDTH+2*CLIP_MARGIN;
+        const GRAPH_CLIPPED_HEIGHT = GRAPH_HEIGHT+2*CLIP_MARGIN;
+        const GRAPH_CLIPPED_RIGHT = GRAPH_CLIPPED_LEFT + GRAPH_CLIPPED_WIDTH - 1;
+        const GRAPH_CLIPPED_BOTTOM = GRAPH_CLIPPED_TOP + GRAPH_CLIPPED_HEIGHT - 1;
+
+        // Clip rectangle. Slightly larger than the graph area to allow markers to be
+        // less clipped
+        ctx.beginPath();
+        ctx.rect(GRAPH_CLIPPED_LEFT, GRAPH_CLIPPED_TOP, GRAPH_CLIPPED_WIDTH, GRAPH_CLIPPED_HEIGHT);
+        ctx.clip();
+
+        // Graph-local coordinates
+        //ctx.translate(VIEW_MARGIN_LEFT, VIEW_MARGIN_TOP);
+        // XXX idea: x and y scale currently take margins into account. could simply leave those off of the scales and use graph-local coordinates here
+
+        // Graph outline
+        ctx.strokeStyle = "black";
+        ctx.beginPath();
+        ctx.rect(VIEW_MARGIN_LEFT, VIEW_MARGIN_TOP, GRAPH_WIDTH, GRAPH_HEIGHT);
+        ctx.stroke();
+
+        // Lines
+
+        line_groups.forEach(line => {
+            // First record defines color for whole line
+            // color_func() returns '#rrggbb', append 0xe5 for 0.9 opacity
+            const d0 = line[0];
+            ctx.strokeStyle = color_map[color_func(d0)] + 'e5';
+
+            let last_was_failure = false;
+            let use_failure_style = false;
+
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.lineWidth = 2;
+            ctx.setLineDash([]);
+            ctx.moveTo(x_scale(d0.timestamp), protected_y_scale(+d0.pv_value));
+
+            line.forEach(d => {
+
+                let need_failure_style = last_was_failure || (d.result != "success");
+                if (need_failure_style != use_failure_style)
+                {
+                    // Stroke line up to this point since the style will change
+                    ctx.stroke();
+
+                    // Start new path
+                    ctx.beginPath();
+                    ctx.moveTo(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
+
+                    // Toggle line style (after beginPath)
+                    use_failure_style = !use_failure_style;
+                    ctx.setLineDash(use_failure_style ? [2,3] : []);
+                    ctx.lineWidth = use_failure_style ? 1 : 2;
+                }
+
+                ctx.lineTo(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
+
+                last_was_failure = d.result != "success";
+            });
+            ctx.stroke();
+        })
+
+        // Markers
+
+        const saved_transform = ctx.getTransform();
+        filtered_records.forEach(d => {
+            const x = x_scale(d.timestamp);
+            const y = protected_y_scale(+d.pv_value);
+            // Do manual culling here, to avoid a lot of draw and transform calls when zoomed in
+            // Is probably a minor speed up, line drawing would benefit more, but is somewhat
+            // more complex to implement efficiently.
+            if (x >= GRAPH_CLIPPED_LEFT && x <= GRAPH_CLIPPED_RIGHT && y >= GRAPH_CLIPPED_TOP && y <= GRAPH_CLIPPED_BOTTOM)
+            {
+                ctx.translate(x, y);
+                ctx.fillStyle = color_map[color_func(d)];
+
+                if (d.result == "success")
+                {
+                    const draw_func = symbol_generator_map[shape_func(d)];
+
+                    ctx.beginPath();
+                    draw_func(ctx);
+                    ctx.fill();
+                }
+                else
+                    draw_symbol_failed(ctx);
+
+                ctx.setTransform(saved_transform);
+            }
+        });
+    }
+
+    function draw_beeswarm_graph(ctx)
+    {
+        const GRAPH_CLIPPED_LEFT = VIEW_MARGIN_LEFT-CLIP_MARGIN;
+        const GRAPH_CLIPPED_TOP = VIEW_MARGIN_TOP-CLIP_MARGIN;
+        const GRAPH_CLIPPED_WIDTH = GRAPH_WIDTH+2*CLIP_MARGIN;
+        const GRAPH_CLIPPED_HEIGHT = GRAPH_HEIGHT+2*CLIP_MARGIN;
+        const GRAPH_CLIPPED_RIGHT = GRAPH_CLIPPED_LEFT + GRAPH_CLIPPED_WIDTH - 1;
+        const GRAPH_CLIPPED_BOTTOM = GRAPH_CLIPPED_TOP + GRAPH_CLIPPED_HEIGHT - 1;
+
+        const saved_transform = ctx.getTransform();
+
+        filtered_records.forEach(d => {
+            const x = d.x;
+            const y = d.y;
+
+            // Do manual culling here, to avoid a lot of draw and transform calls when zoomed in
+            // Is probably a minor speed up, line drawing would benefit more, but is somewhat
+            // more complex to implement efficiently.
+            if (x >= GRAPH_CLIPPED_LEFT && x <= GRAPH_CLIPPED_RIGHT && y >= GRAPH_CLIPPED_TOP && y <= GRAPH_CLIPPED_BOTTOM)
+            {
+                ctx.translate(x, y);
+                ctx.fillStyle = color_map[color_func(d)];
+
+                if (d.result == "success")
+                {
+                    const draw_func = symbol_generator_map[shape_func(d)];
+
+                    ctx.beginPath();
+                    draw_func(ctx);
+                    ctx.fill();
+                }
+                else
+                    draw_symbol_failed(ctx);
+
+                ctx.setTransform(saved_transform);
+            }
+        });
+
     }
 
     /*
@@ -3132,104 +3285,10 @@ export default defineComponent({
 
         // Graph itself
         ctx.save();
-
-            // Clip rectangle. Slightly larger than the graph area to allow markers to be
-            // less clipped
-            const CLIP_MARGIN = 5;
-            const GRAPH_CLIPPED_LEFT = VIEW_MARGIN_LEFT-CLIP_MARGIN;
-            const GRAPH_CLIPPED_TOP = VIEW_MARGIN_TOP-CLIP_MARGIN;
-            const GRAPH_CLIPPED_WIDTH = GRAPH_WIDTH+2*CLIP_MARGIN;
-            const GRAPH_CLIPPED_HEIGHT = GRAPH_HEIGHT+2*CLIP_MARGIN;
-            ctx.beginPath();
-            ctx.rect(GRAPH_CLIPPED_LEFT, GRAPH_CLIPPED_TOP, GRAPH_CLIPPED_WIDTH, GRAPH_CLIPPED_HEIGHT);
-            ctx.clip();
-
-            // Graph-local coordinates
-            //ctx.translate(VIEW_MARGIN_LEFT, VIEW_MARGIN_TOP);
-            // XXX idea: x and y scale currently take margins into account. could simply leave those off of the scales and use graph-local coordinates here
-
-            // Graph outline
-            ctx.strokeStyle = "black";
-            ctx.beginPath();
-            ctx.rect(VIEW_MARGIN_LEFT, VIEW_MARGIN_TOP, GRAPH_WIDTH, GRAPH_HEIGHT);
-            ctx.stroke();
-
-            // Lines
-
-            line_groups.forEach(line => {
-                // First record defines color for whole line
-                // color_func() returns '#rrggbb', append 0xe5 for 0.9 opacity
-                const d0 = line[0];
-                ctx.strokeStyle = color_map[color_func(d0)] + 'e5';
-
-                let last_was_failure = false;
-                let use_failure_style = false;
-
-                ctx.setLineDash([]);
-                ctx.beginPath();
-                ctx.lineWidth = 2;
-                ctx.setLineDash([]);
-                ctx.moveTo(x_scale(d0.timestamp), protected_y_scale(+d0.pv_value));
-
-                line.forEach(d => {
-
-                    let need_failure_style = last_was_failure || (d.result != "success");
-                    if (need_failure_style != use_failure_style)
-                    {
-                        // Stroke line up to this point since the style will change
-                        ctx.stroke();
-
-                        // Start new path
-                        ctx.beginPath();
-                        ctx.moveTo(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
-
-                        // Toggle line style (after beginPath)
-                        use_failure_style = !use_failure_style;
-                        ctx.setLineDash(use_failure_style ? [2,3] : []);
-                        ctx.lineWidth = use_failure_style ? 1 : 2;
-                    }
-
-                    ctx.lineTo(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
-
-                    last_was_failure = d.result != "success";
-                });
-                ctx.stroke();
-            })
-
-            // Markers
-
-            const GRAPH_CLIPPED_RIGHT = GRAPH_CLIPPED_LEFT + GRAPH_CLIPPED_WIDTH - 1;
-            const GRAPH_CLIPPED_BOTTOM = GRAPH_CLIPPED_TOP + GRAPH_CLIPPED_HEIGHT - 1;
-
-            ctx.setLineDash([]);
-
-            saved_transform = ctx.getTransform();
-            filtered_records.forEach(d => {
-                const x = x_scale(d.timestamp);
-                const y = protected_y_scale(+d.pv_value);
-                // Do manual culling here, to avoid a lot of draw and transform calls when zoomed in
-                // Is probably a minor speed up, line drawing would benefit more, but is somewhat
-                // more complex to implement efficiently.
-                if (x >= GRAPH_CLIPPED_LEFT && x <= GRAPH_CLIPPED_RIGHT && y >= GRAPH_CLIPPED_TOP && y <= GRAPH_CLIPPED_BOTTOM)
-                {
-                    ctx.translate(x, y);
-                    ctx.fillStyle = color_map[color_func(d)];
-
-                    if (d.result == "success")
-                    {
-                        const draw_func = symbol_generator_map[shape_func(d)];
-
-                        ctx.beginPath();
-                        draw_func(ctx);
-                        ctx.fill();
-                    }
-                    else
-                        draw_symbol_failed(ctx);
-
-                    ctx.setTransform(saved_transform);
-                }
-            });
-
+            if (x_variable.value == "timestamp")
+                draw_line_graph(ctx);
+            else
+                draw_beeswarm_graph(ctx);
         ctx.restore();
 
         // X and Y zoom brushes
