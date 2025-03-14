@@ -658,6 +658,8 @@ export default defineComponent({
 
     let line_groups = [];
     let color_map = {};
+    // [stats_center_x, min_y, q1_y, median_y, q3_y, max_y] per group
+    let beeswarm_group_statistics = [];
 
     // Side of highlight square
     const HIGHLIGHT_SIZE = 15;
@@ -2012,12 +2014,17 @@ export default defineComponent({
         const R = 5, R2 = R*R;
 
         // Gather statistics for each group
-        let statistics = [];
+        beeswarm_group_statistics = [];
 
         // Layout each group separately
         d3.flatGroup(filtered_records, r => x_func(r)).forEach(function(group, index) {
 
+            // First part of a group[] entry (array) is the key values, the last entry is the array of
+            // records matching those values
             let group_records = group[group.length-1];
+
+            // XXX don't have a good way to show failed tests in a beeswarm plot yet
+            group_records = group_records.filter(r => r.result == "success");
 
             // Sort by increasing pv_value, for computing statistics. This is
             // crucial for d3.quantileSorted() to return correct results!
@@ -2025,6 +2032,12 @@ export default defineComponent({
                 return (+a.pv_value) - (+b.pv_value);
             });
             console.log('group_records', group_records);
+
+            if (group_records.length == 0)
+            {
+                beeswarm_group_statistics.push([0, 0, 0, 0, 0, 0]);
+                return;
+            }
 
             const min_value = +group_records[0].pv_value;
             const max_value = +group_records[group_records.length-1].pv_value;
@@ -2046,7 +2059,7 @@ export default defineComponent({
             const q1_y = protected_y_scale(q1_value);
             const q3_y = protected_y_scale(q3_value);
 
-            statistics.push([stats_center_x, min_y, q1_y, median_y, q3_y, max_y]);
+            beeswarm_group_statistics.push([stats_center_x, min_y, q1_y, median_y, q3_y, max_y]);
 
             // Sort by decreasing Y value, as we build up the beeswarm from
             // bottom to top in the SVG.
@@ -2210,96 +2223,6 @@ export default defineComponent({
 
             console.log(`group ${index}, ${comps} comps, max active markers ${max_active_markers}`);
         });
-
-        // Update statistics overlay for all groups
-
-        const box_width = 30;
-
-        if (y_boxplot.value)
-        {
-            /*
-            // XXX there must be a better way to add the different elements of a
-            // single box plot in one go...
-            stats_group
-                .selectAll(".stats-box")
-                .data(statistics)
-                .join("rect")
-                    .attr("class", "stats stats-box")
-                    // [stats_center_x, min_y, q1_y, median_y, q3_y, max_y]
-                    .attr("x", d => d[0]-0.5*box_width)
-                    .attr("y", d => d[4])
-                    .attr("width", box_width)
-                    .attr("height", d => d[2] - d[4])
-                    .style("fill", "none")
-                    .style("stroke", "black")
-                ;
-
-            stats_group
-                .selectAll(".stats-median")
-                .data(statistics)
-                .join("line")
-                    .attr("class", "stats stats-median")
-                    .attr("x1", d => d[0]-0.5*box_width)
-                    .attr("x2", d => d[0]+0.5*box_width)
-                    .attr("y1", d => d[3])
-                    .attr("y2", d => d[3])
-                    .style("fill", "none")
-                    .style("stroke", "black")
-                ;
-
-            stats_group
-                .selectAll(".stats-upper-vline")
-                .data(statistics)
-                .join("line")
-                    .attr("class", "stats stats-upper-vline")
-                    .attr("x1", d => d[0])
-                    .attr("x2", d => d[0])
-                    .attr("y1", d => d[4])
-                    .attr("y2", d => d[5])
-                    .style("fill", "none")
-                    .style("stroke", "black")
-                ;
-
-            stats_group
-                .selectAll(".stats-lower-vline")
-                .data(statistics)
-                .join("line")
-                    .attr("class", "stats stats-lower-vline")
-                    .attr("x1", d => d[0])
-                    .attr("x2", d => d[0])
-                    .attr("y1", d => d[1])
-                    .attr("y2", d => d[2])
-                    .style("fill", "none")
-                    .style("stroke", "black")
-                ;
-
-            stats_group
-                .selectAll(".stats-upper-hline")
-                .data(statistics)
-                .join("line")
-                    .attr("class", "stats stats-upper-hline")
-                    .attr("x1", d => d[0]-0.5*box_width)
-                    .attr("x2", d => d[0]+0.5*box_width)
-                    .attr("y1", d => d[5])
-                    .attr("y2", d => d[5])
-                    .style("fill", "none")
-                    .style("stroke", "black")
-                ;
-
-            stats_group
-                .selectAll(".stats-lower-hline")
-                .data(statistics)
-                .join("line")
-                    .attr("class", "stats stats-lower-hline")
-                    .attr("x1", d => d[0]-0.5*box_width)
-                    .attr("x2", d => d[0]+0.5*box_width)
-                    .attr("y1", d => d[1])
-                    .attr("y2", d => d[1])
-                    .style("fill", "none")
-                    .style("stroke", "black")
-                ;
-            */
-        }
     }
 
     function update_plot()
@@ -3117,35 +3040,72 @@ export default defineComponent({
         const GRAPH_CLIPPED_RIGHT = GRAPH_CLIPPED_LEFT + GRAPH_CLIPPED_WIDTH - 1;
         const GRAPH_CLIPPED_BOTTOM = GRAPH_CLIPPED_TOP + GRAPH_CLIPPED_HEIGHT - 1;
 
-        const saved_transform = ctx.getTransform();
+        if (y_boxplot.value)
+        {
+            // Box plot
+            const HALF_BOX_WIDTH = 15;
+            ctx.strokeStyle = "black";
+            ctx.fillStyle = "white";
+            ctx.lineWidth = 1;
 
-        filtered_records.forEach(d => {
-            const x = d.x;
-            const y = d.y;
+            beeswarm_group_statistics.forEach(stats => {
+                let [stats_center_x, min_y, q1_y, median_y, q3_y, max_y] = stats;
+                //console.log(stats_center_x, min_y, q1_y, median_y, q3_y, max_y);
 
-            // Do manual culling here, to avoid a lot of draw and transform calls when zoomed in
-            // Is probably a minor speed up, line drawing would benefit more, but is somewhat
-            // more complex to implement efficiently.
-            if (x >= GRAPH_CLIPPED_LEFT && x <= GRAPH_CLIPPED_RIGHT && y >= GRAPH_CLIPPED_TOP && y <= GRAPH_CLIPPED_BOTTOM)
-            {
-                ctx.translate(x, y);
-                ctx.fillStyle = color_map[color_func(d)];
+                ctx.beginPath();
+                    ctx.moveTo(stats_center_x, min_y);
+                    ctx.lineTo(stats_center_x, max_y);
 
-                if (d.result == "success")
+                    ctx.moveTo(stats_center_x-HALF_BOX_WIDTH, max_y);
+                    ctx.lineTo(stats_center_x+HALF_BOX_WIDTH, max_y);
+
+                    ctx.moveTo(stats_center_x-HALF_BOX_WIDTH, min_y);
+                    ctx.lineTo(stats_center_x+HALF_BOX_WIDTH, min_y);
+                ctx.stroke();
+
+                ctx.beginPath();
+                    ctx.rect(stats_center_x-HALF_BOX_WIDTH, q1_y, 2*HALF_BOX_WIDTH, q3_y-q1_y)
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.beginPath();
+                    ctx.moveTo(stats_center_x-HALF_BOX_WIDTH, median_y);
+                    ctx.lineTo(stats_center_x+HALF_BOX_WIDTH, median_y);
+                ctx.stroke();
+            });
+
+        }
+        else
+        {
+            const saved_transform = ctx.getTransform();
+
+            filtered_records.forEach(d => {
+                const x = d.x;
+                const y = d.y;
+
+                // Do manual culling here, to avoid a lot of draw and transform calls when zoomed in
+                // Is probably a minor speed up, line drawing would benefit more, but is somewhat
+                // more complex to implement efficiently.
+                if (x >= GRAPH_CLIPPED_LEFT && x <= GRAPH_CLIPPED_RIGHT && y >= GRAPH_CLIPPED_TOP && y <= GRAPH_CLIPPED_BOTTOM)
                 {
-                    const draw_func = symbol_generator_map[shape_func(d)];
+                    ctx.translate(x, y);
+                    ctx.fillStyle = color_map[color_func(d)];
 
-                    ctx.beginPath();
-                    draw_func(ctx);
-                    ctx.fill();
+                    if (d.result == "success")
+                    {
+                        const draw_func = symbol_generator_map[shape_func(d)];
+
+                        ctx.beginPath();
+                        draw_func(ctx);
+                        ctx.fill();
+                    }
+                    else
+                        draw_symbol_failed(ctx);
+
+                    ctx.setTransform(saved_transform);
                 }
-                else
-                    draw_symbol_failed(ctx);
-
-                ctx.setTransform(saved_transform);
-            }
-        });
-
+            });
+        }
     }
 
     /*
