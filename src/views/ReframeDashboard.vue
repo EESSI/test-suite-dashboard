@@ -1,5 +1,4 @@
 <template>
-
   <div class="d-flex w-100 h-100 flex-row flex-grow-1 justify-content-between">
   
       <!-- 1st column: plot controls and stats -->
@@ -481,13 +480,13 @@ export default defineComponent({
     // View is the full area of the visible canvas, including axes, ticks, labels, grid, title and subtitle, legends.
     // Graph is the actual graphical elements, i.e. data point markers and lines.
 
+    // On-screen (visible) size! Not the offscreen size scaled by devicePixelRatio that is rendered
     // Initial size
-    // On-screen (visible) size! Not the offscreen size scaled by devicePixelRatio
     let VIEW_WIDTH = 1280;
     let VIEW_HEIGHT = 600;
 
     // Margins
-    const VIEW_MARGIN_TOP = 50;
+    const VIEW_MARGIN_TOP = 60;
     const VIEW_MARGIN_BOTTOM = 100;
     const VIEW_MARGIN_LEFT = 160;
     let VIEW_MARGIN_RIGHT = 220;        // Gets updated in response to parameter string changes when loading new dataset
@@ -635,7 +634,11 @@ export default defineComponent({
     let tooltip_div = null;
     const TOOLTIP_FORMAT_TIME = d3.timeFormat("%a %d/%m/%Y &bull; %H:%M:%S.%L (local)");
 
-    let last_mouse_offset = [0, 0];
+    let debug_last_mouse_offset = [0, 0];
+    let mouse_mode = '';
+    let mouse_down_offset = [0, 0];
+    let saved_brush_x_selection, saved_brush_y_selection;
+
     let marker_quadtree = d3.quadtree();
 
     const BRUSH_TIME_FORMAT = d3.timeFormat('%d/%m/%y %H:%M');
@@ -1079,6 +1082,84 @@ export default defineComponent({
         return res;
     }
 
+    function update_color_and_shape_categories()
+    {
+        console.log(`color_variable "${color_variable.value}"`);
+
+        if (color_variable.value == "system")
+        {
+            // Order categories by the fixed system type order
+            color_categories = sorted_unique_attribute(filtered_records, "system");
+            //color_categories.sort((a,b) => SYSTEM_TYPE_ORDER.indexOf(a) - SYSTEM_TYPE_ORDER.indexOf(b));
+            color_func = r => r.system;
+        }
+        else if (color_variable.value == "environment")
+        {
+            color_categories = sorted_unique_attribute(filtered_records, "environment");
+            //color_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
+            color_func = r => r.environment;
+        }
+        else if (color_variable.value == "software_stack")
+        {
+            color_categories = sorted_unique_attribute(filtered_records, "software_stack");
+            //color_categories.sort((a,b) => SOFTWARE_STACK_ORDER.indexOf(a) - SOFTWARE_STACK_ORDER.indexOf(b));
+            color_func = r => r.software_stack;
+        }
+        else if (color_variable.value != '')
+        {
+            // Order by value
+            color_categories = sorted_unique_attribute(filtered_records, "tp_"+color_variable.value);
+            if (INT_PARAMETERS.includes(color_variable.value))
+                color_categories.sort((a,b) => a-b);
+            color_func = r => r["tp_"+color_variable.value];
+        }
+        else
+        {
+            // Unspecified
+            color_categories = ["(unspecified)"];
+            color_func = r => "(unspecified)";
+        }
+
+        console.log('color categories', color_categories);
+
+        console.log(`shape_variable "${shape_variable.value}"`);
+
+        // XXX asserts len(shape_occurring_values) <= len(SYMBOL_ORDER), etc
+        if (shape_variable.value == "system")
+        {
+            shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
+            shape_func = r => r.system;
+        }
+        else if (shape_variable.value == "environment")
+        {
+            shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
+            shape_func = r => r.environment;
+        }
+        else if (shape_variable.value == "software_stack")
+        {
+            shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
+            shape_func = r => r.software_stack;
+        }
+        else if (shape_variable.value != '')
+        {
+            // Order by value
+            shape_categories = sorted_unique_attribute(filtered_records, "tp_"+shape_variable.value);
+            if (INT_PARAMETERS.includes(shape_variable.value))
+                shape_categories.sort((a,b) => a-b);
+            shape_func = r => r["tp_"+shape_variable.value];
+        }
+        else
+        {
+            // Unspecified
+            shape_categories = ["(unspecified)"];
+            shape_func = r => "(unspecified)";
+        }
+
+        console.log('shape categories', shape_categories);
+        if (shape_categories.length > SYMBOL_ORDER.length)
+            console.warn(`More shape categories (${shape_categories.length}) than symbols (${SYMBOL_ORDER.length})! Will use shapes more than once.`);
+    }
+
     // Filter data, based on user selection (X selection, Y selection, filters)
     function filter_data()
     {
@@ -1283,80 +1364,7 @@ export default defineComponent({
 
         // Determine color and shape categories
 
-        console.log(`color_variable "${color_variable.value}"`);
-
-        if (color_variable.value == "system")
-        {
-            // Order categories by the fixed system type order
-            color_categories = sorted_unique_attribute(filtered_records, "system");
-            //color_categories.sort((a,b) => SYSTEM_TYPE_ORDER.indexOf(a) - SYSTEM_TYPE_ORDER.indexOf(b));
-            color_func = r => r.system;
-        }
-        else if (color_variable.value == "environment")
-        {
-            color_categories = sorted_unique_attribute(filtered_records, "environment");
-            //color_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
-            color_func = r => r.environment;
-        }
-        else if (color_variable.value == "software_stack")
-        {
-            color_categories = sorted_unique_attribute(filtered_records, "software_stack");
-            //color_categories.sort((a,b) => SOFTWARE_STACK_ORDER.indexOf(a) - SOFTWARE_STACK_ORDER.indexOf(b));
-            color_func = r => r.software_stack;
-        }
-        else if (color_variable.value != '')
-        {
-            // Order by value
-            color_categories = sorted_unique_attribute(filtered_records, "tp_"+color_variable.value);
-            if (INT_PARAMETERS.includes(color_variable.value))
-                color_categories.sort((a,b) => a-b);
-            color_func = r => r["tp_"+color_variable.value];
-        }
-        else
-        {
-            // Unspecified
-            color_categories = ["(unspecified)"];
-            color_func = r => "(unspecified)";
-        }
-
-        console.log('color categories', color_categories);
-
-        console.log(`shape_variable "${shape_variable.value}"`);
-
-        // XXX asserts len(shape_occurring_values) <= len(SYMBOL_ORDER), etc
-        if (shape_variable.value == "system")
-        {
-            shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
-            shape_func = r => r.system;
-        }
-        else if (shape_variable.value == "environment")
-        {
-            shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
-            shape_func = r => r.environment;
-        }
-        else if (shape_variable.value == "software_stack")
-        {
-            shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
-            shape_func = r => r.software_stack;
-        }
-        else if (shape_variable.value != '')
-        {
-            // Order by value
-            shape_categories = sorted_unique_attribute(filtered_records, "tp_"+shape_variable.value);
-            if (INT_PARAMETERS.includes(shape_variable.value))
-                shape_categories.sort((a,b) => a-b);
-            shape_func = r => r["tp_"+shape_variable.value];
-        }
-        else
-        {
-            // Unspecified
-            shape_categories = ["(unspecified)"];
-            shape_func = r => "(unspecified)";
-        }
-        
-        console.log('shape categories', shape_categories);
-        if (shape_categories.length > SYMBOL_ORDER.length)
-            console.warn(`More shape categories (${shape_categories.length}) than symbols (${SYMBOL_ORDER.length})! Will use shapes more than once.`);
+        update_color_and_shape_categories();
 
         // Update axes
         if (x_variable.value == "timestamp")
@@ -2376,48 +2384,44 @@ export default defineComponent({
 
     function y_variable_changed()
     {
-        //reset_x_zoom();
-        //reset_y_zoom();
         filter_data();
+        reset_x_zoom();
+        reset_y_zoom();
         update_plot();
     }
 
     function color_variable_changed()
     {
-        //reset_x_zoom();
-        //reset_y_zoom();
-        filter_data();      // XXX needed?
+        update_color_and_shape_categories();
         update_plot();
     }
 
     function shape_variable_changed()
     {
-        //reset_x_zoom();
-        //reset_y_zoom();
-        filter_data();
+        update_color_and_shape_categories();
         update_plot();
     }
 
     function system_filter_changed()
     {
-        //reset_x_zoom();
-        //reset_y_zoom();
+        reset_x_zoom();
+        reset_y_zoom();
         filter_data();
         update_plot();
     }
 
     function environment_filter_changed()
     {
-        //reset_x_zoom();
-        //reset_y_zoom();
+        reset_x_zoom();
+        reset_y_zoom();
         filter_data();
         update_plot();
     }
 
     function software_stack_filter_changed()
     {
-        //reset_x_zoom();
-        //reset_y_zoom();
+        reset_x_zoom();
+        reset_y_zoom();
         filter_data();
         update_plot();
     }
@@ -2612,6 +2616,11 @@ export default defineComponent({
         return brush_x >= 0 && brush_x <= GRAPH_WIDTH && brush_y >= 0 && brush_y <= BRUSH_BAR_THICKNESS;
     }
 
+    function mouse_over_x_brush_selection(event)
+    {
+        return event.offsetX >= brush_x_selection[0] && event.offsetX <= brush_x_selection[1];
+    }
+
     function mouse_over_y_brush(event)
     {
         let brush_x = event.offsetX - BRUSH_Y_LEFT;
@@ -2619,10 +2628,39 @@ export default defineComponent({
         return brush_x >= 0 && brush_x <= BRUSH_BAR_THICKNESS && brush_y >= 0 && brush_y <= GRAPH_HEIGHT;
     }
 
+    function mouse_over_y_brush_selection(event)
+    {
+        return event.offsetY >= brush_y_selection[0] && event.offsetY <= brush_y_selection[1];
+    }
+
+
     function view_canvas_mousemove(event)
     {
         console.log(`view_canvas_mousemove() offset ${event.offsetX} ${event.offsetY}`);
-        last_mouse_offset = [event.offsetX, event.offsetY];
+        debug_last_mouse_offset = [event.offsetX, event.offsetY];
+
+        if (mouse_mode == "x-selection-translate")
+        {
+            const dx = event.offsetX - mouse_down_offset[0];
+
+            update_brush_x_selection(
+                saved_brush_x_selection[0] + dx,
+                saved_brush_x_selection[1] + dx
+            );
+
+            return;
+        }
+        else if (mouse_mode == "y-selection-translate")
+        {
+            const dy = event.offsetY - mouse_down_offset[1];
+
+            update_brush_y_selection(
+                saved_brush_y_selection[0] + dy,
+                saved_brush_y_selection[1] + dy
+            );
+
+            return;
+        }
 
         // Check for highlighted marker
         if (mouse_over_graph(event))
@@ -2650,9 +2688,15 @@ export default defineComponent({
                 view_draw();
             }
 
-            if (mouse_over_x_brush(event) || mouse_over_y_brush(event))
+            if (mouse_over_x_brush(event))
             {
-                view_canvas.style.cursor = 'crosshair';
+                view_canvas.style.cursor = mouse_over_x_brush_selection(event) ?
+                    'grab' : 'crosshair';
+            }
+            else if (mouse_over_y_brush(event))
+            {
+                view_canvas.style.cursor = mouse_over_y_brush_selection(event) ?
+                    'grab' : 'crosshair';
             }
             else
                 view_canvas.style.cursor = 'default';
@@ -2661,16 +2705,107 @@ export default defineComponent({
 
     function view_canvas_mousedown(event)
     {
-        if (mouse_over_x_brush(event))
+        console.log(`view_canvas_mousedown() button ${event.button}, offset ${event.offsetX},${event.offsetY}`);
+
+        if (event.shiftDown || event.controlDown)
+            return;
+
+        if (event.button != 0)
+            return;
+
+        if (mouse_mode != '')
+            console.warn(`No mouse-mode should be active, but it is currently ${mouse_mode}!`);
+
+        if (mouse_over_graph(event))
         {
-            reset_x_zoom();
-            update_plot();
+            if (highlighted_record)
+            {
+                if (highlighted_record.git_link)
+                    window.open(highlighted_record.git_link, "_blank");
+            }
+        }
+        else if (mouse_over_x_brush(event))
+        {
+            if (mouse_over_x_brush_selection(event))
+            {
+                mouse_mode = "x-selection-translate";
+                mouse_down_offset = [event.offsetX, event.offsetY];
+                saved_brush_x_selection = [...brush_x_selection];
+            }
+            else
+            {
+                reset_x_zoom();
+                update_plot();
+            }
         }
         else if (mouse_over_y_brush(event))
         {
-            reset_y_zoom();
-            update_plot();
+            if (mouse_over_y_brush_selection(event))
+            {
+                mouse_mode = "y-selection-translate";
+                mouse_down_offset = [event.offsetX, event.offsetY];
+                saved_brush_y_selection = [...brush_y_selection];
+            }
+            else
+            {
+                reset_y_zoom();
+                update_plot();
+            }
         }
+    }
+
+    function view_canvas_mouseup(event)
+    {
+        if (mouse_mode == "")
+            return;
+
+        mouse_mode = "";
+    }
+
+    function update_brush_x_selection(s0, s1)
+    {
+        const width = s1 - s0;
+
+        if (s0 < BRUSH_X_LEFT)
+        {
+            s0 = BRUSH_X_LEFT;
+            s1 = s0 + width;
+        }
+        else if (s1 > BRUSH_X_LEFT+GRAPH_WIDTH)
+        {
+            s1 = BRUSH_X_LEFT+GRAPH_WIDTH;
+            s0 = s1 - width;
+        }
+
+        brush_x_selection = [s0, s1];
+
+        const [t0, t1] = brush_x_selection.map(brush_x_scale.invert);
+        console.log('new X selection', brush_x_selection, t0, t1);
+
+        update_plot_time_range(t0, t1);
+    }
+
+    function update_brush_y_selection(s0, s1)
+    {
+        const height = s1 - s0;
+
+        if (s0 < BRUSH_Y_TOP)
+        {
+            s0 = BRUSH_Y_TOP;
+            s1 = s0 + height;
+        }
+        else if (s1 > BRUSH_Y_TOP+GRAPH_HEIGHT)
+        {
+            s1 = BRUSH_Y_TOP+GRAPH_HEIGHT;
+            s0 = s1 - height;
+        }
+
+        brush_y_selection = [s0, s1];
+
+        const [y1, y0] = brush_y_selection.map(brush_y_scale.invert);
+        console.log('new Y selection', brush_y_selection, y0, y1);
+
+        update_y_value_range(y0, y1);
     }
 
     function view_canvas_mousewheel(event)
@@ -2704,15 +2839,10 @@ export default defineComponent({
             else
                 dy *= ZOOM_STEP;
 
-            brush_y_selection = [
+            update_brush_y_selection(
                 Math.max(cy - 0.5*dy, VIEW_MARGIN_TOP),
                 Math.min(cy + 0.5*dy, VIEW_MARGIN_TOP+GRAPH_HEIGHT)
-            ];
-
-            const [y1, y0] = brush_y_selection.map(brush_y_scale.invert);
-            console.log('new Y selection', brush_y_selection, y0, y1);
-
-            update_y_value_range(y0, y1);
+            );
         }
         else
         {
@@ -2729,16 +2859,17 @@ export default defineComponent({
             else
                 dx *= ZOOM_STEP;
 
-            brush_x_selection = [
+            update_brush_x_selection(
                 Math.max(cx - 0.5*dx, VIEW_MARGIN_LEFT),
                 Math.min(cx + 0.5*dx, VIEW_WIDTH-VIEW_MARGIN_RIGHT)
-            ];
-
-            const [t0, t1] = brush_x_selection.map(brush_x_scale.invert);
-            console.log('new X selection', brush_x_selection, t0, t1);
-
-            update_plot_time_range(t0, t1);
+            );
         }
+    }
+
+    function view_canvas_mouseleave(event)
+    {
+        hide_tooltip();
+        mouse_mode = "";
     }
 
     onMounted(() => {
@@ -2755,11 +2886,12 @@ export default defineComponent({
 
         view_canvas.addEventListener('mousemove', view_canvas_mousemove);
         view_canvas.addEventListener('mousedown', view_canvas_mousedown);
+        view_canvas.addEventListener('mouseup', view_canvas_mouseup);
         // See https://developer.mozilla.org/en-US/docs/Web/API/Element/wheel_event for
         // why wheel and not mousewheel (the latter is deprecated)
         view_canvas.addEventListener('wheel', view_canvas_mousewheel);
 
-        view_canvas.addEventListener('mouseleave', hide_tooltip);
+        view_canvas.addEventListener('mouseleave', view_canvas_mouseleave);
     })
 
     window.addEventListener("resize", () => {
@@ -2821,10 +2953,10 @@ export default defineComponent({
                 view_context.lineTo(0, VIEW_HEIGHT);
 
                 // Mouse cross-hairs
-                view_context.moveTo(last_mouse_offset[0], 0);
-                view_context.lineTo(last_mouse_offset[0], VIEW_HEIGHT);
-                view_context.moveTo(0, last_mouse_offset[1]);
-                view_context.lineTo(VIEW_WIDTH, last_mouse_offset[1]);
+                view_context.moveTo(debug_last_mouse_offset[0], 0);
+                view_context.lineTo(debug_last_mouse_offset[0], VIEW_HEIGHT);
+                view_context.moveTo(0, debug_last_mouse_offset[1]);
+                view_context.lineTo(VIEW_WIDTH, debug_last_mouse_offset[1]);
             view_context.stroke();
 
             // Drawing and canvas stats
@@ -2835,6 +2967,7 @@ export default defineComponent({
             view_context.fillText(`view draw: ${t1-t0}ms`, 5, 5);
             view_context.fillText(`view canvas: rendered ${view_canvas.width} x ${view_canvas.height}, displayed ${VIEW_WIDTH.toFixed(2)} x ${VIEW_HEIGHT.toFixed(2)}, devicePixelRatio = ${window.devicePixelRatio.toFixed(2)}`,
                 5, 20);
+            view_context.fillText(`mouse mode: ${mouse_mode}`, 5, 35);
         }
     }
 
