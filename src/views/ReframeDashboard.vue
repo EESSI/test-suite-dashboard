@@ -95,7 +95,7 @@
                 <div class="row">
                     <div class="col-4"><label class="mr-1">Test</label></div>
                     <div class="col-7">
-                        <select class="custom-select custom-select-sm mr-2" v-model="test" @change="fetch_records">
+                        <select class="custom-select custom-select-sm mr-2" v-model="test" @change="test_changed">
                             <option :value="null" disabled>Select a test...</option>
                             <option v-for="item in tests" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
                         </select>
@@ -111,7 +111,7 @@
                         <span>Processing data...</span>
                         <div class="spinner-border spinner-border-sm ml-auto" role="status" aria-hidden="true"></div>
                     </div>
-                    <div v-else-if="group != '' && test != '' && allow_record_fetch" class="col-12 push-button" @click.stop="fetch_records"><span>Fetch records</span></div>
+                    <div v-else-if="group != '' && test != '' && allow_record_fetch" class="col-12 push-button" @click.stop="test_changed"><span>Fetch records</span></div>
                     <div v-else class="col-12"><span>&nbsp;</span></div>
                 </div>
             </div>            
@@ -623,9 +623,12 @@ export default defineComponent({
 
     let brush_x_scale = x_type([0,1], x_range_time);
     let brush_y_scale = y_type([0,1], y_range);
-    // Domain subset (i.e. pixels)
+    // Range subset (i.e. pixels)
     let brush_x_selection = [0, 1];
     let brush_y_selection = [0, 1];
+    // Domain subset (i.e. values)!
+    let saved_brush_x_selection = [0, 1];
+    let saved_brush_y_selection = [0, 1];
 
     let view_container = null;
     let view_canvas = null;
@@ -636,8 +639,8 @@ export default defineComponent({
 
     let debug_last_mouse_offset = [0, 0];
     let mouse_mode = '';
-    let mouse_down_offset = [0, 0];
-    let saved_brush_x_selection, saved_brush_y_selection;
+    let mousedown_offset = [0, 0];
+    let mousedown_saved_brush_x_selection, mousedown_saved_brush_y_selection;
 
     let marker_quadtree = d3.quadtree();
 
@@ -731,8 +734,11 @@ export default defineComponent({
         allow_record_fetch.value = true;
     }
 
-    function fetch_records()
+    function test_changed()
     {
+        reset_x_zoom();
+        reset_y_zoom();
+
         // Convert start/end date in local YYYY-MM-DD into a UTC datetime value
         let min_timestamp = '';
         let max_timestamp = '';
@@ -1235,7 +1241,7 @@ export default defineComponent({
         console.log('symbol_generator_map', symbol_generator_map);
     }
 
-    // Filter data, based on user selection (X selection, Y selection, filters)
+    // Filter data, based on user selection (X selection, Y selection, filters, etc)
     function filter_data()
     {
         let t0 = Date.now();
@@ -1441,6 +1447,14 @@ export default defineComponent({
         update_color_and_shape_categories();
 
         // Update axes
+
+        let restore_brush = false;
+        if (brush_x_selection[0] > BRUSH_X_LEFT || brush_x_selection[1] < BRUSH_X_LEFT+GRAPH_WIDTH)
+        {
+            save_brush_x_selection();
+            restore_brush = true;
+        }
+
         if (x_variable.value == "timestamp")
         {
             full_x_domain = [...overall_time_extent];
@@ -1454,6 +1468,18 @@ export default defineComponent({
             // Needs to be a separate instance for the brush, as we update the plot x_scale/y_scale in response to brushing,
             // while the brush should always use the full domain/range
             brush_x_scale = x_type(x_domain, x_range_time);//.nice();
+
+            if (restore_brush)
+            {
+                x_domain = [
+                    Math.max(saved_brush_x_selection[0], full_x_domain[0]),
+                    Math.min(full_x_domain[1], saved_brush_x_selection[1])
+                ];
+                x_scale = x_type(x_domain, x_range_time);
+                update_x_ticks(x_domain[0], x_domain[1]);
+            }
+            else
+                update_x_ticks(full_x_domain[0], full_x_domain[1]);
 
             // XXX
             //brush_x_left_label.text(BRUSH_TIME_FORMAT(x_domain[0]));
@@ -1510,21 +1536,6 @@ export default defineComponent({
         // brush_y_low_label.text(BRUSH_Y_FORMAT.format(brush_y_scale.domain()[0]));
         // brush_y_high_label.text(BRUSH_Y_FORMAT.format(brush_y_scale.domain()[1]));
 
-        // Axes
-
-        if (x_variable.value == "timestamp")
-        {
-            // XXX does this really need to be updated here?
-            x_tick_format = d => d3.timeFormat('%d/%m/%y')(d as Date);
-
-            update_x_ticks(full_x_domain[0], full_x_domain[1]);
-        }
-        else
-        {
-            // Categorical (beeswarm)
-            // XXX todo
-        }
-
         // Heuristic for deciding when to switch to staggered X labels
         // We use length 5 for "missing", to have some width for that group
         const max_category_length = Math.max(...(overall_x_categories.map(el => el != MISSING ? el.length : 5)));
@@ -1539,8 +1550,6 @@ export default defineComponent({
         console.log(`filter_data() done in ${tdiff} ms`);
     }
 
-    // Create the D3 elements that make up the plot. These will get updated with
-    // actual data later.
     function setup_plot()
     {
         console.log('setup_plot()');
@@ -1556,7 +1565,7 @@ export default defineComponent({
         highlight_canvas.width = HIGHLIGHT_SIZE + 2*HIGHLIGHT_OFFSET;
         highlight_canvas.height = HIGHLIGHT_SIZE + 2*HIGHLIGHT_OFFSET;
 
-        // One-time draw of highlight marker
+        // One-time draw of highlight marker onto offscreen canvas
         let ctx = highlight_canvas.getContext('2d');
         ctx.fillStyle = 'none';
         ctx.strokeStyle = 'black';
@@ -1580,6 +1589,37 @@ export default defineComponent({
             ;
     }
 
+    // Save brush selection in value form. We store the current selection in pixels,
+    // so need *values* to restore correctly back to pixels if the graph resolution changes.
+
+    function save_brush_x_selection()
+    {
+        saved_brush_x_selection = brush_x_selection.map(brush_x_scale.invert);
+    }
+
+    function save_brush_y_selection()
+    {
+        saved_brush_y_selection = brush_y_selection.map(brush_y_scale.invert);
+    }
+
+    function restore_brush_x_selection()
+    {
+        const s : Array<number> = saved_brush_x_selection.map(brush_x_scale);
+        brush_x_selection = [
+            Math.max(s[0], BRUSH_X_LEFT),
+            Math.min(s[1], BRUSH_X_LEFT+GRAPH_WIDTH)
+        ]
+    }
+
+    function restore_brush_y_selection()
+    {
+        const s : Array<number> = saved_brush_y_selection.map(brush_y_scale);
+        brush_y_selection = [
+            Math.max(s[0], BRUSH_Y_TOP),
+            Math.min(s[1], BRUSH_Y_TOP+GRAPH_HEIGHT)
+        ];
+    }
+
     function resize_plot()
     {
         const container_rect = view_container.node().getBoundingClientRect();
@@ -1590,10 +1630,8 @@ export default defineComponent({
         console.log(`resize_plot() view_canvas.getBoundingClientRect() L${canvas_rect.left},T${canvas_rect.top} ${canvas_rect.width}x${canvas_rect.height}`);
         console.log(`resize_plot() window.devicePixelRatio=${dpr}`);
 
-        // Save current brush selection, as we store it in pixels
-        // and thus needs to be recomputed after resizing
-        const brush_x_selection_normalized = [(brush_x_selection[0]-BRUSH_X_LEFT)/GRAPH_WIDTH, (brush_x_selection[1]-BRUSH_X_LEFT)/GRAPH_WIDTH];
-        const brush_y_selection_normalized = [(brush_y_selection[0]-BRUSH_Y_TOP)/GRAPH_HEIGHT, (brush_y_selection[1]-BRUSH_Y_TOP)/GRAPH_HEIGHT];
+        save_brush_x_selection();
+        save_brush_y_selection();
 
         VIEW_WIDTH = container_rect.width - 10;
         VIEW_HEIGHT = (container_rect.height <= 800 ? container_rect.height : 800) - 10;
@@ -1641,9 +1679,9 @@ export default defineComponent({
         BRUSH_Y_LEFT = 20;
         BRUSH_Y_TOP = VIEW_MARGIN_TOP;
 
-        // Brush selection
-        brush_x_selection = [BRUSH_X_LEFT+brush_x_selection_normalized[0]*GRAPH_WIDTH, BRUSH_X_LEFT+brush_x_selection_normalized[1]*GRAPH_WIDTH];
-        brush_y_selection = [BRUSH_Y_TOP+brush_y_selection_normalized[0]*GRAPH_HEIGHT, BRUSH_Y_TOP+brush_y_selection_normalized[1]*GRAPH_HEIGHT];
+        // Brush selection after rescale
+        restore_brush_x_selection();
+        restore_brush_y_selection();
 
         update_marker_quadtree();
         view_draw();
@@ -2383,7 +2421,6 @@ export default defineComponent({
     function y_variable_changed()
     {
         filter_data();
-        reset_x_zoom();
         reset_y_zoom();
         update_plot();
     }
@@ -2639,22 +2676,22 @@ export default defineComponent({
 
         if (mouse_mode == "x-selection-translate")
         {
-            const dx = event.offsetX - mouse_down_offset[0];
+            const dx = event.offsetX - mousedown_offset[0];
 
             update_brush_x_selection(
-                saved_brush_x_selection[0] + dx,
-                saved_brush_x_selection[1] + dx
+                mousedown_saved_brush_x_selection[0] + dx,
+                mousedown_saved_brush_x_selection[1] + dx
             );
 
             return;
         }
         else if (mouse_mode == "y-selection-translate")
         {
-            const dy = event.offsetY - mouse_down_offset[1];
+            const dy = event.offsetY - mousedown_offset[1];
 
             update_brush_y_selection(
-                saved_brush_y_selection[0] + dy,
-                saved_brush_y_selection[1] + dy
+                mousedown_saved_brush_y_selection[0] + dy,
+                mousedown_saved_brush_y_selection[1] + dy
             );
 
             return;
@@ -2727,8 +2764,8 @@ export default defineComponent({
             if (mouse_over_x_brush_selection(event))
             {
                 mouse_mode = "x-selection-translate";
-                mouse_down_offset = [event.offsetX, event.offsetY];
-                saved_brush_x_selection = [...brush_x_selection];
+                mousedown_offset = [event.offsetX, event.offsetY];
+                mousedown_saved_brush_x_selection = [...brush_x_selection];
             }
             else
             {
@@ -2741,8 +2778,8 @@ export default defineComponent({
             if (mouse_over_y_brush_selection(event))
             {
                 mouse_mode = "y-selection-translate";
-                mouse_down_offset = [event.offsetX, event.offsetY];
-                saved_brush_y_selection = [...brush_y_selection];
+                mousedown_offset = [event.offsetX, event.offsetY];
+                mousedown_saved_brush_y_selection = [...brush_y_selection];
             }
             else
             {
@@ -3326,7 +3363,7 @@ export default defineComponent({
       variables,
       unfiltered_parameters, filtered_parameters, occurring_parameter_values,
       study, group, test, start_date, end_date,
-      study_changed, group_changed, fetch_records,
+      study_changed, group_changed, test_changed,
       start_date_cleared, end_date_cleared, allow_record_fetch, last_period,
       system, environment, software_stack, 
       x_variable,
