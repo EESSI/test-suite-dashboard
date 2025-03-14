@@ -2860,7 +2860,7 @@ export default defineComponent({
             let cy = brush_y_selection[0] + 0.5*dy;
 
             const ZOOM_STEP = 1.1;
-            if (event.deltaY > 0)
+            if (event.deltaY < 0)
                 dy /= ZOOM_STEP;
             else
                 dy *= ZOOM_STEP;
@@ -2880,7 +2880,7 @@ export default defineComponent({
             let cx = brush_x_selection[0] + 0.5*dx;
 
             const ZOOM_STEP = 1.1;
-            if (event.deltaY > 0)
+            if (event.deltaY < 0)
                 dx /= ZOOM_STEP;
             else
                 dx *= ZOOM_STEP;
