@@ -1455,7 +1455,7 @@ export default defineComponent({
             restore_brush = true;
         }
 
-        if (x_variable.value == "timestamp")
+        if (x_is_timestamp())
         {
             full_x_domain = [...overall_time_extent];
             x_domain = [...overall_time_extent];
@@ -1503,11 +1503,8 @@ export default defineComponent({
             x_type = d3.scaleOrdinal;
             x_scale = x_type(x_domain, x_range_category);
 
-            if (y_boxplot.value)
-            {
-                // Don't allow Y zooming in boxplot mode
-                // XXX
-            }
+            x_tick_values = [...overall_x_categories];
+            x_tick_format = s => s;
         }
 
         full_y_domain = [...overall_value_extent];
@@ -1654,7 +1651,7 @@ export default defineComponent({
         x_range_time = [VIEW_MARGIN_LEFT, VIEW_WIDTH - VIEW_MARGIN_RIGHT];    // [left, right]
         y_range = [VIEW_HEIGHT - VIEW_MARGIN_BOTTOM, VIEW_MARGIN_TOP];        // [bottom, top]
 
-        if (x_variable.value == "timestamp")
+        if (x_is_timestamp())
         {
             x_scale.range(x_range_time);
             // XXX do we really need to store a separate brush scale?
@@ -1687,11 +1684,16 @@ export default defineComponent({
         view_draw();
     }
 
+    function x_is_timestamp()
+    {
+        return x_variable.value == "timestamp";
+    }
+
     function reset_x_zoom()
     {
         console.log(new Date(), 'reset_x_zoom()');
 
-        if (x_variable.value == "timestamp")
+        if (x_is_timestamp())
         {                    
             full_x_domain = [...overall_time_extent];
             x_domain = [...overall_time_extent];
@@ -2378,7 +2380,7 @@ export default defineComponent({
 
         // Gather data in lines/groups and draw
 
-        if (x_variable.value == "timestamp")
+        if (x_is_timestamp())
         {
             // Line plot
             update_line_groups();
@@ -2404,7 +2406,7 @@ export default defineComponent({
     {
         const t0 = new Date().getTime();
 
-        if (x_variable.value == "timestamp")
+        if (x_is_timestamp())
         {
             marker_quadtree = d3.quadtree(filtered_records,
                 d => x_scale(d.timestamp),
@@ -2719,18 +2721,21 @@ export default defineComponent({
                 view_draw();
             }
 
-            if (mouse_over_x_brush(event))
+            if (x_is_timestamp())
             {
-                view_canvas.style.cursor = mouse_over_x_brush_selection(event) ?
-                    'grab' : 'crosshair';
+                if (mouse_over_x_brush(event))
+                {
+                    view_canvas.style.cursor = mouse_over_x_brush_selection(event) ?
+                        'grab' : 'crosshair';
+                }
+                else if (mouse_over_y_brush(event))
+                {
+                    view_canvas.style.cursor = mouse_over_y_brush_selection(event) ?
+                        'grab' : 'crosshair';
+                }
+                else
+                    view_canvas.style.cursor = 'default';
             }
-            else if (mouse_over_y_brush(event))
-            {
-                view_canvas.style.cursor = mouse_over_y_brush_selection(event) ?
-                    'grab' : 'crosshair';
-            }
-            else
-                view_canvas.style.cursor = 'default';
         }
     }
 
@@ -2755,7 +2760,7 @@ export default defineComponent({
                     window.open(highlighted_record.git_link, "_blank");
             }
         }
-        else if (mouse_over_x_brush(event))
+        else if (mouse_over_x_brush(event) && x_is_timestamp())
         {
             if (mouse_over_x_brush_selection(event))
             {
@@ -2769,7 +2774,7 @@ export default defineComponent({
                 update_plot();
             }
         }
-        else if (mouse_over_y_brush(event))
+        else if (mouse_over_y_brush(event) && x_is_timestamp())
         {
             if (mouse_over_y_brush_selection(event))
             {
@@ -2847,7 +2852,7 @@ export default defineComponent({
             return;
         }
 
-        if (x_variable.value != "timestamp")
+        if (!x_is_timestamp())
         {
             // Beeswarm mode, no brushing possible
             return;
@@ -2961,7 +2966,7 @@ export default defineComponent({
         {
             //console.log('highlighted_record', highlighted_record);
             let cx, cy;
-            if (x_variable.value == "timestamp")
+            if (x_is_timestamp())
             {
                 cx = x_scale(highlighted_record.timestamp);
                 cy = protected_y_scale(+highlighted_record.pv_value);
@@ -3032,12 +3037,6 @@ export default defineComponent({
         //ctx.translate(VIEW_MARGIN_LEFT, VIEW_MARGIN_TOP);
         // XXX idea: x and y scale currently take margins into account. could simply leave those off of the scales and use graph-local coordinates here
 
-        // Graph outline
-        ctx.strokeStyle = "black";
-        ctx.beginPath();
-        ctx.rect(VIEW_MARGIN_LEFT, VIEW_MARGIN_TOP, GRAPH_WIDTH, GRAPH_HEIGHT);
-        ctx.stroke();
-
         // Lines
 
         line_groups.forEach(line => {
@@ -3052,7 +3051,6 @@ export default defineComponent({
             ctx.setLineDash([]);
             ctx.beginPath();
             ctx.lineWidth = 2;
-            ctx.setLineDash([]);
             ctx.moveTo(x_scale(d0.timestamp), protected_y_scale(+d0.pv_value));
 
             line.forEach(d => {
@@ -3211,12 +3209,19 @@ export default defineComponent({
             // Grid lines
             ctx.beginPath();
             ctx.strokeStyle = "lightgrey";
+
+            if (!x_is_timestamp())
+                ctx.setLineDash([2,3]);
+
+            // Vertical lines at the ticks/categories
             x_tick_values.forEach(tick => {
                 const x = x_scale(tick);
                 ctx.moveTo(x, VIEW_MARGIN_TOP);
                 ctx.lineTo(x, VIEW_MARGIN_TOP+GRAPH_HEIGHT);
-            })
+            });
+
             ctx.stroke();
+            ctx.setLineDash([]);
 
             // X variable
             ctx.font = XY_LABEL_FONT;
@@ -3283,33 +3288,42 @@ export default defineComponent({
 
         ctx.restore();
 
+        // Graph outline
+        ctx.strokeStyle = "black";
+        ctx.beginPath();
+        ctx.rect(VIEW_MARGIN_LEFT, VIEW_MARGIN_TOP, GRAPH_WIDTH, GRAPH_HEIGHT);
+        ctx.stroke();
+
         // Graph itself
         ctx.save();
-            if (x_variable.value == "timestamp")
+            if (x_is_timestamp())
                 draw_line_graph(ctx);
             else
                 draw_beeswarm_graph(ctx);
         ctx.restore();
 
         // X and Y zoom brushes
-        ctx.save();
-            ctx.fillStyle = "grey";
-            ctx.lineWidth = 1;
+        if (x_is_timestamp())
+        {
+            ctx.save();
+                ctx.fillStyle = "grey";
+                ctx.lineWidth = 1;
 
-            // X and Y selection boxes
-            ctx.strokeStyle = "grey";
-            ctx.beginPath();
-            ctx.rect(brush_x_selection[0], BRUSH_X_TOP, brush_x_selection[1]-brush_x_selection[0], BRUSH_BAR_THICKNESS);
-            ctx.rect(BRUSH_Y_LEFT, brush_y_selection[0], BRUSH_BAR_THICKNESS, brush_y_selection[1]-brush_y_selection[0]);
-            ctx.fill();
+                // X and Y selection boxes
+                ctx.strokeStyle = "grey";
+                ctx.beginPath();
+                ctx.rect(brush_x_selection[0], BRUSH_X_TOP, brush_x_selection[1]-brush_x_selection[0], BRUSH_BAR_THICKNESS);
+                ctx.rect(BRUSH_Y_LEFT, brush_y_selection[0], BRUSH_BAR_THICKNESS, brush_y_selection[1]-brush_y_selection[0]);
+                ctx.fill();
 
-            // X and Y brush outlines
-            ctx.strokeStyle = "black";
-            ctx.beginPath();
-            ctx.rect(BRUSH_X_LEFT, BRUSH_X_TOP, GRAPH_WIDTH, BRUSH_BAR_THICKNESS);
-            ctx.rect(BRUSH_Y_LEFT, BRUSH_Y_TOP, BRUSH_BAR_THICKNESS, GRAPH_HEIGHT);
-            ctx.stroke();
-        ctx.restore();
+                // X and Y brush outlines
+                ctx.strokeStyle = "black";
+                ctx.beginPath();
+                ctx.rect(BRUSH_X_LEFT, BRUSH_X_TOP, GRAPH_WIDTH, BRUSH_BAR_THICKNESS);
+                ctx.rect(BRUSH_Y_LEFT, BRUSH_Y_TOP, BRUSH_BAR_THICKNESS, GRAPH_HEIGHT);
+                ctx.stroke();
+            ctx.restore();
+        }
 
         // Title and subtitle
         ctx.save();
