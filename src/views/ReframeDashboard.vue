@@ -1406,12 +1406,12 @@ export default defineComponent({
 
     function resize_plot()
     {
-        const pc_rect = view_container.node().getBoundingClientRect();
-        const rect = view_canvas.getBoundingClientRect();
+        const container_rect = view_container.node().getBoundingClientRect();
+        const canvas_rect = view_canvas.getBoundingClientRect();
         const dpr = window.devicePixelRatio;
 
-        console.log(`resize_plot() view_container ${pc_rect.width}x${pc_rect.height}`);
-        console.log(`resize_plot() view_canvas.getBoundingClientRect() L${rect.left},T${rect.top} ${rect.width}x${rect.height}`);
+        console.log(`resize_plot() view_container ${container_rect.width}x${container_rect.height}`);
+        console.log(`resize_plot() view_canvas.getBoundingClientRect() L${canvas_rect.left},T${canvas_rect.top} ${canvas_rect.width}x${canvas_rect.height}`);
         console.log(`resize_plot() window.devicePixelRatio=${dpr}`);
 
         // Save current brush selection, as we store it in pixels
@@ -1419,8 +1419,8 @@ export default defineComponent({
         const brush_x_selection_normalized = [(brush_x_selection[0]-BRUSH_X_LEFT)/GRAPH_WIDTH, (brush_x_selection[1]-BRUSH_X_LEFT)/GRAPH_WIDTH];
         const brush_y_selection_normalized = [(brush_y_selection[0]-BRUSH_Y_TOP)/GRAPH_HEIGHT, (brush_y_selection[1]-BRUSH_Y_TOP)/GRAPH_HEIGHT];
 
-        VIEW_WIDTH = pc_rect.width - 10;
-        VIEW_HEIGHT = (pc_rect.height <= 800 ? pc_rect.height : 800) - 10;
+        VIEW_WIDTH = container_rect.width - 10;
+        VIEW_HEIGHT = (container_rect.height <= 800 ? container_rect.height : 800) - 10;
 
         GRAPH_WIDTH = VIEW_WIDTH - VIEW_MARGIN_LEFT - VIEW_MARGIN_RIGHT;
         GRAPH_HEIGHT = VIEW_HEIGHT - VIEW_MARGIN_BOTTOM - VIEW_MARGIN_TOP;
@@ -1434,8 +1434,8 @@ export default defineComponent({
         view_canvas.style.height = `${VIEW_HEIGHT}px`
 
         // Off-screen plot canvas
-        plot_canvas.width = VIEW_WIDTH * dpr;
-        plot_canvas.height = VIEW_HEIGHT * dpr;
+        plot_canvas.width = Math.floor(VIEW_WIDTH * dpr);
+        plot_canvas.height = Math.floor(VIEW_HEIGHT * dpr);
 
         x_range_time = [VIEW_MARGIN_LEFT, VIEW_WIDTH - VIEW_MARGIN_RIGHT];    // [left, right]
         y_range = [VIEW_HEIGHT - VIEW_MARGIN_BOTTOM, VIEW_MARGIN_TOP];        // [bottom, top]
@@ -2815,11 +2815,12 @@ export default defineComponent({
 
             // Drawing and canvas stats
             view_context.font = "13px sans-serif";
-            view_context.textAlign = "left";
             view_context.fillStyle = "lightgrey";
-            view_context.fillText(`view canvas: rendered ${view_canvas.width} x ${view_canvas.height}, displayed ${VIEW_WIDTH} x ${VIEW_HEIGHT}, devicePixelRatio = ${window.devicePixelRatio}`,
-                10, 10);
-            view_context.fillText(`last view draw: ${t1-t0}ms`, 10, 30);
+            view_context.textAlign = "left";
+            view_context.textBaseline = "top";
+            view_context.fillText(`view draw: ${t1-t0}ms`, 5, 5);
+            view_context.fillText(`view canvas: rendered ${view_canvas.width} x ${view_canvas.height}, displayed ${VIEW_WIDTH.toFixed(2)} x ${VIEW_HEIGHT.toFixed(2)}, devicePixelRatio = ${window.devicePixelRatio.toFixed(2)}`,
+                5, 20);
         }
     }
 
