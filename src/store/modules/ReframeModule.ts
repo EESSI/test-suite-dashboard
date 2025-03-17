@@ -72,6 +72,7 @@ interface ReframeState {
   fetchingData: boolean,
   currentQuery: string,
   currentRecords: Record[],
+  retrievalTime: number
 }
 
 const REFRAME_API_URL = `${process.env.VUE_APP_REFRAME_API_URL}`;
@@ -91,6 +92,7 @@ export default {
       fetchingData: false,
       currentQuery: '',
       currentRecords: [],
+      retrievalTime: 0.0,
     }),
     mutations: {
       SET_GROUPS(state: ReframeState, payload: ReframeItem[]): void {
@@ -125,6 +127,9 @@ export default {
       },
       SET_CURRENT_RECORDS(state: ReframeState, payload: Record[]): void {
         state.currentRecords = payload;
+      },
+      SET_RETRIEVAL_TIME(state: ReframeState, retrievalTime: number) : void {
+        state.retrievalTime = retrievalTime;
       },
     },
     actions: {
@@ -295,6 +300,8 @@ export default {
         if (Object.keys(urlparams).length > 0)
             url += '?' + new URLSearchParams(urlparams).toString();
 
+        const t0 = new Date().getTime()
+
         return dispatch('apiGetQuery', {'url':url})
           .then((recordResponseData: any)=>{
             const records = []
@@ -302,6 +309,8 @@ export default {
             const occuringEnvironments = new Set()
             const occuringPerformanceVariables = new Set()
             const occuringTestParameters = new Set()
+
+            commit('SET_RETRIEVAL_TIME', new Date().getTime() - t0)
 
             recordResponseData.timeseries.forEach((record) => {                
                 const r = record;
@@ -321,7 +330,6 @@ export default {
 
                 records.push(r)
             })
-            commit('SET_CURRENT_RECORDS', records)        
 
             const systems = Array.from(occuringSystems.values())
             const environments = Array.from(occuringEnvironments.values())
@@ -334,7 +342,7 @@ export default {
             commit('SET_SYSTEMS', systems)
             commit('SET_ENVIRONMENTS', environments)
             commit('SET_VARIABLES', perfvars)
-  
+            commit('SET_CURRENT_RECORDS', records)
           })
           .finally(()=>{
             commit('SET_FETCHING_DATA', false)
@@ -342,6 +350,7 @@ export default {
       },
       clear_records({commit,dispatch}){
         commit('SET_CURRENT_RECORDS', [])
+        commit('SET_RETRIEVAL_TIME', 0.0)
         commit('SET_SYSTEMS', [])
         commit('SET_ENVIRONMENTS', [])
         commit('SET_VARIABLES', [])

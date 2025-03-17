@@ -23,13 +23,16 @@
                 <label class="mr-1 p-0 mb-0 mt-1">{{fetched_records.length}} records retrieved based on test selection:</label>
               </div>
               <div class="row justify-content-center">
-                <label class="mr-1 p-0 mb-0 mt-0">{{num_matching_records}} records with valid "{{y_variable}}" value</label>
+                <label class="mr-1 p-0 mb-0 mt-0">{{num_matching_records}} records with valid "{{y_variable}}" Y value</label>
               </div>
               <div class="row justify-content-center">
-                <label class="mr-1 p-0 mb-0 mt-0" style="color: red">{{num_ignored_records > 0 ? `${num_ignored_records} records with a null/NaN value ignored`: ""}}</label>
+                <label class="mr-1 p-0 mb-0 mt-0">{{num_failed_records}} records of failed tests</label>
               </div>
               <div class="row justify-content-center">
-                <label class="mr-1 p-0 mb-1 mt-0">{{num_failed_records}} records of failed tests</label>
+                <label class="mr-1 p-0 mb-1 mt-0" style="color: red">{{num_ignored_records > 0 ? `${num_ignored_records} records with a missing/null/NaN value ignored`: ""}}</label>
+              </div>
+              <div class="row justify-content-center">
+                <label class="mr-1 p-0 mb-0 mt-0">retrieval took {{(records_retrieval_time/1000).toFixed(3)}}ms</label>
               </div>
               <div class="row justify-content-center">
                 <label class="mr-1 p-0 mb-0 mt-1" :style="{color: num_filtered_records == 0 ? 'red' : 'black'}">{{num_filtered_records}} records left after filtering</label>
@@ -387,7 +390,7 @@ export default defineComponent({
   name: 'ReframeDashboard',
 
   setup(){
-    const DEBUG_PLOT = true;
+    const DEBUG_PLOT = false;
 
     // Can't directly plot zero when in log-scale, so substitute a really
     // small value.
@@ -406,6 +409,7 @@ export default defineComponent({
     const tests : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.tests)
     const fetching_data = computed(()=>store.state.reframe.fetchingData)
     const fetched_records : ComputedRef<Array<Record>> = computed(()=>store.state.reframe.currentRecords)
+    const records_retrieval_time : ComputedRef<number> = computed(()=>store.state.reframe.retrievalTime)
     const systems : ComputedRef<Array<string>> = computed(()=>store.state.reframe.systems)
     const environments : ComputedRef<Array<string>> = computed(()=>store.state.reframe.environments)
     const software_stacks : ComputedRef<Array<string>> = computed(()=>store.state.reframe.software_stacks)
@@ -810,7 +814,9 @@ export default defineComponent({
         console.log('occurring_performance_variables', occurring_performance_variables);
         console.log('occurring_test_parameters', occurring_test_parameters);
 
-        // Flag missing performance variables and test parameters on records without them
+        // Flag missing performance variables and test parameters on records without them.
+        // Note that this adds values on the records, so after we're done below we have difference
+        // with respect to what is retrieved through the API.
 
         fetched_records.value.forEach(r => {
             occurring_performance_variables.forEach(pv => {
@@ -1261,7 +1267,7 @@ export default defineComponent({
 
         let matching_records = [];
         let matching_variable_count = 0;
-        let null_nan_count = 0;
+        let missing_null_nan_count = 0;
         let failed_count = 0;
 
         fetched_records.value.forEach((r) => {
@@ -1280,8 +1286,8 @@ export default defineComponent({
                         }
                         else
                         {
-                            // Ignore records with null or NaN values
-                            null_nan_count++;
+                            // Ignore records with missing, null or NaN values
+                            missing_null_nan_count++;
                         }
 
                         return false;
@@ -1299,7 +1305,7 @@ export default defineComponent({
             }                
         });
 
-        console.log(`${matching_variable_count} records for variable ${y_variable.value}, ${null_nan_count} null/NaN ignored, plus ${failed_count} failed`);
+        console.log(`${matching_variable_count} records for variable ${y_variable.value}, ${missing_null_nan_count} null/NaN/missing ignored, plus ${failed_count} failed`);
         console.log(matching_records);
 
         // Filter on parameter values chosen, if any
@@ -1360,7 +1366,7 @@ export default defineComponent({
 
         num_matching_records.value = matching_variable_count;
         num_failed_records.value = failed_count;
-        num_ignored_records.value = null_nan_count;
+        num_ignored_records.value = missing_null_nan_count;
         num_filtered_records.value = filtered_records.length;
 
         // Determine value unit by looking at the first and last filtered records (assumes unit is consistent over all records)
@@ -2602,7 +2608,7 @@ export default defineComponent({
 
     function view_canvas_mousemove(event)
     {
-        console.log(`view_canvas_mousemove() offset ${event.offsetX} ${event.offsetY}`);
+        //console.log(`view_canvas_mousemove() offset ${event.offsetX} ${event.offsetY}`);
         debug_last_mouse_offset = [event.offsetX, event.offsetY];
 
         if (mouse_mode == "x-selection-translate")
@@ -2633,7 +2639,7 @@ export default defineComponent({
         {
             const prev_highlighted_record = highlighted_record;
             highlighted_record = marker_quadtree.find(event.offsetX, event.offsetY, 6);
-            console.log('quadtree closest', highlighted_record);
+            //console.log('quadtree closest', highlighted_record);
 
             if (highlighted_record)
                 show_tooltip(event, highlighted_record);
@@ -2674,7 +2680,7 @@ export default defineComponent({
 
     function view_canvas_mousedown(event)
     {
-        console.log(`view_canvas_mousedown() button ${event.button}, offset ${event.offsetX},${event.offsetY}`);
+        //console.log(`view_canvas_mousedown() button ${event.button}, offset ${event.offsetX},${event.offsetY}`);
 
         if (event.shiftDown || event.controlDown)
             return;
@@ -2791,13 +2797,13 @@ export default defineComponent({
             return;
         }
 
-        console.log(`view_canvas_mousewheel() deltaY=${event.deltaY}`);
+        //console.log(`view_canvas_mousewheel() deltaY=${event.deltaY}`);
 
         if (event.shiftKey)
         {
             // Zoom Y
-            console.log(`brush_y_scale domain ${brush_y_scale.domain()}, range ${brush_y_scale.range()}`);
-            console.log(`before zoom update brush_y_selection ${brush_y_selection}`);
+            //console.log(`brush_y_scale domain ${brush_y_scale.domain()}, range ${brush_y_scale.range()}`);
+            //console.log(`before zoom update brush_y_selection ${brush_y_selection}`);
 
             let dy = brush_y_selection[1] - brush_y_selection[0];
             let cy = brush_y_selection[0] + 0.5*dy;
@@ -2816,8 +2822,8 @@ export default defineComponent({
         else
         {
             // Zoom X
-            console.log(`brush_x_scale domain ${brush_x_scale.domain()}, range ${brush_x_scale.range()}`);
-            console.log(`before zoom update brush_x_selection ${brush_x_selection}`);
+            //console.log(`brush_x_scale domain ${brush_x_scale.domain()}, range ${brush_x_scale.range()}`);
+            //console.log(`before zoom update brush_x_selection ${brush_x_selection}`);
 
             let dx = brush_x_selection[1] - brush_x_selection[0];
             let cx = brush_x_selection[0] + 0.5*dx;
@@ -3391,7 +3397,7 @@ export default defineComponent({
     return {
       store,
       fetching_data, processing_data,
-      fetched_records,
+      fetched_records, records_retrieval_time,
       studies, groups, tests, 
       systems, environments, software_stacks,      
       variables,
@@ -3449,7 +3455,7 @@ input[type="checkbox"]
 /* Statistics in left column */
 
 .record-stats-card {
-    height: 120px;
+    height: 150px;
 }
 
 .record-stats {
