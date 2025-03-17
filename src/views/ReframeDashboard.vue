@@ -1194,7 +1194,7 @@ export default defineComponent({
                 }
                 else
                 {
-                    console.warn(`Unknown node type "${e}" in determining color map!`);
+                    //console.warn(`Unknown node type "${e}" in determining color map!`);
                     color_map[e] = d3.schemePaired[next_missing_color_index % d3.schemePaired.length];
                     next_missing_color_index++;
                 }
@@ -1211,7 +1211,7 @@ export default defineComponent({
                 }
                 else
                 {
-                    console.warn(`Unknown environment type "${e}" in determining color map!`);
+                    //console.warn(`Unknown environment type "${e}" in determining color map!`);
                     color_map[e] = d3.schemePaired[next_missing_color_index % d3.schemePaired.length];
                     next_missing_color_index++
                 }
@@ -2921,7 +2921,7 @@ export default defineComponent({
 
         const t1 = new Date().getTime();
 
-        console.log('view draw', t0, t1, t1-t0);
+        //console.log('view draw', t0, t1, t1-t0);
 
         if (DEBUG_PLOT)
         {
