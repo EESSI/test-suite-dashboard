@@ -1,6 +1,6 @@
 <template>
   <div class="d-flex w-100 h-100 flex-row flex-grow-1 justify-content-between">
-  
+
       <!-- 1st column: plot controls and stats -->
       <div class="d-flex flex-column justify-content-start flex-grow-1 w-100 col-3 m-0 p-0">
 
@@ -68,8 +68,10 @@
                 </div>
                 <div class="row">
                     <div class="col-4">&nbsp;</div>
-                    <div class="ml-1 pl-2 pr-2 mt-2 push-button" @click.stop="last_period(7)"><span>Week</span></div>
-                    <div class="ml-1 pl-2 pr-2 mt-2 push-button" @click.stop="last_period(30)"><span>Month</span></div>
+                    <div class="ml-1 pl-2 pr-2 mt-2 push-button" @click.stop="last_period(7)"><span>7 D</span></div>
+                    <div class="ml-1 pl-2 pr-2 mt-2 push-button" @click.stop="last_period(30)"><span>30 D</span></div>
+                    <div class="ml-1 pl-2 pr-2 mt-2 mb-2 push-button" @click.stop="last_period(90)"><span>90 D</span></div>
+                    <div class="ml-1 pl-2 pr-2 mt-2 mb-2 push-button" @click.stop="last_period(180)"><span>180 D</span></div>
                     <div class="ml-1 pl-2 pr-2 mt-2 mb-2 push-button" @click.stop="last_period(365)"><span>Year</span></div>
                 </div>
                 <div class="row">
@@ -114,7 +116,7 @@
                     <div v-else-if="group != '' && test != '' && allow_record_fetch" class="col-12 push-button" @click.stop="test_changed"><span>Fetch records</span></div>
                     <div v-else class="col-12"><span>&nbsp;</span></div>
                 </div>
-            </div>            
+            </div>
           </div>
 
           <!-- Plotting -->
@@ -144,7 +146,7 @@
                     <div class="col-7">
                       <select class="custom-select custom-select-sm mr-2" v-model="y_variable" @change="y_variable_changed">
                         <option v-for="item in variables" :key="item">{{item}}</option>
-                      </select>                     
+                      </select>
                     </div>
                     <div class="col-1 pl-0"><label>({{variables.length}})</label></div>
                 </div>
@@ -203,7 +205,7 @@
             <div class="instructions" @click="instructions = 'filtering'">
                 <img v-if="instructions == 'filtering'" class="icon" src="@/assets/instructions128active.png"/>
                 <img v-else class="icon" src="@/assets/instructions128.png"/>
-            </div>            
+            </div>
             <div class="container">
                 <div class="row">
                     <div class="col-4"><label class="mr-1">System</label></div>
@@ -224,7 +226,7 @@
                         <option :value="''">*</option>
                         <option v-for="item in environments" :key="item">{{item}}</option>
                       </select>
-                      <label v-else>{{environments.length == 1 ? environments[0] : ""}}</label>                        
+                      <label v-else>{{environments.length == 1 ? environments[0] : ""}}</label>
                     </div>
                     <div class="col-1 pl-0"><label>({{environments.length}})</label></div>
                 </div>
@@ -236,7 +238,7 @@
                         <option :value="''">*</option>
                         <option v-for="item in software_stacks" :key="item">{{item}}</option>
                       </select>
-                      <label v-else>{{software_stacks.length == 1 ? software_stacks[0] : ""}}</label>                        
+                      <label v-else>{{software_stacks.length == 1 ? software_stacks[0] : ""}}</label>
                     </div>
                     <div class="col-1 pl-0"><label>({{software_stacks.length}})</label></div>
                 </div>
@@ -247,13 +249,13 @@
                 <div class="row" v-for="parameter in unfiltered_parameters" :key=parameter.key>
                     <div class="col-4"><label class="mr-1">{{parameter.key}}</label></div>
                     <div class="col-7">
-                        <select v-if="parameter.values.length > 1 || parameter.has_missing" class="custom-select custom-select-sm mr-2" 
+                        <select v-if="parameter.values.length > 1 || parameter.has_missing" class="custom-select custom-select-sm mr-2"
                             :value="selected_parameter_filters.get(parameter.key)" @input="parameter_filter_changed(parameter.key, $event.target.value)" >
                             <option :value="''" v-if="parameter.values.length > 1 || parameter.has_missing">*</option>
                             <option :value="missing" v-if="parameter.has_missing">&lt;missing&gt;</option>
                             <option v-for="paramvalue in parameter.values" :key="paramvalue" :value="paramvalue">{{
                               occurring_parameter_values.has(parameter.key) && occurring_parameter_values.get(parameter.key).includes(paramvalue)
-                              ? `${paramvalue}` : `(${paramvalue})` 
+                              ? `${paramvalue}` : `(${paramvalue})`
                             }}</option>
                             <!-- <option v-for="paramvalue in parameter.values" :key="paramvalue" :value="paramvalue">{{paramvalue}}</option> -->
                         </select>
@@ -267,8 +269,8 @@
           <!-- Instructions -->
           <div v-if="instructions != ''" class="d-flex card shadow flex-grow-0 m-0 mr-1 p-2 scroll">
               <label class="mr-1"><b>Help</b>: {{instructions}}</label>
-              
-                <div v-if="instructions == 'records'">                    
+
+                <div v-if="instructions == 'records'">
                     <div class="container">
                       <div class="row text-left">
                         <p>This panel shows a number of statistics for the currently loaded test data.</p>
@@ -300,7 +302,7 @@
 
                         <p>The <b>Nice</b> option is enabled by default and expands the Y value range shown to nice round numbers. When disabled, the actual value range covers the actual data range (but also see Zero below).</p>
 
-                        <p>The <b>Zero</b> option can be enabled to force the minimum value shown on the Y axis to be zero. Note that enabling logarithmic scale will disable the Zero option.</p> 
+                        <p>The <b>Zero</b> option can be enabled to force the minimum value shown on the Y axis to be zero. Note that enabling logarithmic scale will disable the Zero option.</p>
 
                         <p>When an X value other than Time is selected the option <b>Box plot</b> can be used to show overall data point statistics instead of the individual points, in the form of minimum-Q1-median-Q3-maximum.</p>
 
@@ -336,7 +338,7 @@
                       </div>
                     </div>
                 </div>
-              
+
               <div class="text-center">
                 <button class="btn btn-sm btn-secondary w-0 m-0 mt-2" style="width:70px;" @click="instructions = ''">Close</button>
               </div>
@@ -348,9 +350,9 @@
       </div>
 
       <!-- 2nd column: main plot -->
-      <div class="d-flex flex-column justify-content-start flex-grow-1 w-100 m-0 p-0 col-9">
+      <div class="d-flex flex-column justify-content-start flex-grow-1 h-100 m-0 p-0 col-9">
 
-        <div id='view-container' class="d-flex card shadow flex-grow-1 m-0 p-1">
+        <div id='view-container' class="d-flex card shadow flex-grow-1 m-0 p-1 w-100 h-100 vh-90">
             <!-- re-enable help for plot at some point -->
             <!--<div class="instructions" @click="instructions = 'graph'">
               <img v-if="instructions == 'graph'" class="icon" src="@/assets/instructions128active.png"/>
@@ -359,7 +361,7 @@
             <canvas id='view-canvas' class='view-canvas' width=256 height=256 tabindex='0' style="border:1px solid #000000;"></canvas>
         </div>
 
-        <div class="d-flex card shadow flex-grow-0 m-0 mt-1 p-1">
+        <div class="d-flex card shadow flex-grow-1 m-0 mt-1 p-1 w-100 h-100 vh-10">
         </div>
 
       </div>
@@ -385,7 +387,7 @@ export default defineComponent({
   name: 'ReframeDashboard',
 
   setup(){
-    const DEBUG_PLOT = false;
+    const DEBUG_PLOT = true;
 
     // Can't directly plot zero when in log-scale, so substitute a really
     // small value.
@@ -1623,19 +1625,25 @@ export default defineComponent({
 
     function resize_plot()
     {
-        const container_rect = view_container.node().getBoundingClientRect();
+        //const container_rect = view_container.node().getBoundingClientRect();
+        //const container_width = container_rect.width;
+        //const container_height = container_rect.height;
+        const container_width = view_container.node().offsetWidth;
+        const container_height = view_container.node().offsetHeight;
+
         const canvas_rect = view_canvas.getBoundingClientRect();
         const dpr = window.devicePixelRatio;
 
-        console.log(`resize_plot() view_container ${container_rect.width}x${container_rect.height}`);
+        console.log(`resize_plot() view_container ${container_width}x${container_height}`);
         console.log(`resize_plot() view_canvas.getBoundingClientRect() L${canvas_rect.left},T${canvas_rect.top} ${canvas_rect.width}x${canvas_rect.height}`);
         console.log(`resize_plot() window.devicePixelRatio=${dpr}`);
 
         save_brush_x_selection();
         save_brush_y_selection();
 
-        VIEW_WIDTH = container_rect.width - 10;
-        VIEW_HEIGHT = (container_rect.height <= 800 ? container_rect.height : 800) - 10;
+        VIEW_WIDTH = container_width - 10;
+        VIEW_HEIGHT = container_height - 10;
+        //VIEW_HEIGHT = (container_height <= 800 ? container_height : 800) - 10;
 
         GRAPH_WIDTH = VIEW_WIDTH - VIEW_MARGIN_LEFT - VIEW_MARGIN_RIGHT;
         GRAPH_HEIGHT = VIEW_HEIGHT - VIEW_MARGIN_BOTTOM - VIEW_MARGIN_TOP;
@@ -2874,6 +2882,7 @@ export default defineComponent({
         draw_plot(plot_context, color_map, line_groups);
 
         view_context.resetTransform();
+        //view_context.imageSmoothingEnabled = false;   // No effect here
 
         // Clear
         view_context.beginPath();
@@ -3516,6 +3525,81 @@ input[type="checkbox"]
 .status-active {
   background: orange;
   color: white;
+}
+
+</style>
+
+<style lang="scss">
+
+// Dashboard
+
+.flex-grow-1 {
+  flex: 1;
+}
+
+.flex-shrink-1 {
+  flex: 0 1;
+}
+
+.flex-grow-2 {
+  flex: 2;
+}
+
+.fit-content{
+  width:fit-content;
+}
+
+.fit-content-height{
+  height: fit-content;
+}
+
+.w-70 {
+  width: 70% !important;
+  max-width: 70% !important;
+}
+
+.vh-10 {
+  height: 10vh !important;
+  max-height: 10vh !important;
+}
+
+.vh-15 {
+  height: 15vh !important;
+  max-height: 15vh !important;
+}
+
+.vh-16 {
+  height: 16vh !important;
+  max-height: 16vh !important;
+}
+
+.mh-20 {
+  max-height: 20vh !important;
+}
+
+.vh-34 {
+  height: 34vh !important;
+  max-height: 34vh !important;
+}
+
+.vh-50 {
+  height: 50vh !important;
+  max-height: 50vh !important;
+}
+
+.vh-60 {
+  height: 60vh !important;
+  max-height: 60vh !important;
+}
+
+.vh-90 {
+  height: 90vh !important;
+  max-height: 90vh !important;
+}
+
+.add-y-scroll-only {
+    overflow-x:hidden!important;
+  overflow-y:auto!important;
 }
 
 </style>
