@@ -2552,17 +2552,26 @@ export default defineComponent({
 
         //console.log('tooltip html', s);
         d3.select('.tooltip-text').html(s);
+
+        const rect = tooltip_div.node().getBoundingClientRect()
         
         //console.log('tooltip', x, y);
         const tooltip_width = 500;
         const right = x - 20;
-        const left = right - tooltip_width;    
+        const left = right - tooltip_width;
+        let top = y - 70;
+
+        if (top + rect.height > window.innerHeight)
+        {
+            const bottom = window.innerHeight - 20;
+            top = bottom - rect.height;
+        }
 
         tooltip_div
             .style("opacity", 1)
             .style('left', `${left}px`)
             .style('width', `${tooltip_width}px`)
-            .style('top', `${y-70}px`)
+            .style('top', `${top}px`)
             ;
     }
 
@@ -2570,7 +2579,7 @@ export default defineComponent({
     {
         tooltip_div
             //.transition()
-                //.duration(150)
+                //.duration(50)
                 .style('opacity', 0)
                 .style('pointer-events', 'none')
                 //.style('right', `3000px`)
