@@ -46,6 +46,7 @@ interface TestParameter {
 
 interface Record {
   id: number,
+  is_production_software_stack: boolean,
   system: string,
   environment: string,
   //variable: string,

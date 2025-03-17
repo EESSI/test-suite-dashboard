@@ -945,9 +945,15 @@ export default defineComponent({
         }
         // else: leave on ''
 
-        if (software_stack.value != '' && software_stack.value != 'production')
+        let have_production_software_stack = fetched_records.value.some(r => { return r.is_production_software_stack; });
+
+        if (software_stack.value != '')
         {
-            if (!software_stacks.value.includes(software_stack.value))
+            if (software_stack.value == 'production' && !have_production_software_stack)
+            {
+                software_stack.value = '';
+            }
+            else if (!software_stacks.value.includes(software_stack.value))
             {
                 if (study.value == 'default')
                     software_stack.value = 'production';
@@ -957,7 +963,7 @@ export default defineComponent({
             else if (software_stacks.value.length == 1)
                 software_stack.value = environments.value[0];
         }
-        // else: leave on '' or 'production'
+        // else: leave on ''
 
         // Set up test parameter filters.
         // A value of '' means any value (i.e. '*' in the UI)
