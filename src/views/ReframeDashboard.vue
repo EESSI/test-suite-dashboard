@@ -1003,6 +1003,7 @@ export default defineComponent({
 
             if (!value_set)
             {
+                console.log("Need to update the value currently set");
                 // Select default parameter filter value
                 if (parameter.values.length == 1 && !parameter.has_missing)
                 {

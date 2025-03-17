@@ -35,7 +35,7 @@
                 <li>Don't default to software stack <code>production</code> when none of the retrieved records are from that software stack (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/108">#108</a> and <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/135">#135</a>).</li>
                 <li>Show data retrieval time (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/138">#138</a>)</li>
                 <li>Set title on EESSI Reframe-only view (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/126">#126</a>).</li>
-                <li>Lots of other small fixes (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/127">#127</a>)</li>
+                <li>Lots of other small fixes (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/127">#127</a>, <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/134">#134</a>)</li>
             </ul>
             <b>Updates 25 January 2025</b>
             <ul>

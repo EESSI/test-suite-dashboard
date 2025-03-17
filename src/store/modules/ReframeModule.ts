@@ -281,6 +281,7 @@ export default {
                     'values': values
                 });
               });
+              params.sort((a, b) => a.key.localeCompare(b.key));
               commit('SET_PARAMETERS', params)
           })
           .finally(()=>{
