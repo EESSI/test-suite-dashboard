@@ -32,7 +32,7 @@
                 <label class="mr-1 p-0 mb-1 mt-0" style="color: red">{{num_ignored_records > 0 ? `${num_ignored_records} records with a missing/null/NaN value ignored`: ""}}</label>
               </div>
               <div class="row justify-content-center">
-                <label class="mr-1 p-0 mb-0 mt-0">retrieval took {{(records_retrieval_time/1000).toFixed(3)}}ms</label>
+                <label class="mr-1 p-0 mb-0 mt-0">retrieval took {{(records_retrieval_time/1000).toFixed(3)}}s</label>
               </div>
               <div class="row justify-content-center">
                 <label class="mr-1 p-0 mb-0 mt-1" :style="{color: num_filtered_records == 0 ? 'red' : 'black'}">{{num_filtered_records}} records left after filtering</label>
@@ -70,11 +70,11 @@
                     </div>
                 </div>
                 <div class="row">
-                    <div class="col-4">&nbsp;</div>
-                    <div class="ml-1 pl-2 pr-2 mt-2 push-button" @click.stop="last_period(7)"><span>7 D</span></div>
-                    <div class="ml-1 pl-2 pr-2 mt-2 push-button" @click.stop="last_period(30)"><span>30 D</span></div>
-                    <div class="ml-1 pl-2 pr-2 mt-2 mb-2 push-button" @click.stop="last_period(90)"><span>90 D</span></div>
-                    <div class="ml-1 pl-2 pr-2 mt-2 mb-2 push-button" @click.stop="last_period(180)"><span>180 D</span></div>
+                    <div class="col-3">&nbsp;</div>
+                    <div class="ml-1 pl-2 pr-2 mt-2 push-button" @click.stop="last_period(7)"><span>Week</span></div>
+                    <div class="ml-1 pl-2 pr-2 mt-2 push-button" @click.stop="last_period(30)"><span>Month</span></div>
+                    <div class="ml-1 pl-2 pr-2 mt-2 mb-2 push-button" @click.stop="last_period(90)"><span>3 Months</span></div>
+                    <div class="ml-1 pl-2 pr-2 mt-2 mb-2 push-button" @click.stop="last_period(180)"><span>6 Months</span></div>
                     <div class="ml-1 pl-2 pr-2 mt-2 mb-2 push-button" @click.stop="last_period(365)"><span>Year</span></div>
                 </div>
                 <div class="row">
@@ -3348,8 +3348,8 @@ export default defineComponent({
             ctx.font = TITLE_FONT;
             ctx.textAlign = "center";
             ctx.fillStyle = "black";
-            ctx.fillText(title, VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, 20);
-            ctx.fillText(subtitle, VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, 40);
+            ctx.fillText(title, VIEW_WIDTH/2, 20);
+            ctx.fillText(subtitle, VIEW_WIDTH/2, 40);
         ctx.restore();
 
         // Color and shape legend
