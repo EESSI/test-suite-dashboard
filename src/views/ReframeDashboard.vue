@@ -478,7 +478,7 @@ export default defineComponent({
     const INT_PARAMETERS = [
         'array_size', 'arraysize',
         'gpn',
-        'messagesize',
+        'messagesize', 'message_size',
         'N', 'n_cores', 'n_gpus', 'n_processes', 'num_subdomains', 'nnodes',
         'omp_threads',
         'ppn',
@@ -1062,7 +1062,6 @@ export default defineComponent({
 
         filter_data();
 
-        console.log(`longest_parameter_value "${longest_parameter_value}"`);
         plot_context.font = LEGEND_ENTRY_FONT;
         VIEW_MARGIN_RIGHT = LEGEND_MARGIN_LEFT+LEGEND_COLOR_BLOCK_WIDTH+LEGEND_BLOCK_TEXT_SEPARATION
             +plot_context.measureText(longest_parameter_value).width+15;
