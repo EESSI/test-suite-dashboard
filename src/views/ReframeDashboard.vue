@@ -2626,7 +2626,28 @@ export default defineComponent({
         //console.log(`view_canvas_mousemove() offset ${event.offsetX} ${event.offsetY}`);
         debug_last_mouse_offset = [event.offsetX, event.offsetY];
 
-        if (mouse_mode == "x-selection-translate")
+        if (mouse_mode == "translate")
+        {
+            const vx = mousedown_saved_brush_x_selection[1] - mousedown_saved_brush_x_selection[0];
+            const vy = mousedown_saved_brush_y_selection[1] - mousedown_saved_brush_y_selection[0];
+            const ndx = (event.offsetX - mousedown_offset[0]) / GRAPH_WIDTH;
+            const ndy = (event.offsetY - mousedown_offset[1]) / GRAPH_HEIGHT;
+            const dx = Math.floor(ndx * vx);
+            const dy = Math.floor(ndy * vy);
+
+            update_brush_x_selection(
+                mousedown_saved_brush_x_selection[0] - dx,
+                mousedown_saved_brush_x_selection[1] - dx
+            );
+
+            update_brush_y_selection(
+                mousedown_saved_brush_y_selection[0] - dy,
+                mousedown_saved_brush_y_selection[1] - dy
+            );
+
+            return;
+        }
+        else if (mouse_mode == "x-selection-translate")
         {
             const dx = event.offsetX - mousedown_offset[0];
 
@@ -2700,18 +2721,24 @@ export default defineComponent({
         if (event.shiftDown || event.controlDown)
             return;
 
-        if (event.button != 0)
-            return;
-
         if (mouse_mode != '')
-            console.warn(`No mouse-mode should be active, but it is currently ${mouse_mode}!`);
+            return;
 
         if (mouse_over_graph(event))
         {
-            if (highlighted_record)
+            if (event.button == 0 && highlighted_record)
             {
+                // Left down
                 if (highlighted_record.git_link)
                     window.open(highlighted_record.git_link, "_blank");
+            }
+            else if (event.button == 1)
+            {
+                // Middle button down
+                mouse_mode = "translate";
+                mousedown_offset = [event.offsetX, event.offsetY];
+                mousedown_saved_brush_x_selection = [...brush_x_selection];
+                mousedown_saved_brush_y_selection = [...brush_y_selection];
             }
         }
         else if (mouse_over_x_brush(event) && x_is_timestamp())

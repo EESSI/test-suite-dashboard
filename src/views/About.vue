@@ -16,14 +16,15 @@
             <hr/>
             <h4 style="text-align: center">Reframe dashboard</h4>
             <hr/>
-            <b>Updates 3-14 March 2025</b>
+            <b>Updates 3-17 March 2025</b>
             <ul>
                 <li>Rewrote the Reframe plot to be based on HTML Canvas instead of D3+SVG. This allows for cleaner code, higher draw performance (some of the
                     current datasets were already slow to display and interact with) and a better basis for future improvements. This, together with refactoring and rewriting a lot of code, also solved a lot of long-standing draw and interaction issues that were hard to solve in the D3-based plot (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/20">#20</a>, <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/57">#57</a>, <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/120">#120</a>, <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/110">#110</a>, <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/128">#128</a>, <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/64">#64</a>, <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/51">#51</a>, <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/26">#26</a> (partial), <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/115">#115</a>, <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/133">#133</a>). Most notably, plot scaling was not working well at all, but should now respond much better to window resizes and browser zoom.</li>
                 <li>Due to the previous point some things are slightly different than they used to:</li>
                 <ul>
                     <li>Within the line graph the mouse wheel can be used to zoom along X direction, with shift+mousewheel for zooming Y.</li>
-                    <li>The X/Y zoom bars work a bit different: when zooming in (using mousewheel) the dark rectangle indicates the part of the X/Y range that is visible. Dragging the dark rectangle (mouse cursor hand) can be used to change the X/Y region displayed. Clicking left or right of the dark rectangle (mouse cursor +) resets the zoom to the full range. The begin/end zoom handles are no longer available.</li>
+                    <li>Middle-mousebutton drag can be used within the graph to translate the zoomed graph</li>
+                    <li>The X/Y zoom bars work a bit different: when zooming in (using mousewheel/shift+mousewheel) the dark rectangle indicates the part of the X/Y range that is visible. Dragging the dark rectangle (mouse cursor hand) can be used to change the X/Y region displayed. Clicking left or right of the dark rectangle (mouse cursor plus sign) resets the zoom to the full range. The begin/end zoom handles are no longer available.</li>
                     <li>The plot is a tiny bit less crisp, as SVG does a better job at anti-aliasing than canvas. Plus the canvas is rendered off-screen at a different (higher) resolution than it is displayed in, due to the way browser zoom is handled.</li>
                     <li>The export to SVG image was removed, as we no longer use SVG. JPG and PNG export are still available.</li>
                 </ul>
@@ -34,8 +35,7 @@
                 <li>Fix some plots show "unitless" for Y, due to only using a single record (the first) to determine unit. It now also checks the last record.</li>
                 <li>Don't default to software stack <code>production</code> when none of the retrieved records are from that software stack (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/108">#108</a> and <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/135">#135</a>).</li>
                 <li>Show data retrieval time (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/138">#138</a>)</li>
-                <li>Set title on EESSI Reframe-only view (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/126">#126</a>).</li>
-                <li>Lots of other small fixes (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/127">#127</a>, <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/134">#134</a>, <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/34">#34</a>)</li>
+                <li>Lots of other small fixes (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/127">#127</a>, <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/134">#134</a>, <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/34">#34</a>, <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/126">#126</a>)</li>
             </ul>
             <b>Updates 25 January 2025</b>
             <ul>
