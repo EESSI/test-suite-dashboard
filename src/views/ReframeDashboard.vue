@@ -961,7 +961,7 @@ export default defineComponent({
                     software_stack.value = '';
             }
             else if (software_stacks.value.length == 1)
-                software_stack.value = environments.value[0];
+                software_stack.value = software_stacks.value[0];
         }
         // else: leave on ''
 
