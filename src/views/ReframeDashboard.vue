@@ -2616,17 +2616,17 @@ export default defineComponent({
             const vy = mousedown_saved_brush_y_selection[1] - mousedown_saved_brush_y_selection[0];
             const ndx = (event.offsetX - mousedown_offset[0]) / GRAPH_WIDTH;
             const ndy = (event.offsetY - mousedown_offset[1]) / GRAPH_HEIGHT;
-            const dx = Math.floor(ndx * vx);
-            const dy = Math.floor(ndy * vy);
+            const dx = ndx * vx;
+            const dy = ndy * vy;
 
             update_brush_x_selection(
-                mousedown_saved_brush_x_selection[0] - dx,
-                mousedown_saved_brush_x_selection[1] - dx
+                Math.floor(mousedown_saved_brush_x_selection[0] - dx),
+                Math.floor(mousedown_saved_brush_x_selection[1] - dx)
             );
 
             update_brush_y_selection(
-                mousedown_saved_brush_y_selection[0] - dy,
-                mousedown_saved_brush_y_selection[1] - dy
+                Math.floor(mousedown_saved_brush_y_selection[0] - dy),
+                Math.floor(mousedown_saved_brush_y_selection[1] - dy)
             );
 
             return;
