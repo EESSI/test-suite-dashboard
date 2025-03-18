@@ -392,9 +392,8 @@ export default defineComponent({
   setup(){
     const DEBUG_PLOT = false;
 
-    // Can't directly plot zero when in log-scale, so substitute a really
-    // small value.
-    const LOGSCALE_ZERO = 1e-6;
+    // Can't directly plot zero when in log-scale, so substitute a really small value.
+    const LOGSCALE_ZERO = 1e-3;
     // Sentinel value to indicate a missing test parameter on a record.
     // This isn't entirely optimal, as there is a very small chance this
     // is used as a valid value.
@@ -682,7 +681,7 @@ export default defineComponent({
     let x_tick_format = d => d3.timeFormat('%d/%m/%y')(d as Date);
     let x_tick_values = [];
 
-    const y_tick_format = d3.format("g");
+    const y_tick_format = d3.format(",~r");
 
     /*
     function clear_plot()
