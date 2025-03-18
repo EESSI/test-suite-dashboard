@@ -361,7 +361,7 @@
               <img v-if="instructions == 'graph'" class="icon" src="@/assets/instructions128active.png"/>
               <img v-else class="icon" src="@/assets/instructions128.png"/>
             </div>-->
-            <canvas id='view-canvas' class='view-canvas' width=256 height=256 tabindex='0' style="border:1px solid #000000;"></canvas>
+            <canvas id='view-canvas' class='view-canvas' width=256 height=256 tabindex='0'></canvas>
         </div>
 
         <div class="d-flex card shadow flex-grow-1 m-0 mt-1 p-1 w-100 h-100 vh-10">
