@@ -1077,7 +1077,7 @@ export default defineComponent({
 
     function sorted_unique_attribute(records, attribute)
     {
-        let set = new Set();
+        let set : Set<string> = new Set();
         let have_missing = false;
 
         records.forEach((r) => {
@@ -1095,7 +1095,7 @@ export default defineComponent({
 
         //console.log(set);
 
-        let res = [...set].sort();
+        let res = [...set].sort((a,b) => a.toLowerCase().localeCompare(b.toLowerCase()));
 
         // Put missing at the end
         if (have_missing)
