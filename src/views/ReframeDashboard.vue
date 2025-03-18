@@ -2684,7 +2684,7 @@ export default defineComponent({
             // XXX this needs to be changed to when to redraw
             // Replot to show/hide highlight
             if (prev_highlighted_record != highlighted_record)
-                view_draw();
+                view_draw(false);
         }
         else
         {
@@ -2692,7 +2692,7 @@ export default defineComponent({
             {
                 hide_tooltip();
                 highlighted_record = null;
-                view_draw();
+                view_draw(false);
             }
 
             if (x_is_timestamp())
@@ -2921,12 +2921,12 @@ export default defineComponent({
         }
     });
 
-    function view_draw()
+    function view_draw(redraw_plot=true)
     {
         const t0 = new Date().getTime();
 
-        // XXX only replot if needed!
-        draw_plot(plot_context, color_map, line_groups);
+        if (redraw_plot)
+            draw_plot(plot_context, color_map, line_groups);
 
         view_context.resetTransform();
         //view_context.imageSmoothingEnabled = false;   // No effect here
