@@ -670,11 +670,9 @@ export default defineComponent({
 
     // Side of highlight square
     const HIGHLIGHT_SIZE = 15;
-    const HIGHLIGHT_OFFSET = 2;
     let highlighted_record = null;
 
-    // Canvases
-    let highlight_canvas = null;
+    // Canvas and context
     let plot_canvas = null;
     let plot_context = null;
 
@@ -1574,19 +1572,6 @@ export default defineComponent({
 
         plot_canvas = document.createElement('canvas');
         plot_context = plot_canvas.getContext('2d');
-
-        highlight_canvas = document.createElement('canvas');
-        highlight_canvas.width = HIGHLIGHT_SIZE + 2*HIGHLIGHT_OFFSET;
-        highlight_canvas.height = HIGHLIGHT_SIZE + 2*HIGHLIGHT_OFFSET;
-
-        // One-time draw of highlight marker onto offscreen canvas
-        let ctx = highlight_canvas.getContext('2d');
-        ctx.fillStyle = 'none';
-        ctx.strokeStyle = 'black';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.rect(HIGHLIGHT_OFFSET, HIGHLIGHT_OFFSET, HIGHLIGHT_SIZE, HIGHLIGHT_SIZE);
-        ctx.stroke();
 
         // Tooltip for markers
 
@@ -2681,7 +2666,6 @@ export default defineComponent({
             else
                 hide_tooltip();
 
-            // XXX this needs to be changed to when to redraw
             // Replot to show/hide highlight
             if (prev_highlighted_record != highlighted_record)
                 view_draw(false);
@@ -2957,7 +2941,13 @@ export default defineComponent({
                 cx = highlighted_record.x;
                 cy = highlighted_record.y;
             }
-            view_context.drawImage(highlight_canvas, cx-HIGHLIGHT_SIZE/2-HIGHLIGHT_OFFSET, cy-HIGHLIGHT_SIZE/2-HIGHLIGHT_OFFSET);
+
+            view_context.fillStyle = 'none';
+            view_context.strokeStyle = 'black';
+            view_context.lineWidth = 3;
+            view_context.beginPath();
+            view_context.rect(cx-HIGHLIGHT_SIZE/2, cy-HIGHLIGHT_SIZE/2, HIGHLIGHT_SIZE, HIGHLIGHT_SIZE);
+            view_context.stroke();
         }
 
         const t1 = new Date().getTime();
