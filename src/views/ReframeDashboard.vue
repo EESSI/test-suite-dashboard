@@ -506,10 +506,11 @@ export default defineComponent({
 
     // Fonts
     const TITLE_FONT = "bold 16px sans-serif";
+    const SUBTITLE_FONT = "bold 14px sans-serif";
     const XY_LABEL_FONT = "16px sans-serif";
     const TICK_LABEL_FONT = "13px sans-serif";
-    const LEGEND_TITLE_FONT = "bold 14px sans-serif"
-    const LEGEND_ENTRY_FONT = "14px sans-serif";
+    const LEGEND_TITLE_FONT = "bold 13px sans-serif"
+    const LEGEND_ENTRY_FONT = "13px sans-serif";
     const EMPTY_PLOT_FONT = "16px sans-serif";
 
     // Symbol markers for data points
@@ -3339,6 +3340,7 @@ export default defineComponent({
             ctx.textAlign = "center";
             ctx.fillStyle = "black";
             ctx.fillText(title, VIEW_WIDTH/2, 20);
+            ctx.font = SUBTITLE_FONT;
             ctx.fillText(subtitle, VIEW_WIDTH/2, 40);
         ctx.restore();
 
