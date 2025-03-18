@@ -495,7 +495,7 @@ export default defineComponent({
     // Margins
     const VIEW_MARGIN_TOP = 60;
     const VIEW_MARGIN_BOTTOM = 100;
-    const VIEW_MARGIN_LEFT = 160;
+    const VIEW_MARGIN_LEFT = 140;
     let VIEW_MARGIN_RIGHT = 220;        // Gets updated in response to parameter string changes when loading new dataset
 
     const LEGEND_MARGIN_LEFT = 20;
