@@ -2715,9 +2715,9 @@ export default defineComponent({
                 if (highlighted_record.git_link)
                     window.open(highlighted_record.git_link, "_blank");
             }
-            else if (event.button == 1)
+            else if (event.button == 2)
             {
-                // Middle button down
+                // Right button down
                 mouse_mode = "translate";
                 mousedown_offset = [event.offsetX, event.offsetY];
                 mousedown_saved_brush_x_selection = [...brush_x_selection];
@@ -2884,6 +2884,7 @@ export default defineComponent({
 
         view_draw();
 
+        view_canvas.addEventListener('contextmenu', event => event.preventDefault());
         view_canvas.addEventListener('mousemove', view_canvas_mousemove);
         view_canvas.addEventListener('mousedown', view_canvas_mousedown);
         view_canvas.addEventListener('mouseup', view_canvas_mouseup);

@@ -23,7 +23,7 @@
                 <li>Due to the previous point some things are slightly different than they used to:</li>
                 <ul>
                     <li>Within the graph the mouse wheel can be used to zoom along X direction, with shift+mousewheel for zooming Y.</li>
-                    <li>Mouse middle-button drag can be used within the graph to translate the zoomed graph</li>
+                    <li>Within the graph mouse right-button drag can be used to translate the zoomed graph in X and Y</li>
                     <li>The X/Y zoom bars work a bit different: when zooming in (using mousewheel/shift+mousewheel) the dark rectangle indicates the part of the X/Y range that is visible. Dragging the dark rectangle (mouse cursor hand) can be used to change the X/Y region displayed. Clicking left or right of the dark rectangle (mouse cursor plus sign) resets the zoom to the full range. The begin/end zoom handles are no longer available.</li>
                     <li>The plot is a tiny bit less crisp, as SVG does a better job at anti-aliasing than canvas. Plus the canvas is rendered off-screen at a different (higher) resolution than it is displayed in, due to the way browser zoom is handled.</li>
                     <li>The export to SVG image was removed, as we no longer use SVG. JPG and PNG export are still available.</li>
