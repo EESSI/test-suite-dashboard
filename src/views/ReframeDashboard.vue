@@ -2,7 +2,7 @@
   <div class="d-flex w-100 h-100 flex-row flex-grow-1 justify-content-between">
 
       <!-- 1st column: plot controls and stats -->
-      <div class="d-flex flex-column justify-content-start flex-grow-1 w-100 col-3 m-0 p-0">
+      <div class="d-flex flex-column justify-content-start flex-grow-1 w-100 col-3 m-0 p-0 add-y-scroll-only">
 
           <!-- Save buttons -->
           <div class="d-flex card row shadow m-0 mr-1 p-1">
@@ -3638,7 +3638,7 @@ input[type="checkbox"]
 }
 
 .add-y-scroll-only {
-    overflow-x:hidden!important;
+  overflow-x:hidden!important;
   overflow-y:auto!important;
 }
 
