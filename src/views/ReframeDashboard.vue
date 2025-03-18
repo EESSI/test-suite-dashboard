@@ -1094,7 +1094,7 @@ export default defineComponent({
 
         //console.log(set);
 
-        let res = [...set].sort((a,b) => a.toLowerCase().localeCompare(b.toLowerCase()));
+        let res = [...set].sort((a,b) => a.toString().toLowerCase().localeCompare(b.toString().toLowerCase()));
 
         // Put missing at the end
         if (have_missing)
