@@ -8,6 +8,11 @@ upstream api_upstream_reframe {
     server ${REFRAME_UPSTREAM_SERVER};
 }
 
+upstream api_upstream_allure {
+    keepalive 300;
+    server allure:8000;
+}
+
 server {
     listen       80;
     server_name  localhost;
@@ -25,5 +30,8 @@ server {
     }
     location /reframe-api {
         proxy_pass ${REFRAME_UPSTREAM_PROXY};
+    }
+    location /allure {
+        proxy_pass http://api_upstream_allure/;
     }
 }
