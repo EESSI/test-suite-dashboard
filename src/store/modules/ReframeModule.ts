@@ -59,6 +59,9 @@ interface Record {
   // Not set here, but in the view
   pv_unit: string,
   pv_value: string,
+  // For rendering
+  x: number,
+  y: number,
 }
 
 interface ReframeState {

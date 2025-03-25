@@ -365,6 +365,16 @@
         </div>
 
         <div class="d-flex card shadow flex-grow-1 m-0 mt-1 p-1 w-100 h-100 vh-10">
+            <div if="selected_record != null">
+                <div class="row">
+                    <div class="col-4"><label class="mr-1">ID</label></div>
+                    <div class="col-7">{{selected_record.id}}</div>
+                </div>
+                <div class="row">
+                    <div class="col-4"><label class="mr-1">Timestamp</label></div>
+                    <div class="col-7">{{REF_TOOLTIP_FORMAT_TIME(selected_record.timestamp)}}</div>
+                </div>
+            </div>
         </div>
 
       </div>
@@ -372,7 +382,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, computed, ref, ComputedRef, onMounted, toRaw } from 'vue';
+import { defineComponent, computed, Ref, ref, ComputedRef, onMounted, toRaw } from 'vue';
 import * as d3 from "d3";
 import { saveAs } from "file-saver";
 import { useStore } from 'vuex';
@@ -644,6 +654,7 @@ export default defineComponent({
 
     let tooltip_div = null;
     const TOOLTIP_FORMAT_TIME = d3.timeFormat("%a %d/%m/%Y &bull; %H:%M:%S.%L (local)");
+    const REF_TOOLTIP_FORMAT_TIME = ref(TOOLTIP_FORMAT_TIME);
 
     let debug_last_mouse_offset = [0, 0];
     let mouse_mode = '';
@@ -672,6 +683,7 @@ export default defineComponent({
     // Side of highlight square
     const HIGHLIGHT_SIZE = 15;
     let highlighted_record = null;
+    const selected_record : Ref<Record | null> = ref(null);
 
     // Canvas and context
     let plot_canvas = null;
@@ -2713,8 +2725,9 @@ export default defineComponent({
             if (event.button == 0 && highlighted_record)
             {
                 // Left down
-                if (highlighted_record.git_link)
-                    window.open(highlighted_record.git_link, "_blank");
+                selected_record.value = highlighted_record;
+                //if (highlighted_record.git_link)
+                    //window.open(highlighted_record.git_link, "_blank");
             }
             else if (event.button == 2)
             {
@@ -2946,6 +2959,30 @@ export default defineComponent({
 
             view_context.fillStyle = 'none';
             view_context.strokeStyle = 'black';
+            view_context.lineWidth = 3;
+            view_context.beginPath();
+            view_context.rect(cx-HIGHLIGHT_SIZE/2, cy-HIGHLIGHT_SIZE/2, HIGHLIGHT_SIZE, HIGHLIGHT_SIZE);
+            view_context.stroke();
+        }
+
+        if (selected_record.value)
+        {
+            const SR = selected_record.value;
+
+            let cx, cy;
+            if (x_is_timestamp())
+            {
+                cx = x_scale(SR.timestamp);
+                cy = protected_y_scale(+SR.pv_value);
+            }
+            else
+            {
+                cx = SR.x;
+                cy = SR.y;
+            }
+
+            view_context.fillStyle = 'none';
+            view_context.strokeStyle = 'red';
             view_context.lineWidth = 3;
             view_context.beginPath();
             view_context.rect(cx-HIGHLIGHT_SIZE/2, cy-HIGHLIGHT_SIZE/2, HIGHLIGHT_SIZE, HIGHLIGHT_SIZE);
@@ -3451,6 +3488,7 @@ export default defineComponent({
       setup_plot, update_plot, draw_plot,
       selected_parameter_filters,
       num_matching_records, num_failed_records, num_filtered_records, num_ignored_records,
+      selected_record, REF_TOOLTIP_FORMAT_TIME,
       export_png, export_jpg,
       instructions,
       missing
