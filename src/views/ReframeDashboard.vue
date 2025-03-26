@@ -365,7 +365,7 @@
         </div>
 
         <div class="d-flex card shadow flex-grow-1 m-0 mt-1 p-1 w-100 h-100 vh-10">
-            <div if="selected_record != null">
+            <div v-if="selected_record != null">
                 <div class="row">
                     <div class="col-4"><label class="mr-1">ID</label></div>
                     <div class="col-7">{{selected_record.id}}</div>
