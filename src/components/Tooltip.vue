@@ -3,7 +3,7 @@
     <strong class="align-self-center"> {{ title }} </strong>
     <div class="d-flex justify-toolTipData-between align-items-start flex-row">
       <div class="d-flex align-items-start flex-column me-1">
-        <strong :class="[content.indent ? 'pl-2' : 'pl-0']" v-for="(content, attribute) in toolTipData?toolTipData:{}" :key="`${attribute}-st`">{{ attribute }}</strong>
+        <strong :class="[content.indent ? 'ps-2' : 'ps-0']" v-for="(content, attribute) in toolTipData?toolTipData:{}" :key="`${attribute}-st`">{{ attribute }}</strong>
       </div>
       <div class="d-flex align-items-start flex-column">
         <div v-for="(content, attribute) in toolTipData?toolTipData:{}" :key="attribute">{{ content.text }}</div>

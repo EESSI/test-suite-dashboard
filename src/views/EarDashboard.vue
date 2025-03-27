@@ -110,7 +110,7 @@
               <div class="d-flex justify-content-between align-items-start flex-column w-100 h-100 add-y-scroll-only" v-if="activeApplicationInformation">
                 <div class="d-flex justify-content-between align-items-start flex-row w-100" 
                     v-for="(content, attribute) in activeApplicationInformation?activeApplicationInformation:{}" :key="attribute">
-                  <div :class="[content.indent ? 'pl-4' : 'pl-0']" class="d-flex col-8 pr-1 justify-content-start">
+                  <div :class="[content.indent ? 'ps-4' : 'ps-0']" class="d-flex col-8 pe-1 justify-content-start">
                     <div class="text-left text-truncate" :title="String(attribute)"><b>{{ attribute }}</b></div>
                   </div>
                   <div class="d-flex col-4 px-0 justify-content-start">

@@ -2,7 +2,7 @@
   <div class="d-flex w-100 h-100 flex-row flex-grow-1 justify-content-between">
 
       <!-- 1st column: plot controls and stats -->
-      <div class="d-flex flex-column justify-content-start flex-grow-1 w-100 col-3 m-0 p-0 add-y-scroll-only">
+      <div class="d-flex flex-column justify-content-start col-3 m-0 p-0 add-y-scroll-only">
 
           <!-- Save buttons -->
           <div class="d-flex card row shadow m-0 me-1 p-1">
@@ -54,8 +54,8 @@
                     <div class="col-5">
                         <input id="start_date" v-model="start_date" @change="allow_record_fetch = true" type="date" />
                     </div>
-                    <div class="col-1 pl-0">
-                        <div v-if="start_date != ''" class="ms-1 pl-2 pr-2 push-button" @click.stop="start_date_cleared">Clear</div>
+                    <div class="col-1 ps-0">
+                        <div v-if="start_date != ''" class="ms-1 ps-2 pe-2 push-button" @click.stop="start_date_cleared">Clear</div>
                         <label v-else class="me-1">(optional)</label>
                     </div>
                 </div>
@@ -64,18 +64,18 @@
                     <div class="col-5">
                         <input id="end_date" v-model="end_date" @change="allow_record_fetch = true" type="date" />
                     </div>
-                    <div class="col-1 pl-0">
-                        <div v-if="end_date != ''" class="ms-1 pl-2 pr-2 push-button" @click.stop="end_date_cleared">Clear</div>
+                    <div class="col-1 ps-0">
+                        <div v-if="end_date != ''" class="ms-1 ps-2 pe-2 push-button" @click.stop="end_date_cleared">Clear</div>
                         <label v-else class="me-1">(optional)</label>
                     </div>
                 </div>
                 <div class="row">
                     <div class="col-3">&nbsp;</div>
-                    <div class="ms-1 pl-2 pr-2 mt-2 push-button" @click.stop="last_period(7)"><span>Week</span></div>
-                    <div class="ms-1 pl-2 pr-2 mt-2 push-button" @click.stop="last_period(30)"><span>Month</span></div>
-                    <div class="ms-1 pl-2 pr-2 mt-2 mb-2 push-button" @click.stop="last_period(90)"><span>3 Months</span></div>
-                    <div class="ms-1 pl-2 pr-2 mt-2 mb-2 push-button" @click.stop="last_period(180)"><span>6 Months</span></div>
-                    <div class="ms-1 pl-2 pr-2 mt-2 mb-2 push-button" @click.stop="last_period(365)"><span>Year</span></div>
+                    <div class="ms-1 ps-2 pe-2 mt-2 push-button" @click.stop="last_period(7)"><span>Week</span></div>
+                    <div class="ms-1 ps-2 pe-2 mt-2 push-button" @click.stop="last_period(30)"><span>Month</span></div>
+                    <div class="ms-1 ps-2 pe-2 mt-2 mb-2 push-button" @click.stop="last_period(90)"><span>3 Months</span></div>
+                    <div class="ms-1 ps-2 pe-2 mt-2 mb-2 push-button" @click.stop="last_period(180)"><span>6 Months</span></div>
+                    <div class="ms-1 ps-2 pe-2 mt-2 mb-2 push-button" @click.stop="last_period(365)"><span>Year</span></div>
                 </div>
                 <div class="row">
                     <div class="col-4"><label class="me-1">Study</label></div>
@@ -85,7 +85,7 @@
                             <option v-for="item in studies" :key="item.name" v-bind:value="item.name">{{item.name}}</option>
                         </select>
                     </div>
-                    <div class="col-1 pl-0"><label>({{studies.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{studies.length}})</label></div>
                 </div>
                 <div class="row">
                     <div class="col-4"><label class="me-1">Group</label></div>
@@ -95,7 +95,7 @@
                             <option v-for="item in groups" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
                         </select>
                     </div>
-                    <div class="col-1 pl-0"><label>({{groups.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{groups.length}})</label></div>
                 </div>
                 <div class="row">
                     <div class="col-4"><label class="me-1">Test</label></div>
@@ -105,7 +105,7 @@
                             <option v-for="item in tests" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
                         </select>
                     </div>
-                    <div class="col-1 pl-0"><label>({{tests.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{tests.length}})</label></div>
                 </div>
                 <div class="row mt-2 mb-2">
                     <div v-if="fetching_data" class="col-12 text-center status-active">
@@ -141,7 +141,7 @@
                         <option v-for="item in unfiltered_parameters" :key="item.key" v-bind:value="item.key">{{item.key}}</option>
                       </select>
                     </div>
-                    <div class="col-1 pl-0"><label>({{3+unfiltered_parameters.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{3+unfiltered_parameters.length}})</label></div>
                 </div>
 
                 <div class="row">
@@ -151,7 +151,7 @@
                         <option v-for="item in variables" :key="item">{{item}}</option>
                       </select>
                     </div>
-                    <div class="col-1 pl-0"><label>({{variables.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{variables.length}})</label></div>
                 </div>
 
                 <div class="row">
@@ -165,7 +165,7 @@
                         <option v-for="item in unfiltered_parameters" :key="item.key" v-bind:value="item.key">{{item.key}}</option>
                       </select>
                     </div>
-                    <div class="col-1 pl-0"><label>({{1+3+unfiltered_parameters.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{1+3+unfiltered_parameters.length}})</label></div>
                 </div>
 
                 <div class="row">
@@ -179,7 +179,7 @@
                         <option v-for="item in unfiltered_parameters" :key="item.key" v-bind:value="item.key">{{item.key}}</option>
                       </select>
                     </div>
-                    <div class="col-1 pl-0"><label>({{1+3+unfiltered_parameters.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{1+3+unfiltered_parameters.length}})</label></div>
                 </div>
 
                 <div class="row m-1">
@@ -219,7 +219,7 @@
                       </select>
                       <label v-else>{{systems.length == 1 ? systems[0] : ""}}</label>
                     </div>
-                    <div class="col-1 pl-0"><label>({{systems.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{systems.length}})</label></div>
                 </div>
 
                 <div class="row">
@@ -231,7 +231,7 @@
                       </select>
                       <label v-else>{{environments.length == 1 ? environments[0] : ""}}</label>
                     </div>
-                    <div class="col-1 pl-0"><label>({{environments.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{environments.length}})</label></div>
                 </div>
 
                 <div class="row">
@@ -243,7 +243,7 @@
                       </select>
                       <label v-else>{{software_stacks.length == 1 ? software_stacks[0] : ""}}</label>
                     </div>
-                    <div class="col-1 pl-0"><label>({{software_stacks.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{software_stacks.length}})</label></div>
                 </div>
 
                 <!-- Available parameters are dynamic per test, possibly further reduced by filtering down to a subset. But currently
@@ -264,7 +264,7 @@
                         </select>
                         <label v-else>{{parameter.values.length == 1 ? parameter.values[0] : ""}}</label>
                     </div>
-                    <div class="col-1 pl-0"><label>({{parameter.values.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{parameter.values.length}})</label></div>
                 </div>
             </div>
           </div>
@@ -3516,7 +3516,7 @@ input[type="checkbox"]
 
 .push-button {
   max-height: 24px;
-  //width: 100px;
+  width: auto;
   height: 24px;
   cursor: pointer;
   border-radius: 5px;
