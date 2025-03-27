@@ -10,7 +10,7 @@ Requirements:
 
 In the root directory install all required packages with: `npm install`.
 
-Then in this same root directory start the front-end development server with: `VUE_APP_REFRAME_API_URL=/reframe-api VUE_APP_EAR_BACKEND_URL={EAR_BACKEND_URL} NODE_OPTIONS=--openssl-legacy-provider npm run serve`
+Then in this same root directory start the front-end development server with: `VITE_REFRAME_API_URL=/reframe-api VITE_EAR_BACKEND_ENDPOINT={EAR_BACKEND} NODE_OPTIONS=--openssl-legacy-provider npm run serve`
 
 This will be able to access the reframe-api by default. The reframe api proxy is configured in vue.config.js, if the url should change in the future, the url can be changed there. 
 
@@ -24,9 +24,9 @@ Requirements:
 
 First you need to build the instance by running the following command in the repo root directory:
 
-``` docker build -f ./ops/Dockerfile.dev.nginx --build-arg EAR_BACKEND_HOST={EAR_BACK_URL} --build-arg EAR_BACKEND_PORT=7777 --build-arg REFRAME_API=host.docker.internal -t dashboards .```
+``` docker build -f ./ops/Dockerfile.dev.nginx --build-arg EAR_BACKEND={EAR_BACKEND}--build-arg REFRAME_API=host.docker.internal -t dashboards .```
 
-where `EAR_BACKEND_URL` needs to be the URL that you get when deploying the EAR backend (see the end of previous section for more information).
+where `EAR_BACKEND` needs to be the URL that you get when deploying the EAR backend (see the end of previous section for more information).
 
 Then you can run it with:
 

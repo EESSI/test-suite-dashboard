@@ -20,9 +20,9 @@
                   <div class="align-self-center d-flex flex-column" :title="ce.tooltip">
                     <!-- <h6 class="align-self-start"> {{ ce.type }}: </h6> -->
                     <div class="d-flex flex-row align-items-center align-self-center">
-                      <img class="icon mr-2" :src="`${backendurl}${ce.icon}`"/>
+                      <img class="icon me-2" :src="`${backendurl}${ce.icon}`"/>
                       <div class="d-flex flex-row align-items-center">
-                        <strong class="mr-1"> {{ ce.value.toFixed(6) }} </strong>
+                        <strong class="me-1"> {{ ce.value.toFixed(6) }} </strong>
                         <small> {{ ce.unit }} </small>
                       </div>
                     </div>
@@ -75,8 +75,8 @@
 
       <div class="h-100 d-flex flex-column col-2 px-0">
           <div class="my-2 d-flex h-small justify-content-around">
-            <img class="mr-2 h-100 me-2" alt="EAR logo" src="../assets/ear.png">
-            <img class="mr-2" alt="SURF logo" src="../assets/surf.svg">
+            <img class="me-2 h-100 me-2" alt="EAR logo" src="../assets/ear.png">
+            <img class="me-2" alt="SURF logo" src="../assets/surf.svg">
           </div>
 
           <div class="p-1 d-flex align-items-center flex-column flex-shrink-1">
@@ -84,22 +84,22 @@
               <h6>Query application information</h6>
               <form class="mt-2 w-100" v-on:submit.prevent="submitQuery">
                 <div class="d-flex form-group flex-row mb-1">
-                  <label for="username" class="col-form-label mr-1 flex-grow-1 text-truncate">User name</label>
+                  <label for="username" class="col-form-label me-1 flex-grow-1 text-truncate">User name</label>
                   <input :disabled="ids.length != 0" v-model="username" type="text" class="form-control w-70" id="username" :placeholder="[ids.length == 0 ? 'Type a username' : 'Remove job ids']">
                 </div>
                 <div class="d-flex form-group flex-row mb-1">
-                  <label for="jobids" class="col-form-label mr-1 flex-grow-1">Job ids</label>
+                  <label for="jobids" class="col-form-label me-1 flex-grow-1">Job ids</label>
                   <input :disabled="username.length != 0" v-model="ids" type="text" class="form-control w-70" id="jobids" :placeholder="[username.length == 0 ? 'Type job ids comma separated (xxxx, xxxx, ...)' : 'Remove username']">
                 </div>
                 <div class="d-flex form-group flex-row mb-1">
-                  <label for="limit" class="col-form-label mr-1 flex-grow-1">Query limit</label>
+                  <label for="limit" class="col-form-label me-1 flex-grow-1">Query limit</label>
                   <input v-model="queryLimit" type="number" class="form-control w-70" id="queryLimit" :placeholder="'The queried jobs will be limited to this number.'">
                 </div>
                 <button type="submit" class="btn btn-primary w-100">Submit</button>
               </form>
             </div>
           </div>
-          <div class="p-1 d-flex justify-content-start align-items-center flex-column flex-grow-1 overflow-hidden">
+          <div class="p-shadow-fix-1 d-flex justify-content-start align-items-center flex-column flex-grow-1 overflow-hidden">
             <div class="card shadow p-2 d-flex justify-content-start align-items-center flex-column flex-grow-1 w-100 overflow-hidden">
               <h6 class="mt-2">Application information</h6>
               <small v-if="activeApplication" class="position-absolute text-right right-corner">Job id: {{ activeApplication.job_id }}, Step id: {{ activeApplication.step_id }}</small>
@@ -209,7 +209,7 @@ import { useRoute } from 'vue-router'
 import { partition, timeFormat } from "d3";
 import { SYSTEMPARTTIONS } from '@/utils/systemInfo';
 
-const BACKEND_URL = `${process.env.VUE_APP_EAR_BACKEND_URL}`;
+const BACKEND_URL = `${import.meta.env.VITE_EAR_BACKEND_ENDPOINT}`;
 
 interface ValueMappingEntry {
   name: string,
@@ -782,6 +782,11 @@ export default defineComponent({
 .add-y-scroll-only {
     overflow-x:hidden!important;    
   overflow-y:auto!important;  
+}
+
+.p-shadow-fix-1{
+  margin: -0.5rem;
+  padding: 0.75rem;
 }
 
 .button {
