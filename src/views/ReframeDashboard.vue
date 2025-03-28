@@ -355,7 +355,7 @@
       <!-- 2nd column: main plot -->
       <div class="d-flex flex-column justify-content-start flex-grow-1 h-100 m-0 p-0 col-9">
 
-        <div id='view-container' class="d-flex card shadow flex-grow-1 m-0 p-1 w-100 h-100 vh-90">
+        <div id='view-container' class="d-flex card shadow flex-grow-1 m-0 p-1 w-100 h-100 vh-80">
             <!-- re-enable help for plot at some point -->
             <!--<div class="instructions" @click="instructions = 'graph'">
               <img v-if="instructions == 'graph'" class="icon" src="@/assets/instructions128active.png"/>
@@ -364,15 +364,35 @@
             <canvas id='view-canvas' class='view-canvas' width=256 height=256 tabindex='0'></canvas>
         </div>
 
-        <div class="d-flex card shadow flex-grow-1 m-0 mt-1 p-1 w-100 h-100 vh-10">
+        <div class="d-flex card shadow flex-grow-1 m-0 mt-1 p-1 w-100 h-100 vh-20">
             <div v-if="selected_record != null">
                 <div class="row">
-                    <div class="col-4"><label class="mr-1">ID</label></div>
-                    <div class="col-7">{{selected_record.id}}</div>
+                    <div class="col-1"><label class="mr-1">ID</label></div>
+                    <div class="col-2">{{selected_record.id}}</div>
                 </div>
+
                 <div class="row">
-                    <div class="col-4"><label class="mr-1">Timestamp</label></div>
-                    <div class="col-7">{{REF_TOOLTIP_FORMAT_TIME(selected_record.timestamp)}}</div>
+                    <div class="col-1 pb-0"><label class="mr-1">Timestamp</label></div>
+                    <div class="col-2 pb-0">{{REF_SELECTION_FORMAT_DATE(selected_record.timestamp)}}</div>
+                </div>
+
+                <div class="row">
+                    <div class="col-1">&nbsp;</div>
+                    <div class="col-2">{{REF_SELECTION_FORMAT_TIME(selected_record.timestamp)}}</div>
+                </div>
+
+                <div v-if="selected_record.result == 'success'" class="row" >
+                    <div class="col-1"><label class="mr-1"><b>{{y_variable}}</b></label></div>
+                    <div class="col-2"><label class="mr-1"><b>{{selected_record.pv_value}}</b> {{y_unit}}</label></div>
+                </div>
+                <div v-else class="row">
+                    <div class="col-1 pb-0"><label class="mr-1">Result</label></div>
+                    <div class="col-1"><label class="mr-1" style="color: red">failure (phase {{selected_record.fail_phase}})</label></div>
+                </div>
+
+                <div v-if="selected_record.result != 'success'" class="row" >
+                    <div class="col-1 pb-0"><label class="mr-1">Fail reason</label></div>
+                    <div class="col-1"><label class="mr-1" style="color: red">{{selected_record.fail_reason}}</label></div>
                 </div>
             </div>
         </div>
@@ -653,8 +673,11 @@ export default defineComponent({
     let view_context = null;
 
     let tooltip_div = null;
-    const TOOLTIP_FORMAT_TIME = d3.timeFormat("%a %d/%m/%Y &bull; %H:%M:%S.%L (local)");
-    const REF_TOOLTIP_FORMAT_TIME = ref(TOOLTIP_FORMAT_TIME);
+    const TOOLTIP_FORMAT_DATETIME = d3.timeFormat("%a %d/%m/%Y &bull; %H:%M:%S.%L (local)");
+    const SELECTION_FORMAT_DATE = d3.timeFormat("%a %d/%m/%Y");
+    const SELECTION_FORMAT_TIME = d3.timeFormat("%H:%M:%S.%L (local)");
+    const REF_SELECTION_FORMAT_DATE = ref(SELECTION_FORMAT_DATE);
+    const REF_SELECTION_FORMAT_TIME = ref(SELECTION_FORMAT_TIME);
 
     let debug_last_mouse_offset = [0, 0];
     let mouse_mode = '';
@@ -2495,7 +2518,7 @@ export default defineComponent({
         let s = '<table class="tooltip-table">';
         s += `
             <tr><td><b>testcase id</b>          <td>${d.id}</tr>
-            <tr><td><b>timestamp</b>            <td>${TOOLTIP_FORMAT_TIME(d.timestamp)}</tr>
+            <tr><td><b>timestamp</b>            <td>${TOOLTIP_FORMAT_DATETIME(d.timestamp)}</tr>
             `;
 
         if (d.result != "success")
@@ -3488,7 +3511,7 @@ export default defineComponent({
       setup_plot, update_plot, draw_plot,
       selected_parameter_filters,
       num_matching_records, num_failed_records, num_filtered_records, num_ignored_records,
-      selected_record, REF_TOOLTIP_FORMAT_TIME,
+      selected_record, REF_SELECTION_FORMAT_TIME, REF_SELECTION_FORMAT_DATE,
       export_png, export_jpg,
       instructions,
       missing
@@ -3660,6 +3683,21 @@ input[type="checkbox"]
   max-height: 34vh !important;
 }
 
+.vh-20 {
+  height: 20vh !important;
+  max-height: 20vh !important;
+}
+
+.vh-30 {
+  height: 30vh !important;
+  max-height: 30vh !important;
+}
+
+.vh-40 {
+  height: 40vh !important;
+  max-height: 40vh !important;
+}
+
 .vh-50 {
   height: 50vh !important;
   max-height: 50vh !important;
@@ -3668,6 +3706,16 @@ input[type="checkbox"]
 .vh-60 {
   height: 60vh !important;
   max-height: 60vh !important;
+}
+
+.vh-70 {
+  height: 70vh !important;
+  max-height: 70vh !important;
+}
+
+.vh-80 {
+  height: 80vh !important;
+  max-height: 80vh !important;
 }
 
 .vh-90 {
