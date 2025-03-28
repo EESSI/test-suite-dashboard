@@ -17,11 +17,7 @@ import * as d3 from "d3";
 import { v4 as uuidv4 } from 'uuid';
 
 interface DataFormat {
-  name:string, 
-  cpu:number,
-  gpu:number,
-  ram:number,
-  other:number
+  [key: string]: number
 }
 
 export default defineComponent({

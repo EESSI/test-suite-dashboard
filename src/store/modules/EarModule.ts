@@ -201,4 +201,4 @@ export default {
       },
     }
 }
-export {EarState, ApplicationInfo, Query}
+export {type EarState, type ApplicationInfo, type Query}

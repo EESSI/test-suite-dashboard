@@ -85,11 +85,11 @@
               <form class="mt-2 w-100" v-on:submit.prevent="submitQuery">
                 <div class="d-flex form-group flex-row mb-1">
                   <label for="username" class="col-form-label me-1 flex-grow-1 text-truncate">User name</label>
-                  <input :disabled="ids.length != 0" v-model="username" type="text" class="form-control w-70" id="username" :placeholder="[ids.length == 0 ? 'Type a username' : 'Remove job ids']">
+                  <input :disabled="ids.length != 0" v-model="username" type="text" class="form-control w-70" id="username" :placeholder="ids.length == 0 ? 'Type a username' : 'Remove job ids'">
                 </div>
                 <div class="d-flex form-group flex-row mb-1">
                   <label for="jobids" class="col-form-label me-1 flex-grow-1">Job ids</label>
-                  <input :disabled="username.length != 0" v-model="ids" type="text" class="form-control w-70" id="jobids" :placeholder="[username.length == 0 ? 'Type job ids comma separated (xxxx, xxxx, ...)' : 'Remove username']">
+                  <input :disabled="username.length != 0" v-model="ids" type="text" class="form-control w-70" id="jobids" :placeholder="username.length == 0 ? 'Type job ids comma separated (xxxx, xxxx, ...)' : 'Remove username'">
                 </div>
                 <div class="d-flex form-group flex-row mb-1">
                   <label for="limit" class="col-form-label me-1 flex-grow-1">Query limit</label>

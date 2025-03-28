@@ -19,9 +19,6 @@
     /* these checks will be removed when d3 has proper examples on how to work with typescript */
     "noImplicitAny": false,
     "strictNullChecks":false,
-    "types": [
-      "webpack-env"
-    ],
     "paths": {
       "@/*": ["./src/*"],
     }

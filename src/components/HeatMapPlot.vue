@@ -176,17 +176,17 @@
         .attr("transform", (d:any) => `translate(${x(d[0].node)},0)`)
 
     columns
-      .selectAll('rect')
+      .selectAll<SVGRectElement, EntryFormat[][]>('rect')
       .data((d)=>d)
       .join('rect')
         .filter(d=>d.value!=undefined)
-        .attr("transform", function(this: SVGRectElement,d,i){
-          let parent = d3.select(this.parentNode)
+        .attr("transform", function(this : SVGRectElement,d,i){
+          let parent = d3.select<d3.BaseType, EntryFormat[]>(this.parentElement)
           let nextY = i+1 == parent.datum().length ? margin.top : y(parent.datum()[i+1].loopTimeStamp)
           return `translate(0,${nextY})`
         })
         .attr("height", function(this : SVGRectElement,d,i){
-          let parent = d3.select(this.parentNode)
+          let parent = d3.select<d3.BaseType, EntryFormat[]>(this.parentElement)
           let nextY = i+1 == parent.datum().length ? margin.top : y(parent.datum()[i+1].loopTimeStamp)
           let height = y(d.loopTimeStamp) - nextY
           return height

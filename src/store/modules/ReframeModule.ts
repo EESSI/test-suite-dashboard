@@ -360,4 +360,4 @@ export default {
     },
 }
 
-export {ReframeState, ReframeItem,  ReframeStudy, Record, ParameterConfig}
+export {type ReframeState, type ReframeItem, type ReframeStudy, type Record, type ParameterConfig}

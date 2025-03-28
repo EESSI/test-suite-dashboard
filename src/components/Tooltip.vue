@@ -17,7 +17,7 @@ import { defineComponent, PropType, computed, ref } from 'vue';
 import { useStore } from 'vuex'
 
 interface ToolTipData {
-  [key:string]:string | number,
+  [key:string]:{'text':string | number, 'indent':number},
 }
 
 export default defineComponent({
