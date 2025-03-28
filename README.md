@@ -10,7 +10,7 @@ Requirements:
 
 In the root directory install all required packages with: `npm install`.
 
-Then in this same root directory start the front-end development server with: `VITE_REFRAME_API_URL=/reframe-api VITE_EAR_BACKEND_ENDPOINT={EAR_BACKEND} NODE_OPTIONS=--openssl-legacy-provider npm run serve`
+Then in this same root directory start the front-end development server with: `VITE_REFRAME_API_ENDPOINT=/reframe-api VITE_EAR_BACKEND_ENDPOINT={EAR_BACKEND} NODE_OPTIONS=--openssl-legacy-provider npm run serve`
 
 This will be able to access the reframe-api by default. The reframe api proxy is configured in vue.config.js, if the url should change in the future, the url can be changed there. 
 

@@ -2,7 +2,7 @@ FROM node:16 as build-stage
 
 ARG REFRAME_ONLY
 
-ENV VITE_REFRAME_API_URL=/reframe-api
+ENV VITE_REFRAME_API_ENDPOINT=/reframe-api
 ENV VITE_EAR_BACKEND_ENDPOINT=/ear-backend
 ENV VITE_REFRAME_ONLY=${REFRAME_ONLY}
 # ENV NODE_OPTIONS=--openssl-legacy-provider

@@ -1,7 +1,7 @@
 #!/bin/sh
 export NODE_OPTIONS=--openssl-legacy-provider 
 
-VITE_REFRAME_API_URL=./reframe-api \
+VITE_REFRAME_API_ENDPOINT=./reframe-api \
 VITE_EAR_BACKEND_ENDPOINT=./ear-backend \
 VITE_REFRAME_ONLY=1 \
 npm run serve

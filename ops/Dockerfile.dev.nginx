@@ -1,6 +1,6 @@
 FROM node:16 as build-stage
 
-ENV VITE_REFRAME_API_URL=/reframe-api
+ENV VITE_REFRAME_API_ENDPOINT=/reframe-api
 ENV VITE_EAR_BACKEND_ENDPOINT=/ear-backend
 
 WORKDIR /app
