@@ -6,16 +6,21 @@
     </div>
     <!-- Left column EAR, middle column Reframe, right XALT (future) -->
     <div class="d-flex w-100 justify-content-between align-items-left add-y-scroll-only align-top">
-        <div class="col-sm text-left">
+        <div class="col-sm text-start">
             <hr/>
             <h4 style="text-align: center">EAR dashboard</h4>
             <hr/>
             <p>Updates to be listed</p>
         </div>
-        <div class="col-sm text-left">
+        <div class="col-sm text-start">
             <hr/>
             <h4 style="text-align: center">Reframe dashboard</h4>
             <hr/>
+            <b>Updates 31 March 2025</b>
+            <ul>
+                <li>Clicking the currently highlighted record now <i>selects</i> that record. This will show a red square around the record marker, plus show the record's details below the plot. The git link to the test code (if available) is now shown in the details area.</li>
+                <li>The ElasticSearch query used for gathering overall group and test statistics was returning approximate values. (EESSI dashboard only).</li>
+            </ul>
             <b>Updates 3-18 March 2025</b>
             <ul>
                 <li>Rewrote the Reframe plot to be based on HTML Canvas instead of D3+SVG. This allows for cleaner code, higher draw performance (some of the
@@ -97,7 +102,7 @@
                 <li>Some queries in the backend API have been optimized a bit</li>
             </ul>
         </div>
-        <div class="col-sm text-left">
+        <div class="col-sm text-start">
             <hr/>
             <h4 style="text-align: center">Known issues</h4>
             <hr/>
@@ -105,7 +110,7 @@
             <ul>
                 <li><b><i>The timestamp of a test shown is not the precise time at which the test ran</i></b>. Instead, a test has the <i>timestamp of when the Reframe run executing the test started</i>. This is a consequence of lack of detail in the Reframe output, and the data importing process.</li>
                 <li>The busy/idle indicator isn't always correct, especially during plots taking a longer time (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/73">#73</a>)</li>
-                <li>See <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues">here</a> for full list</li>
+                <li>See <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/?label_name%5B%5D=reframe">here</a> for full list</li>
             </ul>
         </div>
   </div>
