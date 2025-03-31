@@ -1,6 +1,6 @@
 upstream api_upstream_ear {
     keepalive 300;
-    server ${EAR_BACKEND_HOST}:${EAR_BACKEND_PORT};
+    server ${EAR_BACKEND};
 }
 
 upstream api_upstream_reframe {
@@ -16,6 +16,7 @@ upstream api_upstream_allure {
 server {
     listen       80;
     server_name  localhost;
+    client_max_body_size 5M;
     location / {
       root   /app;
       index  index.html;

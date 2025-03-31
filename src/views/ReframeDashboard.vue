@@ -2,119 +2,119 @@
   <div class="d-flex w-100 h-100 flex-row flex-grow-1 justify-content-between">
 
       <!-- 1st column: plot controls and stats -->
-      <div class="d-flex flex-column justify-content-start flex-grow-1 w-100 col-3 m-0 p-0 add-y-scroll-only">
+      <div class="d-flex flex-column justify-content-start col-3 m-0 p-0 add-y-scroll-only">
 
           <!-- Save buttons -->
-          <div class="d-flex card row shadow m-0 mr-1 p-1">
+          <div class="d-flex card row shadow m-0 me-1 p-1">
             <div class="btn-group" role="group">
-              <button class="btn btn-sm btn-dark m-0 mr-1" @click="export_jpg()">Save to JPG</button>
-              <button class="btn btn-sm btn-dark m-0 mr-1" @click="export_png()">Save to PNG</button>
+              <button class="btn btn-sm btn-dark m-0 me-1" @click="export_jpg()">Save to JPG</button>
+              <button class="btn btn-sm btn-dark m-0 me-1" @click="export_png()">Save to PNG</button>
             </div>
           </div>
 
           <!-- Statistics -->
-          <div class="d-flex card shadow m-0 mr-1 p-1 record-stats record-stats-card">
+          <div class="d-flex card shadow m-0 me-1 p-1 record-stats record-stats-card">
             <div class="instructions" @click="instructions = 'records'">
                 <img v-if="instructions == 'records'" class="icon" src="@/assets/instructions128active.png"/>
                 <img v-else class="icon" src="@/assets/instructions128.png"/>
             </div>
             <div v-if="!fetching_data" class="container">
               <div class="row justify-content-center">
-                <label class="mr-1 p-0 mb-0 mt-1">{{fetched_records.length}} records retrieved based on test selection:</label>
+                <label class="me-1 p-0 mb-0 mt-1">{{fetched_records.length}} records retrieved based on test selection:</label>
               </div>
               <div class="row justify-content-center">
-                <label class="mr-1 p-0 mb-0 mt-0">{{num_matching_records}} records with valid "{{y_variable}}" Y value</label>
+                <label class="me-1 p-0 mb-0 mt-0">{{num_matching_records}} records with valid "{{y_variable}}" Y value</label>
               </div>
               <div class="row justify-content-center">
-                <label class="mr-1 p-0 mb-0 mt-0">{{num_failed_records}} records of failed tests</label>
+                <label class="me-1 p-0 mb-0 mt-0">{{num_failed_records}} records of failed tests</label>
               </div>
               <div class="row justify-content-center">
-                <label class="mr-1 p-0 mb-1 mt-0" style="color: red">{{num_ignored_records > 0 ? `${num_ignored_records} records with a missing/null/NaN value ignored`: ""}}</label>
+                <label class="me-1 p-0 mb-1 mt-0" style="color: red">{{num_ignored_records > 0 ? `${num_ignored_records} records with a missing/null/NaN value ignored`: ""}}</label>
               </div>
               <div class="row justify-content-center">
-                <label class="mr-1 p-0 mb-0 mt-0">retrieval took {{(records_retrieval_time/1000).toFixed(3)}}s</label>
+                <label class="me-1 p-0 mb-0 mt-0">retrieval took {{(records_retrieval_time/1000).toFixed(3)}}s</label>
               </div>
               <div class="row justify-content-center">
-                <label class="mr-1 p-0 mb-0 mt-1" :style="{color: num_filtered_records == 0 ? 'red' : 'black'}">{{num_filtered_records}} records left after filtering</label>
+                <label class="me-1 p-0 mb-0 mt-1" :style="{color: num_filtered_records == 0 ? 'red' : 'black'}">{{num_filtered_records}} records left after filtering</label>
               </div>
               <div class="row justify-content-center"><label><p/></label></div>
             </div>
           </div>
 
           <!-- Test selection -->
-          <div class="d-flex card shadow flex-grow-0 m-0 mr-1 p-1">
-            <label class="mr-1"><b>Test selection</b></label>
+          <div class="d-flex card shadow flex-grow-0 m-0 me-1 p-1">
+            <label class="me-1"><b>Test selection</b></label>
             <div class="instructions" @click="instructions = 'test selection'">
                 <img v-if="instructions == 'test selection'" class="icon" src="@/assets/instructions128active.png"/>
                 <img v-else class="icon" src="@/assets/instructions128.png"/>
             </div>
             <div class="container">
                 <div class="row">
-                    <div class="col-4"><label for="start_date" class="mr-1">Start date</label></div>
+                    <div class="col-4"><label for="start_date" class="me-1">Start date</label></div>
                     <div class="col-5">
                         <input id="start_date" v-model="start_date" @change="allow_record_fetch = true" type="date" />
                     </div>
-                    <div class="col-1 pl-0">
-                        <div v-if="start_date != ''" class="ml-1 pl-2 pr-2 push-button" @click.stop="start_date_cleared">Clear</div>
-                        <label v-else class="mr-1">(optional)</label>
+                    <div class="col-1 ps-0">
+                        <div v-if="start_date != ''" class="ms-1 ps-2 pe-2 push-button" @click.stop="start_date_cleared">Clear</div>
+                        <label v-else class="me-1">(optional)</label>
                     </div>
                 </div>
                 <div class="row">
-                    <div class="col-4"><label for="end_date" class="mr-1">End date</label></div>
+                    <div class="col-4"><label for="end_date" class="me-1">End date</label></div>
                     <div class="col-5">
                         <input id="end_date" v-model="end_date" @change="allow_record_fetch = true" type="date" />
                     </div>
-                    <div class="col-1 pl-0">
-                        <div v-if="end_date != ''" class="ml-1 pl-2 pr-2 push-button" @click.stop="end_date_cleared">Clear</div>
-                        <label v-else class="mr-1">(optional)</label>
+                    <div class="col-1 ps-0">
+                        <div v-if="end_date != ''" class="ms-1 ps-2 pe-2 push-button" @click.stop="end_date_cleared">Clear</div>
+                        <label v-else class="me-1">(optional)</label>
                     </div>
                 </div>
                 <div class="row">
                     <div class="col-3">&nbsp;</div>
-                    <div class="ml-1 pl-2 pr-2 mt-2 push-button" @click.stop="last_period(7)"><span>Week</span></div>
-                    <div class="ml-1 pl-2 pr-2 mt-2 push-button" @click.stop="last_period(30)"><span>Month</span></div>
-                    <div class="ml-1 pl-2 pr-2 mt-2 mb-2 push-button" @click.stop="last_period(90)"><span>3 Months</span></div>
-                    <div class="ml-1 pl-2 pr-2 mt-2 mb-2 push-button" @click.stop="last_period(180)"><span>6 Months</span></div>
-                    <div class="ml-1 pl-2 pr-2 mt-2 mb-2 push-button" @click.stop="last_period(365)"><span>Year</span></div>
+                    <div class="ms-1 ps-2 pe-2 mt-2 push-button" @click.stop="last_period(7)"><span>Week</span></div>
+                    <div class="ms-1 ps-2 pe-2 mt-2 push-button" @click.stop="last_period(30)"><span>Month</span></div>
+                    <div class="ms-1 ps-2 pe-2 mt-2 mb-2 push-button" @click.stop="last_period(90)"><span>3 Months</span></div>
+                    <div class="ms-1 ps-2 pe-2 mt-2 mb-2 push-button" @click.stop="last_period(180)"><span>6 Months</span></div>
+                    <div class="ms-1 ps-2 pe-2 mt-2 mb-2 push-button" @click.stop="last_period(365)"><span>Year</span></div>
                 </div>
                 <div class="row">
-                    <div class="col-4"><label class="mr-1">Study</label></div>
+                    <div class="col-4"><label class="me-1">Study</label></div>
                     <div class="col-7">
-                        <select class="custom-select custom-select-sm mr-2" v-model="study" @change="study_changed">
+                        <select class="form-select form-select-sm me-2" v-model="study" @change="study_changed">
                             <option :value="''">*</option>
                             <option v-for="item in studies" :key="item.name" v-bind:value="item.name">{{item.name}}</option>
                         </select>
                     </div>
-                    <div class="col-1 pl-0"><label>({{studies.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{studies.length}})</label></div>
                 </div>
                 <div class="row">
-                    <div class="col-4"><label class="mr-1">Group</label></div>
+                    <div class="col-4"><label class="me-1">Group</label></div>
                     <div class="col-7">
-                        <select class="custom-select custom-select-sm mr-2 mr-2" v-model="group" @change="group_changed">
+                        <select class="form-select form-select-sm me-2 me-2" v-model="group" @change="group_changed">
                             <option :value="null" disabled>Select a group...</option>
                             <option v-for="item in groups" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
                         </select>
                     </div>
-                    <div class="col-1 pl-0"><label>({{groups.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{groups.length}})</label></div>
                 </div>
                 <div class="row">
-                    <div class="col-4"><label class="mr-1">Test</label></div>
+                    <div class="col-4"><label class="me-1">Test</label></div>
                     <div class="col-7">
-                        <select class="custom-select custom-select-sm mr-2" v-model="test" @change="test_changed">
+                        <select class="form-select form-select-sm me-2" v-model="test" @change="test_changed">
                             <option :value="null" disabled>Select a test...</option>
                             <option v-for="item in tests" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
                         </select>
                     </div>
-                    <div class="col-1 pl-0"><label>({{tests.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{tests.length}})</label></div>
                 </div>
                 <div class="row mt-2 mb-2">
                     <div v-if="fetching_data" class="col-12 text-center status-active">
                         <span>Fetching data...</span>
-                        <div class="spinner-border spinner-border-sm ml-auto" role="status" aria-hidden="true"></div>
+                        <div class="spinner-border spinner-border-sm ms-auto" role="status" aria-hidden="true"></div>
                     </div>
                     <div v-else-if="processing_data" class="col-12 text-center status-active">
                         <span>Processing data...</span>
-                        <div class="spinner-border spinner-border-sm ml-auto" role="status" aria-hidden="true"></div>
+                        <div class="spinner-border spinner-border-sm ms-auto" role="status" aria-hidden="true"></div>
                     </div>
                     <div v-else-if="group != '' && test != '' && allow_record_fetch" class="col-12 push-button" @click.stop="test_changed"><span>Fetch records</span></div>
                     <div v-else class="col-12"><span>&nbsp;</span></div>
@@ -123,17 +123,17 @@
           </div>
 
           <!-- Plotting -->
-          <div class="d-flex card shadow flex-grow-0 m-0 mr-1 p-1">
-            <label class="mr-1 mb-0"><b>Plotting</b></label>
+          <div class="d-flex card shadow flex-grow-0 m-0 me-1 p-1">
+            <label class="me-1 mb-0"><b>Plotting</b></label>
             <div class="instructions" @click="instructions = 'plotting'">
                 <img v-if="instructions == 'plotting'" class="icon" src="@/assets/instructions128active.png"/>
                 <img v-else class="icon" src="@/assets/instructions128.png"/>
             </div>
             <div class="container">
                 <div class="row">
-                    <div class="col-4"><label class="mr-1">X</label></div>
+                    <div class="col-4"><label class="me-1">X</label></div>
                     <div class="col-7">
-                      <select class="custom-select custom-select-sm mr-2" v-model="x_variable" @change="x_variable_changed">
+                      <select class="form-select form-select-sm me-2" v-model="x_variable" @change="x_variable_changed">
                         <option value="timestamp">Time</option>
                         <option value="system">System</option>
                         <option value="environment">Environment</option>
@@ -141,23 +141,23 @@
                         <option v-for="item in unfiltered_parameters" :key="item.key" v-bind:value="item.key">{{item.key}}</option>
                       </select>
                     </div>
-                    <div class="col-1 pl-0"><label>({{3+unfiltered_parameters.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{3+unfiltered_parameters.length}})</label></div>
                 </div>
 
                 <div class="row">
-                    <div class="col-4"><label class="mr-1">Y</label></div>
+                    <div class="col-4"><label class="me-1">Y</label></div>
                     <div class="col-7">
-                      <select class="custom-select custom-select-sm mr-2" v-model="y_variable" @change="y_variable_changed">
+                      <select class="form-select form-select-sm me-2" v-model="y_variable" @change="y_variable_changed">
                         <option v-for="item in variables" :key="item">{{item}}</option>
                       </select>
                     </div>
-                    <div class="col-1 pl-0"><label>({{variables.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{variables.length}})</label></div>
                 </div>
 
                 <div class="row">
-                    <div class="col-4"><label class="mr-1">Color</label></div>
+                    <div class="col-4"><label class="me-1">Color</label></div>
                     <div class="col-7">
-                      <select class="custom-select custom-select-sm mr-2" v-model="color_variable" @change="color_variable_changed">
+                      <select class="form-select form-select-sm me-2" v-model="color_variable" @change="color_variable_changed">
                         <option :value="''">(unspecified)</option>
                         <option value="system">System</option>
                         <option value="environment">Environment</option>
@@ -165,13 +165,13 @@
                         <option v-for="item in unfiltered_parameters" :key="item.key" v-bind:value="item.key">{{item.key}}</option>
                       </select>
                     </div>
-                    <div class="col-1 pl-0"><label>({{1+3+unfiltered_parameters.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{1+3+unfiltered_parameters.length}})</label></div>
                 </div>
 
                 <div class="row">
-                    <div class="col-4"><label class="mr-2">Shape</label></div>
+                    <div class="col-4"><label class="me-2">Shape</label></div>
                     <div class="col-7">
-                      <select class="custom-select custom-select-sm mr-2" v-model="shape_variable" @change="shape_variable_changed">
+                      <select class="form-select form-select-sm me-2" v-model="shape_variable" @change="shape_variable_changed">
                         <option :value="''">(unspecified)</option>
                         <option value="system">System</option>
                         <option value="environment">Environment</option>
@@ -179,22 +179,22 @@
                         <option v-for="item in unfiltered_parameters" :key="item.key" v-bind:value="item.key">{{item.key}}</option>
                       </select>
                     </div>
-                    <div class="col-1 pl-0"><label>({{1+3+unfiltered_parameters.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{1+3+unfiltered_parameters.length}})</label></div>
                 </div>
 
                 <div class="row m-1">
                     <div class="d-flex col-12 justify-content-center">
                         <div class="row m-0 p-0">
 
-                             <div :class="{ 'toggle-button-active' : y_nice }" class="ml-1 toggle-button" @click.stop="toggle_y_nice">Nice</div>
+                             <div :class="{ 'toggle-button-active' : y_nice }" class="ms-1 toggle-button" @click.stop="toggle_y_nice">Nice</div>
 
-                             <div v-if="y_logscale" class="ml-1 disabled-button">&nbsp;</div>
-                             <div v-else :class="{ 'toggle-button-active' : y_zero }" class="ml-1 toggle-button" @click.stop="toggle_y_zero">Zero</div>
+                             <div v-if="y_logscale" class="ms-1 disabled-button">&nbsp;</div>
+                             <div v-else :class="{ 'toggle-button-active' : y_zero }" class="ms-1 toggle-button" @click.stop="toggle_y_zero">Zero</div>
 
-                             <div v-if="x_variable == 'timestamp'" class="ml-1 disabled-button">&nbsp;</div>
-                             <div v-else :class="{ 'toggle-button-active' : y_boxplot }" class="ml-1 toggle-button" @click.stop="toggle_y_boxplot">Box plot</div>
+                             <div v-if="x_variable == 'timestamp'" class="ms-1 disabled-button">&nbsp;</div>
+                             <div v-else :class="{ 'toggle-button-active' : y_boxplot }" class="ms-1 toggle-button" @click.stop="toggle_y_boxplot">Box plot</div>
 
-                             <div :class="{ 'toggle-button-active' : y_logscale }" class="ml-1 toggle-button" @click.stop="toggle_y_logscale">Log</div>
+                             <div :class="{ 'toggle-button-active' : y_logscale }" class="ms-1 toggle-button" @click.stop="toggle_y_logscale">Log</div>
                       </div>
                     </div>
                 </div>
@@ -203,57 +203,57 @@
           </div>
 
           <!-- Filtering -->
-          <div class="d-flex card shadow flex-grow-0 m-0 mr-1 p-1">
-            <label class="mr-1"><b>Filtering</b></label>
+          <div class="d-flex card shadow flex-grow-0 m-0 me-1 p-1">
+            <label class="me-1"><b>Filtering</b></label>
             <div class="instructions" @click="instructions = 'filtering'">
                 <img v-if="instructions == 'filtering'" class="icon" src="@/assets/instructions128active.png"/>
                 <img v-else class="icon" src="@/assets/instructions128.png"/>
             </div>
             <div class="container">
                 <div class="row">
-                    <div class="col-4"><label class="mr-1">System</label></div>
+                    <div class="col-4"><label class="me-1">System</label></div>
                     <div class="col-7">
-                      <select v-if="systems.length > 1" class="custom-select custom-select-sm mr-2" v-model="system" @change="system_filter_changed">
+                      <select v-if="systems.length > 1" class="form-select form-select-sm me-2" v-model="system" @change="system_filter_changed">
                         <option :value="''">*</option>
                         <option v-for="item in systems" :key="item">{{item}}</option>
                       </select>
                       <label v-else>{{systems.length == 1 ? systems[0] : ""}}</label>
                     </div>
-                    <div class="col-1 pl-0"><label>({{systems.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{systems.length}})</label></div>
                 </div>
 
                 <div class="row">
-                    <div class="col-4"><label class="mr-1">Environment</label></div>
+                    <div class="col-4"><label class="me-1">Environment</label></div>
                     <div class="col-7">
-                      <select v-if="environments.length > 1" class="custom-select custom-select-sm mr-2" v-model="environment" @change="environment_filter_changed">
+                      <select v-if="environments.length > 1" class="form-select form-select-sm me-2" v-model="environment" @change="environment_filter_changed">
                         <option :value="''">*</option>
                         <option v-for="item in environments" :key="item">{{item}}</option>
                       </select>
                       <label v-else>{{environments.length == 1 ? environments[0] : ""}}</label>
                     </div>
-                    <div class="col-1 pl-0"><label>({{environments.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{environments.length}})</label></div>
                 </div>
 
                 <div class="row">
-                    <div class="col-4"><label class="mr-1">Software Stack</label></div>
+                    <div class="col-4"><label class="me-1">Software Stack</label></div>
                     <div class="col-7">
-                      <select v-if="software_stacks.length > 1" class="custom-select custom-select-sm mr-2" v-model="software_stack" @change="software_stack_filter_changed">
+                      <select v-if="software_stacks.length > 1" class="form-select form-select-sm me-2" v-model="software_stack" @change="software_stack_filter_changed">
                         <option :value="''">*</option>
                         <option v-for="item in software_stacks" :key="item">{{item}}</option>
                       </select>
                       <label v-else>{{software_stacks.length == 1 ? software_stacks[0] : ""}}</label>
                     </div>
-                    <div class="col-1 pl-0"><label>({{software_stacks.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{software_stacks.length}})</label></div>
                 </div>
 
                 <!-- Available parameters are dynamic per test, possibly further reduced by filtering down to a subset. But currently
                 we always show all parameters from the unfiltered records, even if some parameters (or parameter values) might not
                 be present in the record subset shown. -->
                 <div class="row" v-for="parameter in unfiltered_parameters" :key=parameter.key>
-                    <div class="col-4"><label class="mr-1">{{parameter.key}}</label></div>
+                    <div class="col-4"><label class="me-1">{{parameter.key}}</label></div>
                     <div class="col-7">
-                        <select v-if="parameter.values.length > 1 || parameter.has_missing" class="custom-select custom-select-sm mr-2"
-                            :value="selected_parameter_filters.get(parameter.key)" @input="parameter_filter_changed(parameter.key, $event.target.value)" >
+                        <select v-if="parameter.values.length > 1 || parameter.has_missing" class="form-select form-select-sm me-2"
+                            :value="selected_parameter_filters.get(parameter.key)" @input="parameter_filter_changed(parameter.key, ($event.target as HTMLSelectElement).value)" >
                             <option :value="''" v-if="parameter.values.length > 1 || parameter.has_missing">*</option>
                             <option :value="missing" v-if="parameter.has_missing">&lt;missing&gt;</option>
                             <option v-for="paramvalue in parameter.values" :key="paramvalue" :value="paramvalue">{{
@@ -264,14 +264,14 @@
                         </select>
                         <label v-else>{{parameter.values.length == 1 ? parameter.values[0] : ""}}</label>
                     </div>
-                    <div class="col-1 pl-0"><label>({{parameter.values.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{parameter.values.length}})</label></div>
                 </div>
             </div>
           </div>
 
           <!-- Instructions -->
-          <div v-if="instructions != ''" class="d-flex card shadow flex-grow-0 m-0 mr-1 p-2 scroll">
-              <label class="mr-1"><b>Help</b>: {{instructions}}</label>
+          <div v-if="instructions != ''" class="d-flex card shadow flex-grow-0 m-0 me-1 p-2 scroll">
+              <label class="me-1"><b>Help</b>: {{instructions}}</label>
 
                 <div v-if="instructions == 'records'">
                     <div class="container">
@@ -3577,7 +3577,7 @@ input[type="checkbox"]
 
 .push-button {
   max-height: 24px;
-  //width: 100px;
+  width: auto;
   height: 24px;
   cursor: pointer;
   border-radius: 5px;

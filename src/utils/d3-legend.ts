@@ -14,7 +14,7 @@ function ramp(color, n = 256) {
 
 export default function legend(g, {
   color,
-  title,
+  title='',
   tickSize = 6,
   width = 320, 
   height = 44 + tickSize,
@@ -23,8 +23,8 @@ export default function legend(g, {
   marginBottom = 16 + tickSize,
   marginLeft = 0,
   ticks = width / 64,
-  tickFormat,
-  tickValues
+  tickFormat=undefined,
+  tickValues=undefined
 }  
 ) {
 

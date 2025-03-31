@@ -107,7 +107,7 @@ interface EarState {
   loopsLoading: boolean,
 }
 
-const BACKEND_URL = `${process.env.VUE_APP_EAR_BACKEND_URL}`; 
+const BACKEND_URL = `${import.meta.env.VITE_EAR_BACKEND_ENDPOINT}`; 
 
 export default {
     namespaced: true,
@@ -201,4 +201,4 @@ export default {
       },
     }
 }
-export {EarState, ApplicationInfo, Query}
+export {type EarState, type ApplicationInfo, type Query}

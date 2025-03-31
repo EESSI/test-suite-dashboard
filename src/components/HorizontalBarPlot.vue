@@ -28,11 +28,11 @@ export default defineComponent({
   name: 'HorizontalBarPlot',
   props: {
     barData: {
-        type: Array,
+        type: Array<DataFormat>,
         default: ()=>[] as Array<DataFormat>,
     },
     axes: {
-      type: Array,
+      type: Array<AxisFormat>,
       default: ()=>[] as Array<AxisFormat>,
     }
   },
@@ -102,7 +102,7 @@ export default defineComponent({
         .classed('svg-content',true)
 
       svg.selectAll<SVGGElement, AxisFormat>(".axis")
-        .data(props.axes as Array<DataFormat>)
+        .data(props.axes)
         .enter()
         .append("g")   
           .each((d,i,nodes)=>{

@@ -79,7 +79,7 @@ interface ReframeState {
   retrievalTime: number
 }
 
-const REFRAME_API_URL = `${process.env.VUE_APP_REFRAME_API_URL}`;
+const REFRAME_API_URL = `${import.meta.env.VITE_REFRAME_API_ENDPOINT}`;
 const parse_timestamp = d3.utcParse("%Y-%m-%dT%H:%M:%S")
 
 export default {
@@ -363,4 +363,4 @@ export default {
     },
 }
 
-export {ReframeState, ReframeItem,  ReframeStudy, Record, ParameterConfig}
+export {type ReframeState, type ReframeItem, type ReframeStudy, type Record, type ParameterConfig}
