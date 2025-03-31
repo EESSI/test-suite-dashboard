@@ -398,10 +398,11 @@
                         </div>
                         <div class="row">
                             <div class="col-5"><label class="mr-1"><b>Software stack</b></label></div>
-                            <div class="col-7">{{selected_record.software_stack}}</div>
+                            <div class="col-7">{{selected_record.software_stack}}{{selected_record.is_production_software_stack ? " (production)" : ""}}</div>
                         </div>
                         <div v-for="tp in selected_record.test_parameters" class="row">
                             <div class="col-5"><label class="mr-1"><b>{{tp.name}}</b></label></div>
+                            <!-- would like to format number values in a better way -->
                             <div class="col-7"><label class="mr-1">{{tp.value}}</label></div>
                         </div>
                     </div>
