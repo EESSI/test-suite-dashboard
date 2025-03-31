@@ -76,7 +76,7 @@ interface ReframeState {
   retrievalTime: number
 }
 
-const REFRAME_API_URL = `${import.meta.env.VITE_REFRAME_API_ENDPOINT}`;
+const REFRAME_API_ENDPOINT = `${import.meta.env.VITE_REFRAME_API_ENDPOINT}`;
 const parse_timestamp = d3.utcParse("%Y-%m-%dT%H:%M:%S")
 
 export default {
@@ -152,7 +152,7 @@ export default {
       },
       get_groups({commit, dispatch},{study}): void {
         commit('SET_FETCHING_DATA', true)
-        let url = `${REFRAME_API_URL}/tests`
+        let url = `${REFRAME_API_ENDPOINT}/tests`
         if (study != '') {
             const params = new URLSearchParams({study: study}).toString();
             url += `?${params}`
@@ -167,7 +167,7 @@ export default {
       },
       get_tests({commit, dispatch},{study, group}): void {
         commit('SET_FETCHING_DATA', true)
-        let url = `${REFRAME_API_URL}/tests/${group}`
+        let url = `${REFRAME_API_ENDPOINT}/tests/${group}`
         if (study != '') {
             const params = new URLSearchParams({study: study}).toString();
             url += `?${params}`
@@ -183,7 +183,7 @@ export default {
       /*
       get_systems({commit, dispatch},{group,test}): void {
         commit('SET_FETCHING_DATA', true)
-        return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}`})
+        return dispatch('apiGetQuery', {'url':`${REFRAME_API_ENDPOINT}/tests/${group}/${test}`})
           .then((responseData: any)=>{
               commit('SET_SYSTEMS', responseData.tests.tests)
           })
@@ -195,7 +195,7 @@ export default {
       /*
       get_environments({commit, dispatch},{group,test,system}): void {
         commit('SET_FETCHING_DATA', true)
-        return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}/${system}`})
+        return dispatch('apiGetQuery', {'url':`${REFRAME_API_ENDPOINT}/tests/${group}/${test}/${system}`})
           .then((responseData: any)=>{
               commit('SET_ENVIRONMENTS', responseData.tests.tests)
           })
@@ -207,7 +207,7 @@ export default {
       /*
       get_variables({commit, dispatch},{group,test,system,environment}): void {
         commit('SET_FETCHING_DATA', true)
-        return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/tests/${group}/${test}/${system}/${environment}`})
+        return dispatch('apiGetQuery', {'url':`${REFRAME_API_ENDPOINT}/tests/${group}/${test}/${system}/${environment}`})
           .then((responseData: any)=>{
               commit('SET_VARIABLES', responseData.tests.tests)
           })
@@ -218,7 +218,7 @@ export default {
       */
       get_software_stacks({commit, dispatch},{group,test,study,min_timestamp,max_timestamp}): void {
         commit('SET_FETCHING_DATA', true)
-        let url = `${REFRAME_API_URL}/tests/${group}/${test}/_software_stacks`;
+        let url = `${REFRAME_API_ENDPOINT}/tests/${group}/${test}/_software_stacks`;
 
         const urlparams = {};
         if (study != '')
@@ -240,7 +240,7 @@ export default {
       },
       get_studies({commit, dispatch}): void {
         commit('SET_FETCHING_DATA', true)
-          return dispatch('apiGetQuery', {'url':`${REFRAME_API_URL}/_studies`})
+          return dispatch('apiGetQuery', {'url':`${REFRAME_API_ENDPOINT}/_studies`})
         .then((responseData: any)=>{
           commit('SET_STUDIES', responseData.studies)
         })
@@ -250,7 +250,7 @@ export default {
       },
       get_parameters({commit, dispatch},{group,test,study,min_timestamp,max_timestamp}): void {
         commit('SET_FETCHING_DATA', true)
-        let url = `${REFRAME_API_URL}/tests/${group}/${test}/_params`;
+        let url = `${REFRAME_API_ENDPOINT}/tests/${group}/${test}/_params`;
 
         const urlparams = {};
         if (study != '')
@@ -290,7 +290,7 @@ export default {
       },
       get_record_aggregation({commit, dispatch},{group, test, study, min_timestamp, max_timestamp}): void {
         commit('SET_FETCHING_DATA', true)
-        let url = `${REFRAME_API_URL}/tests/${group}/${test}/_timeseries`;
+        let url = `${REFRAME_API_ENDPOINT}/tests/${group}/${test}/_timeseries`;
 
         const urlparams = {};
         if (study != '')
