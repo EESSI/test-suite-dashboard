@@ -100,28 +100,28 @@ export default {
     }),
     mutations: {
       SET_GROUPS(state: ReframeState, payload: ReframeItem[]): void {
-        state.groups = payload;
+        state.groups = [...payload].sort((a,b) => a.toString().toLowerCase().localeCompare(b.toString().toLowerCase()));
       },
       SET_TESTS(state: ReframeState, payload: ReframeItem[]): void {
-        state.tests = payload;
+        state.tests = [...payload].sort((a,b) => a.toString().toLowerCase().localeCompare(b.toString().toLowerCase()));
       },
       SET_SYSTEMS(state: ReframeState, payload: string[]): void {
-        state.systems = payload;
+        state.systems = [...payload].sort((a,b) => a.toString().toLowerCase().localeCompare(b.toString().toLowerCase()));
       },
       SET_ENVIRONMENTS(state: ReframeState, payload: string[]): void {
-        state.environments = payload;
+        state.environments = [...payload].sort((a,b) => a.toString().toLowerCase().localeCompare(b.toString().toLowerCase()));
       },
       SET_SOFTWARE_STACKS(state: ReframeState, payload: string[]): void  {
-        state.software_stacks = payload;
+        state.software_stacks = [...payload].sort((a,b) => a.toString().toLowerCase().localeCompare(b.toString().toLowerCase()));
       },
       SET_STUDIES(state: ReframeState, payload: string[]): void  {
-        state.studies = payload;
+        state.studies = [...payload].sort((a,b) => a.toString().toLowerCase().localeCompare(b.toString().toLowerCase()));
       },
       SET_VARIABLES(state: ReframeState, payload: string[]): void {
-        state.variables = payload;
+        state.variables = [...payload].sort((a,b) => a.toString().toLowerCase().localeCompare(b.toString().toLowerCase()));
       },
       SET_PARAMETERS(state: ReframeState, payload: ParameterConfig[]): void {
-        state.parameters = payload;
+        state.parameters = [...payload].sort((a,b) => a.toString().toLowerCase().localeCompare(b.toString().toLowerCase()));
       },
       SET_FETCHING_DATA(state: ReframeState, payload: boolean): void {
         state.fetchingData = payload;
