@@ -116,7 +116,7 @@
                         <span>Processing data...</span>
                         <div class="spinner-border spinner-border-sm ms-auto" role="status" aria-hidden="true"></div>
                     </div>
-                    <div v-else-if="group != '' && test != '' && allow_record_fetch" class="col-12 push-button" @click.stop="test_changed"><span>Fetch records</span></div>
+                    <div v-else-if="group != '' && test != '' && allow_record_fetch" class="col-12 push-button" style="width: 100%" @click.stop="test_changed"><span>Fetch records</span></div>
                     <div v-else class="col-12"><span>&nbsp;</span></div>
                 </div>
             </div>
@@ -3250,6 +3250,16 @@ export default defineComponent({
             ctx.textBaseline = "middle";
             ctx.fillStyle = "black";
             ctx.fillText("Select a group and test on the left", VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, VIEW_MARGIN_TOP+GRAPH_HEIGHT/2);
+            return;
+        }
+        else if (line_groups.length == 0)
+        {
+            // Empty plot
+            ctx.font = EMPTY_PLOT_FONT;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = "black";
+            ctx.fillText("No records to show", VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, VIEW_MARGIN_TOP+GRAPH_HEIGHT/2);
             return;
         }
 
