@@ -400,6 +400,7 @@
                             <div class="col-5"><label class="mr-1"><b>Software stack</b></label></div>
                             <div class="col-7">{{selected_record.software_stack}}{{selected_record.is_production_software_stack ? " (production)" : ""}}</div>
                         </div>
+                        <!-- sort by name -->
                         <div v-for="tp in selected_record.test_parameters" class="row">
                             <div class="col-5"><label class="mr-1"><b>{{tp.name}}</b></label></div>
                             <!-- would like to format number values in a better way -->
@@ -426,23 +427,21 @@
                     </div>
 
                     <div class="col col-3 text-start">
-                        <div v-if="selected_record.git_link" class="row">
-                            <div class="col-12"><i>{{selected_record.description}}</i> <a target="_blank" :href="selected_record.git_link">(code)</a></div>
-                        </div>
-                        <div v-else class="row">
-                            <div class="col-12"><i>{{selected_record.description}}</i></div>
+                        <div class="row">
+                            <div v-if="selected_record.git_link" class="col-12 text-start"><i>{{clamp_string(selected_record.description)}}</i> <a target="_blank" :href="selected_record.git_link">(code)</a></div>
+                            <div v-else class="col col-12 text-start"><i>{{clamp_string(selected_record.description)}}</i></div>
                         </div>
                         <div class="row">&nbsp;</div>
-                        <div class="row">
+                        <div v-if="selected_record.test_suite_version || selected_record.test_suite_branch" class="row">
                             <div class="col-3"><label class="mr-1"><b>Test suite</b></label></div>
-                            <div class="col-9">{{selected_record.test_suite_branch}}</div>
+                            <div class="col-9">{{selected_record.test_suite_version}} (branch {{selected_record.test_suite_branch}})</div>
                         </div>
                         <div class="row">
                             <div class="col-3"><label class="mr-1"><b>Maintainers</b></label></div>
-                            <div v-if="selected_record.maintainers" class="col-9">{{selected_record.maintainers.join(", ")}}</div>
+                            <div v-if="selected_record.maintainers && selected_record.maintainers.length > 0" class="col-9">{{selected_record.maintainers.join(", ")}}</div>
                             <div v-else class="col-9">(unknown)</div>
                         </div>
-                        <div class="row">
+                        <div v-if="selected_record.tags" class="row">
                             <div class="col-3"><label class="mr-1"><b>Tags</b></label></div>
                             <div class="col-9">{{selected_record.tags.join(", ")}}</div>
                         </div>
@@ -2622,8 +2621,6 @@ export default defineComponent({
             s += `<tr><td><b>test_suite_version</b>   <td>${d.test_suite_version}</tr>`;
         if (d.test_suite_commit)
             s += `<tr><td><b>test_suite_commit</b>    <td>${d.test_suite_commit}</tr>`;
-        if (d.git_link)
-            s += '<tr><td><b>git_link</b>             <td>(click data point to open gitlab in new tab)</tr>';
         
         s += '</table>';
 
