@@ -116,7 +116,7 @@
                         <span>Processing data...</span>
                         <div class="spinner-border spinner-border-sm ms-auto" role="status" aria-hidden="true"></div>
                     </div>
-                    <div v-else-if="group != '' && test != '' && allow_record_fetch" class="col-12 push-button" @click.stop="test_changed"><span>Fetch records</span></div>
+                    <div v-else-if="group != '' && test != '' && allow_record_fetch" class="col-12 push-button" style="width: 100%" @click.stop="test_changed"><span>Fetch records</span></div>
                     <div v-else class="col-12"><span>&nbsp;</span></div>
                 </div>
             </div>
