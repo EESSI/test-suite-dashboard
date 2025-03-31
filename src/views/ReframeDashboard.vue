@@ -364,35 +364,88 @@
             <canvas id='view-canvas' class='view-canvas' width=256 height=256 tabindex='0'></canvas>
         </div>
 
-        <div class="d-flex card shadow flex-grow-1 m-0 mt-1 p-1 w-100 h-100 vh-20">
+        <div class="d-flex card shadow flex-grow-1 m-0 mt-1 p-3 w-100 h-100 vh-20">
             <div v-if="selected_record != null">
                 <div class="row">
-                    <div class="col-1"><label class="mr-1">ID</label></div>
-                    <div class="col-2">{{selected_record.id}}</div>
-                </div>
+                    <div class="col col-3 text-start">
+                        <div class="row">
+                            <div class="col-3"><label class="mr-1"><b>Date</b></label></div>
+                            <div class="col-9 pb-0">{{format_selection_date(selected_record.timestamp)}}</div>
+                        </div>
+                        <div class="row">
+                            <div class="col-3"><label class="mr-1"><b>Time</b></label></div>
+                            <div class="col-9">{{format_selection_time(selected_record.timestamp)}} (local)</div>
+                        </div>
+                        <div class="row">
+                            <div class="col-3"><label class="mr-1"><b>ID</b></label></div>
+                            <div class="col-9">{{selected_record.id}}</div>
+                        </div>
+                        <div class="row">
+                            <div class="col-3"><b>Nodes</b></div>
+                            <div v-if="selected_record.nodes && selected_record.nodes.length > 0" class="col-9">{{selected_record.nodes.join(", ")}}</div>
+                            <div v-else class="col-9">(unknown)</div>
+                        </div>
+                    </div>
 
-                <div class="row">
-                    <div class="col-1 pb-0"><label class="mr-1">Timestamp</label></div>
-                    <div class="col-2 pb-0">{{REF_SELECTION_FORMAT_DATE(selected_record.timestamp)}}</div>
-                </div>
+                    <div class="col col-3 text-start">
+                        <div class="row">
+                            <div class="col-5"><label class="mr-1"><b>System</b></label></div>
+                            <div class="col-7">{{selected_record.system}}</div>
+                        </div>
+                        <div class="row">
+                            <div class="col-5"><label class="mr-1"><b>Environment</b></label></div>
+                            <div class="col-7">{{selected_record.environment}}</div>
+                        </div>
+                        <div class="row">
+                            <div class="col-5"><label class="mr-1"><b>Software stack</b></label></div>
+                            <div class="col-7">{{selected_record.software_stack}}</div>
+                        </div>
+                        <div v-for="tp in selected_record.test_parameters" class="row">
+                            <div class="col-5"><label class="mr-1"><b>{{tp.name}}</b></label></div>
+                            <div class="col-7"><label class="mr-1">{{tp.value}}</label></div>
+                        </div>
+                    </div>
 
-                <div class="row">
-                    <div class="col-1">&nbsp;</div>
-                    <div class="col-2">{{REF_SELECTION_FORMAT_TIME(selected_record.timestamp)}}</div>
-                </div>
+                    <div v-if="selected_record.result == 'success'" class="col col-3 text-start">
+                        <!--- highlight current y_variable? -->
+                        <div v-for="pv in selected_record.performance_variables.filter((pv) => pv.name.substr(0,5) != 'time_')" class="row">
+                            <div class="col-4"><label class="mr-1"><b>{{pv.name}}</b></label></div>
+                            <div class="col-8"><label class="mr-1">{{format_value(pv.value)}} {{pv.unit != "unitless" ? pv.unit : ""}}</label></div>
+                        </div>
+                    </div>
+                    <div v-else class="col col-3 text-start">
+                        <div class="row">
+                            <div class="col-4 pb-0"><label class="mr-1"><b>Result</b></label></div>
+                            <div class="col-8"><label class="mr-1" style="color: red">failure (phase "{{selected_record.fail_phase}}")</label></div>
+                        </div>
+                        <div class="row" >
+                            <div class="col-4 pb-0"><label class="mr-1"><b>Fail reason</b></label></div>
+                            <div class="col-8"><label class="mr-1" style="color: red">{{clamp_string(selected_record.fail_reason)}}</label></div>
+                        </div>
+                    </div>
 
-                <div v-if="selected_record.result == 'success'" class="row" >
-                    <div class="col-1"><label class="mr-1"><b>{{y_variable}}</b></label></div>
-                    <div class="col-2"><label class="mr-1"><b>{{selected_record.pv_value}}</b> {{y_unit}}</label></div>
-                </div>
-                <div v-else class="row">
-                    <div class="col-1 pb-0"><label class="mr-1">Result</label></div>
-                    <div class="col-1"><label class="mr-1" style="color: red">failure (phase {{selected_record.fail_phase}})</label></div>
-                </div>
-
-                <div v-if="selected_record.result != 'success'" class="row" >
-                    <div class="col-1 pb-0"><label class="mr-1">Fail reason</label></div>
-                    <div class="col-1"><label class="mr-1" style="color: red">{{selected_record.fail_reason}}</label></div>
+                    <div class="col col-3 text-start">
+                        <div v-if="selected_record.git_link" class="row">
+                            <div class="col-12"><i>{{selected_record.description}}</i> <a target="_blank" :href="selected_record.git_link">(code)</a></div>
+                        </div>
+                        <div v-else class="row">
+                            <div class="col-12"><i>{{selected_record.description}}</i></div>
+                        </div>
+                        <div class="row">&nbsp;</div>
+                        <div class="row">
+                            <div class="col-3"><label class="mr-1"><b>Test suite</b></label></div>
+                            <div class="col-9">{{selected_record.test_suite_branch}}</div>
+                        </div>
+                        <div class="row">
+                            <div class="col-3"><label class="mr-1"><b>Maintainers</b></label></div>
+                            <div v-if="selected_record.maintainers" class="col-9">{{selected_record.maintainers.join(", ")}}</div>
+                            <div v-else class="col-9">(unknown)</div>
+                        </div>
+                        <div class="row">
+                            <div class="col-3"><label class="mr-1"><b>Tags</b></label></div>
+                            <div class="col-9">{{selected_record.tags.join(", ")}}</div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -415,6 +468,12 @@ import utc from 'dayjs/plugin/utc';
 dayjs.extend(utc);
 //dayjs.extend(timezone);
 //console.log('User timezone (guess)', dayjs.tz.guess());
+
+const SELECTION_FORMAT_DATE = d3.timeFormat("%a %d/%m/%Y");
+const SELECTION_FORMAT_TIME = d3.timeFormat("%H:%M:%S.%L");
+
+//const BRUSH_TIME_FORMAT = d3.timeFormat('%d/%m/%y %H:%M');
+const VALUE_FORMAT = new Intl.NumberFormat('en-US');      // 1,000,000.123
 
 export default defineComponent({
   name: 'ReframeDashboard',
@@ -674,10 +733,6 @@ export default defineComponent({
 
     let tooltip_div = null;
     const TOOLTIP_FORMAT_DATETIME = d3.timeFormat("%a %d/%m/%Y &bull; %H:%M:%S.%L (local)");
-    const SELECTION_FORMAT_DATE = d3.timeFormat("%a %d/%m/%Y");
-    const SELECTION_FORMAT_TIME = d3.timeFormat("%H:%M:%S.%L (local)");
-    const REF_SELECTION_FORMAT_DATE = ref(SELECTION_FORMAT_DATE);
-    const REF_SELECTION_FORMAT_TIME = ref(SELECTION_FORMAT_TIME);
 
     let debug_last_mouse_offset = [0, 0];
     let mouse_mode = '';
@@ -685,9 +740,6 @@ export default defineComponent({
     let mousedown_saved_brush_x_selection, mousedown_saved_brush_y_selection;
 
     let marker_quadtree = d3.quadtree();
-
-    //const BRUSH_TIME_FORMAT = d3.timeFormat('%d/%m/%y %H:%M');
-    const BRUSH_Y_FORMAT = new Intl.NumberFormat('en-US');      // 1,000,000.123
 
     const BRUSH_BAR_THICKNESS = 20;
     let BRUSH_X_LEFT = VIEW_MARGIN_LEFT;
@@ -747,6 +799,7 @@ export default defineComponent({
         store.dispatch(`reframe/get_groups`, {'study':study.value})
         group.value = '';
         test.value = '';
+        selected_record.value = null;
         allow_record_fetch.value = true;
     }
 
@@ -754,6 +807,7 @@ export default defineComponent({
     {
         store.dispatch(`reframe/get_tests`, {'study':study.value, 'group':group.value})
         test.value = '';
+        selected_record.value = null;
         view_draw();
     }
 
@@ -779,6 +833,8 @@ export default defineComponent({
 
     function test_changed()
     {
+        selected_record.value = null;
+
         reset_x_zoom();
         reset_y_zoom();
 
@@ -1581,8 +1637,8 @@ export default defineComponent({
         }
 
         // XXX brush Y labels
-        // brush_y_low_label.text(BRUSH_Y_FORMAT.format(brush_y_scale.domain()[0]));
-        // brush_y_high_label.text(BRUSH_Y_FORMAT.format(brush_y_scale.domain()[1]));
+        // brush_y_low_label.text(VALUE_FORMAT.format(brush_y_scale.domain()[0]));
+        // brush_y_high_label.text(VALUE_FORMAT.format(brush_y_scale.domain()[1]));
 
         // Heuristic for deciding when to switch to staggered X labels
         // We use length 5 for "missing", to have some width for that group
@@ -2536,7 +2592,7 @@ export default defineComponent({
             }
         }
         else
-            s += `<tr><td><b>${y_variable.value}</b>  <td><b>${BRUSH_Y_FORMAT.format(d.pv_value)} ${y_unit.value}</b></tr>`;
+            s += `<tr><td><b>${y_variable.value}</b>  <td><b>${VALUE_FORMAT.format(d.pv_value)} ${y_unit.value}</b></tr>`;
 
         s += `
             <tr style="background-color: lightgrey"><td><b>system</b>               <td>${string_value(d.system)}</tr>
@@ -3521,13 +3577,30 @@ export default defineComponent({
       setup_plot, update_plot, draw_plot,
       selected_parameter_filters,
       num_matching_records, num_failed_records, num_filtered_records, num_ignored_records,
-      selected_record, REF_SELECTION_FORMAT_TIME, REF_SELECTION_FORMAT_DATE,
+      selected_record,
       export_png, export_jpg,
       instructions,
       missing
     } 
 
   }, // setup()
+
+  methods: {
+    clamp_string(s) {
+        if (s.length > 128)
+            return s.substring(0, 128)+'...';
+        return s;
+    },
+    format_value(s) {
+        return VALUE_FORMAT.format(s);
+    },
+    format_selection_date(d) {
+        return SELECTION_FORMAT_DATE(d);
+    },
+    format_selection_time(d) {
+        return SELECTION_FORMAT_TIME(d);
+    }
+  }
 })
 </script>
 
