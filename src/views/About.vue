@@ -19,6 +19,7 @@
             <b>Updates 31 March 2025</b>
             <ul>
                 <li>Clicking the currently highlighted record now <i>selects</i> that record. This will show a red square around the record marker, plus show the record's details below the plot. The git link to the test code (if available) is now shown in the details area. Keeping a record selected allows for better comparison between two records.</li>
+                <li>Show both local and UTC timestamps for records</li>
                 <li>The ElasticSearch query used for gathering overall group and test statistics was returning approximate values. (EESSI dashboard only).</li>
             </ul>
             <b>Updates 3-18 March 2025</b>

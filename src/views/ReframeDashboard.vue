@@ -369,12 +369,12 @@
                 <div class="row">
                     <div class="col col-3 text-start">
                         <div class="row">
-                            <div class="col-3"><label class="mr-1"><b>Date</b></label></div>
-                            <div class="col-9 pb-0">{{format_selection_date(selected_record.timestamp)}}</div>
+                            <div class="col-3"><label class="mr-1"><b>Local</b></label></div>
+                            <div class="col-9 pb-0">{{format_selection_timestamp_local(selected_record.timestamp)}}</div>
                         </div>
                         <div class="row">
-                            <div class="col-3"><label class="mr-1"><b>Time</b></label></div>
-                            <div class="col-9">{{format_selection_time(selected_record.timestamp)}} (local)</div>
+                            <div class="col-3"><label class="mr-1"><b>UTC</b></label></div>
+                            <div class="col-9 pb-0">{{format_selection_timestamp_utc(selected_record.timestamp)}}</div>
                         </div>
                         <div class="row">
                             <div class="col-3"><label class="mr-1"><b>ID</b></label></div>
@@ -473,6 +473,12 @@ dayjs.extend(utc);
 
 const SELECTION_FORMAT_DATE = d3.timeFormat("%a %d/%m/%Y");
 const SELECTION_FORMAT_TIME = d3.timeFormat("%H:%M:%S.%L");
+
+const TOOLTIP_FORMAT_DATETIME_LOCAL = d3.timeFormat("%a %d/%m/%Y &bull; %H:%M:%S.%L (local)");
+const TOOLTIP_FORMAT_DATETIME_UTC = d3.utcFormat("%a %d/%m/%Y &bull; %H:%M:%S.%L (UTC)");
+
+const SELECTION_FORMAT_DATETIME_LOCAL = d3.timeFormat("%a %d/%m/%Y • %H:%M:%S.%L");
+const SELECTION_FORMAT_DATETIME_UTC = d3.utcFormat("%a %d/%m/%Y • %H:%M:%S.%L");
 
 //const BRUSH_TIME_FORMAT = d3.timeFormat('%d/%m/%y %H:%M');
 const VALUE_FORMAT = new Intl.NumberFormat('en-US');      // 1,000,000.123
@@ -734,7 +740,6 @@ export default defineComponent({
     let view_context = null;
 
     let tooltip_div = null;
-    const TOOLTIP_FORMAT_DATETIME = d3.timeFormat("%a %d/%m/%Y &bull; %H:%M:%S.%L (local)");
 
     let debug_last_mouse_offset = [0, 0];
     let mouse_mode = '';
@@ -2576,7 +2581,8 @@ export default defineComponent({
         let s = '<table class="tooltip-table">';
         s += `
             <tr><td><b>testcase id</b>          <td>${d.id}</tr>
-            <tr><td><b>timestamp</b>            <td>${TOOLTIP_FORMAT_DATETIME(d.timestamp)}</tr>
+            <tr><td><b>timestamp</b>            <td>${TOOLTIP_FORMAT_DATETIME_LOCAL(d.timestamp)}</tr>
+            <tr><td><b>timestamp</b>            <td>${TOOLTIP_FORMAT_DATETIME_UTC(d.timestamp)}</tr>
             `;
 
         if (d.result != "success")
@@ -3599,7 +3605,14 @@ export default defineComponent({
     },
     format_selection_time(d) {
         return SELECTION_FORMAT_TIME(d);
+    },
+    format_selection_timestamp_local(d) {
+        return SELECTION_FORMAT_DATETIME_LOCAL(d);
+    },
+    format_selection_timestamp_utc(d) {
+        return SELECTION_FORMAT_DATETIME_UTC(d);
     }
+
   }
 })
 </script>
