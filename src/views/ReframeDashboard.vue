@@ -387,6 +387,24 @@
                         </div>
                     </div>
 
+                    <div v-if="selected_record.result == 'success'" class="col col-3 text-start">
+                        <!--- highlight current y_variable? -->
+                        <div v-for="pv in selected_record.performance_variables.filter((pv) => pv.name.substr(0,5) != 'time_')" class="row">
+                            <div class="col-4"><label class="mr-1"><b>{{pv.name}}</b></label></div>
+                            <div class="col-8"><label class="mr-1">{{format_value(pv.value)}} {{pv.unit != "unitless" ? pv.unit : ""}}</label></div>
+                        </div>
+                    </div>
+                    <div v-else class="col col-3 text-start">
+                        <div class="row">
+                            <div class="col-4 pb-0"><label class="mr-1"><b>Result</b></label></div>
+                            <div class="col-8"><label class="mr-1" style="color: red">failure (phase "{{selected_record.fail_phase}}")</label></div>
+                        </div>
+                        <div class="row" >
+                            <div class="col-4 pb-0"><label class="mr-1"><b>Fail reason</b></label></div>
+                            <div class="col-8"><label class="mr-1" style="color: red">{{clamp_string(selected_record.fail_reason)}}</label></div>
+                        </div>
+                    </div>
+
                     <div class="col col-3 text-start">
                         <div class="row">
                             <div class="col-5"><label class="mr-1"><b>System</b></label></div>
@@ -408,33 +426,17 @@
                         </div>
                     </div>
 
-                    <div v-if="selected_record.result == 'success'" class="col col-3 text-start">
-                        <!--- highlight current y_variable? -->
-                        <div v-for="pv in selected_record.performance_variables.filter((pv) => pv.name.substr(0,5) != 'time_')" class="row">
-                            <div class="col-4"><label class="mr-1"><b>{{pv.name}}</b></label></div>
-                            <div class="col-8"><label class="mr-1">{{format_value(pv.value)}} {{pv.unit != "unitless" ? pv.unit : ""}}</label></div>
-                        </div>
-                    </div>
-                    <div v-else class="col col-3 text-start">
-                        <div class="row">
-                            <div class="col-4 pb-0"><label class="mr-1"><b>Result</b></label></div>
-                            <div class="col-8"><label class="mr-1" style="color: red">failure (phase "{{selected_record.fail_phase}}")</label></div>
-                        </div>
-                        <div class="row" >
-                            <div class="col-4 pb-0"><label class="mr-1"><b>Fail reason</b></label></div>
-                            <div class="col-8"><label class="mr-1" style="color: red">{{clamp_string(selected_record.fail_reason)}}</label></div>
-                        </div>
-                    </div>
-
                     <div class="col col-3 text-start">
-                        <div class="row">
-                            <div v-if="selected_record.git_link" class="col-12 text-start"><i>{{clamp_string(selected_record.description)}}</i> <a target="_blank" :href="selected_record.git_link">(code)</a></div>
-                            <div v-else class="col col-12 text-start"><i>{{clamp_string(selected_record.description)}}</i></div>
-                        </div>
-                        <div class="row">&nbsp;</div>
-                        <div v-if="selected_record.test_suite_version || selected_record.test_suite_branch" class="row">
-                            <div class="col-3"><label class="mr-1"><b>Test suite</b></label></div>
-                            <div class="col-9">{{selected_record.test_suite_version}} (branch {{selected_record.test_suite_branch}})</div>
+                        <div v-if="selected_record.description">
+                            <div class="row">
+                                <div v-if="selected_record.git_link" class="col-12 text-start"><i>{{clamp_string(selected_record.description)}}</i> <a target="_blank" :href="selected_record.git_link">(code)</a></div>
+                                <div v-else class="col col-12 text-start"><i>{{clamp_string(selected_record.description)}}</i></div>
+                            </div>
+                            <div class="row">&nbsp;</div>
+                            <div v-if="selected_record.test_suite_version || selected_record.test_suite_branch" class="row">
+                                <div class="col-3"><label class="mr-1"><b>Test suite</b></label></div>
+                                <div class="col-9">{{selected_record.test_suite_version}} (branch {{selected_record.test_suite_branch}})</div>
+                            </div>
                         </div>
                         <div class="row">
                             <div class="col-3"><label class="mr-1"><b>Maintainers</b></label></div>
