@@ -3192,6 +3192,16 @@ export default defineComponent({
             ctx.fillText("Select a group and test on the left", VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, VIEW_MARGIN_TOP+GRAPH_HEIGHT/2);
             return;
         }
+        else if (line_groups.length == 0)
+        {
+            // Empty plot
+            ctx.font = EMPTY_PLOT_FONT;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = "black";
+            ctx.fillText("No records to show", VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, VIEW_MARGIN_TOP+GRAPH_HEIGHT/2);
+            return;
+        }
 
         // Axes and grid
         ctx.save();
