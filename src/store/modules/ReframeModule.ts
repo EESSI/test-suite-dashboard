@@ -59,6 +59,14 @@ interface Record {
   // Not set here, but in the view
   pv_unit: string,
   pv_value: string,
+  maintainers: string[],
+  nodes: string[],
+  git_link: string,
+  test_suite_version: string,
+  test_suite_branch: string,
+  software_stack: string,
+  description: string,
+  tags: string[],
   // For rendering
   x: number,
   y: number,
