@@ -4,7 +4,6 @@
     "useDefineForClassFields": true,
     "module": "ESNext",
     "lib": ["ES2020", "DOM", "DOM.Iterable"],
-    "skipLibCheck": true,
 
     /* Bundler mode */
     "moduleResolution": "bundler",
@@ -18,7 +17,7 @@
     "strict": true,
     /* these checks will be removed when d3 has proper examples on how to work with typescript */
     "noImplicitAny": false,
-    "strictNullChecks":false,
+    "strictNullChecks": false,
     "paths": {
       "@/*": ["./src/*"],
     }
