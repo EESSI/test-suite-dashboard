@@ -46,6 +46,7 @@ interface TestParameter {
 
 interface Record {
   id: number,
+  software_stack: string,
   is_production_software_stack: boolean,
   system: string,
   environment: string,
@@ -56,17 +57,17 @@ interface Record {
   fail_reason: string,
   performance_variables: PerformanceVariable[],
   test_parameters: TestParameter[],
-  // Not set here, but in the view
-  pv_unit: string,
-  pv_value: string,
-  maintainers: string[],
   nodes: string[],
+  // Test metadata
+  description: string,
+  maintainers: string[],
   git_link: string,
   test_suite_version: string,
   test_suite_branch: string,
-  software_stack: string,
-  description: string,
   tags: string[],
+  // Not set here, but in the view
+  pv_unit: string,
+  pv_value: string,
   // For rendering
   x: number,
   y: number,
