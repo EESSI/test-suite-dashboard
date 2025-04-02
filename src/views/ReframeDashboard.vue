@@ -401,11 +401,11 @@
                         </div>
                         <div v-if="selected_record.fail_phase" class="row" >
                             <div class="col-5 pb-0"><label class="mr-1"><b>Fail phase</b></label></div>
-                            <div class="col-7"><label class="mr-1" style="color: red">{{selected_record.fail_phase}}}}</label></div>
+                            <div class="col-7"><label class="mr-1" style="color: red">{{selected_record.fail_phase}}</label></div>
                         </div>
                         <div v-if="selected_record.fail_reason" class="row" >
                             <div class="col-5 pb-0"><label class="mr-1"><b>Fail reason</b></label></div>
-                            <div class="col-7"><label class="mr-1" style="color: red">clamp_string(selected_record.fail_reason)}}</label></div>
+                            <div class="col-7"><label class="mr-1" style="color: red">{{clamp_string(selected_record.fail_reason)}}</label></div>
                         </div>
                     </div>
 
