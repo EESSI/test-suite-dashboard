@@ -390,18 +390,22 @@
                     <div v-if="selected_record.result == 'success'" class="col col-3 text-start">
                         <!--- highlight current y_variable? -->
                         <div v-for="pv in selected_record.performance_variables.filter((pv) => pv.name.substr(0,5) != 'time_')" class="row">
-                            <div class="col-4"><label class="mr-1"><b>{{pv.name}}</b></label></div>
-                            <div class="col-8"><label class="mr-1">{{format_value(pv.value)}} {{pv.unit != "unitless" ? pv.unit : ""}}</label></div>
+                            <div class="col-5"><label class="mr-1"><b>{{pv.name}}</b></label></div>
+                            <div class="col-7"><label class="mr-1">{{format_value(pv.value)}} {{pv.unit != "unitless" ? pv.unit : ""}}</label></div>
                         </div>
                     </div>
                     <div v-else class="col col-3 text-start">
                         <div class="row">
-                            <div class="col-4 pb-0"><label class="mr-1"><b>Result</b></label></div>
-                            <div class="col-8"><label class="mr-1" style="color: red">failure (phase "{{selected_record.fail_phase}}")</label></div>
+                            <div class="col-5 pb-0"><label class="mr-1"><b>Result</b></label></div>
+                            <div class="col-7"><label class="mr-1" style="color: red">{{selected_record.result}}</label></div>
                         </div>
-                        <div class="row" >
-                            <div class="col-4 pb-0"><label class="mr-1"><b>Fail reason</b></label></div>
-                            <div class="col-8"><label class="mr-1" style="color: red">{{clamp_string(selected_record.fail_reason)}}</label></div>
+                        <div v-if="selected_record.fail_phase" class="row" >
+                            <div class="col-5 pb-0"><label class="mr-1"><b>Fail phase</b></label></div>
+                            <div class="col-7"><label class="mr-1" style="color: red">{{fail_phase}}}}</label></div>
+                        </div>
+                        <div v-if="selected_record.fail_reason" class="row" >
+                            <div class="col-5 pb-0"><label class="mr-1"><b>Fail reason</b></label></div>
+                            <div class="col-7"><label class="mr-1" style="color: red">clamp_string(selected_record.fail_reason)}}</label></div>
                         </div>
                     </div>
 
@@ -434,18 +438,17 @@
                             </div>
                             <div class="row">&nbsp;</div>
                             <div v-if="selected_record.test_suite_version || selected_record.test_suite_branch" class="row">
-                                <div class="col-3"><label class="mr-1"><b>Test suite</b></label></div>
-                                <div class="col-9">{{selected_record.test_suite_version}} (branch {{selected_record.test_suite_branch}})</div>
+                                <div class="col-4"><label class="mr-1"><b>Test suite</b></label></div>
+                                <div class="col-8">{{selected_record.test_suite_version ? selected_record.test_suite_version : ""}}(branch {{selected_record.test_suite_branch ? selected_record.test_suite_branch : ""}})</div>
                             </div>
                         </div>
-                        <div class="row">
-                            <div class="col-3"><label class="mr-1"><b>Maintainers</b></label></div>
-                            <div v-if="selected_record.maintainers && selected_record.maintainers.length > 0" class="col-9">{{selected_record.maintainers.join(", ")}}</div>
-                            <div v-else class="col-9">(unknown)</div>
+                        <div v-if="selected_record.maintainers && selected_record.maintainers.length > 0" class="row">
+                            <div class="col-4"><label class="mr-1"><b>Maintainers</b></label></div>
+                            <div class="col-9">{{selected_record.maintainers.join(", ")}}</div>
                         </div>
                         <div v-if="selected_record.tags" class="row">
-                            <div class="col-3"><label class="mr-1"><b>Tags</b></label></div>
-                            <div class="col-9">{{selected_record.tags.join(", ")}}</div>
+                            <div class="col-4"><label class="mr-1"><b>Tags</b></label></div>
+                            <div class="col-8">{{selected_record.tags.join(", ")}}</div>
                         </div>
                     </div>
                 </div>
@@ -2811,6 +2814,7 @@ export default defineComponent({
             {
                 // Left down
                 selected_record.value = highlighted_record;
+                console.log('selected_record', selected_record);
                 //if (highlighted_record.git_link)
                     //window.open(highlighted_record.git_link, "_blank");
             }
@@ -3421,7 +3425,9 @@ export default defineComponent({
             ctx.rotate(-0.5*Math.PI);
             ctx.textAlign = "center";
             ctx.textBaseline = "top";
-            let y_label = `${y_variable.value} (${y_unit.value})`;
+            let y_label = `${y_variable.value}`;
+            if (y_unit.value != null)
+                y_label += ` (${y_unit.value})`;
             if (y_logscale.value)
                 y_label += " • logarithmic";
             ctx.fillText(y_label, 0, 0);
