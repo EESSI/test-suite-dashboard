@@ -385,6 +385,9 @@
                             <div v-if="selected_record.nodes && selected_record.nodes.length > 0" class="col-9">{{selected_record.nodes.join(", ")}}</div>
                             <div v-else class="col-9">(unknown)</div>
                         </div>
+                        <div class="row">
+                            <div class="ms-1 ps-2 pe-2 mt-2 push-button" @click="clear_selection()"><span>Clear selection</span></div>
+                        </div>
                     </div>
 
                     <div v-if="selected_record.result == 'success'" class="col col-3 text-start">
@@ -887,6 +890,13 @@ export default defineComponent({
             });
         });
     }
+
+    function clear_selection()
+    {
+        selected_record.value = null;
+        update_plot();
+    }
+
 
     function process_fetched_records()
     {
@@ -3589,7 +3599,7 @@ export default defineComponent({
       setup_plot, update_plot, draw_plot,
       selected_parameter_filters,
       num_matching_records, num_failed_records, num_filtered_records, num_ignored_records,
-      selected_record,
+      selected_record, clear_selection,
       export_png, export_jpg,
       instructions,
       missing
@@ -3618,7 +3628,6 @@ export default defineComponent({
     format_selection_timestamp_utc(d) {
         return SELECTION_FORMAT_DATETIME_UTC(d);
     }
-
   }
 })
 </script>
