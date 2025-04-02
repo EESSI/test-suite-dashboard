@@ -194,7 +194,11 @@
                              <div v-if="x_variable == 'timestamp'" class="ms-1 disabled-button">&nbsp;</div>
                              <div v-else :class="{ 'toggle-button-active' : y_boxplot }" class="ms-1 toggle-button" @click.stop="toggle_y_boxplot">Box plot</div>
 
-                             <div :class="{ 'toggle-button-active' : y_logscale }" class="ms-1 toggle-button" @click.stop="toggle_y_logscale">Log</div>
+                             <div v-if="y_percentage_mode" class="ms-1 disabled-button">&nbsp;</div>
+                             <div v-else :class="{ 'toggle-button-active' : y_logscale }" class="ms-1 toggle-button" @click.stop="toggle_y_logscale">Log</div>
+
+                             <div v-if="selected_record == null || y_logscale" class="ms-1 disabled-button" style="width: 30px">&nbsp;</div>
+                             <div v-else :class="{ 'toggle-button-active' : y_percentage_mode }" class="ms-1 toggle-button" style="width: 30px" @click.stop="toggle_y_percentage_mode">%</div>
                       </div>
                     </div>
                 </div>
@@ -543,6 +547,7 @@ export default defineComponent({
     const y_logscale = ref(false)
     const y_zero = ref(false)
     const y_nice = ref(true)
+    const y_percentage_mode = ref(false)
     const y_boxplot = ref(false)
     const color_variable = ref('system')
     const shape_variable = ref('environment')
@@ -782,23 +787,6 @@ export default defineComponent({
 
     const y_tick_format = d3.format(",~r");
 
-    /*
-    function clear_plot()
-    {
-        console.log('clear_plot()');
-        store.dispatch(`reframe/clear_records`)
-        num_matching_records.value = num_ignored_records.value = num_filtered_records.value = 0;
-        filtered_records = [];
-        filtered_parameters.value = [];
-        color_categories = [];
-        shape_categories = [];
-        reset_x_zoom();
-        reset_y_zoom();
-        filter_data();
-        update_plot();
-    }
-    */
-
     function protected_y_scale(v)
     {
         if (y_logscale.value && v == 0)
@@ -813,6 +801,7 @@ export default defineComponent({
         group.value = '';
         test.value = '';
         selected_record.value = null;
+        y_percentage_mode.value = false;
         allow_record_fetch.value = true;
     }
 
@@ -821,6 +810,7 @@ export default defineComponent({
         store.dispatch(`reframe/get_tests`, {'study':study.value, 'group':group.value})
         test.value = '';
         selected_record.value = null;
+        y_percentage_mode.value = false;
         view_draw();
     }
 
@@ -847,6 +837,7 @@ export default defineComponent({
     function test_changed()
     {
         selected_record.value = null;
+        y_percentage_mode.value = false;
 
         reset_x_zoom();
         reset_y_zoom();
@@ -894,6 +885,7 @@ export default defineComponent({
     function clear_selection()
     {
         selected_record.value = null;
+        y_percentage_mode.value = false;
         update_plot();
     }
 
@@ -2545,6 +2537,12 @@ export default defineComponent({
         update_plot();
     }
 
+    function toggle_y_percentage_mode()
+    {
+        y_percentage_mode.value = !y_percentage_mode.value;
+        update_plot();
+    }
+
     function toggle_y_boxplot()
     {
         y_boxplot.value = !y_boxplot.value;
@@ -2825,8 +2823,8 @@ export default defineComponent({
                 // Left down
                 selected_record.value = highlighted_record;
                 console.log('selected_record', selected_record);
-                //if (highlighted_record.git_link)
-                    //window.open(highlighted_record.git_link, "_blank");
+                if (y_percentage_mode.value)
+                    update_plot();
             }
             else if (event.button == 2)
             {
@@ -3394,17 +3392,36 @@ export default defineComponent({
             //ctx.fillText(y_tick_format(ydom[1]), VIEW_MARGIN_LEFT-10, VIEW_MARGIN_TOP);
             //ctx.fillText(y_tick_format(ydom[0]), VIEW_MARGIN_LEFT-10, VIEW_MARGIN_TOP+GRAPH_HEIGHT);
 
-            const y_ticks = y_scale.ticks.apply(y_scale);
+            let grid_and_tick_y_scale = y_scale;
+            let y_ticks = y_scale.ticks.apply(y_scale);
 
             // Tick labels
-            if (y_logscale.value)
+            if (y_percentage_mode.value)
+            {
+                const R = +selected_record.value.pv_value;
+                let max_perc = 100 * (y_scale.domain()[1] - R) / R;
+                let min_perc = 100 * (y_scale.domain()[0] - R) / R;
+                console.log(`value ${R}, extent ${y_scale.domain()}`)
+                console.log(`perc ${min_perc}, ${max_perc}`);
+
+                let perc_y_type = y_logscale.value ? d3.scaleLog : d3.scaleLinear;
+                grid_and_tick_y_scale = perc_y_type([min_perc, max_perc], y_range);
+                y_ticks = grid_and_tick_y_scale.ticks.apply(grid_and_tick_y_scale);
+                console.log(`y_ticks ${y_ticks}`);
+
+                // Tick label at each tick value
+                y_ticks.forEach(tick => {
+                    ctx.fillText(y_tick_format(tick)+"%", VIEW_MARGIN_LEFT-10, grid_and_tick_y_scale(tick));
+                });
+            }
+            else if (y_logscale.value)
             {
                 // Show tick labels only for the powers of ten
                 let [min_value, max_value] = y_scale.domain();
                 let tick = min_value;
                 while (tick <= max_value)
                 {
-                    ctx.fillText(y_tick_format(tick), VIEW_MARGIN_LEFT-10, y_scale(tick));
+                    ctx.fillText(y_tick_format(tick), VIEW_MARGIN_LEFT-10, grid_and_tick_y_scale(tick));
                     tick *= 10;
                 }
             }
@@ -3412,7 +3429,7 @@ export default defineComponent({
             {
                 // Tick label at each tick value
                 y_ticks.forEach(tick => {
-                    ctx.fillText(y_tick_format(tick), VIEW_MARGIN_LEFT-10, y_scale(tick));
+                    ctx.fillText(y_tick_format(tick), VIEW_MARGIN_LEFT-10, grid_and_tick_y_scale(tick));
                 });
             }
 
@@ -3420,7 +3437,7 @@ export default defineComponent({
             ctx.beginPath();
             ctx.strokeStyle = "lightgrey";
             y_ticks.forEach(tick => {
-                const y = y_scale(tick);
+                const y = grid_and_tick_y_scale(tick);
                 ctx.moveTo(VIEW_MARGIN_LEFT, y);
                 ctx.lineTo(VIEW_MARGIN_LEFT+GRAPH_WIDTH, y);
             })
@@ -3592,8 +3609,8 @@ export default defineComponent({
       y_variable, y_unit,
       color_variable, shape_variable,
       x_variable_changed, y_variable_changed, color_variable_changed, shape_variable_changed,
-      y_logscale, y_zero, y_nice, y_boxplot,
-      toggle_y_logscale, toggle_y_zero, toggle_y_nice, toggle_y_boxplot,
+      y_logscale, y_zero, y_nice, y_boxplot, y_percentage_mode,
+      toggle_y_logscale, toggle_y_zero, toggle_y_nice, toggle_y_percentage_mode, toggle_y_boxplot,
       system_filter_changed, environment_filter_changed, software_stack_filter_changed, parameter_filter_changed,      
       view_container,
       setup_plot, update_plot, draw_plot,
