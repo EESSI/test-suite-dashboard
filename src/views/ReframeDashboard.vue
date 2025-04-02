@@ -444,7 +444,7 @@
                         </div>
                         <div v-if="selected_record.maintainers && selected_record.maintainers.length > 0" class="row">
                             <div class="col-4"><label class="mr-1"><b>Maintainers</b></label></div>
-                            <div class="col-9">{{selected_record.maintainers.join(", ")}}</div>
+                            <div class="col-8">{{selected_record.maintainers.join(", ")}}</div>
                         </div>
                         <div v-if="selected_record.tags" class="row">
                             <div class="col-4"><label class="mr-1"><b>Tags</b></label></div>
