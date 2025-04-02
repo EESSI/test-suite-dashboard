@@ -3039,6 +3039,7 @@ export default defineComponent({
         // Other elements on the visible canvas do need dpr scaling
         view_context.scale(window.devicePixelRatio, window.devicePixelRatio);
 
+        // Highlight marker
         if (highlighted_record)
         {
             //console.log('highlighted_record', highlighted_record);
@@ -3062,6 +3063,7 @@ export default defineComponent({
             view_context.stroke();
         }
 
+        // Selection marker
         if (selected_record.value)
         {
             const SR = selected_record.value;
@@ -3078,12 +3080,15 @@ export default defineComponent({
                 cy = SR.y;
             }
 
-            view_context.fillStyle = 'none';
-            view_context.strokeStyle = 'red';
-            view_context.lineWidth = 3;
-            view_context.beginPath();
-            view_context.rect(cx-HIGHLIGHT_SIZE/2, cy-HIGHLIGHT_SIZE/2, HIGHLIGHT_SIZE, HIGHLIGHT_SIZE);
-            view_context.stroke();
+            if (cx >= VIEW_MARGIN_LEFT && cx <= VIEW_MARGIN_LEFT+GRAPH_WIDTH && cy >= VIEW_MARGIN_TOP && cy <= VIEW_MARGIN_TOP+GRAPH_HEIGHT)
+            {
+                view_context.fillStyle = 'none';
+                view_context.strokeStyle = 'red';
+                view_context.lineWidth = 3;
+                view_context.beginPath();
+                view_context.rect(cx-HIGHLIGHT_SIZE/2, cy-HIGHLIGHT_SIZE/2, HIGHLIGHT_SIZE, HIGHLIGHT_SIZE);
+                view_context.stroke();
+            }
         }
 
         const t1 = new Date().getTime();
