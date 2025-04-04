@@ -14,7 +14,8 @@
 <script lang="ts">
 import { defineComponent, onMounted, watch, toRefs, ref, PropType, computed } from 'vue';
 import * as d3 from "d3";
-import { v4 as uuidv4 } from 'uuid';
+import pkg from 'uuid';
+const {v4} = pkg;
 
 interface DataFormat {
   [key: string]: number
@@ -36,7 +37,7 @@ export default defineComponent({
 
     const margin = ({top: 20, right: 20, bottom: 20, left: 20})    
 
-    const plotuuid = ref(uuidv4());
+    const plotuuid = ref(v4());
 
     const keys = ['cpu', 'gpu', 'ram', 'other']
 

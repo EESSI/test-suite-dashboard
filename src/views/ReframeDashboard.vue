@@ -401,7 +401,7 @@
                         </div>
                         <div v-if="selected_record.fail_phase" class="row" >
                             <div class="col-5 pb-0"><label class="mr-1"><b>Fail phase</b></label></div>
-                            <div class="col-7"><label class="mr-1" style="color: red">{{fail_phase}}}}</label></div>
+                            <div class="col-7"><label class="mr-1" style="color: red">{{selected_record.fail_phase}}}}</label></div>
                         </div>
                         <div v-if="selected_record.fail_reason" class="row" >
                             <div class="col-5 pb-0"><label class="mr-1"><b>Fail reason</b></label></div>
@@ -462,7 +462,8 @@
 <script lang="ts">
 import { defineComponent, computed, Ref, ref, ComputedRef, onMounted, toRaw } from 'vue';
 import * as d3 from "d3";
-import { saveAs } from "file-saver";
+import pkg from 'file-saver';
+const {saveAs} = pkg;
 import { useStore } from 'vuex';
 import { ReframeItem,  ReframeStudy, Record, ParameterConfig } from '../store/modules/ReframeModule'
 import dayjs from 'dayjs';

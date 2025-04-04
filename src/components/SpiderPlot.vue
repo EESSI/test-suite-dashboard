@@ -10,7 +10,8 @@
 import { defineComponent, onMounted, watch, computed, toRefs, ref } from 'vue';
 import { useStore } from 'vuex'
 import * as d3 from "d3";
-import { v4 as uuidv4 } from 'uuid';
+import pkg from 'uuid';
+const {v4} = pkg;
 
 interface DataFormat {
   axis:string, 
@@ -52,7 +53,7 @@ export default defineComponent({
 
     const margin = ({top: 10, right: 10, bottom: 20, left: 10})    
 
-    const plotuuid = ref(uuidv4());
+    const plotuuid = ref(v4());
 
     let x = undefined
 

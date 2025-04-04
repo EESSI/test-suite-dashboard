@@ -1,32 +1,20 @@
-import { createApp } from 'vue'
+import { createSSRApp } from 'vue'
 import store from './store'
-import 'bootstrap'
-import './css/main.scss'
-
-import 'bootstrap/dist/css/bootstrap.min.css'
-
-if(import.meta.env.VITE_REFRAME_ONLY){
-    import('./App-reframe-only.vue').then((App)=>{
-        loadApp(App.default)
-    })    
-}
-else{
-    import('./App.vue').then((App)=>{
-        loadApp(App.default)
-    })    
-}
+import AppReframeOnly from './App-reframe-only.vue'
+import App from './App.vue'
 
 
-async function loadApp(App){
-    const app = createApp(App)
+
+export async function createApp(){
+    const app = createSSRApp(import.meta.env.VITE_REFRAME_ONLY ? AppReframeOnly : App)
         .use(store)
 
     if (!import.meta.env.VITE_REFRAME_ONLY) {
-        const router = await import('./router')
-        app.use(router.default)
+        const Router = (await import('./router')).default
+        app.use(Router)
     } else {
         document.title = "EESSI Reframe dashboard"
     }
-        
-    app.mount('#app')
+    
+    return { app }
 }

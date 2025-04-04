@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory, RouteRecordRaw } from 'vue-router'
+import { createRouter, createWebHistory, createMemoryHistory, RouteRecordRaw } from 'vue-router'
 import EarDashboard from '../views/EarDashboard.vue'
 import ReframeDashboard from '../views/ReframeDashboard.vue'
 import ReframeAllureDashboard from '../views/ReframeAllureDashboard.vue'
@@ -34,7 +34,7 @@ const routes: Array<RouteRecordRaw> = [
 ]
 
 const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL),
+  history: import.meta.env.SSR === false ? createWebHistory(import.meta.env.BASE_URL) : createMemoryHistory(),
   routes
 })
 

@@ -10,7 +10,8 @@
   import { withDefaults, defineProps, defineEmits, onMounted, watch, ref } from 'vue';
   import { useStore } from 'vuex'
   import * as d3 from "d3";
-  import { v4 as uuidv4 } from 'uuid';
+  import pkg from 'uuid';
+const {v4} = pkg;
   import legend from "../utils/d3-legend"
 
   interface EntryFormat {
@@ -57,7 +58,7 @@
 
   const margin = ({top: 55, right: 30, bottom: 40, left: 30})    
 
-  const plotuuid = ref(uuidv4());
+  const plotuuid = ref(v4());
 
   let plotSpacing = 20
   let barWidth = (width - margin.right - margin.left)/((props.legends as Array<LegendFormat>).length+1) - plotSpacing
