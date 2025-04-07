@@ -18,8 +18,9 @@
             <hr/>
             <b>Updates 4 April 2025</b>
             <ul>
+                <li>Re-introduce a way to handle lots of long X labels. But instead of staggering them rotate them when needed (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/149">#149</a>, <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/105">#105</a>).
+                <li>Set right margin size (which holds the legends) based only on the current color and shape parameters, not the overall possible values that can appear for them. The latter would reserve a lot of space, that would only be used for certain color/shape mappings. Now the right margin is sized as needed, but this does change the plot width based on the current shape/color selection.</li>
                 <li>Harden the ES proxy against injection attacks, by verifying query parameters (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/152">#152</a>). (EESSI dashboard only)</li>
-
             </ul>
             <b>Updates 31 March - 2 April 2025</b>
             <ul>
