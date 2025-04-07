@@ -16,12 +16,17 @@
             <hr/>
             <h4 style="text-align: center">Reframe dashboard</h4>
             <hr/>
+            <b>Updates 4 April 2025</b>
+            <ul>
+                <li>Harden the ES proxy against injection attacks, by verifying query parameters (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/152">#152</a>). (EESSI dashboard only)</li>
+
+            </ul>
             <b>Updates 31 March - 2 April 2025</b>
             <ul>
                 <li>Clicking the currently highlighted record now <i>selects</i> that record. This will show a red square around the record marker, plus show the record's details below the plot. The git link to the test code (if available) is now shown in the details area. Keeping a record selected allows for better comparison between two records.</li>
                 <li>Added a percentage mode (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/147">#147</a>), which can be activated with the <code>%</code> button when a record has been selected (and the plot is not in log-scale mode). This changes the Y ticks and grid to show percentage values relative to the selected record, allowing for easy comparison.</li>
                 <li>Show both local and UTC timestamps for records.</li>
-                <li>The ElasticSearch query used for gathering overall group and test statistics was returning approximate values. (EESSI dashboard only).</li>
+                <li>The ElasticSearch query used for gathering overall group and test statistics was returning approximate values. (EESSI dashboard only)</li>
                 <li>Sorting order in drop-downs was inconsistent with legend order (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/148">#148</a>). This was mostly an issue for the EESSI system names. Now all relevant lists use a comparison of lowercase values.</li>
             </ul>
             <b>Updates 3-18 March 2025</b>

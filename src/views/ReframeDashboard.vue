@@ -602,7 +602,7 @@ export default defineComponent({
 
     // Margins
     const VIEW_MARGIN_TOP = 60;
-    const VIEW_MARGIN_BOTTOM = 100;
+    let VIEW_MARGIN_BOTTOM = 100;       // Gets set based on the need for rotated X labels
     const VIEW_MARGIN_LEFT = 140;
     let VIEW_MARGIN_RIGHT = 220;        // Gets updated in response to parameter string changes when loading new dataset
 
@@ -767,6 +767,8 @@ export default defineComponent({
 
     let color_categories = [];
     let shape_categories = [];
+    let use_rotated_x_labels = false;
+    const X_LABEL_ROTATION = 30;
 
     let line_groups = [];
     let color_map = {};
@@ -1122,51 +1124,8 @@ export default defineComponent({
             }
         });
 
-        // Base right margin on max length of legend entries
-
-        function longest_string(arr)
-        {
-            let max_length = 0;
-            let longest_value = "";
-
-            arr.forEach(value => {
-                const s = String(value);
-                const n = s.length;
-                if (n > max_length)
-                {
-                    longest_value = s;
-                    max_length = n;
-                }
-            });
-
-            return longest_value;
-        }
-
-        let longest_parameter_value = "";
-
-        let s = longest_string(systems.value);
-        if (s.length > longest_parameter_value.length)
-            longest_parameter_value = s;
-
-        s = longest_string(environments.value);
-        if (s.length > longest_parameter_value.length)
-            longest_parameter_value = s;
-
-        s = longest_string(software_stacks.value);
-        if (s.length > longest_parameter_value.length)
-            longest_parameter_value = s;
-
-        unfiltered_parameters.value.forEach(parameter => {
-            s = longest_string(parameter.values);
-            if (s.length > longest_parameter_value.length)
-                longest_parameter_value = s;
-        });
-
         filter_data();
 
-        plot_context.font = LEGEND_ENTRY_FONT;
-        VIEW_MARGIN_RIGHT = LEGEND_MARGIN_LEFT+LEGEND_COLOR_BLOCK_WIDTH+LEGEND_BLOCK_TEXT_SEPARATION
-            +plot_context.measureText(longest_parameter_value).width+15;
         resize_plot();
 
         // XXX user might want to keep zoom
@@ -1358,6 +1317,32 @@ export default defineComponent({
         });
 
         console.log('symbol_generator_map', symbol_generator_map);
+
+        //
+        // Base right margin on max length of legend entries (and captions)
+        //
+
+        // Could hard-code the value, but this is clearer
+        let longest_parameter_value = longest_string(["System", "Environment", "Software Stack"])
+
+        if (color_variable.value.length > longest_parameter_value.length)
+            longest_parameter_value = color_variable.value;
+
+        if (shape_variable.value.length > longest_parameter_value.length)
+            longest_parameter_value = shape_variable.value;
+
+        let s = longest_string(color_categories);
+        if (s.length > longest_parameter_value.length)
+            longest_parameter_value = s;
+
+        s = longest_string(shape_categories);
+        if (s.length > longest_parameter_value.length)
+            longest_parameter_value = s;
+
+        plot_context.font = LEGEND_ENTRY_FONT;
+
+        VIEW_MARGIN_RIGHT = LEGEND_MARGIN_LEFT + LEGEND_COLOR_BLOCK_WIDTH + LEGEND_BLOCK_TEXT_SEPARATION
+                                + plot_context.measureText(longest_parameter_value).width + 15;
     }
 
     // Filter data, based on user selection (X selection, Y selection, filters, etc)
@@ -1652,14 +1637,6 @@ export default defineComponent({
         // brush_y_low_label.text(VALUE_FORMAT.format(brush_y_scale.domain()[0]));
         // brush_y_high_label.text(VALUE_FORMAT.format(brush_y_scale.domain()[1]));
 
-        // Heuristic for deciding when to switch to staggered X labels
-        // We use length 5 for "missing", to have some width for that group
-        const max_category_length = Math.max(...(overall_x_categories.map(el => el != MISSING ? el.length : 5)));
-        if (x_variable.value != "timestamp" && max_category_length > 10 && overall_x_categories.length > 4)
-        {
-            // XXX todo: switch to staggered X ticks
-        }
-
         processing_data.value = false;
 
         let tdiff = Date.now() - t0;
@@ -1723,6 +1700,24 @@ export default defineComponent({
         ];
     }
 
+    function longest_string(arr)
+    {
+        let max_length = 0;
+        let longest_value = "";
+
+        arr.forEach(value => {
+            const s = String(value);
+            const n = s.length;
+            if (n > max_length)
+            {
+                longest_value = s;
+                max_length = n;
+            }
+        });
+
+        return longest_value;
+    }
+
     function resize_plot()
     {
         //const container_rect = view_container.node().getBoundingClientRect();
@@ -1743,7 +1738,32 @@ export default defineComponent({
 
         VIEW_WIDTH = container_width - 10;
         VIEW_HEIGHT = container_height - 10;
-        //VIEW_HEIGHT = (container_height <= 800 ? container_height : 800) - 10;
+        VIEW_MARGIN_BOTTOM = 100;
+
+        // Heuristic for deciding when to switch to rotated X labels
+        use_rotated_x_labels = false;
+        if (x_variable.value != "timestamp")
+        {
+            plot_context.font = TICK_LABEL_FONT;
+            overall_x_categories.forEach(name => {
+                const w = plot_context.measureText(name == MISSING ? "(missing)" : name).width;
+
+                if (w/2 > GRAPH_WIDTH/overall_x_categories.length/2)
+                    use_rotated_x_labels = true;
+            });
+
+            if (use_rotated_x_labels)
+            {
+                plot_context.font = TICK_LABEL_FONT;
+
+                const max_string_length = Math.max(
+                    ...(overall_x_categories.map(el => plot_context.measureText(el == MISSING ? "(missing)" : el).width))
+                );
+
+                VIEW_MARGIN_BOTTOM = 10 + Math.round(Math.sin(X_LABEL_ROTATION/180*Math.PI)*max_string_length) + 30;
+                //console.log('VIEW_MARGIN_BOTTOM (rotated X labels)', VIEW_MARGIN_BOTTOM);
+            }
+        }
 
         GRAPH_WIDTH = VIEW_WIDTH - VIEW_MARGIN_LEFT - VIEW_MARGIN_RIGHT;
         GRAPH_HEIGHT = VIEW_HEIGHT - VIEW_MARGIN_BOTTOM - VIEW_MARGIN_TOP;
@@ -1793,7 +1813,6 @@ export default defineComponent({
         restore_brush_y_selection();
 
         update_marker_quadtree();
-        view_draw();
     }
 
     function x_is_timestamp()
@@ -2455,6 +2474,8 @@ export default defineComponent({
     function x_variable_changed()
     {
         filter_data();
+        // X labels might need rotation
+        resize_plot();
         update_plot();
     }
 
@@ -2468,12 +2489,16 @@ export default defineComponent({
     function color_variable_changed()
     {
         update_color_and_shape_categories();
+        // Right margin will have changed
+        resize_plot();
         update_plot();
     }
 
     function shape_variable_changed()
     {
         update_color_and_shape_categories();
+        // Right margin will have changed
+        resize_plot();
         update_plot();
     }
 
@@ -3013,7 +3038,10 @@ export default defineComponent({
             let height = view_container.node().offsetHeight;
             console.log(`plot container resized to ${width},${height}`);
             if (width > 0 && height > 0)
+            {
                 resize_plot();
+                view_draw();
+            }
         }
     });
 
@@ -3099,7 +3127,7 @@ export default defineComponent({
         {
             // Helper lines to see canvas size
             view_context.lineWidth = 1;
-            view_context.strokeStyle = "lightgrey";
+            view_context.strokeStyle = "magenta";
 
             view_context.beginPath();
                 // Canvas cross
@@ -3117,13 +3145,15 @@ export default defineComponent({
 
             // Drawing and canvas stats
             view_context.font = "13px sans-serif";
-            view_context.fillStyle = "lightgrey";
+            view_context.fillStyle = "magenta";
             view_context.textAlign = "left";
             view_context.textBaseline = "top";
             view_context.fillText(`view draw: ${t1-t0}ms`, 5, 5);
             view_context.fillText(`view canvas: rendered ${view_canvas.width} x ${view_canvas.height}, displayed ${VIEW_WIDTH.toFixed(2)} x ${VIEW_HEIGHT.toFixed(2)}, devicePixelRatio = ${window.devicePixelRatio.toFixed(2)}`,
                 5, 20);
-            view_context.fillText(`mouse mode: ${mouse_mode}`, 5, 35);
+            view_context.fillText(`view margins: left ${VIEW_MARGIN_LEFT}, right ${VIEW_MARGIN_RIGHT}`, 5, 35);
+            view_context.fillText(`view margins: top ${VIEW_MARGIN_TOP}, bottom ${VIEW_MARGIN_BOTTOM}`, 5, 50);
+            view_context.fillText(`mouse mode: ${mouse_mode}`, 5, 65);
         }
     }
 
@@ -3360,9 +3390,26 @@ export default defineComponent({
             //ctx.fillText(x_tick_format(xdom[1]), VIEW_MARGIN_LEFT+GRAPH_WIDTH, VIEW_MARGIN_TOP+GRAPH_HEIGHT+10);
 
             // Tick labels
-            x_tick_values.forEach(tick => {
-                ctx.fillText(x_tick_format(tick), x_scale(tick), VIEW_MARGIN_TOP+GRAPH_HEIGHT+10);
-            });
+            if (use_rotated_x_labels)
+            {
+                let saved_transform = ctx.getTransform();
+                ctx.textAlign = "right";
+
+                x_tick_values.forEach((tick, idx) => {
+                    ctx.setTransform(saved_transform);
+                    ctx.translate(x_scale(tick), VIEW_MARGIN_TOP+GRAPH_HEIGHT+10);
+                    ctx.rotate(-X_LABEL_ROTATION*Math.PI/180);
+                    ctx.fillText(x_tick_format(tick), 0, 0);
+                });
+
+                ctx.setTransform(saved_transform);
+            }
+            else
+            {
+                x_tick_values.forEach((tick, idx) => {
+                    ctx.fillText(x_tick_format(tick), x_scale(tick), VIEW_MARGIN_TOP+GRAPH_HEIGHT+10);
+                });
+            }
 
             // Grid lines
             ctx.beginPath();
@@ -3383,7 +3430,8 @@ export default defineComponent({
 
             // X variable
             ctx.font = XY_LABEL_FONT;
-            ctx.fillText(x_variable.value, VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, VIEW_MARGIN_TOP+GRAPH_HEIGHT+30);
+            ctx.fillText(x_variable.value, VIEW_MARGIN_LEFT+GRAPH_WIDTH/2,
+                use_rotated_x_labels ? VIEW_HEIGHT-20 : VIEW_MARGIN_TOP+GRAPH_HEIGHT+50);
 
             //
             // Y ticks and labels
