@@ -3431,7 +3431,7 @@ export default defineComponent({
             // X variable
             ctx.font = XY_LABEL_FONT;
             ctx.fillText(x_variable.value, VIEW_MARGIN_LEFT+GRAPH_WIDTH/2,
-                use_rotated_x_labels ? VIEW_HEIGHT-20 : VIEW_MARGIN_TOP+GRAPH_HEIGHT+50);
+                use_rotated_x_labels ? VIEW_HEIGHT-20 : VIEW_MARGIN_TOP+GRAPH_HEIGHT+30);
 
             //
             // Y ticks and labels
