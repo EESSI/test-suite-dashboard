@@ -3493,8 +3493,19 @@ export default defineComponent({
                 const y = grid_and_tick_y_scale(tick);
                 ctx.moveTo(VIEW_MARGIN_LEFT, y);
                 ctx.lineTo(VIEW_MARGIN_LEFT+GRAPH_WIDTH, y);
-            })
+            });
             ctx.stroke();
+
+            if (y_percentage_mode.value)
+            {
+                // 0% line
+                ctx.beginPath();
+                ctx.strokeStyle = "black";
+                const y = grid_and_tick_y_scale(0);
+                ctx.moveTo(VIEW_MARGIN_LEFT, y);
+                ctx.lineTo(VIEW_MARGIN_LEFT+GRAPH_WIDTH, y);
+                ctx.stroke();
+            }
 
             // Y axis label (rotated)
             ctx.font = XY_LABEL_FONT;
