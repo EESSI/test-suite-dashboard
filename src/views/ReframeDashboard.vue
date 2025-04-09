@@ -221,7 +221,7 @@
                         <option :value="''">*</option>
                         <option v-for="item in systems" :key="item">{{item}}</option>
                       </select>
-                      <label v-else>{{systems.length == 1 ? systems[0] : ""}}</label>
+                      <label v-else class="py-1">{{systems.length == 1 ? systems[0] : ""}}</label>
                     </div>
                     <div class="col-1 ps-0"><label>({{systems.length}})</label></div>
                 </div>
@@ -233,7 +233,7 @@
                         <option :value="''">*</option>
                         <option v-for="item in environments" :key="item">{{item}}</option>
                       </select>
-                      <label v-else>{{environments.length == 1 ? environments[0] : ""}}</label>
+                      <label v-else class="py-1">{{environments.length == 1 ? environments[0] : ""}}</label>
                     </div>
                     <div class="col-1 ps-0"><label>({{environments.length}})</label></div>
                 </div>
@@ -245,7 +245,7 @@
                         <option :value="''">*</option>
                         <option v-for="item in software_stacks" :key="item">{{item}}</option>
                       </select>
-                      <label v-else>{{software_stacks.length == 1 ? software_stacks[0] : ""}}</label>
+                      <label v-else class="py-1">{{software_stacks.length == 1 ? software_stacks[0] : ""}}</label>
                     </div>
                     <div class="col-1 ps-0"><label>({{software_stacks.length}})</label></div>
                 </div>
@@ -266,7 +266,7 @@
                             }}</option>
                             <!-- <option v-for="paramvalue in parameter.values" :key="paramvalue" :value="paramvalue">{{paramvalue}}</option> -->
                         </select>
-                        <label v-else>{{parameter.values.length == 1 ? parameter.values[0] : ""}}</label>
+                        <label v-else class="py-1">{{parameter.values.length == 1 ? parameter.values[0] : ""}}</label>
                     </div>
                     <div class="col-1 ps-0"><label>({{parameter.values.length}})</label></div>
                 </div>
@@ -3301,7 +3301,7 @@ export default defineComponent({
                 const x = d.x;
                 const y = d.y;
 
-                // Do manual culling here, to avoid a lot of draw and transform calls when zoomed in
+                // Do manual culling here, to avoid a lot of draw and transform calls when zoomed in.
                 // Is probably a minor speed up, line drawing would benefit more, but is somewhat
                 // more complex to implement efficiently.
                 if (x >= GRAPH_CLIPPED_LEFT && x <= GRAPH_CLIPPED_RIGHT && y >= GRAPH_CLIPPED_TOP && y <= GRAPH_CLIPPED_BOTTOM)
