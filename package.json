@@ -4,11 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "nodemon -r dotenv/config server.ts",
+    "dev": "nodemon -r dotenv/config server.js",
     "build": "npm run build:client && npm run build:server",
     "build:client": "vue-tsc && vite build --outDir dist/client",
     "build:server": "vue-tsc && vite build --outDir dist/server --ssr src/entry-server.ts",
-    "preview": "cross-env NODE_ENV=production nodemon -r dotenv/config server.ts"
+    "preview": "cross-env NODE_ENV=production nodemon -r dotenv/config server.js"
   },
   "dependencies": {
     "@types/d3": "^7.4.0",

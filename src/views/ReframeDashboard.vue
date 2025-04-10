@@ -2997,18 +2997,18 @@ export default defineComponent({
         view_canvas.addEventListener('wheel', view_canvas_mousewheel);
 
         view_canvas.addEventListener('mouseleave', view_canvas_mouseleave);
-    })
 
-    window.addEventListener("resize", () => {
-        if (view_container.node())
-        {
-            let width = view_container.node().offsetWidth;
-            let height = view_container.node().offsetHeight;
-            console.log(`plot container resized to ${width},${height}`);
-            if (width > 0 && height > 0)
-                resize_plot();
-        }
-    });
+        window.addEventListener("resize", () => {
+            if (view_container.node())
+            {
+                let width = view_container.node().offsetWidth;
+                let height = view_container.node().offsetHeight;
+                console.log(`plot container resized to ${width},${height}`);
+                if (width > 0 && height > 0)
+                    resize_plot();
+            }
+        });
+    })
 
     function view_draw(redraw_plot=true)
     {
