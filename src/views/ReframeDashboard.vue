@@ -2122,6 +2122,39 @@ export default defineComponent({
         //console.log(line_groups.length, 'line segments', line_groups);
     }
 
+    function epanechnikov(bandwidth)
+    {
+        return x => Math.abs(x /= bandwidth) <= 1 ? 0.75 * (1 - x*x) / bandwidth : 0;
+    }
+
+    function kde(kernel, anchors, data)
+    {
+        return anchors.map(a => d3.mean(data.map(d => kernel(a - d))));
+    }
+
+    // Pseudo-random jitter
+    function vandercorput(n, base) 
+    {
+        // After wikipedia Python code
+        let output = 0.0;
+        let output_increment = 1.0 / base;
+        while (n > 0)
+        {
+            // process the least significant digit of the sequence position n
+            // to get the most significant digit of the output
+            let least_significant_digit = n % base;
+            output += least_significant_digit*output_increment;
+
+            // remove the least significant digit of the sequence position
+            n = Math.floor(n / base);
+        
+            // move the output_increment to the next digit
+            output_increment /= base;
+        }
+
+        return output;
+    }
+
     function update_beeswarm_groups()
     {
         // Initialize marker target positions
@@ -2135,12 +2168,9 @@ export default defineComponent({
         // For each X category value we create a separate beeswarm plot (group)
         const num_groups = overall_x_categories.length;
 
-        // Maximum width (in pixels) of each group, to make sure markers of different
+        // Maximum full width (in pixels) of each group, to make sure markers of different
         // groups don't overlap after layout
-        const max_group_width = 0.95 * GRAPH_WIDTH / num_groups;
-
-        // Marker radius in pixels
-        const R = 5, R2 = R*R;
+        const max_group_width = 0.9 * GRAPH_WIDTH / num_groups;
 
         // Gather statistics for each group
         beeswarm_group_statistics = [];
@@ -2190,7 +2220,7 @@ export default defineComponent({
 
             beeswarm_group_statistics.push([stats_center_x, min_y, q1_y, median_y, q3_y, max_y]);
 
-            // Sort by decreasing Y value, as we build up the beeswarm from
+            // Sort by decreasing (pixel) Y value, as we build up the beeswarm from
             // bottom to top in the SVG.
             // XXX if we end up supporting varying marker sizes this needs
             // to change to y+radius, to sort by lowest point on the marker
@@ -2200,157 +2230,38 @@ export default defineComponent({
 
             //console.log('group records', group_records);
 
-            // Add markers one by one, moving upwards in the plot, checking
-            // for overlap with already placed markers. We don't need to check
-            // against all placed markers, but only those that have overlap in Y.
-            // We keep track of a small set of "active" markers: the ones placed
-            // last, and most likely to have an overlapping Y range. As we build up
-            // going upwards we can decide when an active marker can no longer overlap
-            // in Y with the points left to place, keeping the number of active markers
-            // (and thus placement positions) manageable.
+            // Split the Y range into B threshold locations, where the kernels are anchored.
+            const B = 100;
+            const miny = group_records[group_records.length-1].y;
+            const maxy = group_records[0].y;
+            const yrange = maxy - miny;
+            const step = yrange / B
+            const bandwidth = 4.0 * step
 
-            // Bootstrap with a single marker (array stores index in group_records)
-            let active_markers = [0];
+            // Compute density contour from point Y values and anchor locations
+            let anchor_range = [miny];
+            let y = miny+step;
+            while (y < maxy)
+            {
+                anchor_range.push(y);
+                y += step;
+            }
+            const Y = group_records.map(r => r.y);
+            const density_values = kde(epanechnikov(bandwidth), anchor_range, Y);
+            const max_dens = Math.max(...density_values);
 
-            let placement_options = [];
-            let make_inactive = new Set();
-
-            let comps = 0;
-            let max_active_markers = 0;
-
-            // Insert all the other markers one-by-one, going upwards
-            for (var i = 1; i < group_records.length; i++)
+            // Set final X position, based on density contour and a bit of jittering
+            for (var i = 0; i < group_records.length; i++)
             {
                 let n = group_records[i];
+                const y = n.y;
 
-                // The most optimal place for this marker, based on its associated
-                // data.
-                const target_x = n.x;
-                const target_y = n.y;
-
-                //console.log(`checking ${i}, ${n.pv_value} (${target_x},${target_y})`);
-                //console.log(`active markers`, active_markers);
-
-                // Determine potential overlap with active markers
-                placement_options = [];
-                make_inactive.clear();
-                let overlap = false;
-
-                if (active_markers.length > max_active_markers)
-                    max_active_markers = active_markers.length;
-
-                active_markers.forEach(function (a_idx)
-                {
-                    const a = group_records[a_idx];
-                    const a_y = a.y;
-                    const dy = a_y - target_y;
-                    //console.log(`target Y ${target_y}, active marker Y ${a_y}`);
-
-                    if (dy > 2*R)
-                    {
-                        // No overlap possible, Y too far apart, marker no longer active
-                        //console.log(`no Y overlap, making ${a_idx} inactive`);
-                        make_inactive.add(a_idx);
-                        return;
-                    }
-
-                    const a_x = a.x;
-                    const dx = a_x - target_x;
-
-                    if (dx*dx + dy*dy < 4*R2)
-                    {
-                        // Found an overlapping active marker
-                        //console.log(`actual overlap with ${a_idx} (${a_x},${a_y})`);
-                        comps++;
-                        overlap = true;
-                    }
-
-                    // Generate two candidate positions based on this active marker's placement:
-                    // just left-of and right-of the active marker, at the target Y value
-                    // XXX shouldn't we check if the candidate positions overlap existing markers?
-                    // Also, we re-generate the same cadindate positions for markers that stay active,
-                    // not entirely optimal
-                    const cdx = Math.sqrt(4*R2 + 16 - dy*dy);
-                    const cx1 = a_x - cdx;
-                    const cx2 = a_x + cdx;
-                    //console.log(`candidates from ${a_idx}: cx1 ${cx1}, cx2 ${cx2}`);
-
-                    placement_options.push(cx1);
-                    placement_options.push(cx2);
-                });
-
-                //console.log(`overlap ${overlap}, placement_options ${placement_options}`);
-
-                // Remove inactive markers from the active list
-                make_inactive.forEach(function(idx: any) {
-                    active_markers.splice(active_markers.indexOf(idx), 1);
-                });
-
-                if (overlap)
-                {
-                    // Check all placement options against leftover active markers,
-                    // take non-overlapping placement with lowest X difference from target X
-                    //console.log(`checking ${placement_options.length} options for overlap against active markers`, active_markers);
-
-                    let best_abs_dx = 1000*GRAPH_WIDTH;
-                    let best_cx = 0.0;
-
-                    placement_options.forEach(function(cx)
-                    {
-                        //console.log(`testing cx ${cx}, best_abs_dx = ${best_abs_dx}`, active_markers);
-                        const abs_dx = Math.abs(cx - target_x);
-                        if (abs_dx >= best_abs_dx)
-                        {
-                            // Don't bother, can't improve best found so far
-                            return;
-                        }
-
-                        for (var j = 0; j < active_markers.length; j++)
-                        {
-                            const a_idx = active_markers[j];
-                            const a = group_records[a_idx];
-                            const dx = a.x - cx;
-                            const dy = a.y - target_y;
-
-                            if (dx*dx + dy*dy < 4*R2)
-                            {
-                                comps++;
-                                //console.log('overlaps!', dx, dy);
-                                // Have at least one active marker overlapping with this
-                                // placement option, so ignore this placement option further
-                                return;
-                            }
-                        }
-
-                        //console.log(`new best ${best_cx} (${best_abs_dx})`);
-                        best_abs_dx = abs_dx;
-                        best_cx = cx;
-                    });
-
-                    if (best_abs_dx < 999*GRAPH_WIDTH)
-                    {
-                        // Update marker with best X placement found
-                        //console.log(`best cx ${best_cx} (${best_abs_dx})`);
-
-                        // Enforce maximum group width
-                        if (best_cx < n.x)
-                            n.x = Math.max(best_cx, n.x-0.45*max_group_width);
-                        else
-                            n.x = Math.min(best_cx, n.x+0.45*max_group_width);
-                    }
-                    else
-                    {
-                        // Don't update, keep marker at least in the plot
-                        console.warn(`No valid placement option found!`);
-                    }
-                }
-                // else: can leave marker at target location, no overlap
-
-                // Marker just placed is now active
-                active_markers.push(i);
+                // Set X point position to be on the density contour, based on their Y position
+                const didx = Math.floor((y-miny)/yrange*B);
+                // Then, slightly offset the X position to inside of the contour
+                const offset = vandercorput(i, 3);
+                n.x = n.x + density_values[didx] / max_dens * max_group_width * (offset - 0.5);
             }
-
-            console.log(`group ${index}, ${comps} comps, max active markers ${max_active_markers}`);
         });
     }
 
