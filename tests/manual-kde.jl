@@ -43,16 +43,28 @@ step = (maxy - miny) / B
 bandwidth = 4.0 * step
 th_range = miny:step:maxy
 density_points = kde(epanechnikov(bandwidth), th_range, Y)
-
 max_dens = maximum(map(x -> x[2], density_points))
-
-# Place points on the density contour, based on their Y position
-X = map(y -> density_points[1+trunc(Int, (y-miny)/(maxy-miny)*B)][2], Y)
 
 width = 0.4
 
+X = []
+for (yidx, y) in enumerate(sort(Y))
+    # Set X point position to be on the density contour, based on their Y position
+    didx = 1 + trunc(Int, (y-miny)/(maxy-miny)*B)
+    x = density_points[didx][2]
+    # Then, slightly offset the X position to inside of the contour
+    offset = vandercorput(yidx-1, 2)
+    x_jittered = x * (2 * width / max_dens) * (offset - 0.5)
+    push!(X, x_jittered)
+end
+
+"""
+X = map(y -> density_points[1+trunc(Int, (y-miny)/(maxy-miny)*B)][2], Y)
+
 offset = vandercorput.(1:N, 2)[competerank(Y)]
 X_jittered = X .* (2 * width / max_dens) .* (offset .- 0.5) 
+"""
+
 scatter(X_jittered, Y)
 
 violin!(fill(0, N), Y, alpha=0.5)
