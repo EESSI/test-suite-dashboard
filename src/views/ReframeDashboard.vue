@@ -2257,7 +2257,7 @@ export default defineComponent({
                 const y = n.y;
 
                 // Set X point position to be on the density contour, based on their Y position
-                const didx = Math.floor((y-miny)/yrange*B);
+                const didx = Math.min(B-1, Math.floor((y-miny)/yrange*B));
                 // Then, slightly offset the X position to inside of the contour
                 const offset = vandercorput(i, 3);
                 n.x = n.x + density_values[didx] / max_dens * max_group_width * (offset - 0.5);
