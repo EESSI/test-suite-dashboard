@@ -1570,17 +1570,19 @@ export default defineComponent({
         }
         else
         {
-            // Beeswarm plot, 1 unit wide per category
-            full_x_domain = [0, overall_x_categories.length];
-            x_domain = [0, overall_x_categories.length];
+            // Beeswarm plot, 1 unit wide per category, with category axes at 0, 1, 2, etc
+            full_x_domain = [-0.5, overall_x_categories.length-0.5];
+            x_domain = [-0.5, overall_x_categories.length-0.5];
 
             console.log('x (category): domain ', x_domain, 'range ', x_range);
 
             x_type = d3.scaleLinear
             x_scale = x_type(x_domain, x_range);
 
-            x_tick_values = [...overall_x_categories];
-            x_tick_format = s => s;
+            x_tick_values = [];
+            for (let i = 0; i < overall_x_categories.length; i++)
+                x_tick_values.push(i);
+            x_tick_format = i => overall_x_categories[i];
         }
 
         // Needs to be a separate instance for the brush, as we update the plot x_scale/y_scale in response to brushing,
@@ -1781,7 +1783,7 @@ export default defineComponent({
 
         y_scale.range(y_range);
         // XXX do we really need to store a separate brush scale?
-        brush_y_scale.range(y_range);    
+        brush_y_scale.range(y_range);
 
         BRUSH_X_LEFT = VIEW_MARGIN_LEFT;
         BRUSH_X_TOP = VIEW_HEIGHT-20-BRUSH_BAR_THICKNESS;
@@ -1817,14 +1819,13 @@ export default defineComponent({
         else
         {
             // Beeswarm plot
-            full_x_domain = [0, overall_x_categories.length];
-            x_domain = [0, overall_x_categories.length];
+            full_x_domain = [-0.5, overall_x_categories.length-0.5];
+            x_domain = [-0.5, overall_x_categories.length-0.5];
 
             x_type = d3.scaleLinear
             x_scale = x_type(x_domain, x_range);
 
-            x_tick_values = [...overall_x_categories];
-            x_tick_format = s => s;
+            // X tick values stay the same
 
             console.log('x (category): domain ', x_domain, 'range ', x_range);
         }
@@ -1867,6 +1868,15 @@ export default defineComponent({
     {
         if (x_is_timestamp())
             update_x_ticks_time(v0, v1);
+        else
+        {
+            x_tick_values = [];
+            for (let i = 0; i < overall_x_categories.length; i++)
+            {
+                if (i >= v0 && i <= v1)
+                    x_tick_values.push(i);
+            }
+        }
     }
 
     // Datetime range in UTC
@@ -1959,9 +1969,9 @@ export default defineComponent({
         }
     }
 
-    function update_plot_time_range(t0, t1)
+    function update_plot_x_range(t0, t1)
     {
-        console.log(`update_plot_time_range(${t0}, ${t1})`);
+        console.log(`update_plot_x_range(${t0}, ${t1})`);
 
         x_domain = [t0, t1];
         x_scale.domain(x_domain);
@@ -2143,9 +2153,9 @@ export default defineComponent({
     {
         // Initialize marker target positions
         filtered_records.forEach(function(d) {
-            // Each category is one drawn unit wide in X, with subsequent ticks/axes at X=0.5, 1.5, 2.5, etc.
+            // Each category is one drawn unit wide in X, with subsequent ticks/axes at X=0, 1, 2, etc.
             // Initial X value is on the category axes, will be altered by layout below
-            d.x = 0.5 + overall_x_categories.indexOf(x_func(d));
+            d.x = overall_x_categories.indexOf(x_func(d));
 
             // Y value based on pv_value, will stay fixed
             d.y = +d.pv_value;
@@ -2154,7 +2164,7 @@ export default defineComponent({
         // For each X category value we create a separate beeswarm plot (group)
         const num_groups = overall_x_categories.length;
 
-        // Maximum full width (compared to unit width per group) of each group, to make sure markers of different
+        // Maximum full width of each group, to make sure markers of different
         // groups don't overlap after layout
         const max_group_width = 0.9;
 
@@ -2810,7 +2820,7 @@ export default defineComponent({
         const [t0, t1] = brush_x_selection.map(brush_x_scale.invert);
         console.log('new X selection', brush_x_selection, t0, t1);
 
-        update_plot_time_range(t0, t1);
+        update_plot_x_range(t0, t1);
     }
 
     function update_brush_y_selection(s0, s1)
