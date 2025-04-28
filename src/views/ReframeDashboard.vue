@@ -2162,7 +2162,7 @@ export default defineComponent({
             // Initial X value, will be altered by layout below in many cases
             d.x = x_scale(x_func(d));
             // Y value based on pv_value, will stay fixed
-            d.y = protected_y_scale(+d.pv_value);
+            d.y = +d.pv_value;
         });
 
         // For each X category value we create a separate beeswarm plot (group)
@@ -2182,21 +2182,22 @@ export default defineComponent({
             // records matching those values
             let group_records = group[group.length-1];
 
-            // XXX don't have a good way to show failed tests in a beeswarm plot yet
+            // XXX don't have a good way to show failed tests in a beeswarm plot yet,
+            // as there's no Y value to use
             group_records = group_records.filter(r => r.result == "success");
-
-            // Sort by increasing pv_value, for computing statistics. This is
-            // crucial for d3.quantileSorted() to return correct results!
-            group_records.sort(function(a,b) {
-                return (+a.pv_value) - (+b.pv_value);
-            });
-            console.log('group_records', group_records);
 
             if (group_records.length == 0)
             {
                 beeswarm_group_statistics.push([0, 0, 0, 0, 0, 0]);
                 return;
             }
+
+            // Sort by increasing pv_value, for computing statistics. This is
+            // crucial for d3.quantileSorted() to return correct results.
+            group_records.sort(function(a,b) {
+                return (+a.pv_value) - (+b.pv_value);
+            });
+            console.log('group_records', group_records);
 
             const min_value = +group_records[0].pv_value;
             const max_value = +group_records[group_records.length-1].pv_value;
@@ -2220,20 +2221,10 @@ export default defineComponent({
 
             beeswarm_group_statistics.push([stats_center_x, min_y, q1_y, median_y, q3_y, max_y]);
 
-            // Sort by decreasing (pixel) Y value, as we build up the beeswarm from
-            // bottom to top in the SVG.
-            // XXX if we end up supporting varying marker sizes this needs
-            // to change to y+radius, to sort by lowest point on the marker
-            group_records.sort(function(a,b) {
-                return b.y - a.y;
-            });
-
-            //console.log('group records', group_records);
-
             // Split the Y range into B threshold locations, where the kernels are anchored.
             const B = 100;
-            const miny = group_records[group_records.length-1].y;
-            const maxy = group_records[0].y;
+            const miny = group_records[0].y;
+            const maxy = group_records[group_records.length-1].y;
             const yrange = maxy - miny;
             const step = yrange / B
             const bandwidth = 4.0 * step
@@ -2254,11 +2245,11 @@ export default defineComponent({
             for (var i = 0; i < group_records.length; i++)
             {
                 let n = group_records[i];
-                const y = n.y;
 
-                // Set X point position to be on the density contour, based on their Y position
-                const didx = Math.min(B-1, Math.floor((y-miny)/yrange*B));
-                // Then, slightly offset the X position to inside of the contour
+                // Set X point position to be on the density contour, based on its Y position
+                const didx = Math.min(B-1, Math.floor((n.y-miny)/yrange*B));
+
+                // Then, slightly quasi-randomly offset the X position to be inside of the contour
                 const offset = vandercorput(i, 3);
                 n.x = n.x + density_values[didx] / max_dens * max_group_width * (offset - 0.5);
             }
@@ -2352,6 +2343,7 @@ export default defineComponent({
         {
             // Beeswarm plot
             // XXX make sure system time uses fixed sort order, and not alphabetical
+            // YYY can't figure out what the above comment means....
             update_beeswarm_groups();
         }
 
@@ -2376,7 +2368,11 @@ export default defineComponent({
                 d => protected_y_scale(+d.pv_value));
         }
         else
-            marker_quadtree = d3.quadtree(filtered_records, d => d.x, d => d.y);
+        {
+            marker_quadtree = d3.quadtree(filtered_records,
+                d => d.x,
+                d => protected_y_scale(d.y));
+        }
 
         const t1 = new Date().getTime();
         console.log(`update_marker_quadtree(): took ${t1-t0}ms, ${marker_quadtree.size()} entries, extent ${marker_quadtree.extent()}`);
@@ -2724,7 +2720,7 @@ export default defineComponent({
                 view_draw(false);
             }
 
-            if (x_is_timestamp())
+            //if (x_is_timestamp())
             {
                 if (mouse_over_x_brush(event))
                 {
@@ -2771,7 +2767,7 @@ export default defineComponent({
                 mousedown_saved_brush_y_selection = [...brush_y_selection];
             }
         }
-        else if (mouse_over_x_brush(event) && x_is_timestamp())
+        else if (mouse_over_x_brush(event))// && x_is_timestamp())
         {
             if (mouse_over_x_brush_selection(event))
             {
@@ -2785,7 +2781,7 @@ export default defineComponent({
                 update_plot();
             }
         }
-        else if (mouse_over_y_brush(event) && x_is_timestamp())
+        else if (mouse_over_y_brush(event))// && x_is_timestamp())
         {
             if (mouse_over_y_brush_selection(event))
             {
@@ -2863,11 +2859,11 @@ export default defineComponent({
             return;
         }
 
-        if (!x_is_timestamp())
+       /* if (!x_is_timestamp())
         {
             // Beeswarm mode, no brushing possible
             return;
-        }
+        }*/
 
         //console.log(`view_canvas_mousewheel() deltaY=${event.deltaY}`);
 
@@ -2991,7 +2987,7 @@ export default defineComponent({
             else
             {
                 cx = highlighted_record.x;
-                cy = highlighted_record.y;
+                cy = protected_y_scale(highlighted_record.y);
             }
 
             view_context.fillStyle = 'none';
@@ -3016,7 +3012,7 @@ export default defineComponent({
             else
             {
                 cx = SR.x;
-                cy = SR.y;
+                cy = protected_y_scale(SR.y);
             }
 
             if (cx >= VIEW_MARGIN_LEFT && cx <= VIEW_MARGIN_LEFT+GRAPH_WIDTH && cy >= VIEW_MARGIN_TOP && cy <= VIEW_MARGIN_TOP+GRAPH_HEIGHT)
@@ -3210,7 +3206,7 @@ export default defineComponent({
 
             filtered_records.forEach(d => {
                 const x = d.x;
-                const y = d.y;
+                const y = protected_y_scale(d.y);
 
                 // Do manual culling here, to avoid a lot of draw and transform calls when zoomed in.
                 // Is probably a minor speed up, line drawing would benefit more, but is somewhat
@@ -3228,8 +3224,10 @@ export default defineComponent({
                         draw_func(ctx);
                         ctx.fill();
                     }
-                    else
-                        draw_symbol_failed(ctx);
+                    // XXX need to figure out a good way to show failed tests. they're also not
+                    // included in the beeswarm layout anyway
+                    //else
+                    //  draw_symbol_failed(ctx);
 
                     ctx.setTransform(saved_transform);
                 }
@@ -3452,7 +3450,7 @@ export default defineComponent({
         ctx.restore();
 
         // X and Y zoom brushes
-        if (x_is_timestamp())
+        //if (x_is_timestamp())
         {
             ctx.save();
                 ctx.fillStyle = "grey";
