@@ -722,8 +722,7 @@ export default defineComponent({
     let y_domain = [...full_y_domain];
 
     // For plotting
-    let x_range_time = [VIEW_MARGIN_LEFT, VIEW_WIDTH - VIEW_MARGIN_RIGHT];  // [left, right]
-    let x_range_category;                                                   // Depends on number of categories
+    let x_range = [VIEW_MARGIN_LEFT, VIEW_WIDTH - VIEW_MARGIN_RIGHT];       // [left, right]
     let y_range = [VIEW_HEIGHT - VIEW_MARGIN_BOTTOM, VIEW_MARGIN_TOP];      // [bottom, top]
 
     // Helper functions to access the correct attribute during plotting
@@ -734,10 +733,10 @@ export default defineComponent({
     // X and Y scales
     let x_type : any = d3.scaleTime;
     let y_type : any = d3.scaleLinear;
-    let x_scale = x_type([0,1], x_range_time);
+    let x_scale = x_type([0,1], x_range);
     let y_scale = y_type([0,1], y_range);
 
-    let brush_x_scale = x_type([0,1], x_range_time);
+    let brush_x_scale = x_type([0,1], x_range);
     let brush_y_scale = y_type([0,1], y_range);
     // Range subset (i.e. pixels)
     let brush_x_selection = [0, 1];
@@ -1564,52 +1563,45 @@ export default defineComponent({
             full_x_domain = [...overall_time_extent];
             x_domain = [...overall_time_extent];
 
-            console.log('x (time): domain ', x_domain, 'range ', x_range_time);
+            console.log('x (time): domain ', x_domain, 'range ', x_range);
 
             x_type = d3.scaleTime;
-            x_scale = x_type(x_domain, x_range_time);//.nice();
-
-            // Needs to be a separate instance for the brush, as we update the plot x_scale/y_scale in response to brushing,
-            // while the brush should always use the full domain/range
-            brush_x_scale = x_type(x_domain, x_range_time);//.nice();
-
-            if (restore_brush)
-            {
-                x_domain = [
-                    Math.max(saved_brush_x_domain_selection[0], full_x_domain[0]),
-                    Math.min(full_x_domain[1], saved_brush_x_domain_selection[1])
-                ];
-                x_scale = x_type(x_domain, x_range_time);
-                update_x_ticks(x_domain[0], x_domain[1]);
-            }
-            else
-                update_x_ticks(full_x_domain[0], full_x_domain[1]);
-
-            // XXX
-            //brush_x_left_label.text(BRUSH_TIME_FORMAT(x_domain[0]));
-            //brush_x_right_label.text(BRUSH_TIME_FORMAT(x_domain[1]));
+            x_scale = x_type(x_domain, x_range);//.nice();
         }
         else
         {
-            // Beeswarm plot
+            // Beeswarm plot, 1 unit wide per category
+            full_x_domain = [0, overall_x_categories.length];
+            x_domain = [0, overall_x_categories.length];
 
-            // Ordinal X scale
-            full_x_domain = [...overall_x_categories];
-            x_domain = [...overall_x_categories];
+            console.log('x (category): domain ', x_domain, 'range ', x_range);
 
-            const sep = GRAPH_WIDTH / overall_x_categories.length;
-            x_range_category = [];
-            for (let i = 0; i < overall_x_categories.length; i++)
-                x_range_category.push(VIEW_MARGIN_LEFT+(0.5+i)*sep);
-
-            console.log('x (category): domain ', x_domain, 'range ', x_range_category);
-
-            x_type = d3.scaleOrdinal;
-            x_scale = x_type(x_domain, x_range_category);
+            x_type = d3.scaleLinear
+            x_scale = x_type(x_domain, x_range);
 
             x_tick_values = [...overall_x_categories];
             x_tick_format = s => s;
         }
+
+        // Needs to be a separate instance for the brush, as we update the plot x_scale/y_scale in response to brushing,
+        // while the brush should always use the full domain/range
+        brush_x_scale = x_type(x_domain, x_range);//.nice();
+
+        if (restore_brush)
+        {
+            x_domain = [
+                Math.max(saved_brush_x_domain_selection[0], full_x_domain[0]),
+                Math.min(full_x_domain[1], saved_brush_x_domain_selection[1])
+            ];
+            x_scale = x_type(x_domain, x_range);
+            update_x_ticks(x_domain[0], x_domain[1]);
+        }
+        else
+            update_x_ticks(full_x_domain[0], full_x_domain[1]);
+
+        // XXX
+        //brush_x_left_label.text(BRUSH_TIME_FORMAT(x_domain[0]));
+        //brush_x_right_label.text(BRUSH_TIME_FORMAT(x_domain[1]));
 
         full_y_domain = [...overall_value_extent];
         y_domain = [...overall_value_extent];
@@ -1780,24 +1772,11 @@ export default defineComponent({
         plot_canvas.width = Math.floor(VIEW_WIDTH * dpr);
         plot_canvas.height = Math.floor(VIEW_HEIGHT * dpr);
 
-        x_range_time = [VIEW_MARGIN_LEFT, VIEW_WIDTH - VIEW_MARGIN_RIGHT];    // [left, right]
+        x_range = [VIEW_MARGIN_LEFT, VIEW_WIDTH - VIEW_MARGIN_RIGHT];    // [left, right]
         y_range = [VIEW_HEIGHT - VIEW_MARGIN_BOTTOM, VIEW_MARGIN_TOP];        // [bottom, top]
 
-        if (x_is_timestamp())
-        {
-            x_scale.range(x_range_time);
-            // XXX do we really need to store a separate brush scale?
-            brush_x_scale.range(x_range_time);            
-        }
-        else
-        {
-            // Beeswarm plot
-            const sep = GRAPH_WIDTH / overall_x_categories.length;
-            x_range_category = [];
-            for (let i = 0; i < overall_x_categories.length; i++)
-                x_range_category.push(VIEW_MARGIN_LEFT+(0.5+i)*sep);
-            x_scale.range(x_range_category);
-        }
+        // XXX do we really need to store a separate brush scale?
+        brush_x_scale.range(x_range);
 
         y_scale.range(y_range);
         // XXX do we really need to store a separate brush scale?
@@ -1830,28 +1809,26 @@ export default defineComponent({
             x_domain = [...overall_time_extent];
 
             x_type = d3.scaleTime;
-            x_scale = x_type(x_domain, x_range_time);//.nice();
-            update_x_ticks(full_x_domain[0], full_x_domain[1]);
+            x_scale = x_type(x_domain, x_range);//.nice();
 
-            console.log('x (time): domain ', x_domain, 'range ', x_range_time);
+            console.log('x (time): domain ', x_domain, 'range ', x_range);
         }
         else
         {
-            // Ordinal X scale (beeswarm plot)
-            full_x_domain = [...overall_x_categories];
-            x_domain = [...overall_x_categories];
+            // Beeswarm plot
+            full_x_domain = [0, overall_x_categories.length];
+            x_domain = [0, overall_x_categories.length];
 
-            const sep = GRAPH_WIDTH / overall_x_categories.length;
-            x_range_category = [];
-            for (let i = 0; i < overall_x_categories.length; i++)
-                x_range_category.push(VIEW_MARGIN_LEFT+(0.5+i)*sep);
+            x_type = d3.scaleLinear
+            x_scale = x_type(x_domain, x_range);
 
-            x_type = d3.scaleOrdinal;
-            x_scale = x_type(x_domain, x_range_category);
-            
-            console.log('x (category): domain ', x_domain, 'range ', x_range_category);
+            x_tick_values = [...overall_x_categories];
+            x_tick_format = s => s;
+
+            console.log('x (category): domain ', x_domain, 'range ', x_range);
         }
 
+        update_x_ticks(full_x_domain[0], full_x_domain[1]);
         brush_x_selection = [BRUSH_X_LEFT, BRUSH_X_LEFT+GRAPH_WIDTH];
     }
 
@@ -1883,10 +1860,16 @@ export default defineComponent({
         console.log('y: domain ', y_domain, 'range ', y_range, 'zero?', y_zero.value, 'nice?', y_nice.value);
 
         brush_y_selection = [BRUSH_Y_TOP, BRUSH_Y_TOP+GRAPH_HEIGHT];
-    }    
+    }
+
+    function update_x_ticks(v0, v1)
+    {
+        if (x_is_timestamp())
+            update_x_ticks_time(v0, v1);
+    }
 
     // Datetime range in UTC
-    function update_x_ticks(t0, t1)
+    function update_x_ticks_time(t0, t1)
     {
         // XXX Sigh, from https://d3js.org/d3-scale/time
         // The specified count is only a hint; the scale may return *more or fewer values* depending on the domain.
@@ -2159,8 +2142,10 @@ export default defineComponent({
     {
         // Initialize marker target positions
         filtered_records.forEach(function(d) {
-            // Initial X value, will be altered by layout below in many cases
-            d.x = x_scale(x_func(d));
+            // Each category is one drawn unit wide in X, with subsequent ticks/axes at X=0.5, 1.5, 2.5, etc.
+            // Initial X value is on the category axes, will be altered by layout below
+            d.x = 0.5 + overall_x_categories.indexOf(x_func(d));
+
             // Y value based on pv_value, will stay fixed
             d.y = +d.pv_value;
         });
@@ -2168,9 +2153,9 @@ export default defineComponent({
         // For each X category value we create a separate beeswarm plot (group)
         const num_groups = overall_x_categories.length;
 
-        // Maximum full width (in pixels) of each group, to make sure markers of different
+        // Maximum full width (compared to unit width per group) of each group, to make sure markers of different
         // groups don't overlap after layout
-        const max_group_width = 0.9 * GRAPH_WIDTH / num_groups;
+        const max_group_width = 0.9;
 
         // Gather statistics for each group
         beeswarm_group_statistics = [];
@@ -2250,8 +2235,7 @@ export default defineComponent({
                 const didx = Math.min(B-1, Math.floor((n.y-miny)/yrange*B));
 
                 // Then, slightly quasi-randomly offset the X position to be inside of the contour
-                const offset = vandercorput(i, 3);
-                n.x = n.x + density_values[didx] / max_dens * max_group_width * (offset - 0.5);
+                n.x = n.x + density_values[didx] / max_dens * max_group_width * (vandercorput(i,3) - 0.5);
             }
         });
     }
@@ -3205,7 +3189,7 @@ export default defineComponent({
             const saved_transform = ctx.getTransform();
 
             filtered_records.forEach(d => {
-                const x = d.x;
+                const x = x_scale(d.x);
                 const y = protected_y_scale(d.y);
 
                 // Do manual culling here, to avoid a lot of draw and transform calls when zoomed in.
@@ -3224,8 +3208,8 @@ export default defineComponent({
                         draw_func(ctx);
                         ctx.fill();
                     }
-                    // XXX need to figure out a good way to show failed tests. they're also not
-                    // included in the beeswarm layout anyway
+                    // XXX need to figure out a good way to show failed tests (or even if we should show them).
+                    // they're also not included in the beeswarm records being layed out anyway
                     //else
                     //  draw_symbol_failed(ctx);
 
