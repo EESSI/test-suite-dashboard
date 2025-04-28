@@ -1775,6 +1775,7 @@ export default defineComponent({
         x_range = [VIEW_MARGIN_LEFT, VIEW_WIDTH - VIEW_MARGIN_RIGHT];    // [left, right]
         y_range = [VIEW_HEIGHT - VIEW_MARGIN_BOTTOM, VIEW_MARGIN_TOP];        // [bottom, top]
 
+        x_scale.range(x_range);
         // XXX do we really need to store a separate brush scale?
         brush_x_scale.range(x_range);
 
