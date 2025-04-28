@@ -771,7 +771,7 @@ export default defineComponent({
 
     let line_groups = [];
     let color_map = {};
-    // [stats_center_x, min_y, q1_y, median_y, q3_y, max_y] per group
+    // [group_value, stats_center_x, min_y, q1_y, median_y, q3_y, max_y] per group
     let beeswarm_group_statistics = [];
 
     // Side of highlight square
@@ -2184,7 +2184,7 @@ export default defineComponent({
 
             if (group_records.length == 0)
             {
-                beeswarm_group_statistics.push([0, 0, 0, 0, 0, 0]);
+                beeswarm_group_statistics.push([null, 0, 0, 0, 0, 0, 0]);
                 return;
             }
 
@@ -2208,14 +2208,14 @@ export default defineComponent({
                 r => +r.pv_value);
             console.log(`min ${min_value}, q1 ${q1_value}, median ${median_value}, q3 ${q3_value}, max ${max_value}`);
 
-            const stats_center_x = group_records[0].x;
-            const min_y = protected_y_scale(min_value);
-            const max_y = protected_y_scale(max_value);
-            const median_y = protected_y_scale(median_value);
-            const q1_y = protected_y_scale(q1_value);
-            const q3_y = protected_y_scale(q3_value);
+            const stats_center_x = overall_x_categories.indexOf(x_func(group_records[0]));
+            const min_y = min_value;
+            const max_y = max_value;
+            const median_y = median_value;
+            const q1_y = q1_value;
+            const q3_y = q3_value;
 
-            beeswarm_group_statistics.push([stats_center_x, min_y, q1_y, median_y, q3_y, max_y]);
+            beeswarm_group_statistics.push([x_func(group_records[0]), stats_center_x, min_y, q1_y, median_y, q3_y, max_y]);
 
             // Split the Y range into B threshold locations, where the kernels are anchored.
             const B = 100;
@@ -3164,36 +3164,46 @@ export default defineComponent({
         {
             // Box plot
             const HALF_BOX_WIDTH = 15;
-            ctx.strokeStyle = "black";
             ctx.fillStyle = "white";
             ctx.lineWidth = 1;
 
             beeswarm_group_statistics.forEach(stats => {
-                let [stats_center_x, min_y, q1_y, median_y, q3_y, max_y] = stats;
-                //console.log(stats_center_x, min_y, q1_y, median_y, q3_y, max_y);
+                let [group_value, stats_center_x, min_y, q1_y, median_y, q3_y, max_y] = stats;
+                console.log(group_value, stats_center_x, min_y, q1_y, median_y, q3_y, max_y);
+
+                if (x_variable.value == color_variable.value)
+                    ctx.strokeStyle = color_map[group_value];
+                else
+                    ctx.strokeStyle = 'black';
+
+                const x = x_scale(stats_center_x);
+                const p_min_y = protected_y_scale(min_y);
+                const p_max_y = protected_y_scale(max_y);
+                const p_q1_y = protected_y_scale(q1_y);
+                const p_q3_y = protected_y_scale(q3_y);
+                const p_median_y = protected_y_scale(median_y);
 
                 ctx.beginPath();
-                    ctx.moveTo(stats_center_x, min_y);
-                    ctx.lineTo(stats_center_x, max_y);
+                    ctx.moveTo(x, p_min_y);
+                    ctx.lineTo(x, p_max_y);
 
-                    ctx.moveTo(stats_center_x-HALF_BOX_WIDTH, max_y);
-                    ctx.lineTo(stats_center_x+HALF_BOX_WIDTH, max_y);
+                    ctx.moveTo(x-HALF_BOX_WIDTH, p_max_y);
+                    ctx.lineTo(x+HALF_BOX_WIDTH, p_max_y);
 
-                    ctx.moveTo(stats_center_x-HALF_BOX_WIDTH, min_y);
-                    ctx.lineTo(stats_center_x+HALF_BOX_WIDTH, min_y);
+                    ctx.moveTo(x-HALF_BOX_WIDTH, p_min_y);
+                    ctx.lineTo(x+HALF_BOX_WIDTH, p_min_y);
                 ctx.stroke();
 
                 ctx.beginPath();
-                    ctx.rect(stats_center_x-HALF_BOX_WIDTH, q1_y, 2*HALF_BOX_WIDTH, q3_y-q1_y)
+                    ctx.rect(x-HALF_BOX_WIDTH, p_q1_y, 2*HALF_BOX_WIDTH, p_q3_y - p_q1_y)
                 ctx.fill();
                 ctx.stroke();
 
                 ctx.beginPath();
-                    ctx.moveTo(stats_center_x-HALF_BOX_WIDTH, median_y);
-                    ctx.lineTo(stats_center_x+HALF_BOX_WIDTH, median_y);
+                    ctx.moveTo(x-HALF_BOX_WIDTH, p_median_y);
+                    ctx.lineTo(x+HALF_BOX_WIDTH, p_median_y);
                 ctx.stroke();
             });
-
         }
         else
         {
