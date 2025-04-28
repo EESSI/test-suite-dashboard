@@ -16,6 +16,11 @@
             <hr/>
             <h4 style="text-align: center">Reframe dashboard</h4>
             <hr/>
+            <b>Updates 24-28 April 2025</b>
+            <ul>
+                <li>Reworked the beeswarm plot (used when X != <code>Time</code>) to use proper kernel density estimation, and now is close to a <a href="https://en.wikipedia.org/wiki/Sina_plot">sina plot</a>. This is much faster to compute, especially for large numbers of data points, allowing for better interaction. It also now allows zooming the plot. The previous beeswarm plot tried to do the impossible by keeping a fixed separation between plotted points, which doesn't work when there's not enough space (which happened easily) and did not really show a correct density contour. The new kde-based plot randomizes X position of data points, based on the estimated density, showing both the density contour as well as the underlying points. This fixes a number of long-standing issues related to beeswarm plot performance (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/30">#30</a>, <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/43">#43</a>, <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/87">#87</a>).</li>
+                <li>Fixed some window resize issues with the beeswarm plot</li>
+            </ul>
             <b>Updates 4-7 April 2025</b>
             <ul>
                 <li>Re-introduce a way to handle lots of long X labels. But instead of staggering them rotate them when needed (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/149">#149</a>, <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/105">#105</a>).</li>
