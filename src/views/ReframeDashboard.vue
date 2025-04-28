@@ -2354,7 +2354,7 @@ export default defineComponent({
         else
         {
             marker_quadtree = d3.quadtree(filtered_records,
-                d => d.x,
+                d => x_scale(d.x),
                 d => protected_y_scale(d.y));
         }
 
@@ -2970,7 +2970,7 @@ export default defineComponent({
             }
             else
             {
-                cx = highlighted_record.x;
+                cx = x_scale(highlighted_record.x);
                 cy = protected_y_scale(highlighted_record.y);
             }
 
@@ -2995,7 +2995,7 @@ export default defineComponent({
             }
             else
             {
-                cx = SR.x;
+                cx = x_scale(SR.x);
                 cy = protected_y_scale(SR.y);
             }
 
