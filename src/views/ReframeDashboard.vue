@@ -471,7 +471,7 @@ import { defineComponent, computed, Ref, ref, ComputedRef, onMounted, toRaw } fr
 import * as d3 from "d3";
 import { saveAs } from "file-saver";
 import { useStore } from 'vuex';
-import { ReframeItem,  ReframeStudy, Record, ParameterConfig } from '../store/modules/ReframeModule'
+import { ReframeItem,  ReframeStudy, Record, ParameterConfig, sort_eessi_scale_values } from '../store/modules/ReframeModule'
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 //import timezone from 'dayjs/plugin/timezone';
@@ -1194,6 +1194,8 @@ export default defineComponent({
             color_categories = sorted_unique_attribute(filtered_records, "tp_"+color_variable.value);
             if (INT_PARAMETERS.includes(color_variable.value))
                 color_categories.sort((a,b) => a-b);
+            else if (color_variable.value == "scale")
+                color_categories = sort_eessi_scale_values(color_categories);
             color_func = r => r["tp_"+color_variable.value];
         }
         else
@@ -1229,6 +1231,8 @@ export default defineComponent({
             shape_categories = sorted_unique_attribute(filtered_records, "tp_"+shape_variable.value);
             if (INT_PARAMETERS.includes(shape_variable.value))
                 shape_categories.sort((a,b) => a-b);
+            else if (shape_variable.value == "scale")
+                shape_categories = sort_eessi_scale_values(shape_categories);
             shape_func = r => r["tp_"+shape_variable.value];
         }
         else
@@ -1533,9 +1537,18 @@ export default defineComponent({
             {
                 // Order by value
                 overall_x_categories = sorted_unique_attribute(filtered_records, "tp_"+x_variable.value);
+
                 // Why oh why, javascript, do you sort alphabetically by default...
                 if (INT_PARAMETERS.includes(x_variable.value))
                     overall_x_categories.sort((a,b) => a-b);
+                else if (x_variable.value == 'scale')
+                {
+                    // Improve EESSI "scale" parameter value order
+                    overall_x_categories = sort_eessi_scale_values(overall_x_categories);
+                }
+
+                console.log(`overall_x_categories ${overall_x_categories}`);
+
                 x_func = r => r["tp_"+x_variable.value];
             }
 
@@ -3455,7 +3468,6 @@ export default defineComponent({
         ctx.restore();
 
         // X and Y zoom brushes
-        //if (x_is_timestamp())
         {
             ctx.save();
                 ctx.fillStyle = "grey";

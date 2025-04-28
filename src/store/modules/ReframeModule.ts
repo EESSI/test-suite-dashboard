@@ -91,6 +91,89 @@ interface ReframeState {
 const REFRAME_API_ENDPOINT = `${import.meta.env.VITE_REFRAME_API_ENDPOINT}`;
 const parse_timestamp = d3.utcParse("%Y-%m-%dT%H:%M:%S")
 
+function sort_eessi_scale_values(values)
+{
+    // Improve EESSI "scale" parameter value order
+    const CORE_PAT = new RegExp("^([0-9]+)_core(s?)$");
+    const NODE_PAT = new RegExp("^([0-9]+)_node(s?)$");
+    const FRACT_NODE_PAT = new RegExp("^1_([0-9]+)_node(s?)$");
+    const CPN_NODES_PAT = new RegExp("^([0-9]+)_cpn_([0-9]+)_node(s?)$");
+
+    let cores = [];
+    let nodes = [];
+    let fractional_nodes = [];
+    let cpn_nodes = [];
+    let others = []
+
+    values.forEach(function (v) {
+
+        let m = v.match(CORE_PAT);
+        if (!m)
+        {
+            let m = v.match(NODE_PAT);
+            if (!m)
+            {
+                let m = v.match(FRACT_NODE_PAT);
+                if (!m)
+                {
+                    let m = v.match(CPN_NODES_PAT);
+                    if (!m)
+                    {
+                        console.warn(`Could not determine pattern for "scale" value "${v}"`);
+                        others.push(v);
+                    }
+                    else
+                        cpn_nodes.push([ parseInt(m[2]), parseInt(m[1]), v ]);
+                }
+                else
+                    fractional_nodes.push([ parseInt(m[1]), v ]);
+            }
+            else
+                nodes.push([ parseInt(m[1]), v ]);
+        }
+        else
+            cores.push([ parseInt(m[1]), v ]);
+    });
+
+    cores.sort((a,b) => a[0] - b[0]);
+    nodes.sort((a,b) => a[0] - b[0]);
+    fractional_nodes.sort((a,b) => b[0] - a[0]);
+    cpn_nodes.sort(function (a,b) {
+        // Nodes
+        if (a[0] < b[0])
+            return -1;
+        else if (a[0] > b[0])
+            return 1;
+        else
+        {
+            // Cores per node
+            if (a[1] < b[1])
+                return -1;
+            else if (a[1] > b[1])
+                return 1;
+            else
+                return 0;
+        }
+    });
+
+    console.log(`cores ${cores}`);
+    console.log(`nodes ${nodes}`);
+    console.log(`fractional_nodes ${fractional_nodes}`);
+    console.log(`cpn_nodes ${cpn_nodes}`);
+    console.log(`others ${others}`);
+
+    let new_order = [];
+    cores.forEach(function (t) { new_order.push(t[1]); });
+    fractional_nodes.forEach(function (t) { new_order.push(t[1]); });
+    nodes.forEach(function (t) { new_order.push(t[1]); });
+    cpn_nodes.forEach(function (t) { new_order.push(t[2]); });
+    others.forEach(function (t) { new_order.push(t); });
+
+    return new_order;
+}
+
+
+
 export default {
     namespaced: true,
     state: (): ReframeState => ({
@@ -279,12 +362,16 @@ export default {
               const params = []
               responseData.parameters.forEach((paramSpecification) => {
                 const paramName = paramSpecification.name;
+
                 let values = paramSpecification.values;
                 if (paramSpecification.type == "int")
                 {
                     values = values.map(v => parseInt(v as string));
                     values.sort((a,b) => (a as number) - (b as number));
                 }
+                else if (paramName == "scale")
+                    values = sort_eessi_scale_values(values);
+
                 params.push({
                     'key': paramName,
                     'type': paramSpecification.type,
@@ -372,4 +459,4 @@ export default {
     },
 }
 
-export {type ReframeState, type ReframeItem, type ReframeStudy, type Record, type ParameterConfig}
+export {type ReframeState, type ReframeItem, type ReframeStudy, type Record, type ParameterConfig, sort_eessi_scale_values}
