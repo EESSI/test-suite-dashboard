@@ -217,42 +217,42 @@
                 <div class="row">
                     <div class="col-4"><label class="me-1">System</label></div>
                     <div class="col-7">
-                      <select v-if="fetched_systems.length > 1" class="form-select form-select-sm me-2" v-model="system" @change="system_filter_changed">
+                      <select v-if="matching_system_values.length > 1" class="form-select form-select-sm me-2" v-model="system" @change="system_filter_changed">
                         <option :value="''">*</option>
-                        <option v-for="item in fetched_systems" :key="item">{{item}}</option>
+                        <option v-for="item in matching_system_values" :key="item">{{item}}</option>
                       </select>
-                      <label v-else class="py-1">{{fetched_systems.length == 1 ? fetched_systems[0] : ""}}</label>
+                      <label v-else class="py-1">{{matching_system_values.length == 1 ? matching_system_values[0] : ""}}</label>
                     </div>
-                    <div class="col-1 ps-0"><label>({{fetched_systems.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{matching_system_values.length}})</label></div>
                 </div>
 
                 <div class="row">
                     <div class="col-4"><label class="me-1">Environment</label></div>
                     <div class="col-7">
-                      <select v-if="fetched_environments.length > 1" class="form-select form-select-sm me-2" v-model="environment" @change="environment_filter_changed">
+                      <select v-if="matching_environment_values.length > 1" class="form-select form-select-sm me-2" v-model="environment" @change="environment_filter_changed">
                         <option :value="''">*</option>
-                        <option v-for="item in fetched_environments" :key="item">{{item}}</option>
+                        <option v-for="item in matching_environment_values" :key="item">{{item}}</option>
                       </select>
-                      <label v-else class="py-1">{{fetched_environments.length == 1 ? fetched_environments[0] : ""}}</label>
+                      <label v-else class="py-1">{{matching_environment_values.length == 1 ? matching_environment_values[0] : ""}}</label>
                     </div>
-                    <div class="col-1 ps-0"><label>({{fetched_environments.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{matching_environment_values.length}})</label></div>
                 </div>
 
                 <div class="row">
                     <div class="col-4"><label class="me-1">Software Stack</label></div>
                     <div class="col-7">
-                      <select v-if="fetched_software_stacks.length > 1" class="form-select form-select-sm me-2" v-model="software_stack" @change="software_stack_filter_changed">
+                      <select v-if="matching_software_stack_values.length > 1" class="form-select form-select-sm me-2" v-model="software_stack" @change="software_stack_filter_changed">
                         <option :value="''">*</option>
-                        <option v-for="item in fetched_software_stacks" :key="item">{{item}}</option>
+                        <option v-for="item in matching_software_stack_values" :key="item">{{item}}</option>
                       </select>
-                      <label v-else class="py-1">{{fetched_software_stacks.length == 1 ? fetched_software_stacks[0] : ""}}</label>
+                      <label v-else class="py-1">{{matching_software_stack_values.length == 1 ? matching_software_stack_values[0] : ""}}</label>
                     </div>
-                    <div class="col-1 ps-0"><label>({{fetched_software_stacks.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{matching_software_stack_values.length}})</label></div>
                 </div>
 
                 <!-- Available parameters are dynamic per test, possibly further reduced by filtering down to a subset. But currently
                 we always show all parameters from the unfiltered records, even if some parameters (or parameter values) might not
-                be present in the record subset shown. -->
+                be present in the record subset shown. We *do* highlight values not present in the current subset in parentheses. -->
                 <div class="row" v-for="parameter in unfiltered_parameters" :key=parameter.key>
                     <div class="col-4"><label class="me-1">{{parameter.key}}</label></div>
                     <div class="col-7">
@@ -706,6 +706,9 @@ export default defineComponent({
     let title = "", subtitle = "";
 
     let filtered_records = [];
+    let matching_system_values = ref(new Array<string>());
+    let matching_environment_values = ref(new Array<string>());
+    let matching_software_stack_values = ref(new Array<string>());
     // Parameters actually occurring in the filtered records, including their values
     let occurring_parameter_values = new Map<string,any>();
 
@@ -1356,12 +1359,12 @@ export default defineComponent({
         console.log(new Date(), 'filter_data()');
         processing_data.value = true;
 
-        // Keep only records for the selected Y value
+        // Keep only records matching the selected Y value
         console.log('current fetched data', fetched_records.value)
         console.log(`filtering ${fetched_records.value.length} records on variable "${y_variable.value}"`)
 
         let matching_records = [];
-        let matching_variable_count = 0;
+        let matching_record_count = 0;
         let missing_null_nan_count = 0;
         let failed_count = 0;
 
@@ -1377,7 +1380,7 @@ export default defineComponent({
                             r.pv_value = pv.value;
                             r.pv_unit = pv.unit;
                             matching_records.push(toRaw(r));
-                            matching_variable_count++;
+                            matching_record_count++;
                         }
                         else
                         {
@@ -1392,6 +1395,8 @@ export default defineComponent({
             }
             else
             {
+                // Record is technically not matching the chosen Y variable, but we want to know
+                // about failed tests.
                 // Mark value as failed, will update later to nearest value from successful run
                 r.pv_value = FAILED;
                 r.pv_unit = "unitless";
@@ -1400,7 +1405,26 @@ export default defineComponent({
             }                
         });
 
-        console.log(`${matching_variable_count} records for variable ${y_variable.value}, ${missing_null_nan_count} null/NaN/missing ignored, plus ${failed_count} failed`);
+        num_matching_records.value = matching_record_count;
+
+        let temp_sys = new Set<string>();
+        let temp_env = new Set<string>();
+        let temp_ss = new Set<string>();
+
+        matching_records.forEach(record =>
+        {
+            temp_sys.add(record.system);
+            temp_env.add(record.environment);
+            temp_ss.add(record.software_stack);
+            if (record.is_production_software_stack)
+                temp_ss.add("production");
+        });
+
+        matching_system_values.value = Array.from(temp_sys).toSorted();
+        matching_environment_values.value = Array.from(temp_env).toSorted();
+        matching_software_stack_values.value = Array.from(temp_ss).toSorted();
+
+        console.log(`${matching_record_count} records match variable ${y_variable.value}, ${missing_null_nan_count} null/NaN/missing ignored, plus ${failed_count} failed`);
         console.log(matching_records);
 
         // Filter on parameter values chosen, if any
@@ -1435,23 +1459,27 @@ export default defineComponent({
         {
             if (param_value != '')
             {
-                console.log(`selected test parameter value for ${param_name}: ${param_value}`);
+                //console.log(`selected test parameter value for ${param_name}: ${param_value}`);
                 console.log(`filtering on test parameter '${toRaw(param_name)}' equal to ${toRaw(param_value)}`);
                 parameter_value_filters.push(r => r["tp_"+toRaw(param_name)] == toRaw(param_value));
             }
         });
 
-        filtered_records = matching_records;
-
-        function all_true(r) {
-            return !parameter_value_filters.some(f => !f(r));
-        }
-
         if (parameter_value_filters.length > 0)
         {
             console.log('filtering on chosen parameter values');
+
+            function all_true(r) {
+                return !parameter_value_filters.some(f => !f(r));
+            }
+
             filtered_records = matching_records.filter(r => all_true(r));
             console.log(`${filtered_records.length} records left`);
+        }
+        else
+        {
+            // No further filtering down to a subset
+            filtered_records = matching_records;
         }
 
         console.log('filtered_records', filtered_records);
@@ -1459,13 +1487,12 @@ export default defineComponent({
         // At this point we have a subset of records left, due to the selected filters having
         // been applied above, and records with null/NaN values left out
 
-        num_matching_records.value = matching_variable_count;
         num_failed_records.value = failed_count;
         num_ignored_records.value = missing_null_nan_count;
         num_filtered_records.value = filtered_records.length;
 
         // Determine value unit by looking at the first and last filtered records (assumes unit is consistent over all records)
-        if (num_filtered_records.value)
+        if (filtered_records.length >= 2)
         {
             let unit = filtered_records[0].pv_unit;
             if (unit == "unitless")
@@ -1476,22 +1503,23 @@ export default defineComponent({
             y_unit.value = '(none)';
 
         // Gather which parameters are present in the filtered records and have a non-null value
-        let temp = new Map<string, any>();
+        let temp_tp = new Map<string, any>();
         filtered_records.forEach(record =>
         {
             record.test_parameters.forEach(tp => {
                 if (tp.value != null) {
-                    if (temp.has(tp.name))
-                        temp.get(tp.name).add(tp.value);
+                    if (temp_tp.has(tp.name))
+                        temp_tp.get(tp.name).add(tp.value);
                     else
-                        temp.set(tp.name, new Set([tp.value]));
+                        temp_tp.set(tp.name, new Set([tp.value]));
                 } else
                     console.log(`Record ${record.id} parameter ${tp.name} has value null, ignoring parameter value`);
             })
         });
+
         occurring_parameter_values.clear();
-        temp.forEach((pvalues,pname) => {
-          occurring_parameter_values.set(pname, Array.from(pvalues));
+        temp_tp.forEach((pvalues,pname) => {
+            occurring_parameter_values.set(pname, Array.from(pvalues).toSorted());
         });
         console.log('occurring_parameter_values', occurring_parameter_values);
 
@@ -1516,21 +1544,18 @@ export default defineComponent({
             {
                 // Order categories by the fixed system type order
                 overall_x_categories = sorted_unique_attribute(filtered_records, "system");
-                //overall_x_categories.sort((a,b) => SYSTEM_TYPE_ORDER.indexOf(a) - SYSTEM_TYPE_ORDER.indexOf(b));
                 x_func = r => r.system;
             }
             else if (x_variable.value == "environment")
             {
                 // Order categories by the fixed environment type order
                 overall_x_categories = sorted_unique_attribute(filtered_records, "environment");
-                //overall_x_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
                 x_func = r => r.environment;
             }
             else if (x_variable.value == "software_stack")
             {
                 // Order categories by the fixed software stack order
                 overall_x_categories = sorted_unique_attribute(filtered_records, "software_stack");
-                //overall_x_categories.sort((a,b) => SOFTWARE_STACK_ORDER.indexOf(a) - SOFTWARE_STACK_ORDER.indexOf(b));
                 x_func = r => r.software_stack;
             }
             else
@@ -2728,21 +2753,18 @@ export default defineComponent({
                 view_draw(false);
             }
 
-            //if (x_is_timestamp())
+            if (mouse_over_x_brush(event))
             {
-                if (mouse_over_x_brush(event))
-                {
-                    view_canvas.style.cursor = mouse_over_x_brush_selection(event) ?
-                        'grab' : 'crosshair';
-                }
-                else if (mouse_over_y_brush(event))
-                {
-                    view_canvas.style.cursor = mouse_over_y_brush_selection(event) ?
-                        'grab' : 'crosshair';
-                }
-                else
-                    view_canvas.style.cursor = 'default';
+                view_canvas.style.cursor = mouse_over_x_brush_selection(event) ?
+                    'grab' : 'crosshair';
             }
+            else if (mouse_over_y_brush(event))
+            {
+                view_canvas.style.cursor = mouse_over_y_brush_selection(event) ?
+                    'grab' : 'crosshair';
+            }
+            else
+                view_canvas.style.cursor = 'default';
         }
     }
 
@@ -2775,7 +2797,7 @@ export default defineComponent({
                 mousedown_saved_brush_y_selection = [...brush_y_selection];
             }
         }
-        else if (mouse_over_x_brush(event))// && x_is_timestamp())
+        else if (mouse_over_x_brush(event))
         {
             if (mouse_over_x_brush_selection(event))
             {
@@ -2789,7 +2811,7 @@ export default defineComponent({
                 update_plot();
             }
         }
-        else if (mouse_over_y_brush(event))// && x_is_timestamp())
+        else if (mouse_over_y_brush(event))
         {
             if (mouse_over_y_brush_selection(event))
             {
@@ -2866,12 +2888,6 @@ export default defineComponent({
             // Don't bother trying to stay current when the browser is changed
             return;
         }
-
-       /* if (!x_is_timestamp())
-        {
-            // Beeswarm mode, no brushing possible
-            return;
-        }*/
 
         //console.log(`view_canvas_mousewheel() deltaY=${event.deltaY}`);
 
@@ -3590,6 +3606,7 @@ export default defineComponent({
       fetched_records, records_retrieval_time,
       fetched_systems, fetched_environments, fetched_software_stacks,
       fetched_variables,
+      matching_system_values, matching_environment_values, matching_software_stack_values,
       unfiltered_parameters, filtered_parameters, occurring_parameter_values,
       study, group, test, start_date, end_date,
       study_changed, group_changed, test_changed,
