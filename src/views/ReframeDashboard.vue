@@ -3112,41 +3112,56 @@ export default defineComponent({
         // Lines
 
         line_groups.forEach(line => {
-            // First record defines color for whole line
+            let d_prev = line[0];
+            let use_failure_style = d_prev.result != "success";
+            let last_color_func = color_func(d_prev);
+
+            ctx.setLineDash(use_failure_style ? [2,3] : []);
+            ctx.lineWidth = use_failure_style ? 1 : 2;
+            // First record defines initial color for whole line. The only case where it can
+            // change mid-line is if using coloring by software stack, while showing the production stack.
             // color_func() returns '#rrggbb', append 0xe5 for 0.9 opacity
-            const d0 = line[0];
-            ctx.strokeStyle = color_map[color_func(d0)] + 'e5';
+            ctx.strokeStyle = color_map[color_func(d_prev)] + 'e5';
 
-            let last_was_failure = false;
-            let use_failure_style = false;
-
-            ctx.setLineDash([]);
             ctx.beginPath();
-            ctx.lineWidth = 2;
-            ctx.moveTo(x_scale(d0.timestamp), protected_y_scale(+d0.pv_value));
+            ctx.moveTo(x_scale(d_prev.timestamp), protected_y_scale(+d_prev.pv_value));
 
-            line.forEach(d => {
+            for (let i = 1; i < line.length; i++)
+            {
+                const d = line[i];
+                const need_failure_style = (d_prev.result != "success") || (d.result != "success");
 
-                let need_failure_style = last_was_failure || (d.result != "success");
                 if (need_failure_style != use_failure_style)
                 {
                     // Stroke line up to this point since the style will change
                     ctx.stroke();
 
-                    // Start new path
+                    // Start new path, from previous point
                     ctx.beginPath();
-                    ctx.moveTo(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
+                    ctx.moveTo(x_scale(d_prev.timestamp), protected_y_scale(+d_prev.pv_value));
 
-                    // Toggle line style (after beginPath)
-                    use_failure_style = !use_failure_style;
-                    ctx.setLineDash(use_failure_style ? [2,3] : []);
-                    ctx.lineWidth = use_failure_style ? 1 : 2;
+                    // Set line style (after beginPath)
+                    ctx.setLineDash(need_failure_style ? [2,3] : []);
+                    ctx.lineWidth = need_failure_style ? 1 : 2;
+
+                    use_failure_style = need_failure_style;
                 }
 
                 ctx.lineTo(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
 
-                last_was_failure = d.result != "success";
-            });
+                if (color_func(d) != last_color_func)
+                {
+                    // Update color style from here onwards
+                    ctx.stroke();
+                    ctx.strokeStyle = color_map[color_func(d)] + 'e5';
+                    ctx.beginPath();
+                    ctx.moveTo(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
+                }
+
+                last_color_func = color_func(d);
+                d_prev = d;
+            };
+
             ctx.stroke();
         })
 
