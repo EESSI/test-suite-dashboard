@@ -1533,6 +1533,7 @@ export default defineComponent({
         console.log('filtered_parameters', filtered_parameters.value);
 
         // Extents
+        // XXX should ignore non-success records for beeswarm plot
 
         overall_time_extent = d3.extent(filtered_records.map(r => r.timestamp));
         console.log('overall time extent', overall_time_extent);
@@ -1581,7 +1582,28 @@ export default defineComponent({
         } else
             x_func = r => r.timestamp;
 
-        overall_value_extent = d3.extent(filtered_records.map(r => r.pv_value == FAILED ? FAILED_Y_VALUE : +r.pv_value));
+        // Gather data in lines/groups
+
+        if (x_is_timestamp())
+        {
+            // Line plot
+            update_line_groups();
+        }
+        else
+        {
+            // Beeswarm plot (uses X extent)
+            // XXX make sure system time uses fixed sort order, and not alphabetical
+            // YYY can't figure out what the above comment means....
+            update_beeswarm_groups();
+        }
+
+        // Determine value (Y) extent
+
+        if (x_is_timestamp())
+            overall_value_extent = d3.extent(filtered_records.map(r => r.pv_value));
+        else
+            overall_value_extent = d3.extent(filtered_records.filter(r => r.result == "success").map(r => r.pv_value));
+
         console.log('overall value extent', overall_value_extent);
 
         // Determine color and shape categories
@@ -2363,21 +2385,6 @@ export default defineComponent({
                     first = false;
                 }
             }
-        }
-
-        // Gather data in lines/groups and draw
-
-        if (x_is_timestamp())
-        {
-            // Line plot
-            update_line_groups();
-        }
-        else
-        {
-            // Beeswarm plot
-            // XXX make sure system time uses fixed sort order, and not alphabetical
-            // YYY can't figure out what the above comment means....
-            update_beeswarm_groups();
         }
 
         update_marker_quadtree();
