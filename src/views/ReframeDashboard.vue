@@ -148,10 +148,10 @@
                     <div class="col-4"><label class="me-1">Y</label></div>
                     <div class="col-7">
                       <select class="form-select form-select-sm me-2" v-model="y_variable" @change="y_variable_changed">
-                        <option v-for="item in variables" :key="item">{{item}}</option>
+                        <option v-for="item in fetched_variables" :key="item">{{item}}</option>
                       </select>
                     </div>
-                    <div class="col-1 ps-0"><label>({{variables.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{fetched_variables.length}})</label></div>
                 </div>
 
                 <div class="row">
@@ -217,37 +217,37 @@
                 <div class="row">
                     <div class="col-4"><label class="me-1">System</label></div>
                     <div class="col-7">
-                      <select v-if="systems.length > 1" class="form-select form-select-sm me-2" v-model="system" @change="system_filter_changed">
+                      <select v-if="fetched_systems.length > 1" class="form-select form-select-sm me-2" v-model="system" @change="system_filter_changed">
                         <option :value="''">*</option>
-                        <option v-for="item in systems" :key="item">{{item}}</option>
+                        <option v-for="item in fetched_systems" :key="item">{{item}}</option>
                       </select>
-                      <label v-else class="py-1">{{systems.length == 1 ? systems[0] : ""}}</label>
+                      <label v-else class="py-1">{{fetched_systems.length == 1 ? fetched_systems[0] : ""}}</label>
                     </div>
-                    <div class="col-1 ps-0"><label>({{systems.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{fetched_systems.length}})</label></div>
                 </div>
 
                 <div class="row">
                     <div class="col-4"><label class="me-1">Environment</label></div>
                     <div class="col-7">
-                      <select v-if="environments.length > 1" class="form-select form-select-sm me-2" v-model="environment" @change="environment_filter_changed">
+                      <select v-if="fetched_environments.length > 1" class="form-select form-select-sm me-2" v-model="environment" @change="environment_filter_changed">
                         <option :value="''">*</option>
-                        <option v-for="item in environments" :key="item">{{item}}</option>
+                        <option v-for="item in fetched_environments" :key="item">{{item}}</option>
                       </select>
-                      <label v-else class="py-1">{{environments.length == 1 ? environments[0] : ""}}</label>
+                      <label v-else class="py-1">{{fetched_environments.length == 1 ? fetched_environments[0] : ""}}</label>
                     </div>
-                    <div class="col-1 ps-0"><label>({{environments.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{fetched_environments.length}})</label></div>
                 </div>
 
                 <div class="row">
                     <div class="col-4"><label class="me-1">Software Stack</label></div>
                     <div class="col-7">
-                      <select v-if="software_stacks.length > 1" class="form-select form-select-sm me-2" v-model="software_stack" @change="software_stack_filter_changed">
+                      <select v-if="fetched_software_stacks.length > 1" class="form-select form-select-sm me-2" v-model="software_stack" @change="software_stack_filter_changed">
                         <option :value="''">*</option>
-                        <option v-for="item in software_stacks" :key="item">{{item}}</option>
+                        <option v-for="item in fetched_software_stacks" :key="item">{{item}}</option>
                       </select>
-                      <label v-else class="py-1">{{software_stacks.length == 1 ? software_stacks[0] : ""}}</label>
+                      <label v-else class="py-1">{{fetched_software_stacks.length == 1 ? fetched_software_stacks[0] : ""}}</label>
                     </div>
-                    <div class="col-1 ps-0"><label>({{software_stacks.length}})</label></div>
+                    <div class="col-1 ps-0"><label>({{fetched_software_stacks.length}})</label></div>
                 </div>
 
                 <!-- Available parameters are dynamic per test, possibly further reduced by filtering down to a subset. But currently
@@ -511,16 +511,16 @@ export default defineComponent({
     const FAILED_Y_VALUE = LOGSCALE_ZERO;
 
     const store = useStore()
+    const studies : ComputedRef<Array<ReframeStudy>> = computed(()=>store.state.reframe.studies)
     const groups : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.groups)
     const tests : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.tests)
     const fetching_data = computed(()=>store.state.reframe.fetchingData)
     const fetched_records : ComputedRef<Array<Record>> = computed(()=>store.state.reframe.currentRecords)
     const records_retrieval_time : ComputedRef<number> = computed(()=>store.state.reframe.retrievalTime)
-    const systems : ComputedRef<Array<string>> = computed(()=>store.state.reframe.systems)
-    const environments : ComputedRef<Array<string>> = computed(()=>store.state.reframe.environments)
-    const software_stacks : ComputedRef<Array<string>> = computed(()=>store.state.reframe.software_stacks)
-    const studies : ComputedRef<Array<ReframeStudy>> = computed(()=>store.state.reframe.studies)
-    const variables : ComputedRef<Array<string>> = computed(()=>store.state.reframe.variables)
+    const fetched_systems : ComputedRef<Array<string>> = computed(()=>store.state.reframe.systems)
+    const fetched_environments : ComputedRef<Array<string>> = computed(()=>store.state.reframe.environments)
+    const fetched_software_stacks : ComputedRef<Array<string>> = computed(()=>store.state.reframe.software_stacks)
+    const fetched_variables : ComputedRef<Array<string>> = computed(()=>store.state.reframe.variables)
     // The set of parameters that occurs in at least one record, including the values occurring for them. 
     // Some records might not have all of these parameters set. 
     const unfiltered_parameters : ComputedRef<Array<ParameterConfig>> = computed(()=>store.state.reframe.parameters)
@@ -965,14 +965,14 @@ export default defineComponent({
             x_variable.value = "timestamp";
 
         // Y variable
-        console.log('variables', variables.value)
+        console.log('fetched_variables', fetched_variables.value)
 
         let y_var_set = false;
 
         if (y_variable.value != '')
         {
             // Try to keep Y variable the same
-            if (variables.value.includes(y_variable.value))
+            if (fetched_variables.value.includes(y_variable.value))
             {
                 // Can keep Y variable the same
                 y_var_set = true;
@@ -983,12 +983,12 @@ export default defineComponent({
         {
             // Default Y value. If available, pick first variable that's not a time_... one.
             // If no such variable is available, pick time_run. Otherwise, pick first.
-            if (variables.value.includes("time_run"))
+            if (fetched_variables.value.includes("time_run"))
                 y_variable.value = "time_run";
             else
-                y_variable.value = variables.value[0];
+                y_variable.value = fetched_variables.value[0];
 
-            variables.value.every(v => {
+            fetched_variables.value.every(v => {
                 if (!v.startsWith("time_"))
                 {
                     y_variable.value = v;
@@ -1031,19 +1031,19 @@ export default defineComponent({
 
         if (system.value != '')
         {
-            if (!systems.value.includes(system.value))
+            if (!fetched_systems.value.includes(system.value))
                 system.value = '';
-            else if (systems.value.length == 1)
-                system.value = systems.value[0];
+            else if (fetched_systems.value.length == 1)
+                system.value = fetched_systems.value[0];
         }
         // else: leave on ''
 
         if (environment.value != '')
         {
-            if (!environments.value.includes(environment.value))
+            if (!fetched_environments.value.includes(environment.value))
                 environment.value = '';
-            else if (environments.value.length == 1)
-                environment.value = environments.value[0];
+            else if (fetched_environments.value.length == 1)
+                environment.value = fetched_environments.value[0];
         }
         // else: leave on ''
 
@@ -1055,15 +1055,15 @@ export default defineComponent({
             {
                 software_stack.value = '';
             }
-            else if (!software_stacks.value.includes(software_stack.value))
+            else if (!fetched_software_stacks.value.includes(software_stack.value))
             {
                 if (study.value == 'default')
                     software_stack.value = 'production';
                 else
                     software_stack.value = '';
             }
-            else if (software_stacks.value.length == 1)
-                software_stack.value = software_stacks.value[0];
+            else if (fetched_software_stacks.value.length == 1)
+                software_stack.value = fetched_software_stacks.value[0];
         }
         // else: leave on ''
 
@@ -3585,11 +3585,11 @@ export default defineComponent({
 
     return {
       store,
+      studies, groups, tests,
       fetching_data, processing_data,
       fetched_records, records_retrieval_time,
-      studies, groups, tests, 
-      systems, environments, software_stacks,      
-      variables,
+      fetched_systems, fetched_environments, fetched_software_stacks,
+      fetched_variables,
       unfiltered_parameters, filtered_parameters, occurring_parameter_values,
       study, group, test, start_date, end_date,
       study_changed, group_changed, test_changed,
