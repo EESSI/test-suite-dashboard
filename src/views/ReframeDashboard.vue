@@ -558,11 +558,10 @@ export default defineComponent({
     // Well-defined (and fixed) colors per system node type and environment, for consistency and easy interpretation
     // XXX remove snellius:thin when DB is updated to use snellius:rome only
     const SYSTEM_TYPE_COLORS = {
-        'snellius:thin'     : '#377eb8',
         'snellius:rome'     : '#377eb8',
         'snellius:genoa'    : '#00cbcc',
-        'snellius:fat'      : '#984ea3',
-        'snellius:gpu'      : '#049000',
+        'snellius:fat_rome' : '#285b85',
+        'snellius:fat_genoa': '#00a7a8',
         'snellius:gpu_a100' : '#049000',
         'snellius:gpu_h100' : '#19e81b',
         'snellius:himem_4tb': '#ff8000',
@@ -2892,7 +2891,7 @@ export default defineComponent({
     {
         if (event.ctrlKey)
         {
-            // Don't bother trying to stay current when the browser is changed
+            // Don't bother trying to stay current when the browser zoom is changed
             return;
         }
 
