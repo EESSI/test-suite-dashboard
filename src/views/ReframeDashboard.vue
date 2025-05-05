@@ -279,7 +279,7 @@
 
                 <div v-if="instructions == 'records'">
                     <div class="container">
-                      <div class="row text-left">
+                      <div class="row text-start">
                         <p>This panel shows a number of statistics for the currently loaded test data.</p>
                         <p>In some cases it will be reported here that a number of records was ignored due to containing null or NaN values for the currently selected Y variable.</p>
                       </div>
@@ -287,7 +287,7 @@
                 </div>
                 <div v-else-if="instructions == 'test selection'">
                     <div class="container">
-                      <div class="row text-left">
+                      <div class="row text-start">
                         <p>The settings in the <i>Test selection</i> panel control which test records are retrieved from the Reframe database.</p>
                         <p><code>Group</code> is the test group to query, <code>Test</code> is the specific test <i>within</i> the selected group. The number listed in parentheses with a group/test entry in the drop-down boxes is the number of available test records. The <code>Study</code> selection can be used to access specific sets of test results.</p>
                         <p>The optional <code>Start date</code> and <code>End date</code> settings can be used to only retrieve records for a specific data range. Both settings specify an inclusive end point on the date range and are in local time.</p>
@@ -298,7 +298,7 @@
                 </div>
                 <div v-else-if="instructions == 'plotting'">
                     <div class="container">
-                      <div class="row text-left">
+                      <div class="row text-start">
                         <p>This panel controls how the loaded data points are plotted in the graph area on the right.</p>
 
                         <p><b>X</b> determines the variable used on the X axis. <i>Time</i>, <i>Environment</i> and <i>System</i> are always available, but some tests also provide one or more test-specific parameters. When <i>Time</i> is selected the data points will be shown in lines, linking up data points that used the same test configuration (system, environment, parameters, etc). When a variable other than Time is selected each value occurring for that variable will be placed on a specific position on the X axis and individual data points are plotted near this X value (in a so-called "bee-swarm" plot). This type of plot can give an indication of data point distribution.</p>
@@ -311,6 +311,8 @@
 
                         <p>The <b>Zero</b> option can be enabled to force the minimum value shown on the Y axis to be zero. Note that enabling logarithmic scale will disable the Zero option.</p>
 
+                        <p>The <b>%</b> option is only available when a record is selected (by clicking on a data point). When enabled the Y axis scale shows the percentage change relative to the Y value of the selected record.</p>
+
                         <p>When an X value other than Time is selected the option <b>Box plot</b> can be used to show overall data point statistics instead of the individual points, in the form of minimum-Q1-median-Q3-maximum.</p>
 
                         <p>The <b>Color</b> selection controls which variable is used to color data points and lines. Note that we use a consistent color mapping for System and Environment values (e.g. values for <code>snellius:gpu</code> are always shown using the same green color).</p>
@@ -321,7 +323,7 @@
                 </div>
                 <div v-else-if="instructions == 'filtering'">
                     <div class="container">
-                      <div class="row text-left">
+                      <div class="row text-start">
                         <p>The selections in this panel can be used to focus on a specific subset of the loaded data points, filtering out data points not matching the selected filter options.</p>
 
                         <p>Filter options for <i>System</i>, <i>Environment</i> and <i>Software Stack</i> are always available, while additional options are determined by the available test parameters on the records loaded.</p>
@@ -334,14 +336,14 @@
                       </div>
                     </div>
                 </div>
-                <div v-else-if="instructions == 'graph'">
+                <div v-else-if="instructions == 'plot'">
                     <div class="container">
-                      <div class="row text-left">
-                        <p>The graph shown in this panel shows the data points loaded (and possibly filtered) and is controlled by the options selected in the panels on the left.</p>
+                      <div class="row text-start">
+                        <p>The plot shown in this panel displays the data points loaded and any filtering applied. It is controlled by the options selected in the panels on the left.</p>
 
-                        <p>You can <b>hover</b> over each data point to show more underlying data, such as exact timestamp and Y value, the Reframe testcase ID, but also all the test-specific parameter values.</p>
+                        <p>You can <b>hover</b> over each data point to show more underlying data, such as exact timestamp and Y value, the Reframe testcase ID, but also all the test-specific parameter values. When you <b>click</b> on a data point you select it. The data for the currently selected point is shown below the plot panel.</p>
 
-                        <p>The <b>gray zoom bars</b> shown to the left and bottom of the graph can be used to control what part of the full X and Y domain is shown. The handles at the end points of the bars can be dragged to specify the upper/lower value of the range to show (⭤ mouse cursor). The area between the handles can be used to drag the currently selected range as a whole (hand mouse cursor). To reset a zoom bar to the full value extent click anywhere in the light gray area outside of the zoom bar (+ mouse cursor).</p>
+                        <p>You can <b>zoom in X</b> by using the mousewheel while the mouse cursor is in the plot. You can <b>zoom in Y</b> by using SHIFT+mousewheel. When zoomed in you can <b>drag the current view</b> by while holding right mousebutton down. The <b>zoom bars</b> shown to the left and bottom of the plot indicate what part of the full X and Y domain is currently visible. The grey rectangles on the zoom bars can be dragged to <b>change the currently selected range</b> (hand mouse cursor). To <b>reset the zoom</b> on an axes to the full value extent click anywhere in the white area of the corresponding zoom bar (<code>+</code> mouse cursor).</p>
                       </div>
                     </div>
                 </div>
@@ -360,11 +362,10 @@
       <div class="d-flex flex-column justify-content-start flex-grow-1 h-100 m-0 p-0 col-9">
 
         <div id='view-container' class="d-flex card shadow flex-grow-1 m-0 p-1 w-100 h-100 vh-80">
-            <!-- re-enable help for plot at some point -->
-            <!--<div class="instructions" @click="instructions = 'graph'">
-              <img v-if="instructions == 'graph'" class="icon" src="@/assets/instructions128active.png"/>
+            <div class="instructions" @click="instructions = 'plot'">
+              <img v-if="instructions == 'plot'" class="icon" src="@/assets/instructions128active.png"/>
               <img v-else class="icon" src="@/assets/instructions128.png"/>
-            </div>-->
+            </div>
             <canvas id='view-canvas' class='view-canvas' width=256 height=256 tabindex='0'></canvas>
         </div>
 

@@ -2,4 +2,4 @@
 REFRAME_API=http://localhost:5151 \
 VITE_REFRAME_API_ENDPOINT=/reframe-api \
 VITE_EAR_BACKEND_ENDPOINT=/ear-backend \
-npm run dev
+npm run dev #-- --host
