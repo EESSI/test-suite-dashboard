@@ -2390,8 +2390,6 @@ export default defineComponent({
                     if (!first)
                         subtitle += " • ";
                     let value = toRaw(param_value);
-                    if (value == MISSING)
-                        value = "&lt;missing&gt;";
                     subtitle += `${toRaw(param_name)}=${value}`;
                     first = false;
                 }
