@@ -369,8 +369,8 @@
             <canvas id='view-canvas' class='view-canvas' width=256 height=256 tabindex='0'></canvas>
         </div>
 
-        <div class="d-flex card shadow flex-grow-1 m-0 mt-1 p-3 w-100 h-100 vh-20">
-            <div v-if="selected_record != null">
+        <div class="d-flex card shadow flex-grow-1 m-0 mt-1 p-3 w-100 h-100 vh-20 add-y-scroll-only">
+            <div v-if="selected_record != null" add-y-scroll-only>
                 <div class="row">
                     <div class="col col-3 text-start">
                         <div class="row">

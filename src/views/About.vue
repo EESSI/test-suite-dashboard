@@ -19,7 +19,8 @@
             <b>Updates 13 May 2025</b>
             <ul>
                 <li>Fix the corner case where the chosen Y value range has minimum==maximum (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/172">#172</a>). In that case slightly widen the Y range around the value.</li>
-                <li>Fix (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/171">#171</a>), HTML entities shown for <code>&lt;missing&gt;</code> value.</li>
+                <li>Fix <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/171">#171</a>, HTML entities shown for <code>&lt;missing&gt;</code> value.</li>
+                <li> Fix <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/170">#170</a>, add scrollbar to selection details panel when needed</li>
             </ul>
             <b>Updates 5 May 2025</b>
             <ul>
