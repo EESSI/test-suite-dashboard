@@ -18,7 +18,7 @@
             <hr/>
             <b>Updates 5 May 2025</b>
             <ul>
-                <li>Restore the help icon in the plot area<li>
+                <li>Restore the help icon in the plot area</li>
             </ul>
             <b>Updates 24-29 April 2025</b>
             <ul>
