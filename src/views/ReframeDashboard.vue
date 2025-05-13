@@ -1604,6 +1604,14 @@ export default defineComponent({
         else
             overall_value_extent = d3.extent(filtered_records.filter(r => r.result == "success").map(r => r.pv_value));
 
+        if (overall_value_extent[0] == overall_value_extent[1])
+        {
+            // Add a bit of extent, as the plot Y range in pixels needs a bit of domain to work
+            let c = overall_value_extent[0];
+            overall_value_extent[0] = 0.99*c;
+            overall_value_extent[1] = 1.01*c;
+        }
+
         console.log('overall value extent', overall_value_extent);
 
         // Determine color and shape categories
@@ -2214,10 +2222,10 @@ export default defineComponent({
         // Initialize marker target positions
         filtered_records.forEach(function(d) {
             // Each category is one drawn unit wide in X, with subsequent ticks/axes at X=0, 1, 2, etc.
-            // Initial X value is on the category axes, will be altered by layout below
+            // Initial X value is on the category axes, will be altered left/right by layouting below
             d.x = overall_x_categories.indexOf(x_func(d));
 
-            // Y value based on pv_value, will stay fixed
+            // Y value is always based on pv_value, and will stay fixed
             d.y = +d.pv_value;
         });
 
@@ -2269,18 +2277,21 @@ export default defineComponent({
             console.log(`min ${min_value}, q1 ${q1_value}, median ${median_value}, q3 ${q3_value}, max ${max_value}`);
 
             const stats_center_x = overall_x_categories.indexOf(x_func(group_records[0]));
-            const min_y = min_value;
-            const max_y = max_value;
-            const median_y = median_value;
-            const q1_y = q1_value;
-            const q3_y = q3_value;
 
-            beeswarm_group_statistics.push([x_func(group_records[0]), stats_center_x, min_y, q1_y, median_y, q3_y, max_y]);
+            beeswarm_group_statistics.push([x_func(group_records[0]), stats_center_x, min_value, q1_value, median_value, q3_value, max_value]);
 
             // Split the Y range into B threshold locations, where the kernels are anchored.
             const B = 100;
-            const miny = group_records[0].y;
-            const maxy = group_records[group_records.length-1].y;
+
+            let miny = group_records[0].y;
+            let maxy = group_records[group_records.length-1].y;
+            if (miny == maxy)
+            {
+                let t = miny;
+                miny = 0.9*t;
+                maxy = 1.1*t;
+            }
+
             const yrange = maxy - miny;
             const step = yrange / B
             const bandwidth = 4.0 * step
