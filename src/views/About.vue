@@ -136,7 +136,6 @@
             <b>Reframe dashboard</b>
             <ul>
                 <li><b><i>The timestamp of a test shown is not the precise time at which the test ran</i></b>. Instead, a test has the <i>timestamp of when the Reframe run executing the test started</i>. This is a consequence of lack of detail in the Reframe output, and the data importing process.</li>
-                <li>The busy/idle indicator isn't always correct, especially during plots taking a longer time (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/73">#73</a>)</li>
                 <li>See <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/?label_name%5B%5D=reframe">here</a> for full list</li>
             </ul>
         </div>
