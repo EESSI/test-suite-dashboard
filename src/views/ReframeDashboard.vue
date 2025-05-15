@@ -1602,14 +1602,25 @@ export default defineComponent({
         if (x_is_timestamp())
             overall_value_extent = d3.extent(filtered_records.map(r => r.pv_value));
         else
+        {
+            // Only use non-failed tests in beeswarm plot
             overall_value_extent = d3.extent(filtered_records.filter(r => r.result == "success").map(r => r.pv_value));
+        }
 
         if (overall_value_extent[0] == overall_value_extent[1])
         {
             // Add a bit of extent, as the plot Y range in pixels needs a bit of domain to work
             let c = overall_value_extent[0];
-            overall_value_extent[0] = 0.99*c;
-            overall_value_extent[1] = 1.01*c;
+            if (c < 1e-3)
+            {
+                overall_value_extent[0] = c-0.01;
+                overall_value_extent[1] = c+0.01;
+            }
+            else
+            {
+                overall_value_extent[0] = 0.99*c;
+                overall_value_extent[1] = 1.01*c;
+            }
         }
 
         console.log('overall value extent', overall_value_extent);
@@ -2288,8 +2299,16 @@ export default defineComponent({
             if (miny == maxy)
             {
                 let t = miny;
-                miny = 0.9*t;
-                maxy = 1.1*t;
+                if (t < 1e-3)
+                {
+                    miny = t - 0.01;
+                    maxy = t + 0.01;
+                }
+                else
+                {
+                    miny = 0.9*t;
+                    maxy = 1.1*t;
+                }
             }
 
             const yrange = maxy - miny;
