@@ -1138,17 +1138,29 @@ export default defineComponent({
         update_plot();
     }
 
+    // attribute = system, environment, software_stack, or tp_....
     function sorted_unique_attribute(records, attribute)
     {
-        let set : Set<string> = new Set();
+        let sset : Set<string> = new Set();
+        let iset : Set<number> = new Set();
         let have_missing = false;
+
+        let is_int = false;
+        if (attribute.startsWith("tp_"))
+            is_int = is_int_parameter(attribute.substring(3));
 
         records.forEach((r) => {
             if (attribute in r)
             {
                 const value = toRaw(r[attribute]);
                 if (value != MISSING)
-                    set.add(value);
+                {
+                    // Not great, not terrible...
+                    if (is_int)
+                        iset.add(value);
+                    else
+                        sset.add(value);
+                }
                 else
                     have_missing = true;
             }
@@ -1156,9 +1168,12 @@ export default defineComponent({
                 console.warn(`Attribute ${attribute} not defined on record ${r}, shouldn't happen!`);
         });
 
-        //console.log(set);
+        let res;
 
-        let res = [...set].sort((a,b) => a.toString().toLowerCase().localeCompare(b.toString().toLowerCase()));
+        if (is_int)
+            res = [...iset].sort((a,b) => (a as number) - (b as number));
+        else
+            res = [...sset].sort((a,b) => a.toString().toLowerCase().localeCompare(b.toString().toLowerCase()));
 
         // Put missing at the end
         if (have_missing)
@@ -1195,7 +1210,7 @@ export default defineComponent({
         {
             // Order by value
             color_categories = sorted_unique_attribute(filtered_records, "tp_"+color_variable.value);
-            if (INT_PARAMETERS.includes(color_variable.value))
+            if (is_int_parameter(color_variable.value))
                 color_categories.sort((a,b) => a-b);
             else if (color_variable.value == "scale")
                 color_categories = sort_eessi_scale_values(color_categories);
@@ -1232,7 +1247,7 @@ export default defineComponent({
         {
             // Order by value
             shape_categories = sorted_unique_attribute(filtered_records, "tp_"+shape_variable.value);
-            if (INT_PARAMETERS.includes(shape_variable.value))
+            if (is_int_parameter(shape_variable.value))
                 shape_categories.sort((a,b) => a-b);
             else if (shape_variable.value == "scale")
                 shape_categories = sort_eessi_scale_values(shape_categories);
@@ -1349,6 +1364,28 @@ export default defineComponent({
 
         VIEW_MARGIN_RIGHT = LEGEND_MARGIN_LEFT + LEGEND_COLOR_BLOCK_WIDTH + LEGEND_BLOCK_TEXT_SEPARATION
                                 + plot_context.measureText(longest_parameter_value).width + 15;
+    }
+
+    function is_int_parameter(pname)
+    {
+        let is_int = false;
+        let found = false;
+
+        // XXX this loop could be a lot simpler if bloody typescript didn't screw up the
+        // type detection on a simple for (var pspec in unfiltered_parameters.value) loop
+        unfiltered_parameters.value.forEach(pspec => {
+            if (pspec.key == pname)
+            {
+                console.log(`param ${pname} is int`);
+                is_int = pspec.type == 'int';
+                found = true;
+            }
+        });
+
+        if (!found)
+            console.warn(`is_int_parameter(): Could not find parameter "${pname}"`);
+
+        return is_int;
     }
 
     // Filter data, based on user selection (X selection, Y selection, filters, etc)
@@ -1565,7 +1602,7 @@ export default defineComponent({
                 overall_x_categories = sorted_unique_attribute(filtered_records, "tp_"+x_variable.value);
 
                 // Why oh why, javascript, do you sort alphabetically by default...
-                if (INT_PARAMETERS.includes(x_variable.value))
+                if (is_int_parameter(x_variable.value))
                     overall_x_categories.sort((a,b) => a-b);
                 else if (x_variable.value == 'scale')
                 {

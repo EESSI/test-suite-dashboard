@@ -16,6 +16,10 @@
             <hr/>
             <h4 style="text-align: center">Reframe dashboard</h4>
             <hr/>
+            <b>Updates 6 June 2025</b>
+            <ul>
+                <li>Improve sorting of integer parameters, but taking advantage of the type information provided by the API</li>
+            </ul>
             <b>Updates 13 May 2025</b>
             <ul>
                 <li>Fix the corner case where the chosen Y value range has minimum==maximum (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/172">#172</a>). In that case slightly widen the Y range around the value.</li>
