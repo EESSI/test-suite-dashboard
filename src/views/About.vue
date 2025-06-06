@@ -18,7 +18,8 @@
             <hr/>
             <b>Updates 6 June 2025</b>
             <ul>
-                <li>Improve sorting of integer parameters, but taking advantage of the type information provided by the API</li>
+                <li>Improve sorting of integer parameters, by taking advantage of the type information provided by the API</li>
+                <li>Scale density plot groups by the number of points in the group. This avoids groups with few points from being too widely spread (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/161">#161</a>)</li>
             </ul>
             <b>Updates 13 May 2025</b>
             <ul>

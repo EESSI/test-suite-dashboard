@@ -2287,9 +2287,12 @@ export default defineComponent({
         // Gather statistics for each group
         beeswarm_group_statistics = [];
 
-        // Layout each group separately
-        d3.flatGroup(filtered_records, r => x_func(r)).forEach(function(group, index) {
+        const groups = d3.flatGroup(filtered_records, r => x_func(r));
 
+        let filtered_groups = [];
+        let max_group_size = 0;
+
+        groups.forEach(function(group, index) {
             // First part of a group[] entry (array) is the key values, the last entry is the array of
             // records matching those values
             let group_records = group[group.length-1];
@@ -2303,6 +2306,15 @@ export default defineComponent({
                 beeswarm_group_statistics.push([null, 0, 0, 0, 0, 0, 0]);
                 return;
             }
+
+            max_group_size = Math.max(max_group_size, group_records.length);
+            filtered_groups.push(group_records);
+        });
+
+        console.log(`max_group_size = ${max_group_size}`);
+
+        // Layout each filtered group separately
+        filtered_groups.forEach(function(group_records, index) {
 
             // Sort by increasing pv_value, for computing statistics. This is
             // crucial for d3.quantileSorted() to return correct results.
@@ -2365,6 +2377,8 @@ export default defineComponent({
             const max_dens = Math.max(...density_values);
 
             // Set final X position, based on density contour and a bit of jittering
+            // Also scale overall group width based on number of points in the group.
+            const max_width = max_group_width * group_records.length / max_group_size;
             for (var i = 0; i < group_records.length; i++)
             {
                 let n = group_records[i];
@@ -2373,7 +2387,7 @@ export default defineComponent({
                 const didx = Math.min(B-1, Math.floor((n.y-miny)/yrange*B));
 
                 // Then, slightly quasi-randomly offset the X position to be inside of the contour
-                n.x = n.x + density_values[didx] / max_dens * max_group_width * (vandercorput(i,3) - 0.5);
+                n.x = n.x + density_values[didx] / max_dens * max_width * (vandercorput(i,3) - 0.5);
             }
         });
     }
