@@ -398,8 +398,8 @@
                     <div v-if="selected_record.result == 'success'" class="col col-3 text-start">
                         <!--- highlight current y_variable? -->
                         <div v-for="pv in selected_record.performance_variables.filter((pv) => pv.name.substr(0,5) != 'time_')" class="row">
-                            <div class="col-5"><label class="mr-1"><b>{{pv.name}}</b></label></div>
-                            <div class="col-7"><label class="mr-1">{{format_value(pv.value)}} {{pv.unit != "unitless" ? pv.unit : ""}}</label></div>
+                            <div class="col-7"><label class="mr-1"><b>{{pv.name}}</b></label></div>
+                            <div class="col-5"><label class="mr-1">{{format_value(pv.value)}} {{pv.unit != "unitless" ? pv.unit : ""}}</label></div>
                         </div>
                     </div>
                     <div v-else class="col col-3 text-start">
@@ -413,36 +413,36 @@
                         </div>
                         <div v-if="selected_record.fail_reason" class="row" >
                             <div class="col-5 pb-0"><label class="mr-1"><b>Fail reason</b></label></div>
-                            <div class="col-7"><label class="mr-1" style="color: red">{{clamp_string(selected_record.fail_reason)}}</label></div>
+                            <div class="col-7"><label class="mr-1" style="color: red">{{clamp_string(selected_record.fail_reason,128)}}</label></div>
                         </div>
                     </div>
 
                     <div class="col col-3 text-start">
                         <div class="row">
-                            <div class="col-5"><label class="mr-1"><b>System</b></label></div>
-                            <div class="col-7">{{selected_record.system}}</div>
+                            <div class="col-6"><label class="mr-1"><b>System</b></label></div>
+                            <div class="col-6">{{selected_record.system}}</div>
                         </div>
                         <div class="row">
-                            <div class="col-5"><label class="mr-1"><b>Environment</b></label></div>
-                            <div class="col-7">{{selected_record.environment}}</div>
+                            <div class="col-6"><label class="mr-1"><b>Environment</b></label></div>
+                            <div class="col-6">{{selected_record.environment}}</div>
                         </div>
                         <div class="row">
-                            <div class="col-5"><label class="mr-1"><b>Software stack</b></label></div>
-                            <div class="col-7">{{selected_record.software_stack}}{{selected_record.is_production_software_stack ? " (production)" : ""}}</div>
+                            <div class="col-6"><label class="mr-1"><b>Software stack</b></label></div>
+                            <div class="col-6">{{selected_record.software_stack}}{{selected_record.is_production_software_stack ? " (production)" : ""}}</div>
                         </div>
                         <!-- sort by name -->
                         <div v-for="tp in selected_record.test_parameters" class="row">
-                            <div class="col-5"><label class="mr-1"><b>{{tp.name}}</b></label></div>
+                            <div class="col-6"><label class="mr-1"><b>{{clamp_string(tp.name,20)}}</b></label></div>
                             <!-- would like to format number values in a better way -->
-                            <div class="col-7"><label class="mr-1">{{tp.value}}</label></div>
+                            <div class="col-6"><label class="mr-1">{{tp.value}}</label></div>
                         </div>
                     </div>
 
                     <div class="col col-3 text-start">
                         <div v-if="selected_record.description">
                             <div class="row">
-                                <div v-if="selected_record.git_link" class="col-12 text-start"><i>{{clamp_string(selected_record.description)}}</i> <a target="_blank" :href="selected_record.git_link">(code)</a></div>
-                                <div v-else class="col col-12 text-start"><i>{{clamp_string(selected_record.description)}}</i></div>
+                                <div v-if="selected_record.git_link" class="col-12 text-start"><i>{{clamp_string(selected_record.description,128)}}</i> <a target="_blank" :href="selected_record.git_link">(code)</a></div>
+                                <div v-else class="col col-12 text-start"><i>{{clamp_string(selected_record.description,128)}}</i></div>
                             </div>
                             <div class="row">&nbsp;</div>
                             <div v-if="selected_record.test_suite_version || selected_record.test_suite_branch" class="row">
@@ -2674,7 +2674,8 @@ export default defineComponent({
                         
         // Show all parameter values set on the data point
         d.test_parameters.forEach(p => {
-            s += `<tr style="background-color: lightgrey"><td><b>${p.name}</b>    <td>${parameter_value(p)}</tr>`;
+            let pn = p.name.length < 40 ? p.name : (p.name.substring(0, 40) + '...');
+            s += `<tr style="background-color: lightgrey"><td><b>${pn}</b>    <td>${parameter_value(p)}</tr>`;
         })
 
         if (d.nodes && d.nodes.length > 0)
@@ -2700,7 +2701,7 @@ export default defineComponent({
         const rect = tooltip_div.node().getBoundingClientRect()
         
         //console.log('tooltip', x, y);
-        const tooltip_width = 500;
+        const tooltip_width = 550;
         const right = x - 20;
         const left = right - tooltip_width;
         let top = y - 70;
@@ -3733,9 +3734,9 @@ export default defineComponent({
   }, // setup()
 
   methods: {
-    clamp_string(s) {
-        if (s.length > 128)
-            return s.substring(0, 128)+'...';
+    clamp_string(s, n=128) {
+        if (s.length > n)
+            return s.substring(0, n)+'...';
         return s;
     },
     format_value(s) {
