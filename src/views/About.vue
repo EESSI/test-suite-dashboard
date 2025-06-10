@@ -16,10 +16,11 @@
             <hr/>
             <h4 style="text-align: center">Reframe dashboard</h4>
             <hr/>
-            <b>Updates 6 June 2025</b>
+            <b>Updates 6-9 June 2025</b>
             <ul>
                 <li>Improve sorting of integer parameters, by taking advantage of the type information provided by the API</li>
                 <li>Scale density plot groups by the number of points in the group. This avoids groups with few points from being too widely spread (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/161">#161</a>)</li>
+                <li>Attempt to improve the display of very long variable and parameter names in the tooltip and selection details (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/176">#176</a>)</li>
             </ul>
             <b>Updates 13 May 2025</b>
             <ul>
