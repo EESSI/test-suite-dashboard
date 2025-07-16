@@ -241,6 +241,18 @@ const userFaceValueUnitMapping = {
     exceptionMapping:{value:undefined, replacement:'undefined'}, 
     indent:false
   }, 
+  policy: {
+    name: 'Policy',                  
+    factor:1, 
+    exceptionMapping:{value:undefined, replacement:'undefined'}, 
+    indent:false
+  },  
+  procs: {
+    name: 'Processes',               
+    factor:1, 
+    exceptionMapping:{value:undefined, replacement:'undefined'}, 
+    indent:false
+  },  
   partition: {
     name: 'Partition',                   
     factor:1, 
@@ -265,6 +277,12 @@ const userFaceValueUnitMapping = {
     exceptionMapping:{value:undefined, replacement:'undefined'}, 
     indent:false
   },
+  total_node_time: {
+    name: 'Total time (s)',   
+    factor:1, 
+    exceptionMapping:{value:undefined, replacement:'undefined'}, 
+    indent:true, 
+  }, 
   avg_gflops_per_watt: {
     name: 'Average efficiency (GFLOP/Watt)',   
     factor:1, 
@@ -319,18 +337,6 @@ const userFaceValueUnitMapping = {
     exceptionMapping:{value:undefined, replacement:'undefined'}, 
     indent:true
   }, 
-  policy: {
-    name: 'Policy',                  
-    factor:1, 
-    exceptionMapping:{value:undefined, replacement:'undefined'}, 
-    indent:false
-  },  
-  procs: {
-    name: 'Processes',               
-    factor:1, 
-    exceptionMapping:{value:undefined, replacement:'undefined'}, 
-    indent:false
-  },  
   threshold: {
     name: 'Threshold',               
     factor:1, 
@@ -338,7 +344,13 @@ const userFaceValueUnitMapping = {
     indent:false
   },  
   start_time: {
-    name: 'Time',                
+    name: 'Start time',                
+    factor:1, 
+    exceptionMapping:{value:undefined, replacement:'undefined'}, 
+    indent:false
+  },
+  total_elapsed_time: {
+    name: 'Job/step time (s)',                
     factor:1, 
     exceptionMapping:{value:undefined, replacement:'undefined'}, 
     indent:false
