@@ -63,7 +63,7 @@ const xAxis = g => g
   }).tickSizeOuter(0))
   .call(g => g.append("text")  
       .classed("plot-text-label", true)        
-      .attr("x", (margin.right+width)-margin.left)
+      .attr("x", (margin.left+width)-margin.right)
       .attr("y", 0)
       .attr("fill", "currentColor")
       .attr("text-anchor", "end")
