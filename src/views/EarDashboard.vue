@@ -111,10 +111,10 @@
                 <div class="d-flex justify-content-between align-items-start flex-row w-100" 
                     v-for="(content, attribute) in activeApplicationInformation?activeApplicationInformation:{}" :key="attribute">
                   <div :class="[content.indent ? 'ps-4' : 'ps-0']" class="d-flex col-8 pe-1 justify-content-start">
-                    <div class="text-left text-truncate" :title="String(attribute)"><b>{{ attribute }}</b></div>
+                    <div class="text-start text-truncate" :title="String(attribute)"><b>{{ attribute }}</b></div>
                   </div>
                   <div class="d-flex col-4 px-0 justify-content-start">
-                    <div class="text-left text-truncate" :title="content.text">{{ content.text }}</div>
+                    <div class="text-start text-truncate" :title="content.text">{{ content.text }}</div>
                 </div>
               </div>
             </div>
@@ -149,9 +149,9 @@
       <div class="card m-1 p-2 pt-3 shadow d-flex justify-content-start align-items-center flex-column flex-grow-1">
           <h6 class="mb-0">Application characteristics</h6>
           <small v-if="activeApplication" class="position-absolute text-right right-corner">Job id: {{ activeApplication.job_id }}, Step id: {{ activeApplication.step_id }}</small>
-          <div class="d-flex flex-column position-absolute left-corner w-50">
+          <div class="d-flex flex-column position-absolute left-corner w-75">
             <button class="btn btn-primary btn-sm w-25" @click="advancedCharacteristics=!advancedCharacteristics">{{advancedCharacteristics ? "Advanced":"Simple"}}</button>
-            <div class="px-1 text-left" v-show="!advancedCharacteristics">All below metrics are averages over all nodes, click on Advanced to get a detailed overview.</div>
+            <div class="px-1 text-start" v-show="!advancedCharacteristics">All below metrics are averages over all nodes, click on Advanced to get a detailed overview.</div>
           </div> 
           <div v-if="!horizontalBarData" class="d-flex justify-content-center align-items-center flex-column h-100">
             <strong v-if="activeApplication"> No application characteristics available for the selected application! </strong>
