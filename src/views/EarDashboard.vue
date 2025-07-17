@@ -253,6 +253,18 @@ const userFaceValueUnitMapping = {
     exceptionMapping:{value:undefined, replacement:'undefined'}, 
     indent:false
   },  
+  start_time: {
+    name: 'Start time',                
+    factor:1, 
+    exceptionMapping:{value:undefined, replacement:'undefined'}, 
+    indent:false
+  },
+  total_elapsed_time: {
+    name: 'Job/step time (s)',                
+    factor:1, 
+    exceptionMapping:{value:undefined, replacement:'undefined'}, 
+    indent:false
+  },
   partition: {
     name: 'Partition',                   
     factor:1, 
@@ -278,7 +290,7 @@ const userFaceValueUnitMapping = {
     indent:false
   },
   total_node_time: {
-    name: 'Total time (s)',   
+    name: 'Total accumulated time (s)',   
     factor:1, 
     exceptionMapping:{value:undefined, replacement:'undefined'}, 
     indent:true, 
@@ -343,18 +355,6 @@ const userFaceValueUnitMapping = {
     exceptionMapping:{value:-1, replacement:'N/A'}, 
     indent:false
   },  
-  start_time: {
-    name: 'Start time',                
-    factor:1, 
-    exceptionMapping:{value:undefined, replacement:'undefined'}, 
-    indent:false
-  },
-  total_elapsed_time: {
-    name: 'Job/step time (s)',                
-    factor:1, 
-    exceptionMapping:{value:undefined, replacement:'undefined'}, 
-    indent:false
-  }
 }
 
 const extraInfoEnergyEquivalent = {
@@ -515,7 +515,13 @@ export default defineComponent({
         loopRange.sort((a,b)=>a-b)
         nodeRange.sort((a,b)=>Number(a.match(/\d+/)[0])-Number(b.match(/\d+/)[0]))
 
-        loopRange = [loopRange[0], loopRange[loopRange.length-1]+(loopRange[loopRange.length-1]-loopRange[loopRange.length-2])]
+        if(loopRange.length != 1){
+          loopRange = [loopRange[0], loopRange[loopRange.length-1]+(loopRange[loopRange.length-1]-loopRange[loopRange.length-2])]
+        }
+        else{
+          loopRange = [loopRange[0], loopRange[0]+10]
+        }
+        
 
         hd.entries = metrics.map((metric)=>{
           return nodeRange.map((node)=>{
