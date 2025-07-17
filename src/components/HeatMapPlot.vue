@@ -10,14 +10,15 @@
   import { withDefaults, defineProps, defineEmits, onMounted, watch, ref } from 'vue';
   import { useStore } from 'vuex'
   import * as d3 from "d3";
+  import { timeFormat } from "d3";
   import { v4 as uuidv4 } from 'uuid';
   import legend from "../utils/d3-legend"
 
   interface EntryFormat {
     node: string,
-    loopTimeStamp: number,
     metric: string,
     value: number,
+    timeStamp: number,
   }
 
   interface DataFormat {
@@ -182,13 +183,13 @@
         .filter(d=>d.value!=undefined)
         .attr("transform", function(this : SVGRectElement,d,i){
           let parent = d3.select<d3.BaseType, EntryFormat[]>(this.parentElement)
-          let nextY = i+1 == parent.datum().length ? margin.top : y(parent.datum()[i+1].loopTimeStamp)
+          let nextY = i+1 == parent.datum().length ? margin.top : y(parent.datum()[i+1].timeStamp)
           return `translate(0,${nextY})`
         })
         .attr("height", function(this : SVGRectElement,d,i){
           let parent = d3.select<d3.BaseType, EntryFormat[]>(this.parentElement)
-          let nextY = i+1 == parent.datum().length ? margin.top : y(parent.datum()[i+1].loopTimeStamp)
-          let height = y(d.loopTimeStamp) - nextY
+          let nextY = i+1 == parent.datum().length ? margin.top : y(parent.datum()[i+1].timeStamp)
+          let height = y(d.timeStamp) - nextY
           return height
         })
         .attr("width", dataPointWidth)
@@ -200,7 +201,7 @@
           if(d.value != undefined){
             emit('onHover', {'metric': {'text': d.metric, 'indent': false},
                             'node':  {'text': d.node, 'indent': false},
-                            'loopTimeStamp':  {'text': d.loopTimeStamp, 'indent': false},
+                            'time':  {'text': timeFormat("%Y-%m-%d %H:%M:%S")(new Date(Number(d.timeStamp)*1000)), 'indent': false},
                             'value':  {'text': d.value, 'indent': false},
                           })
           }

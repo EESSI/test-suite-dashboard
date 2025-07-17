@@ -515,37 +515,15 @@ export default defineComponent({
         loopRange.sort((a,b)=>a-b)
         nodeRange.sort((a,b)=>Number(a.match(/\d+/)[0])-Number(b.match(/\d+/)[0]))
 
-        // Squash by threshold loop range
-        let squashByThreshold = false
-        let newLoopRange =[]
-        let loopRanges : { [node: string]: Array<number>} = {};
-        let loopMap = new Map<number | string,number>()
-        if(squashByThreshold){ // Squashing the datapoints that fall within a threshold boundary
-          let threshold = 4
-          newLoopRange = [loopRange[0]]
-          loopRange.forEach((loop,i)=>{
-            if(loop - newLoopRange[newLoopRange.length-1] > threshold){
-              newLoopRange.push(loop)
-            }
-            loopMap.set(loop, newLoopRange[newLoopRange.length-1])
-          })
-        }
-        else{ // stacking all node iterations on top of each other (this can create artifacts)
-          loopRanges = nodeRange.reduce((acc, node)=>{
-            acc[node] = []
-            return acc
-          }, {})
-          loopData.value.forEach((loop,i)=>{
-            loopRanges[loop.node_id].push(Number(loop.total_iterations))
-          })
-          Object.values(loopRanges).forEach((r)=>r.sort((a,b)=>a-b))
-        }
+        loopRange = [loopRange[0], loopRange[loopRange.length-1]+(loopRange[loopRange.length-1]-loopRange[loopRange.length-2])]
 
         hd.entries = metrics.map((metric)=>{
           return nodeRange.map((node)=>{
             return []
           })
         })
+
+        // make it based on proportion of total time
 
         loopData.value.forEach((loop)=>{
           let nodeIndex = nodeRange.indexOf(loop.node_id)  
@@ -554,9 +532,9 @@ export default defineComponent({
             let metricIndex = metrics.indexOf(metric)  
             hd.entries[metricIndex][nodeIndex].push({
               node : loop.node_id,
-              loopTimeStamp : loop.total_iterations,
               metric : metric,
-              value : loop[metric]
+              value : loop[metric],
+              timeStamp : loop.total_iterations,
             })
           })
         })
