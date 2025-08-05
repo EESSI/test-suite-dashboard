@@ -1,7 +1,6 @@
 import { createRouter, createWebHistory, RouteRecordRaw } from 'vue-router'
 import EarDashboard from '../views/EarDashboard.vue'
 import ReframeDashboard from '../views/ReframeDashboard.vue'
-import ReframeAllureDashboard from '../views/ReframeAllureDashboard.vue'
 import XaltDashboard from '../views/XaltDashboard.vue'
 import About from '../views/About.vue'
 
@@ -15,11 +14,6 @@ const routes: Array<RouteRecordRaw> = [
     path: '/reframe',
     name: 'ReFrame',
     component: ReframeDashboard
-  },
-  {
-    path: '/allure',
-    name: 'ReFrameAllure',
-    component: ReframeAllureDashboard
   },
   {
     path: '/xalt',
