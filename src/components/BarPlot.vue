@@ -239,7 +239,11 @@ function updatePlot(bd : Array<DataFormat>){
     .call(xAxis)
     .selectAll(".tick text")
         .classed("plot-text-tick", true)  
+        .on("click",(e,d:any)=>{
+          emit('onActive', props.barData[d].name)
+        })
         .style("text-anchor", "end")
+        .style('cursor', "pointer")
         .attr("dx", "-1em")
         .attr("dy", "-0.2em")
         .attr("transform", "rotate(-45)")
