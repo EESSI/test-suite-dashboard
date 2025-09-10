@@ -1,11 +1,16 @@
 import { renderToString } from 'vue/server-renderer'
 import { createApp } from './main'
+import router from './router'
 
 /**
  * @param {string} _url
  */
 export async function render(_url) {
   const { app } = await createApp()
+
+  await router.push(_url)
+  await router.isReady()
+
 
   // passing SSR context object which will be available via useSSRContext()
   // @vitejs/plugin-vue injects code into a component's setup() that registers

@@ -1,35 +1,30 @@
 import { createRouter, createWebHistory, createMemoryHistory, RouteRecordRaw } from 'vue-router'
-import EarDashboard from '../views/EarDashboard.vue'
-import ReframeDashboard from '../views/ReframeDashboard.vue'
-import ReframeAllureDashboard from '../views/ReframeAllureDashboard.vue'
-import XaltDashboard from '../views/XaltDashboard.vue'
-import About from '../views/About.vue'
 
 const routes: Array<RouteRecordRaw> = [
   {
     path: '/',
     name: 'EAR',
-    component: EarDashboard
+    component: () => import('../views/EarDashboard.vue')
   },
   {
     path: '/reframe',
     name: 'ReFrame',
-    component: ReframeDashboard
+    component: () => import('../views/ReframeDashboard.vue')
   },
-  {
-    path: '/allure',
-    name: 'ReFrameAllure',
-    component: ReframeAllureDashboard
-  },
+  // {
+  //   path: '/allure',
+  //   name: 'ReFrameAllure',
+  //   component: () => import('../views/ReframeAllureDashboard.vue')
+  // },
   {
     path: '/xalt',
     name: 'XALT',
-    component: XaltDashboard
+    component: () => import('../views/XaltDashboard.vue')
   },
   {
     path: '/about',
     name: 'About',
-    component: About
+    component: () => import('../views/About.vue')
   }
 ]
 
@@ -39,7 +34,9 @@ const router = createRouter({
 })
 
 router.beforeEach((to, from, next) => {
-  document.title = `${to.name as string} - SURF HPC Dashboard`;
+  if(!import.meta.env.SSR){
+    document.title = `${to.name as string} - SURF HPC Dashboard`;
+  }
   next();
 });
 
