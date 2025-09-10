@@ -11,6 +11,7 @@ export async function render(_url) {
   await router.push(_url)
   await router.isReady()
 
+  // Handle authentication of routes here
 
   // passing SSR context object which will be available via useSSRContext()
   // @vitejs/plugin-vue injects code into a component's setup() that registers

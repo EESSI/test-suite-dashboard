@@ -4,12 +4,14 @@ const routes: Array<RouteRecordRaw> = [
   {
     path: '/',
     name: 'EAR',
-    component: () => import('../views/EarDashboard.vue')
+    component: () => import('../views/EarDashboard.vue'),
+    meta: { requiresAuth: true },
   },
   {
     path: '/reframe',
     name: 'ReFrame',
-    component: () => import('../views/ReframeDashboard.vue')
+    component: () => import('../views/ReframeDashboard.vue'),
+    meta: { requiresAuth: true },
   },
   // {
   //   path: '/allure',
@@ -19,7 +21,8 @@ const routes: Array<RouteRecordRaw> = [
   {
     path: '/xalt',
     name: 'XALT',
-    component: () => import('../views/XaltDashboard.vue')
+    component: () => import('../views/XaltDashboard.vue'),
+    meta: { requiresAuth: true },
   },
   {
     path: '/about',
