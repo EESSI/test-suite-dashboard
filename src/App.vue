@@ -8,7 +8,6 @@
       <div class="d-flex card shadow p-2 m-1 h-100">
           <router-link to="/" class="mb-1 nav-button"><img src="@/assets/energy.png" class="w-100"/></router-link>
           <router-link to="/reframe" class="mb-1 nav-button"><img src="@/assets/reframe.png" class="w-100"/></router-link>
-          <!-- <router-link to="/allure" class="mb-1 nav-button"><img src="@/assets/allure.png" class="w-100"/></router-link> -->
           <router-link to="/xalt" class="mb-1 nav-button"><img src="@/assets/XALT_Sticker.png" class="w-100" /></router-link>
           <router-link to="/about" class="mb-1 nav-button"><img src="@/assets/about.png"  class="w-100"/></router-link>
       </div>

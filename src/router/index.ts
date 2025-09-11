@@ -13,11 +13,6 @@ const routes: Array<RouteRecordRaw> = [
     component: () => import('../views/ReframeDashboard.vue'),
     meta: { requiresAuth: true },
   },
-  // {
-  //   path: '/allure',
-  //   name: 'ReFrameAllure',
-  //   component: () => import('../views/ReframeAllureDashboard.vue')
-  // },
   {
     path: '/xalt',
     name: 'XALT',
