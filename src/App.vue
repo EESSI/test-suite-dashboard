@@ -6,10 +6,7 @@
   <template v-else>
     <div class="d-flex h-100 flex-column">
       <div class="d-flex card shadow p-2 m-1 h-100">
-          <router-link to="/" class="mb-1 nav-button"><img src="@/assets/energy.png" class="w-100"/></router-link>
-          <router-link to="/reframe" class="mb-1 nav-button"><img src="@/assets/reframe.png" class="w-100"/></router-link>
-          <router-link to="/xalt" class="mb-1 nav-button"><img src="@/assets/XALT_Sticker.png" class="w-100" /></router-link>
-          <router-link to="/about" class="mb-1 nav-button"><img src="@/assets/about.png"  class="w-100"/></router-link>
+          <router-link v-for="route in routes" :to="route.path" class="mb-1 nav-button"><img :src="route.meta.iconUrl" class="w-100"/></router-link>
       </div>
     </div>
     <router-view/>
@@ -17,16 +14,21 @@
 </template>
 
 <script lang="ts">
+
 import { ref } from 'vue';
 import ReframeDashboard from './views/ReframeDashboard.vue'
+import router from './router';
+import { RouteRecordRaw } from 'vue-router';
 export default {
   components: {
     ReframeDashboard
   },
   setup() {
     const reframeOnly = ref(import.meta.env.VITE_REFRAME_ONLY);
+    const routes = ref<Array<RouteRecordRaw>>(router.getRoutes())
     return {
-      reframeOnly
+      reframeOnly,
+      routes
     }
   }
 }

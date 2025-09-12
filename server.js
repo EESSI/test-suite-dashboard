@@ -71,7 +71,12 @@ app.use('/', async (req, res) => {
       render = (await import('./dist/server/entry-server.js')).render
     }
 
-    const rendered = await render(url)
+    const context = { // get user and role from session when external authlayer is finished
+      user: undefined, 
+      role: undefined,
+    }
+
+    const rendered = await render(url,context)
 
     const html = template
       .replace(`<!--app-head-->`, rendered.head ?? '')
