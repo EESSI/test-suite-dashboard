@@ -362,7 +362,7 @@
       <!-- 2nd column: main plot -->
       <div class="d-flex flex-column justify-content-start flex-grow-1 h-100 m-0 p-0 col-9">
 
-        <div id='view-container' class="d-flex card shadow flex-grow-1 m-0 p-1 w-100 h-100 vh-80">
+        <div id='view-container' class="d-flex card shadow flex-grow-1 m-0 p-1 w-100 h-100 vh-78">
             <div class="instructions" @click="instructions = 'plot'">
               <img v-if="instructions == 'plot'" class="icon" src="@/assets/instructions128active.png"/>
               <img v-else class="icon" src="@/assets/instructions128.png"/>
@@ -370,7 +370,7 @@
             <canvas id='view-canvas' class='view-canvas' width=256 height=256 tabindex='0'></canvas>
         </div>
 
-        <div class="d-flex card shadow flex-grow-1 m-0 mt-1 p-3 w-100 h-100 vh-20 add-y-scroll-only">
+        <div class="d-flex card shadow flex-grow-1 m-0 mt-1 p-3 w-100 h-100 vh-22 add-y-scroll-only">
             <div v-if="selected_record != null" add-y-scroll-only>
                 <div class="row">
                     <div class="col col-3 text-start">
@@ -3922,6 +3922,11 @@ input[type="checkbox"]
   max-height: 20vh !important;
 }
 
+.vh-22 {
+  height: 22vh !important;
+  max-height: 22vh !important;
+}
+
 .vh-30 {
   height: 30vh !important;
   max-height: 30vh !important;
@@ -3945,6 +3950,11 @@ input[type="checkbox"]
 .vh-70 {
   height: 70vh !important;
   max-height: 70vh !important;
+}
+
+.vh-78 {
+  height: 78vh !important;
+  max-height: 78vh !important;
 }
 
 .vh-80 {
