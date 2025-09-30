@@ -1334,10 +1334,10 @@ function update_color_and_shape_categories()
     {
         if (color_categories.length > 10)
         {
-            console.warn(`More than 10 color categories, switching to rainbow color map`);
             const N = color_categories.length;
+            console.warn(`More than 10 color categories (${N}), switching to rainbow color map`);
             color_categories.map(function(e,i) {
-                color_map[e] = toRaw(e) == MISSING ? MISSING_COLOR : d3.interpolateRainbow(i/N);
+                color_map[e] = toRaw(e) == MISSING ? MISSING_COLOR : d3.color(d3.interpolateRainbow(i/N)).formatHex();
             });
         }
         else
@@ -3233,6 +3233,7 @@ function draw_line_graph(ctx)
         // First record defines initial color for whole line. The only case where it can
         // change mid-line is if using coloring by software stack, while showing the production stack.
         // color_func() returns '#rrggbb', append 0xe5 for 0.9 opacity
+
         ctx.strokeStyle = color_map[color_func(d_prev)] + 'e5';
 
         ctx.beginPath();
@@ -3242,6 +3243,7 @@ function draw_line_graph(ctx)
         {
             const d = line[i];
             const need_failure_style = (d_prev.result != "success") || (d.result != "success");
+            const current_color_func = color_func(d);
 
             if (need_failure_style != use_failure_style)
             {
@@ -3261,7 +3263,7 @@ function draw_line_graph(ctx)
 
             ctx.lineTo(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
 
-            if (color_func(d) != last_color_func)
+            if (current_color_func != last_color_func)
             {
                 // Update color style from here onwards
                 ctx.stroke();
@@ -3270,7 +3272,7 @@ function draw_line_graph(ctx)
                 ctx.moveTo(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
             }
 
-            last_color_func = color_func(d);
+            last_color_func = current_color_func;
             d_prev = d;
         };
 
@@ -3278,7 +3280,6 @@ function draw_line_graph(ctx)
     })
 
     // Markers
-
     const saved_transform = ctx.getTransform();
     filtered_records.forEach(d => {
         const x = x_scale(d.timestamp);
@@ -3602,7 +3603,7 @@ function draw_plot(ctx, color_map, line_groups)
     ctx.rect(VIEW_MARGIN_LEFT, VIEW_MARGIN_TOP, GRAPH_WIDTH, GRAPH_HEIGHT);
     ctx.stroke();
 
-    // Graph itself
+    // Draw the graph content itself
     ctx.save();
         if (x_is_timestamp())
             draw_line_graph(ctx);

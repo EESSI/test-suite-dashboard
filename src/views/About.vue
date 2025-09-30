@@ -22,6 +22,7 @@
                 <li>Show basic usage instructions, to help users(<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/198">#198</a>)</li>
                 <li>Fix rotated X labels still getting clipped sometimes (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/173">#173</a>)</li>
                 <li>Improve display of really long parameter and variable names (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/176">#176</a>)</li>
+                <li>Fix black lines when having lots of categories (and the rainbow color scale is used) (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/179">#179</a>)</li>
             </ul>
             <b>Updates 6-9 June 2025</b>
             <ul>
