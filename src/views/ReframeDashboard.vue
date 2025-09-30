@@ -467,7 +467,7 @@
   </div>
 </template>
 
-<script lang="ts">
+<script setup lang="ts">
 import { defineComponent, computed, Ref, ref, ComputedRef, onMounted, toRaw } from 'vue';
 import * as d3 from "d3";
 import { saveAs } from "file-saver";
@@ -494,1583 +494,1509 @@ const SELECTION_FORMAT_DATETIME_UTC = d3.utcFormat("%a %d/%m/%Y • %H:%M:%S.%L"
 //const BRUSH_TIME_FORMAT = d3.timeFormat('%d/%m/%y %H:%M');
 const VALUE_FORMAT = new Intl.NumberFormat('en-US');      // 1,000,000.123
 
-export default defineComponent({
-  name: 'ReframeDashboard',
+const DEBUG_PLOT = false;
 
-  setup(){
-    const DEBUG_PLOT = false;
+// Can't directly plot zero when in log-scale, so substitute a really small value.
+const LOGSCALE_ZERO = 1e-3;
+// Sentinel value to indicate a missing test parameter on a record.
+// This isn't entirely optimal, as there is a very small chance this
+// is used as a valid value.
+const MISSING = "<missing>";
+const FAILED = "<failed>";
+// Used as Y value for segments of test records that all failed (and so
+// no sensible Y performance value is available)
+const FAILED_Y_VALUE = LOGSCALE_ZERO;
 
-    // Can't directly plot zero when in log-scale, so substitute a really small value.
-    const LOGSCALE_ZERO = 1e-3;
-    // Sentinel value to indicate a missing test parameter on a record.
-    // This isn't entirely optimal, as there is a very small chance this
-    // is used as a valid value.
-    const MISSING = "<missing>";
-    const FAILED = "<failed>";
-    // Used as Y value for segments of test records that all failed (and so
-    // no sensible Y performance value is available)
-    const FAILED_Y_VALUE = LOGSCALE_ZERO;
+const store = useStore()
+const studies : ComputedRef<Array<ReframeStudy>> = computed(()=>store.state.reframe.studies)
+const groups : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.groups)
+const tests : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.tests)
+const fetching_data = computed(()=>store.state.reframe.fetchingData)
+const fetched_records : ComputedRef<Array<Record>> = computed(()=>store.state.reframe.currentRecords)
+const records_retrieval_time : ComputedRef<number> = computed(()=>store.state.reframe.retrievalTime)
+const fetched_systems : ComputedRef<Array<string>> = computed(()=>store.state.reframe.systems)
+const fetched_environments : ComputedRef<Array<string>> = computed(()=>store.state.reframe.environments)
+const fetched_software_stacks : ComputedRef<Array<string>> = computed(()=>store.state.reframe.software_stacks)
+const fetched_variables : ComputedRef<Array<string>> = computed(()=>store.state.reframe.variables)
+// The set of parameters that occurs in at least one record, including the values occurring for them.
+// Some records might not have all of these parameters set.
+const unfiltered_parameters : ComputedRef<Array<ParameterConfig>> = computed(()=>store.state.reframe.parameters)
+// The set of parameters that occurs at least once in *a filtered* record.
+// Some filtered records might not have all of these parameters set.
+const filtered_parameters = ref([]);
+const num_matching_records = ref(0);
+const num_failed_records = ref(0);
+const num_filtered_records = ref(0);
+const num_ignored_records = ref(0);
+const processing_data = ref(false);
+const allow_record_fetch = ref(false);
+const group = ref('')
+const test = ref('')
+const start_date = ref('')
+const end_date = ref('')
+const system = ref('')
+const environment = ref('')
+const software_stack = ref('production')
+const study = ref('default')
+const y_variable = ref('')
+const y_unit = ref('');
+const x_variable = ref('timestamp')
+const y_logscale = ref(false)
+const y_zero = ref(false)
+const y_nice = ref(true)
+const y_percentage_mode = ref(false)
+const y_boxplot = ref(false)
+const color_variable = ref('system')
+const shape_variable = ref('environment')
+const selected_parameter_filters = ref(new Map<string,any>());
+const instructions = ref("");
+const missing = ref(MISSING);
 
-    const store = useStore()
-    const studies : ComputedRef<Array<ReframeStudy>> = computed(()=>store.state.reframe.studies)
-    const groups : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.groups)
-    const tests : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.tests)
-    const fetching_data = computed(()=>store.state.reframe.fetchingData)
-    const fetched_records : ComputedRef<Array<Record>> = computed(()=>store.state.reframe.currentRecords)
-    const records_retrieval_time : ComputedRef<number> = computed(()=>store.state.reframe.retrievalTime)
-    const fetched_systems : ComputedRef<Array<string>> = computed(()=>store.state.reframe.systems)
-    const fetched_environments : ComputedRef<Array<string>> = computed(()=>store.state.reframe.environments)
-    const fetched_software_stacks : ComputedRef<Array<string>> = computed(()=>store.state.reframe.software_stacks)
-    const fetched_variables : ComputedRef<Array<string>> = computed(()=>store.state.reframe.variables)
-    // The set of parameters that occurs in at least one record, including the values occurring for them. 
-    // Some records might not have all of these parameters set. 
-    const unfiltered_parameters : ComputedRef<Array<ParameterConfig>> = computed(()=>store.state.reframe.parameters)
-    // The set of parameters that occurs at least once in *a filtered* record.
-    // Some filtered records might not have all of these parameters set.
-    const filtered_parameters = ref([]);
-    const num_matching_records = ref(0);
-    const num_failed_records = ref(0);
-    const num_filtered_records = ref(0);
-    const num_ignored_records = ref(0);
-    const processing_data = ref(false);
-    const allow_record_fetch = ref(false);
-    const group = ref('')
-    const test = ref('')
-    const start_date = ref('')
-    const end_date = ref('')
-    const system = ref('')
-    const environment = ref('')
-    const software_stack = ref('production')
-    const study = ref('default')
-    const y_variable = ref('')
-    const y_unit = ref('');
-    const x_variable = ref('timestamp')
-    const y_logscale = ref(false)
-    const y_zero = ref(false)
-    const y_nice = ref(true)
-    const y_percentage_mode = ref(false)
-    const y_boxplot = ref(false)
-    const color_variable = ref('system')
-    const shape_variable = ref('environment')
-    const selected_parameter_filters = ref(new Map<string,any>());
-    const instructions = ref("");
-    const missing = ref(MISSING);
+// Well-defined (and fixed) colors per system node type and environment, for consistency and easy interpretation
+const SYSTEM_TYPE_COLORS = {
+    'snellius:rome'     : '#377eb8',
+    'snellius:genoa'    : '#00cbcc',
+    'snellius:fat_rome' : '#285b85',
+    'snellius:fat_genoa': '#00a7a8',
+    'snellius:gpu_a100' : '#049000',
+    'snellius:gpu_h100' : '#19e81b',
+    'snellius:himem_4tb': '#ff8000',
+    'snellius:himem_8tb': '#e41a1c',
+    'lumi:standard'     : '#da008c'
+};
 
-    // Well-defined (and fixed) colors per system node type and environment, for consistency and easy interpretation
-    // XXX remove snellius:thin when DB is updated to use snellius:rome only
-    const SYSTEM_TYPE_COLORS = {
-        'snellius:rome'     : '#377eb8',
-        'snellius:genoa'    : '#00cbcc',
-        'snellius:fat_rome' : '#285b85',
-        'snellius:fat_genoa': '#00a7a8',
-        'snellius:gpu_a100' : '#049000',
-        'snellius:gpu_h100' : '#19e81b',
-        'snellius:himem_4tb': '#ff8000',
-        'snellius:himem_8tb': '#e41a1c',
-        'lumi:standard'     : '#da008c'
+// XXX assumes we won't plot eb-foss and eb-foss-mpi in the same graph, as they use the same color
+const ENVIRONMENT_TYPE_COLORS = {
+    'eb-foss'       : '#5cb200',
+    'eb-foss-mpi'   : '#5cb200',
+    'eb-intel'      : '#0068b5',
+    'eb-intel-mpi'  : '#0068b5'
+};
+
+const MISSING_COLOR = '#ff00ff';
+
+// View is the full area of the visible canvas, including axes, ticks, labels, grid, title and subtitle, legends.
+// Graph is the actual graphical elements, i.e. data point markers and lines.
+
+// On-screen (visible) size! Not the offscreen size scaled by devicePixelRatio that is rendered
+// Initial size
+let VIEW_WIDTH = 1280;
+let VIEW_HEIGHT = 600;
+
+// Margins
+const VIEW_MARGIN_TOP = 60;
+let VIEW_MARGIN_BOTTOM = 100;       // Gets set based on the need for rotated X labels
+const VIEW_MARGIN_LEFT = 140;
+let VIEW_MARGIN_RIGHT = 220;        // Gets updated in response to parameter string changes when loading new dataset
+
+const LEGEND_MARGIN_LEFT = 20;
+const LEGEND_BLOCK_TEXT_SEPARATION = 8;
+
+let GRAPH_WIDTH = VIEW_WIDTH - VIEW_MARGIN_LEFT - VIEW_MARGIN_RIGHT;
+let GRAPH_HEIGHT = VIEW_HEIGHT - VIEW_MARGIN_BOTTOM - VIEW_MARGIN_TOP;
+
+// Fonts
+const TITLE_FONT = "bold 16px sans-serif";
+const SUBTITLE_FONT = "bold 14px sans-serif";
+const XY_LABEL_FONT = "16px sans-serif";
+const TICK_LABEL_FONT = "13px sans-serif";
+const LEGEND_TITLE_FONT = "bold 13px sans-serif"
+const LEGEND_ENTRY_FONT = "13px sans-serif";
+const EMPTY_PLOT_FONT = "16px sans-serif";
+
+// Symbol markers for data points
+
+// Area in square pixels
+const SYMBOL_SIZE = 60;
+
+function symbol_triangle_down(size)
+{
+    const SQRT3 = Math.sqrt(3);
+    const y = -Math.sqrt(size / (SQRT3 * 3));
+    return function(ctx) {
+        ctx.moveTo(0, -y*2);
+        ctx.lineTo(-SQRT3*y, y);
+        ctx.lineTo(SQRT3*y, y);
+        ctx.closePath();
+    };
+}
+
+function symbol_triangle_left(size)
+{
+    const SQRT3 = Math.sqrt(3);
+    const x = Math.sqrt(size / (SQRT3 * 3));
+    return function(ctx) {
+        ctx.moveTo(-x*2, 0);
+        ctx.lineTo(x, -SQRT3*x);
+        ctx.lineTo(x, SQRT3*x);
+        ctx.closePath();
+    };
+}
+
+function symbol_triangle_right(size)
+{
+    const SQRT3 = Math.sqrt(3);
+    const x = Math.sqrt(size / (SQRT3 * 3));
+    return function(ctx) {
+        ctx.moveTo(x*2, 0);
+        ctx.lineTo(-x, -SQRT3*x);
+        ctx.lineTo(-x, SQRT3*x);
+        ctx.closePath();
+    };
+}
+
+// This probably uses an implementation detail of D3, but we don't expect it to change anytime soon
+// Apparently, the list for d3.symbolsStroke in https://d3js.org/d3-shape/symbol#symbolsStroke
+// is wrong, see https://github.com/d3/d3-shape/blob/main/src/symbol.js#L29 for the actual list
+const SYMBOL_ORDER = [
+    ctx => d3.symbolsFill[0].draw(ctx, SYMBOL_SIZE),    // Circle
+    ctx => d3.symbolsFill[5].draw(ctx, SYMBOL_SIZE),    // Triangle up
+    ctx => d3.symbolsFill[1].draw(ctx, SYMBOL_SIZE),    // Cross (thick +)
+    //ctx => d3.symbolsStroke[1].draw(ctx, SYMBOL_SIZE),  // Plus (thin)  XXX can't stroke
+    ctx => d3.symbolsFill[3].draw(ctx, SYMBOL_SIZE),    // Square
+    //ctx => d3.symbolsStroke[4].draw(ctx, SYMBOL_SIZE),  // Asterisk XXX really can't stroke
+    ctx => d3.symbolsFill[6].draw(ctx, SYMBOL_SIZE),    // Wye
+    symbol_triangle_down(SYMBOL_SIZE),                  // Triangle down
+    symbol_triangle_left(SYMBOL_SIZE),                  // Triangle left
+    ctx => d3.symbolsStroke[5].draw(ctx, SYMBOL_SIZE),  // Diamond2
+    symbol_triangle_right(SYMBOL_SIZE),                 // Triangle right
+    ctx => d3.symbolsFill[4].draw(ctx, SYMBOL_SIZE),    // Star
+    ctx => d3.symbolsFill[2].draw(ctx, SYMBOL_SIZE),    // Diamond
+];
+
+let symbol_generator_map = {};
+
+function draw_symbol_failed(ctx)
+{
+    const L = 14;
+    const W = 2.5;
+
+    ctx.rotate(Math.PI/4);
+    ctx.beginPath();
+    ctx.rect(-L/2, -W/2, L, W);
+    ctx.fill();
+
+    ctx.rotate(Math.PI/2);
+    ctx.beginPath();
+    ctx.rect(-L/2, -W/2, L, W);
+    ctx.fill();
+}
+
+const LEGEND_ITEM_HEIGHT = 24;
+const LEGEND_COLOR_BLOCK_WIDTH = 16;
+const LEGEND_COLOR_BLOCK_HEIGHT = 5;
+
+let title = "", subtitle = "";
+
+let filtered_records = [];
+let matching_system_values = ref(new Array<string>());
+let matching_environment_values = ref(new Array<string>());
+let matching_software_stack_values = ref(new Array<string>());
+// Parameters actually occurring in the filtered records, including their values
+let occurring_parameter_values = new Map<string,any>();
+
+let overall_time_extent = [0,0];
+let overall_x_categories = [];
+let overall_value_extent = [0,0];
+
+// Unzoomed
+let full_x_domain = [...overall_time_extent];
+let full_y_domain = [...overall_value_extent];
+
+// Current plot domain (might be zoomed)
+let x_domain = [...full_x_domain];
+let y_domain = [...full_y_domain];
+
+// For plotting
+let x_range = [VIEW_MARGIN_LEFT, VIEW_WIDTH - VIEW_MARGIN_RIGHT];       // [left, right]
+let y_range = [VIEW_HEIGHT - VIEW_MARGIN_BOTTOM, VIEW_MARGIN_TOP];      // [bottom, top]
+
+// Helper functions to access the correct attribute during plotting
+let x_func = null;
+let color_func = null;
+let shape_func = null;
+
+// X and Y scales
+let x_type : any = d3.scaleTime;
+let y_type : any = d3.scaleLinear;
+let x_scale = x_type([0,1], x_range);
+let y_scale = y_type([0,1], y_range);
+
+let brush_x_scale = x_type([0,1], x_range);
+let brush_y_scale = y_type([0,1], y_range);
+// Range subset (i.e. pixels)
+let brush_x_selection = [0, 1];
+let brush_y_selection = [0, 1];
+// Domain subset (i.e. values)!
+let saved_brush_x_domain_selection = [0, 1];
+let saved_brush_y_domain_selection = [0, 1];
+
+let view_container = null;
+let view_canvas = null;
+let view_context = null;
+
+let tooltip_div = null;
+
+let debug_last_mouse_offset = [0, 0];
+let mouse_mode = '';
+let mousedown_offset = [0, 0];
+let mousedown_saved_brush_x_selection, mousedown_saved_brush_y_selection;
+
+let marker_quadtree = d3.quadtree();
+
+const BRUSH_BAR_THICKNESS = 20;
+let BRUSH_X_LEFT = VIEW_MARGIN_LEFT;
+let BRUSH_X_TOP = VIEW_HEIGHT-20-BRUSH_BAR_THICKNESS;
+let BRUSH_Y_LEFT = 20;
+let BRUSH_Y_TOP = VIEW_MARGIN_TOP;
+
+let color_categories = [];
+let shape_categories = [];
+let use_rotated_x_labels = false;
+const X_LABEL_ROTATION = 30;
+
+let line_groups = [];
+let color_map = {};
+// [group_value, stats_center_x, min_y, q1_y, median_y, q3_y, max_y] per group
+let beeswarm_group_statistics = [];
+
+// Side of highlight square
+const HIGHLIGHT_SIZE = 15;
+let highlighted_record = null;
+const selected_record : Ref<Record | null> = ref(null);
+
+// Canvas and context
+let plot_canvas = null;
+let plot_context = null;
+
+let x_tick_format = d => d3.timeFormat('%d/%m/%y')(d as Date);
+let x_tick_values = [];
+
+const y_tick_format = d3.format(",~r");
+
+function protected_y_scale(v)
+{
+    if (y_logscale.value && v == 0)
+        return y_scale(LOGSCALE_ZERO);
+
+    return y_scale(v);
+}
+
+function study_changed()
+{
+    store.dispatch(`reframe/get_groups`, {'study':study.value})
+    group.value = '';
+    test.value = '';
+    selected_record.value = null;
+    y_percentage_mode.value = false;
+    allow_record_fetch.value = true;
+}
+
+function group_changed()
+{
+    store.dispatch(`reframe/get_tests`, {'study':study.value, 'group':group.value})
+    test.value = '';
+    selected_record.value = null;
+    y_percentage_mode.value = false;
+    view_draw();
+}
+
+function start_date_cleared()
+{
+    start_date.value = '';
+    allow_record_fetch.value = true;
+}
+
+function end_date_cleared()
+{
+    end_date.value = '';
+    allow_record_fetch.value = true;
+}
+
+function last_period(days)
+{
+    let start = dayjs().subtract(days, 'day');
+    start_date.value = start.format('YYYY-MM-DD');
+    end_date.value = '';
+    allow_record_fetch.value = true;
+}
+
+function test_changed()
+{
+    selected_record.value = null;
+    y_percentage_mode.value = false;
+
+    reset_x_zoom();
+    reset_y_zoom();
+
+    // Convert start/end date in local YYYY-MM-DD into a UTC datetime value
+    let min_timestamp = '';
+    let max_timestamp = '';
+
+    if (start_date.value != '')
+    {
+        let sd_local = dayjs(start_date.value+'T00:00:00.000');
+        let sd_utc = sd_local.utc();
+        min_timestamp = sd_utc.format();
+    }
+
+    if (end_date.value != '')
+    {
+        let sd_local = dayjs(end_date.value+'T23:59:59.999');
+        let sd_utc = sd_local.utc();
+        max_timestamp = sd_utc.format();
+    }
+
+    // Get records for the chosen selection
+    let selection = {
+        'group': group.value, 'test': test.value, 'study': study.value,
+        'min_timestamp': min_timestamp, 'max_timestamp': max_timestamp
     };
 
-    // XXX assumes we won't plot eb-foss and eb-foss-mpi in the same graph, as they use the same color
-    const ENVIRONMENT_TYPE_COLORS = {
-        'eb-foss'       : '#5cb200',
-        'eb-foss-mpi'   : '#5cb200',
-        'eb-intel'      : '#0068b5',
-        'eb-intel-mpi'  : '#0068b5'
-    };
+    allow_record_fetch.value = false;
 
-    const MISSING_COLOR = '#ff00ff';
-
-    // XXX perhaps make API serve types in the results. As the DB records do not store
-    // types we can only derive those from parameter names.
-    const INT_PARAMETERS = [
-        'array_size', 'arraysize',
-        'gpn',
-        'messagesize', 'message_size',
-        'N', 'n_cores', 'n_gpus', 'n_processes', 'num_subdomains', 'nnodes',
-        'omp_threads',
-        'ppn',
-        'size', 'streams'
-    ];
-
-    // View is the full area of the visible canvas, including axes, ticks, labels, grid, title and subtitle, legends.
-    // Graph is the actual graphical elements, i.e. data point markers and lines.
-
-    // On-screen (visible) size! Not the offscreen size scaled by devicePixelRatio that is rendered
-    // Initial size
-    let VIEW_WIDTH = 1280;
-    let VIEW_HEIGHT = 600;
-
-    // Margins
-    const VIEW_MARGIN_TOP = 60;
-    let VIEW_MARGIN_BOTTOM = 100;       // Gets set based on the need for rotated X labels
-    const VIEW_MARGIN_LEFT = 140;
-    let VIEW_MARGIN_RIGHT = 220;        // Gets updated in response to parameter string changes when loading new dataset
-
-    const LEGEND_MARGIN_LEFT = 20;
-    const LEGEND_BLOCK_TEXT_SEPARATION = 8;
-
-    let GRAPH_WIDTH = VIEW_WIDTH - VIEW_MARGIN_LEFT - VIEW_MARGIN_RIGHT;
-    let GRAPH_HEIGHT = VIEW_HEIGHT - VIEW_MARGIN_BOTTOM - VIEW_MARGIN_TOP;
-
-    // Fonts
-    const TITLE_FONT = "bold 16px sans-serif";
-    const SUBTITLE_FONT = "bold 14px sans-serif";
-    const XY_LABEL_FONT = "16px sans-serif";
-    const TICK_LABEL_FONT = "13px sans-serif";
-    const LEGEND_TITLE_FONT = "bold 13px sans-serif"
-    const LEGEND_ENTRY_FONT = "13px sans-serif";
-    const EMPTY_PLOT_FONT = "16px sans-serif";
-
-    // Symbol markers for data points
-
-    // Area in square pixels
-    const SYMBOL_SIZE = 60;
-
-    function symbol_triangle_down(size)
+    store.dispatch(`reframe/get_parameters`, selection).then(()=>
     {
-        const SQRT3 = Math.sqrt(3);
-        const y = -Math.sqrt(size / (SQRT3 * 3));
-        return function(ctx) {
-            ctx.moveTo(0, -y*2);
-            ctx.lineTo(-SQRT3*y, y);
-            ctx.lineTo(SQRT3*y, y);
-            ctx.closePath();
-        };
-    }
-
-    function symbol_triangle_left(size)
-    {
-        const SQRT3 = Math.sqrt(3);
-        const x = Math.sqrt(size / (SQRT3 * 3));
-        return function(ctx) {
-            ctx.moveTo(-x*2, 0);
-            ctx.lineTo(x, -SQRT3*x);
-            ctx.lineTo(x, SQRT3*x);
-            ctx.closePath();
-        };
-    }
-
-    function symbol_triangle_right(size)
-    {
-        const SQRT3 = Math.sqrt(3);
-        const x = Math.sqrt(size / (SQRT3 * 3));
-        return function(ctx) {
-            ctx.moveTo(x*2, 0);
-            ctx.lineTo(-x, -SQRT3*x);
-            ctx.lineTo(-x, SQRT3*x);
-            ctx.closePath();
-        };
-    }
-
-    // This probably uses an implementation detail of D3, but we don't expect it to change anytime soon
-    // Apparently, the list for d3.symbolsStroke in https://d3js.org/d3-shape/symbol#symbolsStroke
-    // is wrong, see https://github.com/d3/d3-shape/blob/main/src/symbol.js#L29 for the actual list
-    const SYMBOL_ORDER = [
-        ctx => d3.symbolsFill[0].draw(ctx, SYMBOL_SIZE),    // Circle
-        ctx => d3.symbolsFill[5].draw(ctx, SYMBOL_SIZE),    // Triangle up
-        ctx => d3.symbolsFill[1].draw(ctx, SYMBOL_SIZE),    // Cross (thick +)
-        //ctx => d3.symbolsStroke[1].draw(ctx, SYMBOL_SIZE),  // Plus (thin)  XXX can't stroke
-        ctx => d3.symbolsFill[3].draw(ctx, SYMBOL_SIZE),    // Square
-        //ctx => d3.symbolsStroke[4].draw(ctx, SYMBOL_SIZE),  // Asterisk XXX really can't stroke
-        ctx => d3.symbolsFill[6].draw(ctx, SYMBOL_SIZE),    // Wye
-        symbol_triangle_down(SYMBOL_SIZE),                  // Triangle down
-        symbol_triangle_left(SYMBOL_SIZE),                  // Triangle left
-        ctx => d3.symbolsStroke[5].draw(ctx, SYMBOL_SIZE),  // Diamond2
-        symbol_triangle_right(SYMBOL_SIZE),                 // Triangle right
-        ctx => d3.symbolsFill[4].draw(ctx, SYMBOL_SIZE),    // Star
-        ctx => d3.symbolsFill[2].draw(ctx, SYMBOL_SIZE),    // Diamond
-    ];
-
-    let symbol_generator_map = {};
-
-    function draw_symbol_failed(ctx)
-    {
-        const L = 14;
-        const W = 2.5;
-
-        ctx.rotate(Math.PI/4);
-        ctx.beginPath();
-        ctx.rect(-L/2, -W/2, L, W);
-        ctx.fill();
-
-        ctx.rotate(Math.PI/2);
-        ctx.beginPath();
-        ctx.rect(-L/2, -W/2, L, W);
-        ctx.fill();
-    }
-
-    const LEGEND_ITEM_HEIGHT = 24;
-    const LEGEND_COLOR_BLOCK_WIDTH = 16;
-    const LEGEND_COLOR_BLOCK_HEIGHT = 5;
-
-    let title = "", subtitle = "";
-
-    let filtered_records = [];
-    let matching_system_values = ref(new Array<string>());
-    let matching_environment_values = ref(new Array<string>());
-    let matching_software_stack_values = ref(new Array<string>());
-    // Parameters actually occurring in the filtered records, including their values
-    let occurring_parameter_values = new Map<string,any>();
-
-    let overall_time_extent = [0,0];
-    let overall_x_categories = [];
-    let overall_value_extent = [0,0];
-
-    // Unzoomed
-    let full_x_domain = [...overall_time_extent];
-    let full_y_domain = [...overall_value_extent];
-
-    // Current plot domain (might be zoomed)
-    let x_domain = [...full_x_domain];
-    let y_domain = [...full_y_domain];
-
-    // For plotting
-    let x_range = [VIEW_MARGIN_LEFT, VIEW_WIDTH - VIEW_MARGIN_RIGHT];       // [left, right]
-    let y_range = [VIEW_HEIGHT - VIEW_MARGIN_BOTTOM, VIEW_MARGIN_TOP];      // [bottom, top]
-
-    // Helper functions to access the correct attribute during plotting
-    let x_func = null;
-    let color_func = null;
-    let shape_func = null;
-
-    // X and Y scales
-    let x_type : any = d3.scaleTime;
-    let y_type : any = d3.scaleLinear;
-    let x_scale = x_type([0,1], x_range);
-    let y_scale = y_type([0,1], y_range);
-
-    let brush_x_scale = x_type([0,1], x_range);
-    let brush_y_scale = y_type([0,1], y_range);
-    // Range subset (i.e. pixels)
-    let brush_x_selection = [0, 1];
-    let brush_y_selection = [0, 1];
-    // Domain subset (i.e. values)!
-    let saved_brush_x_domain_selection = [0, 1];
-    let saved_brush_y_domain_selection = [0, 1];
-
-    let view_container = null;
-    let view_canvas = null;
-    let view_context = null;
-
-    let tooltip_div = null;
-
-    let debug_last_mouse_offset = [0, 0];
-    let mouse_mode = '';
-    let mousedown_offset = [0, 0];
-    let mousedown_saved_brush_x_selection, mousedown_saved_brush_y_selection;
-
-    let marker_quadtree = d3.quadtree();
-
-    const BRUSH_BAR_THICKNESS = 20;
-    let BRUSH_X_LEFT = VIEW_MARGIN_LEFT;
-    let BRUSH_X_TOP = VIEW_HEIGHT-20-BRUSH_BAR_THICKNESS;
-    let BRUSH_Y_LEFT = 20;
-    let BRUSH_Y_TOP = VIEW_MARGIN_TOP;
-
-    let color_categories = [];
-    let shape_categories = [];
-    let use_rotated_x_labels = false;
-    const X_LABEL_ROTATION = 30;
-
-    let line_groups = [];
-    let color_map = {};
-    // [group_value, stats_center_x, min_y, q1_y, median_y, q3_y, max_y] per group
-    let beeswarm_group_statistics = [];
-
-    // Side of highlight square
-    const HIGHLIGHT_SIZE = 15;
-    let highlighted_record = null;
-    const selected_record : Ref<Record | null> = ref(null);
-
-    // Canvas and context
-    let plot_canvas = null;
-    let plot_context = null;
-
-    let x_tick_format = d => d3.timeFormat('%d/%m/%y')(d as Date);
-    let x_tick_values = [];
-
-    const y_tick_format = d3.format(",~r");
-
-    function protected_y_scale(v)
-    {
-        if (y_logscale.value && v == 0)
-            return y_scale(LOGSCALE_ZERO);
-
-        return y_scale(v);
-    }
-
-    function study_changed()
-    {
-        store.dispatch(`reframe/get_groups`, {'study':study.value})
-        group.value = '';
-        test.value = '';
-        selected_record.value = null;
-        y_percentage_mode.value = false;
-        allow_record_fetch.value = true;
-    }
-
-    function group_changed()
-    {
-        store.dispatch(`reframe/get_tests`, {'study':study.value, 'group':group.value})
-        test.value = '';
-        selected_record.value = null;
-        y_percentage_mode.value = false;
-        view_draw();
-    }
-
-    function start_date_cleared()
-    {
-        start_date.value = '';
-        allow_record_fetch.value = true;
-    }
-
-    function end_date_cleared()
-    {
-        end_date.value = '';
-        allow_record_fetch.value = true;
-    }
-
-    function last_period(days)
-    {
-        let start = dayjs().subtract(days, 'day');
-        start_date.value = start.format('YYYY-MM-DD');
-        end_date.value = '';
-        allow_record_fetch.value = true;
-    }
-
-    function test_changed()
-    {
-        selected_record.value = null;
-        y_percentage_mode.value = false;
-
-        reset_x_zoom();
-        reset_y_zoom();
-
-        // Convert start/end date in local YYYY-MM-DD into a UTC datetime value
-        let min_timestamp = '';
-        let max_timestamp = '';
-
-        if (start_date.value != '')
+        store.dispatch(`reframe/get_software_stacks`, selection).then(()=>
         {
-            let sd_local = dayjs(start_date.value+'T00:00:00.000');
-            let sd_utc = sd_local.utc();
-            min_timestamp = sd_utc.format();
-        }
-
-        if (end_date.value != '')
-        {
-            let sd_local = dayjs(end_date.value+'T23:59:59.999');
-            let sd_utc = sd_local.utc();
-            max_timestamp = sd_utc.format();
-        }
-
-        // Get records for the chosen selection
-        let selection = {
-            'group': group.value, 'test': test.value, 'study': study.value,
-            'min_timestamp': min_timestamp, 'max_timestamp': max_timestamp
-        };
-
-        allow_record_fetch.value = false;
-
-        store.dispatch(`reframe/get_parameters`, selection).then(()=>
-        {
-            store.dispatch(`reframe/get_software_stacks`, selection).then(()=>
+            console.log(new Date(), 'dispatching reframe/get_record_aggregation');
+            store.dispatch(`reframe/get_record_aggregation`, selection).then(()=>
             {
-                console.log(new Date(), 'dispatching reframe/get_record_aggregation');
-                store.dispatch(`reframe/get_record_aggregation`, selection).then(()=>
-                {
-                    console.log(new Date(), `Fetched ${fetched_records.value.length} records`);
-                    process_fetched_records();
+                console.log(new Date(), `Fetched ${fetched_records.value.length} records`);
+                process_fetched_records();
+            });
+        });
+    });
+}
+
+function clear_selection()
+{
+    selected_record.value = null;
+    y_percentage_mode.value = false;
+    update_plot();
+}
+
+
+function process_fetched_records()
+{
+    console.log(new Date(), 'process_fetched_records()');
+
+    // Propagate performance variables and test parameters onto their records,
+    // with pv_ respectively tp_ prefix. This makes it easier to use those values
+    // for plotting, not having to search the array of sub-records they're in.
+
+    let occurring_performance_variables = new Set();
+    let occurring_test_parameters = new Set();
+
+    fetched_records.value.forEach(r => {
+        r.performance_variables.forEach(pv => {
+            r["pv_"+pv.name] = pv.value;
+            occurring_performance_variables.add(pv.name);
+        });
+        r.test_parameters.forEach(tp => {
+            r["tp_"+tp.name] = tp.value;
+            occurring_test_parameters.add(tp.name);
+        });
+    });
+
+    console.log('occurring_performance_variables', occurring_performance_variables);
+    console.log('occurring_test_parameters', occurring_test_parameters);
+
+    // Flag missing performance variables and test parameters on records without them.
+    // Note that this adds values on the records, so after we're done below we have difference
+    // with respect to what is retrieved through the API.
+
+    fetched_records.value.forEach(r => {
+        occurring_performance_variables.forEach(pv => {
+            const pv_name = "pv_"+pv;
+            if (!(pv_name in r))
+            {
+                r.performance_variables.push({
+                    'name': pv as string, 'value': MISSING, 'unit': null, 'reference': null, 'thres_lower': null, 'thres_upper': null
                 });
-            });
-        });
-    }
-
-    function clear_selection()
-    {
-        selected_record.value = null;
-        y_percentage_mode.value = false;
-        update_plot();
-    }
-
-
-    function process_fetched_records()
-    {
-        console.log(new Date(), 'process_fetched_records()');
-
-        // Propagate performance variables and test parameters onto their records,
-        // with pv_ respectively tp_ prefix. This makes it easier to use those values
-        // for plotting, not having to search the array of sub-records they're in.
-
-        let occurring_performance_variables = new Set();
-        let occurring_test_parameters = new Set();
-
-        fetched_records.value.forEach(r => {
-            r.performance_variables.forEach(pv => {
-                r["pv_"+pv.name] = pv.value;
-                occurring_performance_variables.add(pv.name);
-            });
-            r.test_parameters.forEach(tp => {
-                r["tp_"+tp.name] = tp.value;
-                occurring_test_parameters.add(tp.name);
-            });
-        });
-
-        console.log('occurring_performance_variables', occurring_performance_variables);
-        console.log('occurring_test_parameters', occurring_test_parameters);
-
-        // Flag missing performance variables and test parameters on records without them.
-        // Note that this adds values on the records, so after we're done below we have difference
-        // with respect to what is retrieved through the API.
-
-        fetched_records.value.forEach(r => {
-            occurring_performance_variables.forEach(pv => {
-                const pv_name = "pv_"+pv;
-                if (!(pv_name in r))
-                {
-                    r.performance_variables.push({
-                        'name': pv as string, 'value': MISSING, 'unit': null, 'reference': null, 'thres_lower': null, 'thres_upper': null
-                    });
-                    r[pv_name] = MISSING;
-                }
-            });
-            occurring_test_parameters.forEach(tp => {
-                const tp_name = "tp_"+tp;
-                if (!(tp_name in r))
-                {
-                    r.test_parameters.push({
-                        'name': tp as string, 'value': MISSING
-                    });
-                    r[tp_name] = MISSING;
-                }
-            });
-        });
-
-        // Reset current plot selection
-        // Keep values the same, if possible
-
-        // X variable
-        let x_var_set = false;
-        if (x_variable.value != '')
-        {
-            if (!["timestamp", "system", "environment", "software_stack"].includes(x_variable.value))
-            {
-                // Current X variable was set to a parameter. Check if it that one is present in the
-                // newly loaded dataset
-                if (unfiltered_parameters.value.find((e) => e.key == x_variable.value))
-                    x_var_set = true;
+                r[pv_name] = MISSING;
             }
-            else
+        });
+        occurring_test_parameters.forEach(tp => {
+            const tp_name = "tp_"+tp;
+            if (!(tp_name in r))
+            {
+                r.test_parameters.push({
+                    'name': tp as string, 'value': MISSING
+                });
+                r[tp_name] = MISSING;
+            }
+        });
+    });
+
+    // Reset current plot selection
+    // Keep values the same, if possible
+
+    // X variable
+    let x_var_set = false;
+    if (x_variable.value != '')
+    {
+        if (!["timestamp", "system", "environment", "software_stack"].includes(x_variable.value))
+        {
+            // Current X variable was set to a parameter. Check if it that one is present in the
+            // newly loaded dataset
+            if (unfiltered_parameters.value.find((e) => e.key == x_variable.value))
                 x_var_set = true;
         }
+        else
+            x_var_set = true;
+    }
 
-        if (!x_var_set)
-            x_variable.value = "timestamp";
+    if (!x_var_set)
+        x_variable.value = "timestamp";
 
-        // Y variable
-        console.log('fetched_variables', fetched_variables.value)
+    // Y variable
+    console.log('fetched_variables', fetched_variables.value)
 
-        let y_var_set = false;
+    let y_var_set = false;
 
-        if (y_variable.value != '')
+    if (y_variable.value != '')
+    {
+        // Try to keep Y variable the same
+        if (fetched_variables.value.includes(y_variable.value))
         {
-            // Try to keep Y variable the same
-            if (fetched_variables.value.includes(y_variable.value))
+            // Can keep Y variable the same
+            y_var_set = true;
+        }
+    }
+
+    if (!y_var_set)
+    {
+        // Default Y value. If available, pick first variable that's not a time_... one.
+        // If no such variable is available, pick time_run. Otherwise, pick first.
+        if (fetched_variables.value.includes("time_run"))
+            y_variable.value = "time_run";
+        else
+            y_variable.value = fetched_variables.value[0];
+
+        fetched_variables.value.every(v => {
+            if (!v.startsWith("time_"))
             {
-                // Can keep Y variable the same
-                y_var_set = true;
+                y_variable.value = v;
+                return false;
+            }
+            return true;
+        });
+    }
+
+    // Color variable
+    if (color_variable.value != '')
+    {
+        if (!["timestamp", "system", "environment", "software_stack"].includes(color_variable.value))
+        {
+            // Current color variable was set to a parameter. Check if it that one is present in the
+            // newly loaded dataset, if not, reset.
+            if (!unfiltered_parameters.value.find((e) => e.key == color_variable.value))
+                color_variable.value = "system";
+        }
+    }
+    // else: leave on unspecified
+
+    // Shape variable
+    if (shape_variable.value != '')
+    {
+        if (!["timestamp", "system", "environment", "software_stack"].includes(shape_variable.value))
+        {
+            // Current shape variable was set to a parameter. Check if it that one is present in the
+            // newly loaded dataset, if not, reset.
+            if (!unfiltered_parameters.value.find((e) => e.key == shape_variable.value))
+                shape_variable.value = "environment";
+        }
+    }
+    // else: leave on unspecified
+
+    //
+    // Reset current filters.
+    // Keep values if possible
+    //
+
+    if (system.value != '')
+    {
+        if (!fetched_systems.value.includes(system.value))
+            system.value = '';
+        else if (fetched_systems.value.length == 1)
+            system.value = fetched_systems.value[0];
+    }
+    // else: leave on ''
+
+    if (environment.value != '')
+    {
+        if (!fetched_environments.value.includes(environment.value))
+            environment.value = '';
+        else if (fetched_environments.value.length == 1)
+            environment.value = fetched_environments.value[0];
+    }
+    // else: leave on ''
+
+    let have_production_software_stack = fetched_records.value.some(r => { return r.is_production_software_stack; });
+
+    if (software_stack.value != '')
+    {
+        if (software_stack.value == 'production' && !have_production_software_stack)
+        {
+            software_stack.value = '';
+        }
+        else if (!fetched_software_stacks.value.includes(software_stack.value))
+        {
+            if (study.value == 'default')
+                software_stack.value = 'production';
+            else
+                software_stack.value = '';
+        }
+        else if (fetched_software_stacks.value.length == 1)
+            software_stack.value = fetched_software_stacks.value[0];
+    }
+    // else: leave on ''
+
+    // Set up test parameter filters.
+    // A value of '' means any value (i.e. '*' in the UI)
+
+    console.log('selected_parameter_filters (before removing non-present parameters)', selected_parameter_filters.value);
+
+    // Remove filtered parameters that are currently set, but that
+    // are not present in the newly loaded data
+    let filters_to_delete = new Set<string>(selected_parameter_filters.value.keys());
+    unfiltered_parameters.value.forEach(parameter => {
+        filters_to_delete.delete(parameter.key);
+    });
+    filters_to_delete.forEach(pname => {
+        console.log(`removing currently set filter on "${pname}", as parameter isn't present anymore`);
+        selected_parameter_filters.value.delete(pname);
+    });
+
+    console.log('unfiltered_parameters', unfiltered_parameters.value);
+    console.log('selected_parameter_filters (after removing non-present parameters)', selected_parameter_filters.value);
+
+    unfiltered_parameters.value.forEach(parameter => {
+
+        let value_set = false;
+        if (selected_parameter_filters.value.has(parameter.key))
+        {
+            const current_value = selected_parameter_filters.value.get(parameter.key);
+            console.log(`current value for ${parameter.key} is "${current_value}"`);
+            if (
+                (current_value == MISSING && parameter.has_missing)
+                ||
+                (parameter.values.includes(current_value))
+               )
+            {
+                value_set = true;
             }
         }
 
-        if (!y_var_set)
+        if (!value_set)
         {
-            // Default Y value. If available, pick first variable that's not a time_... one.
-            // If no such variable is available, pick time_run. Otherwise, pick first.
-            if (fetched_variables.value.includes("time_run"))
-                y_variable.value = "time_run";
+            console.log("Need to update the value currently set");
+            // Select default parameter filter value
+            if (parameter.values.length == 1 && !parameter.has_missing)
+            {
+                // Select single entry (first)
+                selected_parameter_filters.value.set(parameter.key, parameter.values[0]);
+                console.info(`Parameter ${parameter.key} only has a single value ${parameter.values[0]}`);
+            }
+            else if (parameter.values.length > 1 || parameter.has_missing)
+            {
+                // Select all entry (*)
+                selected_parameter_filters.value.set(parameter.key, '');
+            }
             else
-                y_variable.value = fetched_variables.value[0];
+                console.warn(`Parameter ${parameter.key} does not list any values`);
+        }
+    });
 
-            fetched_variables.value.every(v => {
-                if (!v.startsWith("time_"))
+    filter_data();
+
+    resize_plot();
+
+    // XXX user might want to keep zoom
+    reset_x_zoom();
+    reset_y_zoom();
+
+    // Update the plot
+    update_plot();
+}
+
+// attribute = system, environment, software_stack, or tp_....
+function sorted_unique_attribute(records, attribute)
+{
+    let sset : Set<string> = new Set();
+    let iset : Set<number> = new Set();
+    let have_missing = false;
+
+    let is_int = false;
+    if (attribute.startsWith("tp_"))
+        is_int = is_int_parameter(attribute.substring(3));
+
+    records.forEach((r) => {
+        if (attribute in r)
+        {
+            const value = toRaw(r[attribute]);
+            if (value != MISSING)
+            {
+                // Not great, not terrible...
+                if (is_int)
+                    iset.add(value);
+                else
+                    sset.add(value);
+            }
+            else
+                have_missing = true;
+        }
+        else
+            console.warn(`Attribute ${attribute} not defined on record ${r}, shouldn't happen!`);
+    });
+
+    let res;
+
+    if (is_int)
+        res = [...iset].sort((a,b) => (a as number) - (b as number));
+    else
+        res = [...sset].sort((a,b) => a.toString().toLowerCase().localeCompare(b.toString().toLowerCase()));
+
+    // Put missing at the end
+    if (have_missing)
+        res.push(MISSING);
+
+    console.log('sorted_unique_attribute(..., ', attribute, ') -> ', res);
+    return res;
+}
+
+function update_color_and_shape_categories()
+{
+    console.log(`color_variable "${color_variable.value}"`);
+
+    if (color_variable.value == "system")
+    {
+        // Order categories by the fixed system type order
+        color_categories = sorted_unique_attribute(filtered_records, "system");
+        //color_categories.sort((a,b) => SYSTEM_TYPE_ORDER.indexOf(a) - SYSTEM_TYPE_ORDER.indexOf(b));
+        color_func = r => r.system;
+    }
+    else if (color_variable.value == "environment")
+    {
+        color_categories = sorted_unique_attribute(filtered_records, "environment");
+        //color_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
+        color_func = r => r.environment;
+    }
+    else if (color_variable.value == "software_stack")
+    {
+        color_categories = sorted_unique_attribute(filtered_records, "software_stack");
+        //color_categories.sort((a,b) => SOFTWARE_STACK_ORDER.indexOf(a) - SOFTWARE_STACK_ORDER.indexOf(b));
+        color_func = r => r.software_stack;
+    }
+    else if (color_variable.value != '')
+    {
+        // Order by value
+        color_categories = sorted_unique_attribute(filtered_records, "tp_"+color_variable.value);
+        if (is_int_parameter(color_variable.value))
+            color_categories.sort((a,b) => a-b);
+        else if (color_variable.value == "scale")
+            color_categories = sort_eessi_scale_values(color_categories);
+        color_func = r => r["tp_"+color_variable.value];
+    }
+    else
+    {
+        // Unspecified
+        color_categories = ["(unspecified)"];
+        color_func = r => "(unspecified)";
+    }
+
+    console.log('color categories', color_categories);
+
+    console.log(`shape_variable "${shape_variable.value}"`);
+
+    // XXX asserts len(shape_occurring_values) <= len(SYMBOL_ORDER), etc
+    if (shape_variable.value == "system")
+    {
+        shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
+        shape_func = r => r.system;
+    }
+    else if (shape_variable.value == "environment")
+    {
+        shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
+        shape_func = r => r.environment;
+    }
+    else if (shape_variable.value == "software_stack")
+    {
+        shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
+        shape_func = r => r.software_stack;
+    }
+    else if (shape_variable.value != '')
+    {
+        // Order by value
+        shape_categories = sorted_unique_attribute(filtered_records, "tp_"+shape_variable.value);
+        if (is_int_parameter(shape_variable.value))
+            shape_categories.sort((a,b) => a-b);
+        else if (shape_variable.value == "scale")
+            shape_categories = sort_eessi_scale_values(shape_categories);
+        shape_func = r => r["tp_"+shape_variable.value];
+    }
+    else
+    {
+        // Unspecified
+        shape_categories = ["(unspecified)"];
+        shape_func = r => "(unspecified)";
+    }
+
+    console.log('shape categories', shape_categories);
+    if (shape_categories.length > SYMBOL_ORDER.length)
+        console.warn(`More shape categories (${shape_categories.length}) than symbols (${SYMBOL_ORDER.length})! Will use shapes more than once.`);
+
+    // Color and shape mapping
+    // We use a fixed color scheme for system and environment, for meaningful and consistent interpretation
+    // (e.g. Snellius GPU nodes are always shown in green)
+    // XXX Need to handle MISSING here in all cases?
+
+    color_map = {};
+    let next_missing_color_index = 0;
+    if (color_variable.value == "system")
+    {
+        color_categories.map(function(e) {
+
+            if (e in SYSTEM_TYPE_COLORS)
+            {
+                color_map[e] = SYSTEM_TYPE_COLORS[e];
+            }
+            else
+            {
+                //console.warn(`Unknown node type "${e}" in determining color map!`);
+                color_map[e] = d3.schemePaired[next_missing_color_index % d3.schemePaired.length];
+                next_missing_color_index++;
+            }
+
+        });
+    }
+    else if (color_variable.value == "environment")
+    {
+        color_categories.map(function(e) {
+
+            if (e in ENVIRONMENT_TYPE_COLORS)
+            {
+                color_map[e] = ENVIRONMENT_TYPE_COLORS[e];
+            }
+            else
+            {
+                //console.warn(`Unknown environment type "${e}" in determining color map!`);
+                color_map[e] = d3.schemePaired[next_missing_color_index % d3.schemePaired.length];
+                next_missing_color_index++
+            }
+
+        });
+    }
+    else if (color_variable.value == "software_stack")
+    {
+        color_categories.map(function(e) {
+            color_map[e] = d3.schemePaired[next_missing_color_index % d3.schemePaired.length];
+            next_missing_color_index++;
+        });
+    }
+    else
+    {
+        if (color_categories.length > 10)
+        {
+            console.warn(`More than 10 color categories, switching to rainbow color map`);
+            const N = color_categories.length;
+            color_categories.map(function(e,i) {
+                color_map[e] = toRaw(e) == MISSING ? MISSING_COLOR : d3.interpolateRainbow(i/N);
+            });
+        }
+        else
+        {
+            color_categories.map(function(e,i) {
+                color_map[e] = toRaw(e) == MISSING ? MISSING_COLOR : d3.schemeCategory10[i];
+            });
+        }
+    }
+
+    // Symbols
+    symbol_generator_map = {};
+    shape_categories.map(function(e,i) {
+        console.log(`symbol_generator_map[${e}] = SYMBOL_ORDER[${i % SYMBOL_ORDER.length}] (${SYMBOL_ORDER.length})`);
+        symbol_generator_map[e] = SYMBOL_ORDER[i % SYMBOL_ORDER.length];
+    });
+
+    console.log('symbol_generator_map', symbol_generator_map);
+
+    //
+    // Base right margin on max length of legend entries (and captions)
+    //
+
+    // Could hard-code the value, but this is clearer
+    let longest_parameter_value = longest_string(["System", "Environment", "Software Stack"])
+
+    if (color_variable.value.length > longest_parameter_value.length)
+        longest_parameter_value = color_variable.value;
+
+    if (shape_variable.value.length > longest_parameter_value.length)
+        longest_parameter_value = shape_variable.value;
+
+    let s = longest_string(color_categories);
+    if (s.length > longest_parameter_value.length)
+        longest_parameter_value = s;
+
+    s = longest_string(shape_categories);
+    if (s.length > longest_parameter_value.length)
+        longest_parameter_value = s;
+
+    plot_context.font = LEGEND_ENTRY_FONT;
+
+    VIEW_MARGIN_RIGHT = LEGEND_MARGIN_LEFT + LEGEND_COLOR_BLOCK_WIDTH + LEGEND_BLOCK_TEXT_SEPARATION
+                            + plot_context.measureText(longest_parameter_value).width + 15;
+}
+
+function is_int_parameter(pname)
+{
+    let is_int = false;
+    let found = false;
+
+    // XXX this loop could be a lot simpler if bloody typescript didn't screw up the
+    // type detection on a simple for (var pspec in unfiltered_parameters.value) loop
+    unfiltered_parameters.value.forEach(pspec => {
+        if (pspec.key == pname)
+        {
+            console.log(`param ${pname} is int`);
+            is_int = pspec.type == 'int';
+            found = true;
+        }
+    });
+
+    if (!found)
+        console.warn(`is_int_parameter(): Could not find parameter "${pname}"`);
+
+    return is_int;
+}
+
+// Filter data, based on user selection (X selection, Y selection, filters, etc)
+function filter_data()
+{
+    let t0 = Date.now();
+
+    console.log(new Date(), 'filter_data()');
+    processing_data.value = true;
+
+    // Keep only records matching the selected Y value
+    console.log('current fetched data', fetched_records.value)
+    console.log(`filtering ${fetched_records.value.length} records on variable "${y_variable.value}"`)
+
+    let matching_records = [];
+    let matching_record_count = 0;
+    let missing_null_nan_count = 0;
+    let failed_count = 0;
+
+    fetched_records.value.forEach((r) => {
+        if (r.result == "success")
+        {
+            r.performance_variables.every((pv) => {
+                if (pv.name == y_variable.value)
                 {
-                    y_variable.value = v;
+                    if (pv.value != null && !isNaN(pv.value))
+                    {
+                        // Propagate Y value on to record, for use during plotting
+                        r.pv_value = pv.value;
+                        r.pv_unit = pv.unit;
+                        matching_records.push(toRaw(r));
+                        matching_record_count++;
+                    }
+                    else
+                    {
+                        // Ignore records with missing, null or NaN values
+                        missing_null_nan_count++;
+                    }
+
                     return false;
                 }
                 return true;
-            });
+            })
         }
-
-        // Color variable
-        if (color_variable.value != '')
-        {
-            if (!["timestamp", "system", "environment", "software_stack"].includes(color_variable.value))
-            {
-                // Current color variable was set to a parameter. Check if it that one is present in the
-                // newly loaded dataset, if not, reset.
-                if (!unfiltered_parameters.value.find((e) => e.key == color_variable.value))
-                    color_variable.value = "system";
-            }
-        }
-        // else: leave on unspecified
-
-        // Shape variable
-        if (shape_variable.value != '')
-        {
-            if (!["timestamp", "system", "environment", "software_stack"].includes(shape_variable.value))
-            {
-                // Current shape variable was set to a parameter. Check if it that one is present in the
-                // newly loaded dataset, if not, reset.
-                if (!unfiltered_parameters.value.find((e) => e.key == shape_variable.value))
-                    shape_variable.value = "environment";
-            }
-        }
-        // else: leave on unspecified
-
-        //
-        // Reset current filters.
-        // Keep values if possible
-        //
-
-        if (system.value != '')
-        {
-            if (!fetched_systems.value.includes(system.value))
-                system.value = '';
-            else if (fetched_systems.value.length == 1)
-                system.value = fetched_systems.value[0];
-        }
-        // else: leave on ''
-
-        if (environment.value != '')
-        {
-            if (!fetched_environments.value.includes(environment.value))
-                environment.value = '';
-            else if (fetched_environments.value.length == 1)
-                environment.value = fetched_environments.value[0];
-        }
-        // else: leave on ''
-
-        let have_production_software_stack = fetched_records.value.some(r => { return r.is_production_software_stack; });
-
-        if (software_stack.value != '')
-        {
-            if (software_stack.value == 'production' && !have_production_software_stack)
-            {
-                software_stack.value = '';
-            }
-            else if (!fetched_software_stacks.value.includes(software_stack.value))
-            {
-                if (study.value == 'default')
-                    software_stack.value = 'production';
-                else
-                    software_stack.value = '';
-            }
-            else if (fetched_software_stacks.value.length == 1)
-                software_stack.value = fetched_software_stacks.value[0];
-        }
-        // else: leave on ''
-
-        // Set up test parameter filters.
-        // A value of '' means any value (i.e. '*' in the UI)
-
-        console.log('selected_parameter_filters (before removing non-present parameters)', selected_parameter_filters.value);
-
-        // Remove filtered parameters that are currently set, but that
-        // are not present in the newly loaded data
-        let filters_to_delete = new Set<string>(selected_parameter_filters.value.keys());
-        unfiltered_parameters.value.forEach(parameter => {
-            filters_to_delete.delete(parameter.key);
-        });
-        filters_to_delete.forEach(pname => {
-            console.log(`removing currently set filter on "${pname}", as parameter isn't present anymore`);
-            selected_parameter_filters.value.delete(pname);
-        });
-
-        console.log('unfiltered_parameters', unfiltered_parameters.value);
-        console.log('selected_parameter_filters (after removing non-present parameters)', selected_parameter_filters.value);
-
-        unfiltered_parameters.value.forEach(parameter => {
-
-            let value_set = false;
-            if (selected_parameter_filters.value.has(parameter.key))
-            {
-                const current_value = selected_parameter_filters.value.get(parameter.key);
-                console.log(`current value for ${parameter.key} is "${current_value}"`);
-                if (
-                    (current_value == MISSING && parameter.has_missing)
-                    ||
-                    (parameter.values.includes(current_value))
-                   )
-                {
-                    value_set = true;
-                }
-            }
-
-            if (!value_set)
-            {
-                console.log("Need to update the value currently set");
-                // Select default parameter filter value
-                if (parameter.values.length == 1 && !parameter.has_missing)
-                {
-                    // Select single entry (first)
-                    selected_parameter_filters.value.set(parameter.key, parameter.values[0]);
-                    console.info(`Parameter ${parameter.key} only has a single value ${parameter.values[0]}`);
-                }
-                else if (parameter.values.length > 1 || parameter.has_missing)
-                {
-                    // Select all entry (*)
-                    selected_parameter_filters.value.set(parameter.key, '');
-                }
-                else
-                    console.warn(`Parameter ${parameter.key} does not list any values`);
-            }
-        });
-
-        filter_data();
-
-        resize_plot();
-
-        // XXX user might want to keep zoom
-        reset_x_zoom();
-        reset_y_zoom();
-
-        // Update the plot
-        update_plot();
-    }
-
-    // attribute = system, environment, software_stack, or tp_....
-    function sorted_unique_attribute(records, attribute)
-    {
-        let sset : Set<string> = new Set();
-        let iset : Set<number> = new Set();
-        let have_missing = false;
-
-        let is_int = false;
-        if (attribute.startsWith("tp_"))
-            is_int = is_int_parameter(attribute.substring(3));
-
-        records.forEach((r) => {
-            if (attribute in r)
-            {
-                const value = toRaw(r[attribute]);
-                if (value != MISSING)
-                {
-                    // Not great, not terrible...
-                    if (is_int)
-                        iset.add(value);
-                    else
-                        sset.add(value);
-                }
-                else
-                    have_missing = true;
-            }
-            else
-                console.warn(`Attribute ${attribute} not defined on record ${r}, shouldn't happen!`);
-        });
-
-        let res;
-
-        if (is_int)
-            res = [...iset].sort((a,b) => (a as number) - (b as number));
         else
-            res = [...sset].sort((a,b) => a.toString().toLowerCase().localeCompare(b.toString().toLowerCase()));
+        {
+            // Record is technically not matching the chosen Y variable, but we want to know
+            // about failed tests.
+            // Mark value as failed, will update later to nearest value from successful run
+            r.pv_value = FAILED;
+            r.pv_unit = "unitless";
+            matching_records.push(toRaw(r));
+            failed_count++;
+        }
+    });
 
-        // Put missing at the end
-        if (have_missing)
-            res.push(MISSING);
+    num_matching_records.value = matching_record_count;
 
-        console.log('sorted_unique_attribute(..., ', attribute, ') -> ', res);
-        return res;
+    let temp_sys = new Set<string>();
+    let temp_env = new Set<string>();
+    let temp_ss = new Set<string>();
+
+    matching_records.forEach(record =>
+    {
+        temp_sys.add(record.system);
+        temp_env.add(record.environment);
+        temp_ss.add(record.software_stack);
+        if (record.is_production_software_stack)
+            temp_ss.add("production");
+    });
+
+    matching_system_values.value = Array.from(temp_sys).toSorted();
+    matching_environment_values.value = Array.from(temp_env).toSorted();
+    matching_software_stack_values.value = Array.from(temp_ss).toSorted();
+
+    console.log(`${matching_record_count} records match variable ${y_variable.value}, ${missing_null_nan_count} null/NaN/missing ignored, plus ${failed_count} failed`);
+    console.log(matching_records);
+
+    // Filter on parameter values chosen, if any
+    let parameter_value_filters = [];
+
+    if (system.value != '')
+    {
+        console.log(`filtering on system equal to "${system.value}"`);
+        parameter_value_filters.push(r => r.system == toRaw(system.value));
     }
 
-    function update_color_and_shape_categories()
+    if (environment.value != '')
     {
-        console.log(`color_variable "${color_variable.value}"`);
+        console.log(`filtering on environment equal to "${environment.value}"`);
+        parameter_value_filters.push(r => r.environment == toRaw(environment.value));
+    }
 
-        if (color_variable.value == "system")
+    if (software_stack.value !== '')
+    {
+        console.log(`filtering on software_stack equal to "${software_stack.value}"`);
+        if (software_stack.value == "production") {
+            parameter_value_filters.push(r => r.is_production_software_stack);
+        }
+        else {
+            parameter_value_filters.push(r => r.software_stack == toRaw(software_stack.value));
+        }
+    }
+
+    console.log('selected_parameter_filters', selected_parameter_filters.value);
+
+    selected_parameter_filters.value.forEach((param_value, param_name) =>
+    {
+        if (param_value != '')
+        {
+            //console.log(`selected test parameter value for ${param_name}: ${param_value}`);
+            console.log(`filtering on test parameter '${toRaw(param_name)}' equal to ${toRaw(param_value)}`);
+            parameter_value_filters.push(r => r["tp_"+toRaw(param_name)] == toRaw(param_value));
+        }
+    });
+
+    if (parameter_value_filters.length > 0)
+    {
+        console.log('filtering on chosen parameter values');
+
+        function all_true(r) {
+            return !parameter_value_filters.some(f => !f(r));
+        }
+
+        filtered_records = matching_records.filter(r => all_true(r));
+        console.log(`${filtered_records.length} records left`);
+    }
+    else
+    {
+        // No further filtering down to a subset
+        filtered_records = matching_records;
+    }
+
+    console.log('filtered_records', filtered_records);
+
+    // At this point we have a subset of records left, due to the selected filters having
+    // been applied above, and records with null/NaN values left out
+
+    num_failed_records.value = failed_count;
+    num_ignored_records.value = missing_null_nan_count;
+    num_filtered_records.value = filtered_records.length;
+
+    // Determine value unit by looking at the first and last filtered records (assumes unit is consistent over all records)
+    if (filtered_records.length >= 2)
+    {
+        let unit = filtered_records[0].pv_unit;
+        if (unit == "unitless")
+            unit = filtered_records[filtered_records.length-1].pv_unit;
+        y_unit.value = unit;
+    }
+    else
+        y_unit.value = '(none)';
+
+    // Gather which parameters are present in the filtered records and have a non-null value
+    let temp_tp = new Map<string, any>();
+    filtered_records.forEach(record =>
+    {
+        record.test_parameters.forEach(tp => {
+            if (tp.value != null) {
+                if (temp_tp.has(tp.name))
+                    temp_tp.get(tp.name).add(tp.value);
+                else
+                    temp_tp.set(tp.name, new Set([tp.value]));
+            } else
+                console.log(`Record ${record.id} parameter ${tp.name} has value null, ignoring parameter value`);
+        })
+    });
+
+    occurring_parameter_values.clear();
+    temp_tp.forEach((pvalues,pname) => {
+        occurring_parameter_values.set(pname, Array.from(pvalues).toSorted());
+    });
+    console.log('occurring_parameter_values', occurring_parameter_values);
+
+    console.log('unfiltered_parameters', unfiltered_parameters.value);
+    let fp = [];
+    unfiltered_parameters.value.forEach(p => {
+        if (occurring_parameter_values.has(p.key))
+            fp.push(p);
+    });
+    filtered_parameters.value = fp;
+    console.log('filtered_parameters', filtered_parameters.value);
+
+    // Extents
+    // XXX should ignore non-success records for beeswarm plot
+
+    overall_time_extent = d3.extent(filtered_records.map(r => r.timestamp));
+    console.log('overall time extent', overall_time_extent);
+
+    console.log(`X variable is ${x_variable.value}`)
+    if (x_variable.value != "timestamp")
+    {
+        if (x_variable.value == "system")
         {
             // Order categories by the fixed system type order
-            color_categories = sorted_unique_attribute(filtered_records, "system");
-            //color_categories.sort((a,b) => SYSTEM_TYPE_ORDER.indexOf(a) - SYSTEM_TYPE_ORDER.indexOf(b));
-            color_func = r => r.system;
+            overall_x_categories = sorted_unique_attribute(filtered_records, "system");
+            x_func = r => r.system;
         }
-        else if (color_variable.value == "environment")
+        else if (x_variable.value == "environment")
         {
-            color_categories = sorted_unique_attribute(filtered_records, "environment");
-            //color_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
-            color_func = r => r.environment;
+            // Order categories by the fixed environment type order
+            overall_x_categories = sorted_unique_attribute(filtered_records, "environment");
+            x_func = r => r.environment;
         }
-        else if (color_variable.value == "software_stack")
+        else if (x_variable.value == "software_stack")
         {
-            color_categories = sorted_unique_attribute(filtered_records, "software_stack");
-            //color_categories.sort((a,b) => SOFTWARE_STACK_ORDER.indexOf(a) - SOFTWARE_STACK_ORDER.indexOf(b));
-            color_func = r => r.software_stack;
+            // Order categories by the fixed software stack order
+            overall_x_categories = sorted_unique_attribute(filtered_records, "software_stack");
+            x_func = r => r.software_stack;
         }
-        else if (color_variable.value != '')
+        else
         {
             // Order by value
-            color_categories = sorted_unique_attribute(filtered_records, "tp_"+color_variable.value);
-            if (is_int_parameter(color_variable.value))
-                color_categories.sort((a,b) => a-b);
-            else if (color_variable.value == "scale")
-                color_categories = sort_eessi_scale_values(color_categories);
-            color_func = r => r["tp_"+color_variable.value];
+            overall_x_categories = sorted_unique_attribute(filtered_records, "tp_"+x_variable.value);
+
+            // Why oh why, javascript, do you sort alphabetically by default...
+            if (is_int_parameter(x_variable.value))
+                overall_x_categories.sort((a,b) => a-b);
+            else if (x_variable.value == 'scale')
+            {
+                // Improve EESSI "scale" parameter value order
+                overall_x_categories = sort_eessi_scale_values(overall_x_categories);
+            }
+
+            console.log(`overall_x_categories ${overall_x_categories}`);
+
+            x_func = r => r["tp_"+x_variable.value];
+        }
+
+        console.log('overall_x_categories', overall_x_categories);
+    } else
+        x_func = r => r.timestamp;
+
+    // Gather data in lines/groups
+
+    if (x_is_timestamp())
+    {
+        // Line plot
+        update_line_groups();
+    }
+    else
+    {
+        // Beeswarm plot (uses X extent)
+        update_beeswarm_groups();
+    }
+
+    // Determine value (Y) extent
+
+    if (x_is_timestamp())
+        overall_value_extent = d3.extent(filtered_records.map(r => r.pv_value));
+    else
+    {
+        // Only use non-failed tests in beeswarm plot
+        overall_value_extent = d3.extent(filtered_records.filter(r => r.result == "success").map(r => r.pv_value));
+    }
+
+    if (overall_value_extent[0] == overall_value_extent[1])
+    {
+        // Add a bit of extent, as the plot Y range in pixels needs a bit of domain to work
+        let c = overall_value_extent[0];
+        if (c < 1e-3)
+        {
+            overall_value_extent[0] = c-0.01;
+            overall_value_extent[1] = c+0.01;
         }
         else
         {
-            // Unspecified
-            color_categories = ["(unspecified)"];
-            color_func = r => "(unspecified)";
+            overall_value_extent[0] = 0.99*c;
+            overall_value_extent[1] = 1.01*c;
         }
-
-        console.log('color categories', color_categories);
-
-        console.log(`shape_variable "${shape_variable.value}"`);
-
-        // XXX asserts len(shape_occurring_values) <= len(SYMBOL_ORDER), etc
-        if (shape_variable.value == "system")
-        {
-            shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
-            shape_func = r => r.system;
-        }
-        else if (shape_variable.value == "environment")
-        {
-            shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
-            shape_func = r => r.environment;
-        }
-        else if (shape_variable.value == "software_stack")
-        {
-            shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
-            shape_func = r => r.software_stack;
-        }
-        else if (shape_variable.value != '')
-        {
-            // Order by value
-            shape_categories = sorted_unique_attribute(filtered_records, "tp_"+shape_variable.value);
-            if (is_int_parameter(shape_variable.value))
-                shape_categories.sort((a,b) => a-b);
-            else if (shape_variable.value == "scale")
-                shape_categories = sort_eessi_scale_values(shape_categories);
-            shape_func = r => r["tp_"+shape_variable.value];
-        }
-        else
-        {
-            // Unspecified
-            shape_categories = ["(unspecified)"];
-            shape_func = r => "(unspecified)";
-        }
-
-        console.log('shape categories', shape_categories);
-        if (shape_categories.length > SYMBOL_ORDER.length)
-            console.warn(`More shape categories (${shape_categories.length}) than symbols (${SYMBOL_ORDER.length})! Will use shapes more than once.`);
-
-        // Color and shape mapping
-        // We use a fixed color scheme for system and environment, for meaningful and consistent interpretation
-        // (e.g. Snellius GPU nodes are always shown in green)
-        // XXX Need to handle MISSING here in all cases?
-
-        color_map = {};
-        let next_missing_color_index = 0;
-        if (color_variable.value == "system")
-        {
-            color_categories.map(function(e) {
-
-                if (e in SYSTEM_TYPE_COLORS)
-                {
-                    color_map[e] = SYSTEM_TYPE_COLORS[e];
-                }
-                else
-                {
-                    //console.warn(`Unknown node type "${e}" in determining color map!`);
-                    color_map[e] = d3.schemePaired[next_missing_color_index % d3.schemePaired.length];
-                    next_missing_color_index++;
-                }
-
-            });
-        }
-        else if (color_variable.value == "environment")
-        {
-            color_categories.map(function(e) {
-
-                if (e in ENVIRONMENT_TYPE_COLORS)
-                {
-                    color_map[e] = ENVIRONMENT_TYPE_COLORS[e];
-                }
-                else
-                {
-                    //console.warn(`Unknown environment type "${e}" in determining color map!`);
-                    color_map[e] = d3.schemePaired[next_missing_color_index % d3.schemePaired.length];
-                    next_missing_color_index++
-                }
-
-            });
-        }
-        else if (color_variable.value == "software_stack")
-        {
-            color_categories.map(function(e) {
-                color_map[e] = d3.schemePaired[next_missing_color_index % d3.schemePaired.length];
-                next_missing_color_index++;
-            });
-        }
-        else
-        {
-            if (color_categories.length > 10)
-            {
-                console.warn(`More than 10 color categories, switching to rainbow color map`);
-                const N = color_categories.length;
-                color_categories.map(function(e,i) {
-                    color_map[e] = toRaw(e) == MISSING ? MISSING_COLOR : d3.interpolateRainbow(i/N);
-                });
-            }
-            else
-            {
-                color_categories.map(function(e,i) {
-                    color_map[e] = toRaw(e) == MISSING ? MISSING_COLOR : d3.schemeCategory10[i];
-                });
-            }
-        }
-
-        // Symbols
-        symbol_generator_map = {};
-        shape_categories.map(function(e,i) {
-            console.log(`symbol_generator_map[${e}] = SYMBOL_ORDER[${i % SYMBOL_ORDER.length}] (${SYMBOL_ORDER.length})`);
-            symbol_generator_map[e] = SYMBOL_ORDER[i % SYMBOL_ORDER.length];
-        });
-
-        console.log('symbol_generator_map', symbol_generator_map);
-
-        //
-        // Base right margin on max length of legend entries (and captions)
-        //
-
-        // Could hard-code the value, but this is clearer
-        let longest_parameter_value = longest_string(["System", "Environment", "Software Stack"])
-
-        if (color_variable.value.length > longest_parameter_value.length)
-            longest_parameter_value = color_variable.value;
-
-        if (shape_variable.value.length > longest_parameter_value.length)
-            longest_parameter_value = shape_variable.value;
-
-        let s = longest_string(color_categories);
-        if (s.length > longest_parameter_value.length)
-            longest_parameter_value = s;
-
-        s = longest_string(shape_categories);
-        if (s.length > longest_parameter_value.length)
-            longest_parameter_value = s;
-
-        plot_context.font = LEGEND_ENTRY_FONT;
-
-        VIEW_MARGIN_RIGHT = LEGEND_MARGIN_LEFT + LEGEND_COLOR_BLOCK_WIDTH + LEGEND_BLOCK_TEXT_SEPARATION
-                                + plot_context.measureText(longest_parameter_value).width + 15;
     }
 
-    function is_int_parameter(pname)
+    console.log('overall value extent', overall_value_extent);
+
+    // Determine color and shape categories
+    update_color_and_shape_categories();
+
+    // Update axes
+
+    let restore_brush = false;
+    if (brush_x_selection[0] > BRUSH_X_LEFT || brush_x_selection[1] < BRUSH_X_LEFT+GRAPH_WIDTH)
     {
-        let is_int = false;
-        let found = false;
-
-        // XXX this loop could be a lot simpler if bloody typescript didn't screw up the
-        // type detection on a simple for (var pspec in unfiltered_parameters.value) loop
-        unfiltered_parameters.value.forEach(pspec => {
-            if (pspec.key == pname)
-            {
-                console.log(`param ${pname} is int`);
-                is_int = pspec.type == 'int';
-                found = true;
-            }
-        });
-
-        if (!found)
-            console.warn(`is_int_parameter(): Could not find parameter "${pname}"`);
-
-        return is_int;
-    }
-
-    // Filter data, based on user selection (X selection, Y selection, filters, etc)
-    function filter_data()
-    {
-        let t0 = Date.now();
-
-        console.log(new Date(), 'filter_data()');
-        processing_data.value = true;
-
-        // Keep only records matching the selected Y value
-        console.log('current fetched data', fetched_records.value)
-        console.log(`filtering ${fetched_records.value.length} records on variable "${y_variable.value}"`)
-
-        let matching_records = [];
-        let matching_record_count = 0;
-        let missing_null_nan_count = 0;
-        let failed_count = 0;
-
-        fetched_records.value.forEach((r) => {
-            if (r.result == "success")
-            {
-                r.performance_variables.every((pv) => {
-                    if (pv.name == y_variable.value)
-                    {
-                        if (pv.value != null && !isNaN(pv.value))
-                        {
-                            // Propagate Y value on to record, for use during plotting
-                            r.pv_value = pv.value;
-                            r.pv_unit = pv.unit;
-                            matching_records.push(toRaw(r));
-                            matching_record_count++;
-                        }
-                        else
-                        {
-                            // Ignore records with missing, null or NaN values
-                            missing_null_nan_count++;
-                        }
-
-                        return false;
-                    }
-                    return true;
-                })
-            }
-            else
-            {
-                // Record is technically not matching the chosen Y variable, but we want to know
-                // about failed tests.
-                // Mark value as failed, will update later to nearest value from successful run
-                r.pv_value = FAILED;
-                r.pv_unit = "unitless";
-                matching_records.push(toRaw(r));
-                failed_count++;
-            }                
-        });
-
-        num_matching_records.value = matching_record_count;
-
-        let temp_sys = new Set<string>();
-        let temp_env = new Set<string>();
-        let temp_ss = new Set<string>();
-
-        matching_records.forEach(record =>
-        {
-            temp_sys.add(record.system);
-            temp_env.add(record.environment);
-            temp_ss.add(record.software_stack);
-            if (record.is_production_software_stack)
-                temp_ss.add("production");
-        });
-
-        matching_system_values.value = Array.from(temp_sys).toSorted();
-        matching_environment_values.value = Array.from(temp_env).toSorted();
-        matching_software_stack_values.value = Array.from(temp_ss).toSorted();
-
-        console.log(`${matching_record_count} records match variable ${y_variable.value}, ${missing_null_nan_count} null/NaN/missing ignored, plus ${failed_count} failed`);
-        console.log(matching_records);
-
-        // Filter on parameter values chosen, if any
-        let parameter_value_filters = [];
-
-        if (system.value != '')
-        {
-            console.log(`filtering on system equal to "${system.value}"`);
-            parameter_value_filters.push(r => r.system == toRaw(system.value));
-        }
-
-        if (environment.value != '')
-        {
-            console.log(`filtering on environment equal to "${environment.value}"`);
-            parameter_value_filters.push(r => r.environment == toRaw(environment.value));
-        }
-
-        if (software_stack.value !== '')
-        {
-            console.log(`filtering on software_stack equal to "${software_stack.value}"`);
-            if (software_stack.value == "production") {
-                parameter_value_filters.push(r => r.is_production_software_stack);
-            }
-            else {
-                parameter_value_filters.push(r => r.software_stack == toRaw(software_stack.value));
-            }
-        }
-
-        console.log('selected_parameter_filters', selected_parameter_filters.value);
-
-        selected_parameter_filters.value.forEach((param_value, param_name) =>
-        {
-            if (param_value != '')
-            {
-                //console.log(`selected test parameter value for ${param_name}: ${param_value}`);
-                console.log(`filtering on test parameter '${toRaw(param_name)}' equal to ${toRaw(param_value)}`);
-                parameter_value_filters.push(r => r["tp_"+toRaw(param_name)] == toRaw(param_value));
-            }
-        });
-
-        if (parameter_value_filters.length > 0)
-        {
-            console.log('filtering on chosen parameter values');
-
-            function all_true(r) {
-                return !parameter_value_filters.some(f => !f(r));
-            }
-
-            filtered_records = matching_records.filter(r => all_true(r));
-            console.log(`${filtered_records.length} records left`);
-        }
-        else
-        {
-            // No further filtering down to a subset
-            filtered_records = matching_records;
-        }
-
-        console.log('filtered_records', filtered_records);
-
-        // At this point we have a subset of records left, due to the selected filters having
-        // been applied above, and records with null/NaN values left out
-
-        num_failed_records.value = failed_count;
-        num_ignored_records.value = missing_null_nan_count;
-        num_filtered_records.value = filtered_records.length;
-
-        // Determine value unit by looking at the first and last filtered records (assumes unit is consistent over all records)
-        if (filtered_records.length >= 2)
-        {
-            let unit = filtered_records[0].pv_unit;
-            if (unit == "unitless")
-                unit = filtered_records[filtered_records.length-1].pv_unit;
-            y_unit.value = unit;
-        }
-        else
-            y_unit.value = '(none)';
-
-        // Gather which parameters are present in the filtered records and have a non-null value
-        let temp_tp = new Map<string, any>();
-        filtered_records.forEach(record =>
-        {
-            record.test_parameters.forEach(tp => {
-                if (tp.value != null) {
-                    if (temp_tp.has(tp.name))
-                        temp_tp.get(tp.name).add(tp.value);
-                    else
-                        temp_tp.set(tp.name, new Set([tp.value]));
-                } else
-                    console.log(`Record ${record.id} parameter ${tp.name} has value null, ignoring parameter value`);
-            })
-        });
-
-        occurring_parameter_values.clear();
-        temp_tp.forEach((pvalues,pname) => {
-            occurring_parameter_values.set(pname, Array.from(pvalues).toSorted());
-        });
-        console.log('occurring_parameter_values', occurring_parameter_values);
-
-        console.log('unfiltered_parameters', unfiltered_parameters.value);
-        let fp = [];
-        unfiltered_parameters.value.forEach(p => {
-            if (occurring_parameter_values.has(p.key))
-                fp.push(p);
-        });
-        filtered_parameters.value = fp;
-        console.log('filtered_parameters', filtered_parameters.value);
-
-        // Extents
-        // XXX should ignore non-success records for beeswarm plot
-
-        overall_time_extent = d3.extent(filtered_records.map(r => r.timestamp));
-        console.log('overall time extent', overall_time_extent);
-
-        console.log(`X variable is ${x_variable.value}`)
-        if (x_variable.value != "timestamp")
-        {
-            if (x_variable.value == "system")
-            {
-                // Order categories by the fixed system type order
-                overall_x_categories = sorted_unique_attribute(filtered_records, "system");
-                x_func = r => r.system;
-            }
-            else if (x_variable.value == "environment")
-            {
-                // Order categories by the fixed environment type order
-                overall_x_categories = sorted_unique_attribute(filtered_records, "environment");
-                x_func = r => r.environment;
-            }
-            else if (x_variable.value == "software_stack")
-            {
-                // Order categories by the fixed software stack order
-                overall_x_categories = sorted_unique_attribute(filtered_records, "software_stack");
-                x_func = r => r.software_stack;
-            }
-            else
-            {
-                // Order by value
-                overall_x_categories = sorted_unique_attribute(filtered_records, "tp_"+x_variable.value);
-
-                // Why oh why, javascript, do you sort alphabetically by default...
-                if (is_int_parameter(x_variable.value))
-                    overall_x_categories.sort((a,b) => a-b);
-                else if (x_variable.value == 'scale')
-                {
-                    // Improve EESSI "scale" parameter value order
-                    overall_x_categories = sort_eessi_scale_values(overall_x_categories);
-                }
-
-                console.log(`overall_x_categories ${overall_x_categories}`);
-
-                x_func = r => r["tp_"+x_variable.value];
-            }
-
-            console.log('overall_x_categories', overall_x_categories);
-        } else
-            x_func = r => r.timestamp;
-
-        // Gather data in lines/groups
-
-        if (x_is_timestamp())
-        {
-            // Line plot
-            update_line_groups();
-        }
-        else
-        {
-            // Beeswarm plot (uses X extent)
-            // XXX make sure system time uses fixed sort order, and not alphabetical
-            // YYY can't figure out what the above comment means....
-            update_beeswarm_groups();
-        }
-
-        // Determine value (Y) extent
-
-        if (x_is_timestamp())
-            overall_value_extent = d3.extent(filtered_records.map(r => r.pv_value));
-        else
-        {
-            // Only use non-failed tests in beeswarm plot
-            overall_value_extent = d3.extent(filtered_records.filter(r => r.result == "success").map(r => r.pv_value));
-        }
-
-        if (overall_value_extent[0] == overall_value_extent[1])
-        {
-            // Add a bit of extent, as the plot Y range in pixels needs a bit of domain to work
-            let c = overall_value_extent[0];
-            if (c < 1e-3)
-            {
-                overall_value_extent[0] = c-0.01;
-                overall_value_extent[1] = c+0.01;
-            }
-            else
-            {
-                overall_value_extent[0] = 0.99*c;
-                overall_value_extent[1] = 1.01*c;
-            }
-        }
-
-        console.log('overall value extent', overall_value_extent);
-
-        // Determine color and shape categories
-        update_color_and_shape_categories();
-
-        // Update axes
-
-        let restore_brush = false;
-        if (brush_x_selection[0] > BRUSH_X_LEFT || brush_x_selection[1] < BRUSH_X_LEFT+GRAPH_WIDTH)
-        {
-            save_brush_x_selection();
-            restore_brush = true;
-        }
-
-        if (x_is_timestamp())
-        {
-            full_x_domain = [...overall_time_extent];
-            x_domain = [...overall_time_extent];
-
-            console.log('x (time): domain ', x_domain, 'range ', x_range);
-
-            x_type = d3.scaleTime;
-            x_scale = x_type(x_domain, x_range);//.nice();
-        }
-        else
-        {
-            // Beeswarm plot, 1 unit wide per category, with category axes at 0, 1, 2, etc
-            full_x_domain = [-0.5, overall_x_categories.length-0.5];
-            x_domain = [-0.5, overall_x_categories.length-0.5];
-
-            console.log('x (category): domain ', x_domain, 'range ', x_range);
-
-            x_type = d3.scaleLinear
-            x_scale = x_type(x_domain, x_range);
-
-            x_tick_values = [];
-            for (let i = 0; i < overall_x_categories.length; i++)
-                x_tick_values.push(i);
-            x_tick_format = i => overall_x_categories[i];
-        }
-
-        // Needs to be a separate instance for the brush, as we update the plot x_scale/y_scale in response to brushing,
-        // while the brush should always use the full domain/range
-        brush_x_scale = x_type(x_domain, x_range);//.nice();
-
-        if (restore_brush)
-        {
-            x_domain = [
-                Math.max(saved_brush_x_domain_selection[0], full_x_domain[0]),
-                Math.min(full_x_domain[1], saved_brush_x_domain_selection[1])
-            ];
-            x_scale = x_type(x_domain, x_range);
-            update_x_ticks(x_domain[0], x_domain[1]);
-        }
-        else
-            update_x_ticks(full_x_domain[0], full_x_domain[1]);
-
-        // XXX
-        //brush_x_left_label.text(BRUSH_TIME_FORMAT(x_domain[0]));
-        //brush_x_right_label.text(BRUSH_TIME_FORMAT(x_domain[1]));
-
-        full_y_domain = [...overall_value_extent];
-        y_domain = [...overall_value_extent];
-
-        if (y_logscale.value)
-            full_y_domain[0] = y_domain[0] = Math.max(y_domain[0], 1e-6);
-        else if (y_zero.value)
-            full_y_domain[0] = y_domain[0] = Math.min(y_domain[0], 0.0);
-
-        console.log('y: domain ', y_domain, 'range ', y_range, 'y_zero?', y_zero.value, 'nice?', y_nice.value);
-
-        y_type = y_logscale.value ? d3.scaleLog : d3.scaleLinear;
-        // nice() isn't always "nicer" when using d3.scaleLog (e.g. lots of unused domain space),
-        // but it can also be much worse when not using nice(), so we have it enabled by default
-        y_scale = y_type(y_domain, y_range);
-        brush_y_scale = y_type(full_y_domain, y_range);
-
-        if (y_nice.value)
-        {
-            y_scale = y_scale.nice();
-            brush_y_scale.nice();
-        }
-
-        // XXX brush Y labels
-        // brush_y_low_label.text(VALUE_FORMAT.format(brush_y_scale.domain()[0]));
-        // brush_y_high_label.text(VALUE_FORMAT.format(brush_y_scale.domain()[1]));
-
-        processing_data.value = false;
-
-        let tdiff = Date.now() - t0;
-        console.log(`filter_data() done in ${tdiff} ms`);
-    }
-
-    function setup_plot()
-    {
-        console.log('setup_plot()');
-
-        view_container = d3.select('#view-container');
-        view_canvas = d3.select('#view-canvas').node();
-        view_context = view_canvas.getContext('2d');
-
-        plot_canvas = document.createElement('canvas');
-        plot_context = plot_canvas.getContext('2d');
-
-        // Tooltip for markers
-
-        tooltip_div = view_container.append("div")
-            .attr("class", "tooltip")
-            .style("opacity", 0)
-            .style("stroke", "none")
-            .style("position", "fixed")
-            .style("display", "block")
-            ;
-
-        tooltip_div.append("text")
-            .attr("class", "tooltip-text")
-            ;
-    }
-
-    // Save brush selection in value form. We store the current selection in pixels,
-    // so need *values* to restore correctly back to pixels if the graph resolution changes.
-
-    function save_brush_x_selection()
-    {
-        saved_brush_x_domain_selection = brush_x_selection.map(brush_x_scale.invert);
-    }
-
-    function save_brush_y_selection()
-    {
-        saved_brush_y_domain_selection = brush_y_selection.map(brush_y_scale.invert);
-    }
-
-    function restore_brush_x_selection()
-    {
-        const s : Array<number> = saved_brush_x_domain_selection.map(brush_x_scale);
-        brush_x_selection = [
-            Math.max(s[0], BRUSH_X_LEFT),
-            Math.min(s[1], BRUSH_X_LEFT+GRAPH_WIDTH)
-        ]
-    }
-
-    function restore_brush_y_selection()
-    {
-        const s : Array<number> = saved_brush_y_domain_selection.map(brush_y_scale);
-        brush_y_selection = [
-            Math.max(s[0], BRUSH_Y_TOP),
-            Math.min(s[1], BRUSH_Y_TOP+GRAPH_HEIGHT)
-        ];
-    }
-
-    function longest_string(arr)
-    {
-        let max_length = 0;
-        let longest_value = "";
-
-        arr.forEach(value => {
-            const s = String(value);
-            const n = s.length;
-            if (n > max_length)
-            {
-                longest_value = s;
-                max_length = n;
-            }
-        });
-
-        return longest_value;
-    }
-
-    function resize_plot()
-    {
-        //const container_rect = view_container.node().getBoundingClientRect();
-        //const container_width = container_rect.width;
-        //const container_height = container_rect.height;
-        const container_width = view_container.node().offsetWidth;
-        const container_height = view_container.node().offsetHeight;
-
-        const canvas_rect = view_canvas.getBoundingClientRect();
-        const dpr = window.devicePixelRatio;
-
-        console.log(`resize_plot() view_container ${container_width}x${container_height}`);
-        console.log(`resize_plot() view_canvas.getBoundingClientRect() L${canvas_rect.left},T${canvas_rect.top} ${canvas_rect.width}x${canvas_rect.height}`);
-        console.log(`resize_plot() window.devicePixelRatio=${dpr}`);
-
         save_brush_x_selection();
-        save_brush_y_selection();
+        restore_brush = true;
+    }
 
-        VIEW_WIDTH = container_width - 10;
-        VIEW_HEIGHT = container_height - 10;
-        VIEW_MARGIN_BOTTOM = 100;
+    if (x_is_timestamp())
+    {
+        full_x_domain = [...overall_time_extent];
+        x_domain = [...overall_time_extent];
 
-        // Heuristic for deciding when to switch to rotated X labels
-        use_rotated_x_labels = false;
-        if (x_variable.value != "timestamp")
+        console.log('x (time): domain ', x_domain, 'range ', x_range);
+
+        x_type = d3.scaleTime;
+        x_scale = x_type(x_domain, x_range);//.nice();
+    }
+    else
+    {
+        // Beeswarm plot, 1 unit wide per category, with category axes at 0, 1, 2, etc
+        full_x_domain = [-0.5, overall_x_categories.length-0.5];
+        x_domain = [-0.5, overall_x_categories.length-0.5];
+
+        console.log('x (category): domain ', x_domain, 'range ', x_range);
+
+        x_type = d3.scaleLinear
+        x_scale = x_type(x_domain, x_range);
+
+        x_tick_values = [];
+        for (let i = 0; i < overall_x_categories.length; i++)
+            x_tick_values.push(i);
+        x_tick_format = i => overall_x_categories[i];
+    }
+
+    // Needs to be a separate instance for the brush, as we update the plot x_scale/y_scale in response to brushing,
+    // while the brush should always use the full domain/range
+    brush_x_scale = x_type(x_domain, x_range);//.nice();
+
+    if (restore_brush)
+    {
+        x_domain = [
+            Math.max(saved_brush_x_domain_selection[0], full_x_domain[0]),
+            Math.min(full_x_domain[1], saved_brush_x_domain_selection[1])
+        ];
+        x_scale = x_type(x_domain, x_range);
+        update_x_ticks(x_domain[0], x_domain[1]);
+    }
+    else
+        update_x_ticks(full_x_domain[0], full_x_domain[1]);
+
+    // XXX
+    //brush_x_left_label.text(BRUSH_TIME_FORMAT(x_domain[0]));
+    //brush_x_right_label.text(BRUSH_TIME_FORMAT(x_domain[1]));
+
+    full_y_domain = [...overall_value_extent];
+    y_domain = [...overall_value_extent];
+
+    if (y_logscale.value)
+        full_y_domain[0] = y_domain[0] = Math.max(y_domain[0], 1e-6);
+    else if (y_zero.value)
+        full_y_domain[0] = y_domain[0] = Math.min(y_domain[0], 0.0);
+
+    console.log('y: domain ', y_domain, 'range ', y_range, 'y_zero?', y_zero.value, 'nice?', y_nice.value);
+
+    y_type = y_logscale.value ? d3.scaleLog : d3.scaleLinear;
+    // nice() isn't always "nicer" when using d3.scaleLog (e.g. lots of unused domain space),
+    // but it can also be much worse when not using nice(), so we have it enabled by default
+    y_scale = y_type(y_domain, y_range);
+    brush_y_scale = y_type(full_y_domain, y_range);
+
+    if (y_nice.value)
+    {
+        y_scale = y_scale.nice();
+        brush_y_scale.nice();
+    }
+
+    // XXX brush Y labels
+    // brush_y_low_label.text(VALUE_FORMAT.format(brush_y_scale.domain()[0]));
+    // brush_y_high_label.text(VALUE_FORMAT.format(brush_y_scale.domain()[1]));
+
+    processing_data.value = false;
+
+    let tdiff = Date.now() - t0;
+    console.log(`filter_data() done in ${tdiff} ms`);
+}
+
+function setup_plot()
+{
+    console.log('setup_plot()');
+
+    view_container = d3.select('#view-container');
+    view_canvas = d3.select('#view-canvas').node();
+    view_context = view_canvas.getContext('2d');
+
+    plot_canvas = document.createElement('canvas');
+    plot_context = plot_canvas.getContext('2d');
+
+    // Tooltip for markers
+
+    tooltip_div = view_container.append("div")
+        .attr("class", "tooltip")
+        .style("opacity", 0)
+        .style("stroke", "none")
+        .style("position", "fixed")
+        .style("display", "block")
+        ;
+
+    tooltip_div.append("text")
+        .attr("class", "tooltip-text")
+        ;
+}
+
+// Save brush selection in value form. We store the current selection in pixels,
+// so need *values* to restore correctly back to pixels if the graph resolution changes.
+
+function save_brush_x_selection()
+{
+    saved_brush_x_domain_selection = brush_x_selection.map(brush_x_scale.invert);
+}
+
+function save_brush_y_selection()
+{
+    saved_brush_y_domain_selection = brush_y_selection.map(brush_y_scale.invert);
+}
+
+function restore_brush_x_selection()
+{
+    const s : Array<number> = saved_brush_x_domain_selection.map(brush_x_scale);
+    brush_x_selection = [
+        Math.max(s[0], BRUSH_X_LEFT),
+        Math.min(s[1], BRUSH_X_LEFT+GRAPH_WIDTH)
+    ]
+}
+
+function restore_brush_y_selection()
+{
+    const s : Array<number> = saved_brush_y_domain_selection.map(brush_y_scale);
+    brush_y_selection = [
+        Math.max(s[0], BRUSH_Y_TOP),
+        Math.min(s[1], BRUSH_Y_TOP+GRAPH_HEIGHT)
+    ];
+}
+
+function longest_string(arr)
+{
+    let max_length = 0;
+    let longest_value = "";
+
+    arr.forEach(value => {
+        const s = String(value);
+        const n = s.length;
+        if (n > max_length)
+        {
+            longest_value = s;
+            max_length = n;
+        }
+    });
+
+    return longest_value;
+}
+
+function resize_plot()
+{
+    //const container_rect = view_container.node().getBoundingClientRect();
+    //const container_width = container_rect.width;
+    //const container_height = container_rect.height;
+    const container_width = view_container.node().offsetWidth;
+    const container_height = view_container.node().offsetHeight;
+
+    const canvas_rect = view_canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio;
+
+    console.log(`resize_plot() view_container ${container_width}x${container_height}`);
+    console.log(`resize_plot() view_canvas.getBoundingClientRect() L${canvas_rect.left},T${canvas_rect.top} ${canvas_rect.width}x${canvas_rect.height}`);
+    console.log(`resize_plot() window.devicePixelRatio=${dpr}`);
+
+    save_brush_x_selection();
+    save_brush_y_selection();
+
+    VIEW_WIDTH = container_width - 10;
+    VIEW_HEIGHT = container_height - 10;
+    VIEW_MARGIN_BOTTOM = 100;
+
+    // Heuristic for deciding when to switch to rotated X labels
+    use_rotated_x_labels = false;
+    if (x_variable.value != "timestamp")
+    {
+        plot_context.font = TICK_LABEL_FONT;
+        overall_x_categories.forEach(name => {
+            const w = plot_context.measureText(name == MISSING ? "(missing)" : name).width;
+
+            if (w/2 > GRAPH_WIDTH/overall_x_categories.length/2)
+                use_rotated_x_labels = true;
+        });
+
+        if (use_rotated_x_labels)
         {
             plot_context.font = TICK_LABEL_FONT;
-            overall_x_categories.forEach(name => {
-                const w = plot_context.measureText(name == MISSING ? "(missing)" : name).width;
 
-                if (w/2 > GRAPH_WIDTH/overall_x_categories.length/2)
-                    use_rotated_x_labels = true;
-            });
+            const max_string_length = Math.max(
+                ...(overall_x_categories.map(el => plot_context.measureText(el == MISSING ? "(missing)" : el).width))
+            );
 
-            if (use_rotated_x_labels)
-            {
-                plot_context.font = TICK_LABEL_FONT;
-
-                const max_string_length = Math.max(
-                    ...(overall_x_categories.map(el => plot_context.measureText(el == MISSING ? "(missing)" : el).width))
-                );
-
-                VIEW_MARGIN_BOTTOM = 10 + Math.round(Math.sin(X_LABEL_ROTATION/180*Math.PI)*max_string_length) + 30;
-                //console.log('VIEW_MARGIN_BOTTOM (rotated X labels)', VIEW_MARGIN_BOTTOM);
-            }
-        }
-
-        GRAPH_WIDTH = VIEW_WIDTH - VIEW_MARGIN_LEFT - VIEW_MARGIN_RIGHT;
-        GRAPH_HEIGHT = VIEW_HEIGHT - VIEW_MARGIN_BOTTOM - VIEW_MARGIN_TOP;
-
-        // Based on https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Optimizing_canvas#scaling_for_high_resolution_displays
-        // Rendered size
-        view_canvas.width = Math.floor(VIEW_WIDTH * dpr);
-        view_canvas.height = Math.floor(VIEW_HEIGHT * dpr);
-        // On-screen (visible) size
-        view_canvas.style.width = `${VIEW_WIDTH}px`
-        view_canvas.style.height = `${VIEW_HEIGHT}px`
-
-        // Off-screen plot canvas
-        plot_canvas.width = Math.floor(VIEW_WIDTH * dpr);
-        plot_canvas.height = Math.floor(VIEW_HEIGHT * dpr);
-
-        x_range = [VIEW_MARGIN_LEFT, VIEW_WIDTH - VIEW_MARGIN_RIGHT];    // [left, right]
-        y_range = [VIEW_HEIGHT - VIEW_MARGIN_BOTTOM, VIEW_MARGIN_TOP];        // [bottom, top]
-
-        x_scale.range(x_range);
-        // XXX do we really need to store a separate brush scale?
-        brush_x_scale.range(x_range);
-
-        y_scale.range(y_range);
-        // XXX do we really need to store a separate brush scale?
-        brush_y_scale.range(y_range);
-
-        BRUSH_X_LEFT = VIEW_MARGIN_LEFT;
-        BRUSH_X_TOP = VIEW_HEIGHT-20-BRUSH_BAR_THICKNESS;
-        BRUSH_Y_LEFT = 20;
-        BRUSH_Y_TOP = VIEW_MARGIN_TOP;
-
-        // Brush selection after rescale
-        restore_brush_x_selection();
-        restore_brush_y_selection();
-
-        update_marker_quadtree();
-    }
-
-    function x_is_timestamp()
-    {
-        return x_variable.value == "timestamp";
-    }
-
-    function reset_x_zoom()
-    {
-        console.log(new Date(), 'reset_x_zoom()');
-
-        if (x_is_timestamp())
-        {                    
-            full_x_domain = [...overall_time_extent];
-            x_domain = [...overall_time_extent];
-
-            x_type = d3.scaleTime;
-            x_scale = x_type(x_domain, x_range);//.nice();
-
-            console.log('x (time): domain ', x_domain, 'range ', x_range);
-        }
-        else
-        {
-            // Beeswarm plot
-            full_x_domain = [-0.5, overall_x_categories.length-0.5];
-            x_domain = [-0.5, overall_x_categories.length-0.5];
-
-            x_type = d3.scaleLinear
-            x_scale = x_type(x_domain, x_range);
-
-            // X tick values stay the same
-
-            console.log('x (category): domain ', x_domain, 'range ', x_range);
-        }
-
-        update_x_ticks(full_x_domain[0], full_x_domain[1]);
-        brush_x_selection = [BRUSH_X_LEFT, BRUSH_X_LEFT+GRAPH_WIDTH];
-    }
-
-    function reset_y_zoom()
-    {
-        console.log(new Date(), 'reset_y_zoom()');
-
-        full_y_domain = [...overall_value_extent];
-        y_domain = [...overall_value_extent];
-
-        y_type = y_logscale.value ? d3.scaleLog : d3.scaleLinear;
-
-        if (y_logscale.value)
-            full_y_domain[0] = y_domain[0] = Math.max(y_domain[0], 1e-6);
-        else if (y_zero.value)
-            full_y_domain[0] = y_domain[0] = Math.min(y_domain[0], 0.0);
-
-        // nice() isn't always "nicer" when using d3.scaleLog (e.g. lots of unused domain space), 
-        // but it can also be much worse when not using nice(), so we have it enabled by default
-        y_scale = y_type(y_domain, y_range);
-        brush_y_scale = y_type(full_y_domain, y_range);
-
-        if (y_nice.value)
-        {
-            y_scale = y_scale.nice();
-            brush_y_scale = brush_y_scale.nice();
-        }
-
-        console.log('y: domain ', y_domain, 'range ', y_range, 'zero?', y_zero.value, 'nice?', y_nice.value);
-
-        brush_y_selection = [BRUSH_Y_TOP, BRUSH_Y_TOP+GRAPH_HEIGHT];
-    }
-
-    function update_x_ticks(v0, v1)
-    {
-        if (x_is_timestamp())
-            update_x_ticks_time(v0, v1);
-        else
-        {
-            x_tick_values = [];
-            for (let i = 0; i < overall_x_categories.length; i++)
-            {
-                if (i >= v0 && i <= v1)
-                    x_tick_values.push(i);
-            }
+            VIEW_MARGIN_BOTTOM = 10 + Math.round(Math.sin(X_LABEL_ROTATION/180*Math.PI)*max_string_length) + 30;
+            //console.log('VIEW_MARGIN_BOTTOM (rotated X labels)', VIEW_MARGIN_BOTTOM);
         }
     }
 
-    // Datetime range in UTC
-    function update_x_ticks_time(t0, t1)
+    GRAPH_WIDTH = VIEW_WIDTH - VIEW_MARGIN_LEFT - VIEW_MARGIN_RIGHT;
+    GRAPH_HEIGHT = VIEW_HEIGHT - VIEW_MARGIN_BOTTOM - VIEW_MARGIN_TOP;
+
+    // Based on https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Optimizing_canvas#scaling_for_high_resolution_displays
+    // Rendered size
+    view_canvas.width = Math.floor(VIEW_WIDTH * dpr);
+    view_canvas.height = Math.floor(VIEW_HEIGHT * dpr);
+    // On-screen (visible) size
+    view_canvas.style.width = `${VIEW_WIDTH}px`
+    view_canvas.style.height = `${VIEW_HEIGHT}px`
+
+    // Off-screen plot canvas
+    plot_canvas.width = Math.floor(VIEW_WIDTH * dpr);
+    plot_canvas.height = Math.floor(VIEW_HEIGHT * dpr);
+
+    x_range = [VIEW_MARGIN_LEFT, VIEW_WIDTH - VIEW_MARGIN_RIGHT];    // [left, right]
+    y_range = [VIEW_HEIGHT - VIEW_MARGIN_BOTTOM, VIEW_MARGIN_TOP];        // [bottom, top]
+
+    x_scale.range(x_range);
+    // XXX do we really need to store a separate brush scale?
+    brush_x_scale.range(x_range);
+
+    y_scale.range(y_range);
+    // XXX do we really need to store a separate brush scale?
+    brush_y_scale.range(y_range);
+
+    BRUSH_X_LEFT = VIEW_MARGIN_LEFT;
+    BRUSH_X_TOP = VIEW_HEIGHT-20-BRUSH_BAR_THICKNESS;
+    BRUSH_Y_LEFT = 20;
+    BRUSH_Y_TOP = VIEW_MARGIN_TOP;
+
+    // Brush selection after rescale
+    restore_brush_x_selection();
+    restore_brush_y_selection();
+
+    update_marker_quadtree();
+}
+
+function x_is_timestamp()
+{
+    return x_variable.value == "timestamp";
+}
+
+function reset_x_zoom()
+{
+    console.log(new Date(), 'reset_x_zoom()');
+
+    if (x_is_timestamp())
     {
-        // XXX Sigh, from https://d3js.org/d3-scale/time
-        // The specified count is only a hint; the scale may return *more or fewer values* depending on the domain.
-        // console.log(x_scale.ticks(10));
+        full_x_domain = [...overall_time_extent];
+        x_domain = [...overall_time_extent];
 
-        // From https://d3js.org/d3-time
-        // The d3-time module does not implement its own calendaring system; it merely implements a convenient API 
-        // for calendar math on top of ECMAScript Date. Thus, it ignores leap seconds and can only work with the 
-        // local time zone and Coordinated Universal Time (UTC).
+        x_type = d3.scaleTime;
+        x_scale = x_type(x_domain, x_range);//.nice();
 
-        let tdiff_days = d3.timeDay.count(t0, t1);
-        //console.log('tdiff_days', tdiff_days);
+        console.log('x (time): domain ', x_domain, 'range ', x_range);
+    }
+    else
+    {
+        // Beeswarm plot
+        full_x_domain = [-0.5, overall_x_categories.length-0.5];
+        x_domain = [-0.5, overall_x_categories.length-0.5];
 
-        // XXX should depend on plot width as well?
-        if (tdiff_days <= 2)
+        x_type = d3.scaleLinear
+        x_scale = x_type(x_domain, x_range);
+
+        // X tick values stay the same
+
+        console.log('x (category): domain ', x_domain, 'range ', x_range);
+    }
+
+    update_x_ticks(full_x_domain[0], full_x_domain[1]);
+    brush_x_selection = [BRUSH_X_LEFT, BRUSH_X_LEFT+GRAPH_WIDTH];
+}
+
+function reset_y_zoom()
+{
+    console.log(new Date(), 'reset_y_zoom()');
+
+    full_y_domain = [...overall_value_extent];
+    y_domain = [...overall_value_extent];
+
+    y_type = y_logscale.value ? d3.scaleLog : d3.scaleLinear;
+
+    if (y_logscale.value)
+        full_y_domain[0] = y_domain[0] = Math.max(y_domain[0], 1e-6);
+    else if (y_zero.value)
+        full_y_domain[0] = y_domain[0] = Math.min(y_domain[0], 0.0);
+
+    // nice() isn't always "nicer" when using d3.scaleLog (e.g. lots of unused domain space),
+    // but it can also be much worse when not using nice(), so we have it enabled by default
+    y_scale = y_type(y_domain, y_range);
+    brush_y_scale = y_type(full_y_domain, y_range);
+
+    if (y_nice.value)
+    {
+        y_scale = y_scale.nice();
+        brush_y_scale = brush_y_scale.nice();
+    }
+
+    console.log('y: domain ', y_domain, 'range ', y_range, 'zero?', y_zero.value, 'nice?', y_nice.value);
+
+    brush_y_selection = [BRUSH_Y_TOP, BRUSH_Y_TOP+GRAPH_HEIGHT];
+}
+
+function update_x_ticks(v0, v1)
+{
+    if (x_is_timestamp())
+        update_x_ticks_time(v0, v1);
+    else
+    {
+        x_tick_values = [];
+        for (let i = 0; i < overall_x_categories.length; i++)
         {
-            if (tdiff_days > 0 || t0 != t1)
-            {
-                // Variable number of ticks, with hour
-                let ticks = d3.timeTicks(t0, t1, 10);
-                if (ticks.length > 10)
-                {
-                    // Subsample
-                    let tmp = [];
-                    for (let i = 0; i < ticks.length; i += 2)
-                        tmp.push(ticks[i]);
-                    ticks = tmp;
-                }
-                x_tick_values = ticks;
-            }
-            else
-                x_tick_values = [t0];
-
-            x_tick_format = d => d3.timeFormat('%d/%m/%y %H:%M')(d as Date);
+            if (i >= v0 && i <= v1)
+                x_tick_values.push(i);
         }
-        else if (tdiff_days < 10)
-        {
-            x_tick_values = d3.timeDay.range(t0, t1);
-            x_tick_format = d => d3.timeFormat('%d/%m/%y')(d as Date);
-        }
-        else
-        {
-            /*
-            // Show scale end points, date + time.
-            // Show a fixed number of days (at 0:00) in between
-            // XXX dang, time zones make this actually hard. 
-            // If we place ticks at 0:00 for each UTC date they actually end up at 1:00 or 2:00 in local time.
-            // While we want the ticks to represent *the start of the day in local time*.
-            // But if we use ticks at 0:00 local time, then we run into DST handling. As e.g.
-            // the segment 2:00-3:00 on 27/10/2024 "happens twice" (due to wintertijd activating).
-            // We could show a true localtime value, i.e. what's on the wall clock, even when DST gets (de)activated.
-            // But that requires knowing the moment that DST had an impact.
-            // But then again, even with DST the 0:00 moment in local time only happens once
-            // The formatted time is in local time
-            const endpoint_format = d3.timeFormat('%d/%m/%y %H:%M');
-            const midpoint_format = d3.timeFormat('%d/%m/%y');
-            const NUM_MIDPOINT = 8;
-            let values = [t0];
-            values.push(t1);
-            x_axis
-                .tickValues(values)
-                .tickFormat((d, i) => {
-                    if (i == 0 || i == (NUM_MIDPOINT+2)-1)
-                        return endpoint_format(d);
-                    else
-                        return midpoint_format(d);
-                })
-                ;
-            */
+    }
+}
 
-            // Okay, let's be pragmatic. The real issue we're trying to solve is
-            // that d3.timeTicks(..., n) does not guarantee to return exactly n ticks.
-            // So let's just enforce that if it does return more ticks that we reduce
-            // the number used.
+// Datetime range in UTC
+function update_x_ticks_time(t0, t1)
+{
+    // XXX Sigh, from https://d3js.org/d3-scale/time
+    // The specified count is only a hint; the scale may return *more or fewer values* depending on the domain.
+    // console.log(x_scale.ticks(10));
+
+    // From https://d3js.org/d3-time
+    // The d3-time module does not implement its own calendaring system; it merely implements a convenient API
+    // for calendar math on top of ECMAScript Date. Thus, it ignores leap seconds and can only work with the
+    // local time zone and Coordinated Universal Time (UTC).
+
+    let tdiff_days = d3.timeDay.count(t0, t1);
+    //console.log('tdiff_days', tdiff_days);
+
+    // XXX should depend on plot width as well?
+    if (tdiff_days <= 2)
+    {
+        if (tdiff_days > 0 || t0 != t1)
+        {
+            // Variable number of ticks, with hour
             let ticks = d3.timeTicks(t0, t1, 10);
             if (ticks.length > 10)
             {
@@ -2078,1187 +2004,1328 @@ export default defineComponent({
                 let tmp = [];
                 for (let i = 0; i < ticks.length; i += 2)
                     tmp.push(ticks[i]);
+                ticks = tmp;
             }
             x_tick_values = ticks;
-
-            x_tick_format = d => d3.timeFormat('%d/%m/%y')(d as Date);
         }
+        else
+            x_tick_values = [t0];
+
+        x_tick_format = d => d3.timeFormat('%d/%m/%y %H:%M')(d as Date);
     }
-
-    function update_plot_x_range(t0, t1)
+    else if (tdiff_days < 10)
     {
-        console.log(`update_plot_x_range(${t0}, ${t1})`);
-
-        x_domain = [t0, t1];
-        x_scale.domain(x_domain);
-
-        update_x_ticks(t0, t1);
-        update_marker_quadtree();
-
-        view_draw();
+        x_tick_values = d3.timeDay.range(t0, t1);
+        x_tick_format = d => d3.timeFormat('%d/%m/%y')(d as Date);
     }
-
-    function update_y_value_range(y0, y1)
+    else
     {
-        console.log(`update_y_value_range(${y0}, ${y1})`);
-
-        // Update scale
-        y_domain = [y0, y1];
-        y_scale.domain(y_domain);
-
-        update_marker_quadtree();
-
-        view_draw();
-    }
-
-    function update_line_groups()
-    {
-        // Each set of points for a specific (system, environment, software stack, parameters...) combination will be connected with a line.
-
-        // Group records by system, environment and software stack, plus any test parameters on the data points
-        let keys = [r => r.system, r => r.environment];
-        if (software_stack.value != "production")
-            keys.push(r => r.software_stack);
-
-        let params = Array.from(occurring_parameter_values.keys());
-        params.forEach(function(pname) {
-            keys.push(function(r) {
-                let tp = r.test_parameters.find(e => e.name == pname);
-                if (!tp)
-                    return MISSING;
+        /*
+        // Show scale end points, date + time.
+        // Show a fixed number of days (at 0:00) in between
+        // XXX dang, time zones make this actually hard.
+        // If we place ticks at 0:00 for each UTC date they actually end up at 1:00 or 2:00 in local time.
+        // While we want the ticks to represent *the start of the day in local time*.
+        // But if we use ticks at 0:00 local time, then we run into DST handling. As e.g.
+        // the segment 2:00-3:00 on 27/10/2024 "happens twice" (due to wintertijd activating).
+        // We could show a true localtime value, i.e. what's on the wall clock, even when DST gets (de)activated.
+        // But that requires knowing the moment that DST had an impact.
+        // But then again, even with DST the 0:00 moment in local time only happens once
+        // The formatted time is in local time
+        const endpoint_format = d3.timeFormat('%d/%m/%y %H:%M');
+        const midpoint_format = d3.timeFormat('%d/%m/%y');
+        const NUM_MIDPOINT = 8;
+        let values = [t0];
+        values.push(t1);
+        x_axis
+            .tickValues(values)
+            .tickFormat((d, i) => {
+                if (i == 0 || i == (NUM_MIDPOINT+2)-1)
+                    return endpoint_format(d);
                 else
-                    return tp.value;
-            });
-        });
-
-        line_groups = [];
-
-        //@ts-ignore
-        d3.flatGroup(filtered_records, ...keys).forEach(function(group) {
-
-            // group = [ key1, key2, ..., values ]
-            let line_records = group[group.length-1];
-
-            // Sort by timestamp
-            line_records.sort(function(a, b) {
-                return a.timestamp - b.timestamp;
+                    return midpoint_format(d);
             })
-            //console.log('line_records', line_records);
+            ;
+        */
 
-            // Split into segments, based on success yes/no
-            let segments = [];
-            let segment = [];
-            let last_result = line_records[0].result == 'success';
+        // Okay, let's be pragmatic. The real issue we're trying to solve is
+        // that d3.timeTicks(..., n) does not guarantee to return exactly n ticks.
+        // So let's just enforce that if it does return more ticks that we reduce
+        // the number used.
+        let ticks = d3.timeTicks(t0, t1, 10);
+        if (ticks.length > 10)
+        {
+            // Subsample
+            let tmp = [];
+            for (let i = 0; i < ticks.length; i += 2)
+                tmp.push(ticks[i]);
+        }
+        x_tick_values = ticks;
 
-            line_records.forEach(r => {
-                if ((r.result == 'success') != last_result)
-                {
-                    // Start new segment
-                    segments.push(segment);
-                    last_result = r.result == 'success';
-                    segment = [r];
-                }
-                else
-                    segment.push(r);
-            });
+        x_tick_format = d => d3.timeFormat('%d/%m/%y')(d as Date);
+    }
+}
 
-            if (segment.length > 0)
+function update_plot_x_range(t0, t1)
+{
+    console.log(`update_plot_x_range(${t0}, ${t1})`);
+
+    x_domain = [t0, t1];
+    x_scale.domain(x_domain);
+
+    update_x_ticks(t0, t1);
+    update_marker_quadtree();
+
+    view_draw();
+}
+
+function update_y_value_range(y0, y1)
+{
+    console.log(`update_y_value_range(${y0}, ${y1})`);
+
+    // Update scale
+    y_domain = [y0, y1];
+    y_scale.domain(y_domain);
+
+    update_marker_quadtree();
+
+    view_draw();
+}
+
+function update_line_groups()
+{
+    // Each set of points for a specific (system, environment, software stack, parameters...) combination will be connected with a line.
+
+    // Group records by system, environment and software stack, plus any test parameters on the data points
+    let keys = [r => r.system, r => r.environment];
+    if (software_stack.value != "production")
+        keys.push(r => r.software_stack);
+
+    let params = Array.from(occurring_parameter_values.keys());
+    params.forEach(function(pname) {
+        keys.push(function(r) {
+            let tp = r.test_parameters.find(e => e.name == pname);
+            if (!tp)
+                return MISSING;
+            else
+                return tp.value;
+        });
+    });
+
+    line_groups = [];
+
+    //@ts-ignore
+    d3.flatGroup(filtered_records, ...keys).forEach(function(group) {
+
+        // group = [ key1, key2, ..., values ]
+        let line_records = group[group.length-1];
+
+        // Sort by timestamp
+        line_records.sort(function(a, b) {
+            return a.timestamp - b.timestamp;
+        })
+        //console.log('line_records', line_records);
+
+        // Split into segments, based on success yes/no
+        let segments = [];
+        let segment = [];
+        let last_result = line_records[0].result == 'success';
+
+        line_records.forEach(r => {
+            if ((r.result == 'success') != last_result)
+            {
+                // Start new segment
                 segments.push(segment);
-
-            // For segments of non-successful tests set their Y value based on the previous/next
-            // successful result (to have some continuity in the lines, as there is no actual value
-            // associated with non-successful results). Also copy prev/next successful record,
-            // to get dotted lines to/from the first/last non-successful marker.
-            segments.forEach((segment, index) => {
-
-                if (segment[0].result == "success")
-                    return true;
-
-                // Defaults for when there's only a single failed segment, no good value available
-                // XXX what makes sense? for higher-is-better 0 is okay, but for lower-is-better it should be the max of the scale...
-                // plus 0 causes issue in log-scale mode
-                let value = `${FAILED_Y_VALUE}`;
-                let unit = "unitless";
-
-                if (index > 0)
-                {
-                    // Take last successful test value
-                    const prev_segment = segments[index-1];
-                    const prev_record = prev_segment[prev_segment.length-1];
-                    value = prev_record.pv_value;
-                    unit = prev_record.pv_unit;
-                }
-                // First segment has failures, take next successful test value
-                // index == 0 at this point
-                else if (segments.length > 1)
-                {
-                    const next_segment = segments[index+1];
-                    const next_record = next_segment[0];
-                    value = next_record.pv_value;
-                    unit = next_record.pv_unit;
-                }
-
-                // Update the values in the records used during plotting
-                segment.forEach(r => {
-                    r.pv_value = value;
-                    r.pv_unit = unit;
-                });
-
-                // Add begin/end "records" as needed to link up failure segments
-                // to success segments
-                if (index > 0)
-                {
-                    const prev_segment = segments[index-1];
-                    const prev_record = prev_segment[prev_segment.length-1];
-                    let copy_prev = { ...toRaw(prev_record) };
-                    copy_prev.result = segment[0].result;
-                    segment.splice(0, 0, copy_prev);
-                }
-
-                if (index+1 < segments.length)
-                {
-                    const next_segment = segments[index+1];
-                    const next_record = next_segment[0];
-                    let copy_next = { ...toRaw(next_record) };
-                    copy_next.result = segment[0].result;
-                    segment.push(copy_next);
-                }
-            });
-
-            segments.forEach(s => line_groups.push(s));
-
+                last_result = r.result == 'success';
+                segment = [r];
+            }
+            else
+                segment.push(r);
         });
 
-        //console.log(line_groups.length, 'line segments', line_groups);
+        if (segment.length > 0)
+            segments.push(segment);
+
+        // For segments of non-successful tests set their Y value based on the previous/next
+        // successful result (to have some continuity in the lines, as there is no actual value
+        // associated with non-successful results). Also copy prev/next successful record,
+        // to get dotted lines to/from the first/last non-successful marker.
+        segments.forEach((segment, index) => {
+
+            if (segment[0].result == "success")
+                return true;
+
+            // Defaults for when there's only a single failed segment, no good value available
+            // XXX what makes sense? for higher-is-better 0 is okay, but for lower-is-better it should be the max of the scale...
+            // plus 0 causes issue in log-scale mode
+            let value = `${FAILED_Y_VALUE}`;
+            let unit = "unitless";
+
+            if (index > 0)
+            {
+                // Take last successful test value
+                const prev_segment = segments[index-1];
+                const prev_record = prev_segment[prev_segment.length-1];
+                value = prev_record.pv_value;
+                unit = prev_record.pv_unit;
+            }
+            // First segment has failures, take next successful test value
+            // index == 0 at this point
+            else if (segments.length > 1)
+            {
+                const next_segment = segments[index+1];
+                const next_record = next_segment[0];
+                value = next_record.pv_value;
+                unit = next_record.pv_unit;
+            }
+
+            // Update the values in the records used during plotting
+            segment.forEach(r => {
+                r.pv_value = value;
+                r.pv_unit = unit;
+            });
+
+            // Add begin/end "records" as needed to link up failure segments
+            // to success segments
+            if (index > 0)
+            {
+                const prev_segment = segments[index-1];
+                const prev_record = prev_segment[prev_segment.length-1];
+                let copy_prev = { ...toRaw(prev_record) };
+                copy_prev.result = segment[0].result;
+                segment.splice(0, 0, copy_prev);
+            }
+
+            if (index+1 < segments.length)
+            {
+                const next_segment = segments[index+1];
+                const next_record = next_segment[0];
+                let copy_next = { ...toRaw(next_record) };
+                copy_next.result = segment[0].result;
+                segment.push(copy_next);
+            }
+        });
+
+        segments.forEach(s => line_groups.push(s));
+
+    });
+
+    //console.log(line_groups.length, 'line segments', line_groups);
+}
+
+function epanechnikov(bandwidth)
+{
+    return x => Math.abs(x /= bandwidth) <= 1 ? 0.75 * (1 - x*x) / bandwidth : 0;
+}
+
+function kde(kernel, anchors, data)
+{
+    return anchors.map(a => d3.mean(data.map(d => kernel(a - d))));
+}
+
+// Pseudo-random jitter
+function vandercorput(n, base)
+{
+    // After wikipedia Python code
+    let output = 0.0;
+    let output_increment = 1.0 / base;
+    while (n > 0)
+    {
+        // process the least significant digit of the sequence position n
+        // to get the most significant digit of the output
+        let least_significant_digit = n % base;
+        output += least_significant_digit*output_increment;
+
+        // remove the least significant digit of the sequence position
+        n = Math.floor(n / base);
+
+        // move the output_increment to the next digit
+        output_increment /= base;
     }
 
-    function epanechnikov(bandwidth)
-    {
-        return x => Math.abs(x /= bandwidth) <= 1 ? 0.75 * (1 - x*x) / bandwidth : 0;
-    }
+    return output;
+}
 
-    function kde(kernel, anchors, data)
-    {
-        return anchors.map(a => d3.mean(data.map(d => kernel(a - d))));
-    }
+function update_beeswarm_groups()
+{
+    // Initialize marker target positions
+    filtered_records.forEach(function(d) {
+        // Each category is one drawn unit wide in X, with subsequent ticks/axes at X=0, 1, 2, etc.
+        // Initial X value is on the category axes, will be altered left/right by layouting below
+        d.x = overall_x_categories.indexOf(x_func(d));
 
-    // Pseudo-random jitter
-    function vandercorput(n, base) 
-    {
-        // After wikipedia Python code
-        let output = 0.0;
-        let output_increment = 1.0 / base;
-        while (n > 0)
+        // Y value is always based on pv_value, and will stay fixed
+        d.y = +d.pv_value;
+    });
+
+    // For each X category value we create a separate beeswarm plot (group)
+    const num_groups = overall_x_categories.length;
+
+    // Maximum full width of each group, to make sure markers of different
+    // groups don't overlap after layout
+    const max_group_width = 0.9;
+
+    // Gather statistics for each group
+    beeswarm_group_statistics = [];
+
+    const groups = d3.flatGroup(filtered_records, r => x_func(r));
+
+    let filtered_groups = [];
+    let max_group_size = 0;
+
+    groups.forEach(function(group, index) {
+        // First part of a group[] entry (array) is the key values, the last entry is the array of
+        // records matching those values
+        let group_records = group[group.length-1];
+
+        // XXX don't have a good way to show failed tests in a beeswarm plot yet,
+        // as there's no Y value to use
+        group_records = group_records.filter(r => r.result == "success");
+
+        if (group_records.length == 0)
         {
-            // process the least significant digit of the sequence position n
-            // to get the most significant digit of the output
-            let least_significant_digit = n % base;
-            output += least_significant_digit*output_increment;
-
-            // remove the least significant digit of the sequence position
-            n = Math.floor(n / base);
-        
-            // move the output_increment to the next digit
-            output_increment /= base;
+            beeswarm_group_statistics.push([null, 0, 0, 0, 0, 0, 0]);
+            return;
         }
 
-        return output;
-    }
+        max_group_size = Math.max(max_group_size, group_records.length);
+        filtered_groups.push(group_records);
+    });
 
-    function update_beeswarm_groups()
-    {
-        // Initialize marker target positions
-        filtered_records.forEach(function(d) {
-            // Each category is one drawn unit wide in X, with subsequent ticks/axes at X=0, 1, 2, etc.
-            // Initial X value is on the category axes, will be altered left/right by layouting below
-            d.x = overall_x_categories.indexOf(x_func(d));
+    console.log(`max_group_size = ${max_group_size}`);
 
-            // Y value is always based on pv_value, and will stay fixed
-            d.y = +d.pv_value;
+    // Layout each filtered group separately
+    filtered_groups.forEach(function(group_records, index) {
+
+        // Sort by increasing pv_value, for computing statistics. This is
+        // crucial for d3.quantileSorted() to return correct results.
+        group_records.sort(function(a,b) {
+            return (+a.pv_value) - (+b.pv_value);
         });
+        console.log('group_records', group_records);
 
-        // For each X category value we create a separate beeswarm plot (group)
-        const num_groups = overall_x_categories.length;
+        const min_value = +group_records[0].pv_value;
+        const max_value = +group_records[group_records.length-1].pv_value;
+        const median_value = d3.median(group_records,
+            //@ts-ignore
+            r => +r.pv_value);
+        const q1_value = d3.quantileSorted(group_records, 0.25,
+            //@ts-ignore
+            r => +r.pv_value);
+        const q3_value = d3.quantileSorted(group_records, 0.75,
+            //@ts-ignore
+            r => +r.pv_value);
+        console.log(`min ${min_value}, q1 ${q1_value}, median ${median_value}, q3 ${q3_value}, max ${max_value}`);
 
-        // Maximum full width of each group, to make sure markers of different
-        // groups don't overlap after layout
-        const max_group_width = 0.9;
+        const stats_center_x = overall_x_categories.indexOf(x_func(group_records[0]));
 
-        // Gather statistics for each group
-        beeswarm_group_statistics = [];
+        beeswarm_group_statistics.push([x_func(group_records[0]), stats_center_x, min_value, q1_value, median_value, q3_value, max_value]);
 
-        const groups = d3.flatGroup(filtered_records, r => x_func(r));
+        // Split the Y range into B threshold locations, where the kernels are anchored.
+        const B = 100;
 
-        let filtered_groups = [];
-        let max_group_size = 0;
-
-        groups.forEach(function(group, index) {
-            // First part of a group[] entry (array) is the key values, the last entry is the array of
-            // records matching those values
-            let group_records = group[group.length-1];
-
-            // XXX don't have a good way to show failed tests in a beeswarm plot yet,
-            // as there's no Y value to use
-            group_records = group_records.filter(r => r.result == "success");
-
-            if (group_records.length == 0)
-            {
-                beeswarm_group_statistics.push([null, 0, 0, 0, 0, 0, 0]);
-                return;
-            }
-
-            max_group_size = Math.max(max_group_size, group_records.length);
-            filtered_groups.push(group_records);
-        });
-
-        console.log(`max_group_size = ${max_group_size}`);
-
-        // Layout each filtered group separately
-        filtered_groups.forEach(function(group_records, index) {
-
-            // Sort by increasing pv_value, for computing statistics. This is
-            // crucial for d3.quantileSorted() to return correct results.
-            group_records.sort(function(a,b) {
-                return (+a.pv_value) - (+b.pv_value);
-            });
-            console.log('group_records', group_records);
-
-            const min_value = +group_records[0].pv_value;
-            const max_value = +group_records[group_records.length-1].pv_value;
-            const median_value = d3.median(group_records,
-                //@ts-ignore
-                r => +r.pv_value);
-            const q1_value = d3.quantileSorted(group_records, 0.25,
-                //@ts-ignore
-                r => +r.pv_value);
-            const q3_value = d3.quantileSorted(group_records, 0.75,
-                //@ts-ignore
-                r => +r.pv_value);
-            console.log(`min ${min_value}, q1 ${q1_value}, median ${median_value}, q3 ${q3_value}, max ${max_value}`);
-
-            const stats_center_x = overall_x_categories.indexOf(x_func(group_records[0]));
-
-            beeswarm_group_statistics.push([x_func(group_records[0]), stats_center_x, min_value, q1_value, median_value, q3_value, max_value]);
-
-            // Split the Y range into B threshold locations, where the kernels are anchored.
-            const B = 100;
-
-            let miny = group_records[0].y;
-            let maxy = group_records[group_records.length-1].y;
-            if (miny == maxy)
-            {
-                let t = miny;
-                if (t < 1e-3)
-                {
-                    miny = t - 0.01;
-                    maxy = t + 0.01;
-                }
-                else
-                {
-                    miny = 0.9*t;
-                    maxy = 1.1*t;
-                }
-            }
-
-            const yrange = maxy - miny;
-            const step = yrange / B
-            const bandwidth = 4.0 * step
-
-            // Compute density contour from point Y values and anchor locations
-            let anchor_range = [miny];
-            let y = miny+step;
-            while (y < maxy)
-            {
-                anchor_range.push(y);
-                y += step;
-            }
-            const Y = group_records.map(r => r.y);
-            const density_values = kde(epanechnikov(bandwidth), anchor_range, Y);
-            const max_dens = Math.max(...density_values);
-
-            // Set final X position, based on density contour and a bit of jittering
-            // Also scale overall group width based on number of points in the group.
-            const max_width = max_group_width * group_records.length / max_group_size;
-            for (var i = 0; i < group_records.length; i++)
-            {
-                let n = group_records[i];
-
-                // Set X point position to be on the density contour, based on its Y position
-                const didx = Math.min(B-1, Math.floor((n.y-miny)/yrange*B));
-
-                // Then, slightly quasi-randomly offset the X position to be inside of the contour
-                n.x = n.x + density_values[didx] / max_dens * max_width * (vandercorput(i,3) - 0.5);
-            }
-        });
-    }
-
-    function update_plot()
-    {
-        console.log(new Date(), `update_plot()`);
-
-        processing_data.value = true;
-
-        // Title
-
-        let extra_title = [];
-
-        if (study.value != '')
-            extra_title.push(`study "${study.value}"`);
-
-        if (start_date.value != '')
+        let miny = group_records[0].y;
+        let maxy = group_records[group_records.length-1].y;
+        if (miny == maxy)
         {
-            let sd = dayjs(start_date.value);
-            if (end_date.value == '')
-                extra_title.push(`${sd.format('DD/MM/YYYY')} - end`);
+            let t = miny;
+            if (t < 1e-3)
+            {
+                miny = t - 0.01;
+                maxy = t + 0.01;
+            }
             else
             {
-                let ed = dayjs(end_date.value);
-                extra_title.push(`${sd.format('DD/MM/YYYY')} - ${ed.format('DD/MM/YYYY')}`);
+                miny = 0.9*t;
+                maxy = 1.1*t;
             }
         }
-        else if (end_date.value != '')
+
+        const yrange = maxy - miny;
+        const step = yrange / B
+        const bandwidth = 4.0 * step
+
+        // Compute density contour from point Y values and anchor locations
+        let anchor_range = [miny];
+        let y = miny+step;
+        while (y < maxy)
+        {
+            anchor_range.push(y);
+            y += step;
+        }
+        const Y = group_records.map(r => r.y);
+        const density_values = kde(epanechnikov(bandwidth), anchor_range, Y);
+        const max_dens = Math.max(...density_values);
+
+        // Set final X position, based on density contour and a bit of jittering
+        // Also scale overall group width based on number of points in the group.
+        const max_width = max_group_width * group_records.length / max_group_size;
+        for (var i = 0; i < group_records.length; i++)
+        {
+            let n = group_records[i];
+
+            // Set X point position to be on the density contour, based on its Y position
+            const didx = Math.min(B-1, Math.floor((n.y-miny)/yrange*B));
+
+            // Then, slightly quasi-randomly offset the X position to be inside of the contour
+            n.x = n.x + density_values[didx] / max_dens * max_width * (vandercorput(i,3) - 0.5);
+        }
+    });
+}
+
+function update_plot()
+{
+    console.log(new Date(), `update_plot()`);
+
+    processing_data.value = true;
+
+    // Title
+
+    let extra_title = [];
+
+    if (study.value != '')
+        extra_title.push(`study "${study.value}"`);
+
+    if (start_date.value != '')
+    {
+        let sd = dayjs(start_date.value);
+        if (end_date.value == '')
+            extra_title.push(`${sd.format('DD/MM/YYYY')} - end`);
+        else
         {
             let ed = dayjs(end_date.value);
-            extra_title.push(`start - ${ed.format('DD/MM/YYYY')}`);
+            extra_title.push(`${sd.format('DD/MM/YYYY')} - ${ed.format('DD/MM/YYYY')}`);
         }
+    }
+    else if (end_date.value != '')
+    {
+        let ed = dayjs(end_date.value);
+        extra_title.push(`start - ${ed.format('DD/MM/YYYY')}`);
+    }
 
-        title = `${group.value} / ${test.value} `;
-        if (extra_title.length > 0)
-            title += `(${extra_title.join(", ")})`;
+    title = `${group.value} / ${test.value} `;
+    if (extra_title.length > 0)
+        title += `(${extra_title.join(", ")})`;
 
-        subtitle = "";
-        let first = true;
-        if (system.value != '')
+    subtitle = "";
+    let first = true;
+    if (system.value != '')
+    {
+        subtitle += `System=${toRaw(system.value)}`;
+        first = false;
+    }
+
+    if (environment.value != '')
+    {
+        if (!first)
+            subtitle += " • ";
+        subtitle += `Environment=${toRaw(environment.value)}`;
+        first = false;
+    }
+
+    if (software_stack.value != '')
+    {
+        if (!first)
+            subtitle += " • ";
+        subtitle += `Software stack=${toRaw(software_stack.value)}`;
+        first = false;
+    }
+
+    // XXX check size instead of bool value
+    if (selected_parameter_filters.value)
+    {
+        console.log('TITLE', selected_parameter_filters.value);
+        for (let [param_name, param_value] of selected_parameter_filters.value)
         {
-            subtitle += `System=${toRaw(system.value)}`;
-            first = false;
-        }
-
-        if (environment.value != '')
-        {
-            if (!first)
-                subtitle += " • ";
-            subtitle += `Environment=${toRaw(environment.value)}`;
-            first = false;
-        }
-
-        if (software_stack.value != '')
-        {
-            if (!first)
-                subtitle += " • ";
-            subtitle += `Software stack=${toRaw(software_stack.value)}`;
-            first = false;
-        }
-
-        // XXX check size instead of bool value
-        if (selected_parameter_filters.value)
-        {
-            console.log('TITLE', selected_parameter_filters.value);
-            for (let [param_name, param_value] of selected_parameter_filters.value)
-            {
-                if (param_value != '') {
-                    if (!first)
-                        subtitle += " • ";
-                    let value = toRaw(param_value);
-                    subtitle += `${toRaw(param_name)}=${value}`;
-                    first = false;
-                }
+            if (param_value != '') {
+                if (!first)
+                    subtitle += " • ";
+                let value = toRaw(param_value);
+                subtitle += `${toRaw(param_name)}=${value}`;
+                first = false;
             }
         }
-
-        update_marker_quadtree();
-        view_draw();
-
-        // Legend
-        console.log('color_categories', color_categories);
-
-        processing_data.value = false;
-        console.log(new Date(), 'update_plot() done');
     }
 
-    function update_marker_quadtree()
-    {
-        const t0 = new Date().getTime();
+    update_marker_quadtree();
+    view_draw();
 
-        if (x_is_timestamp())
+    // Legend
+    console.log('color_categories', color_categories);
+
+    processing_data.value = false;
+    console.log(new Date(), 'update_plot() done');
+}
+
+function update_marker_quadtree()
+{
+    const t0 = new Date().getTime();
+
+    if (x_is_timestamp())
+    {
+        marker_quadtree = d3.quadtree(filtered_records,
+            d => x_scale(d.timestamp),
+            d => protected_y_scale(+d.pv_value));
+    }
+    else
+    {
+        marker_quadtree = d3.quadtree(filtered_records,
+            d => x_scale(d.x),
+            d => protected_y_scale(d.y));
+    }
+
+    const t1 = new Date().getTime();
+    console.log(`update_marker_quadtree(): took ${t1-t0}ms, ${marker_quadtree.size()} entries, extent ${marker_quadtree.extent()}`);
+}
+
+function x_variable_changed()
+{
+    filter_data();
+    // X labels might need rotation
+    resize_plot();
+    update_plot();
+}
+
+function y_variable_changed()
+{
+    filter_data();
+    reset_y_zoom();
+    update_plot();
+}
+
+function color_variable_changed()
+{
+    update_color_and_shape_categories();
+    // Right margin will have changed
+    resize_plot();
+    update_plot();
+}
+
+function shape_variable_changed()
+{
+    update_color_and_shape_categories();
+    // Right margin will have changed
+    resize_plot();
+    update_plot();
+}
+
+function system_filter_changed()
+{
+    reset_x_zoom();
+    reset_y_zoom();
+    filter_data();
+    update_plot();
+}
+
+function environment_filter_changed()
+{
+    reset_x_zoom();
+    reset_y_zoom();
+    filter_data();
+    update_plot();
+}
+
+function software_stack_filter_changed()
+{
+    reset_x_zoom();
+    reset_y_zoom();
+    filter_data();
+    update_plot();
+}
+
+function parameter_filter_changed(param_name, param_value)
+{
+    console.log(`parameter_filter_changed(${param_name}, ${param_value})`);
+    selected_parameter_filters.value.set(param_name, param_value);
+
+    console.log(`selected_parameter_filters (${selected_parameter_filters.value.size} entries):`);
+    console.log(selected_parameter_filters.value);
+
+    reset_x_zoom();
+    reset_y_zoom();
+    filter_data();
+    update_plot();
+}
+
+function toggle_y_logscale()
+{
+    y_logscale.value = !y_logscale.value;
+    y_zero.value = false;
+    reset_y_zoom();
+    update_plot();
+}
+
+function toggle_y_zero()
+{
+    y_zero.value = !y_zero.value;
+    reset_y_zoom();
+    update_plot();
+}
+
+function toggle_y_nice()
+{
+    y_nice.value = !y_nice.value;
+    reset_y_zoom();
+    update_plot();
+}
+
+function toggle_y_percentage_mode()
+{
+    y_percentage_mode.value = !y_percentage_mode.value;
+    update_plot();
+}
+
+function toggle_y_boxplot()
+{
+    y_boxplot.value = !y_boxplot.value;
+    if (y_boxplot.value)
+        reset_y_zoom();
+    update_plot();
+}
+
+function make_export_name()
+{
+    const f = d3.timeFormat("%Y%m%d-%H%M%S");
+    return `${f(new Date())}-${group.value}-${test.value}-${y_variable.value}`;
+}
+
+function export_png()
+{
+    view_canvas.toBlob((blob) => saveAs(blob, make_export_name()+'.png'), "image/png");
+}
+
+function export_jpg()
+{
+    view_canvas.toBlob((blob) => saveAs(blob, make_export_name()+'.png'), "image/jpeg", 0.95);
+}
+
+function string_value(s)
+{
+    if (s == "")
+        return "&lt;empty string&gt;";
+    return s;
+}
+
+function parameter_value(p)
+{
+    if (p.value == MISSING)
+        return "&lt;missing&gt;";
+    else if (p.value == "")
+        return "&lt;empty string&gt;";
+    else
+        return p.value;
+}
+
+function show_tooltip(event, d)
+{
+    const x = event.clientX;
+    const y = event.clientY;
+
+    let s = '<table class="tooltip-table">';
+    s += `
+        <tr><td><b>testcase id</b>          <td>${d.id}</tr>
+        <tr><td><b>timestamp</b>            <td>${TOOLTIP_FORMAT_DATETIME_LOCAL(d.timestamp)}</tr>
+        <tr><td><b>timestamp</b>            <td>${TOOLTIP_FORMAT_DATETIME_UTC(d.timestamp)}</tr>
+        `;
+
+    if (d.result != "success")
+    {
+        s += `<tr><td><b>result</b>               <td style="color: red">${d.result}`;
+        if (d.fail_phase)
+            s += ` (${d.fail_phase} phase)`;
+        s += '</tr>';
+
+        if (d.fail_reason)
         {
-            marker_quadtree = d3.quadtree(filtered_records,
-                d => x_scale(d.timestamp),
-                d => protected_y_scale(+d.pv_value));
+            let r = d.fail_reason;
+            if (r.length > 128) r = r.substring(0, 128)+'...';
+            s += `<tr><td><b>fail reason</b>          <td style="color: red">${r}</tr>`;
         }
-        else
-        {
-            marker_quadtree = d3.quadtree(filtered_records,
-                d => x_scale(d.x),
-                d => protected_y_scale(d.y));
-        }
-
-        const t1 = new Date().getTime();
-        console.log(`update_marker_quadtree(): took ${t1-t0}ms, ${marker_quadtree.size()} entries, extent ${marker_quadtree.extent()}`);
     }
+    else
+        s += `<tr><td><b>${y_variable.value}</b>  <td><b>${VALUE_FORMAT.format(d.pv_value)} ${y_unit.value}</b></tr>`;
 
-    function x_variable_changed()
+    s += `
+        <tr style="background-color: lightgrey"><td><b>system</b>               <td>${string_value(d.system)}</tr>
+        <tr style="background-color: lightgrey"><td><b>environment</b>          <td>${string_value(d.environment)}</tr>
+        <tr style="background-color: lightgrey"><td><b>software stack</b>       <td>${
+            string_value(d.software_stack)} ${d.is_production_software_stack ? "(production)" : ""}</tr>
+        <tr style="background-color: lightgrey"><td><b>study</b>                <td>${string_value(d.study)}</tr>
+        `;
+
+    // Show all parameter values set on the data point
+    d.test_parameters.forEach(p => {
+        let pn = p.name.length < 40 ? p.name : (p.name.substring(0, 40) + '...');
+        s += `<tr style="background-color: lightgrey"><td><b>${pn}</b>    <td>${parameter_value(p)}</tr>`;
+    })
+
+    if (d.nodes && d.nodes.length > 0)
+        s += `<tr><td><b>nodes</b>          <td>${d.nodes.join(", ")}</tr>`;
+    if (d.description)
+        s += `<tr><td><b>description</b>    <td>${string_value(d.description)}</tr>`;
+    if (d.maintainers && d.maintainers.length > 0)
+        s += `<tr><td><b>maintainers</b>    <td>${d.maintainers.join(", ")}</tr>`;
+    if (d.tags && d.tags.length > 0)
+        s += `<tr><td><b>tags</b>           <td>${d.tags.join(", ")}</tr>`;
+    if (d.test_suite_branch)
+        s += `<tr><td><b>test_suite_branch</b>    <td>${d.test_suite_branch}</tr>`;
+    if (d.test_suite_version)
+        s += `<tr><td><b>test_suite_version</b>   <td>${d.test_suite_version}</tr>`;
+    if (d.test_suite_commit)
+        s += `<tr><td><b>test_suite_commit</b>    <td>${d.test_suite_commit}</tr>`;
+
+    s += '</table>';
+
+    //console.log('tooltip html', s);
+    d3.select('.tooltip-text').html(s);
+
+    const rect = tooltip_div.node().getBoundingClientRect()
+
+    //console.log('tooltip', x, y);
+    const tooltip_width = 550;
+    const right = x - 20;
+    const left = right - tooltip_width;
+    let top = y - 70;
+
+    if (top + rect.height > window.innerHeight)
     {
-        filter_data();
-        // X labels might need rotation
-        resize_plot();
-        update_plot();
+        const bottom = window.innerHeight - 20;
+        top = bottom - rect.height;
     }
 
-    function y_variable_changed()
-    {
-        filter_data();
-        reset_y_zoom();
-        update_plot();
-    }
+    tooltip_div
+        .style("opacity", 1)
+        .style('left', `${left}px`)
+        .style('width', `${tooltip_width}px`)
+        .style('top', `${top}px`)
+        ;
+}
 
-    function color_variable_changed()
-    {
-        update_color_and_shape_categories();
-        // Right margin will have changed
-        resize_plot();
-        update_plot();
-    }
-
-    function shape_variable_changed()
-    {
-        update_color_and_shape_categories();
-        // Right margin will have changed
-        resize_plot();
-        update_plot();
-    }
-
-    function system_filter_changed()
-    {
-        reset_x_zoom();
-        reset_y_zoom();
-        filter_data();
-        update_plot();
-    }
-
-    function environment_filter_changed()
-    {
-        reset_x_zoom();
-        reset_y_zoom();
-        filter_data();
-        update_plot();
-    }
-
-    function software_stack_filter_changed()
-    {
-        reset_x_zoom();
-        reset_y_zoom();
-        filter_data();
-        update_plot();
-    }
-
-    function parameter_filter_changed(param_name, param_value)
-    {        
-        console.log(`parameter_filter_changed(${param_name}, ${param_value})`);
-        selected_parameter_filters.value.set(param_name, param_value);
-
-        console.log(`selected_parameter_filters (${selected_parameter_filters.value.size} entries):`);
-        console.log(selected_parameter_filters.value);
-
-        reset_x_zoom();
-        reset_y_zoom();
-        filter_data();
-        update_plot();
-    }
-
-    function toggle_y_logscale()
-    {
-        y_logscale.value = !y_logscale.value;
-        y_zero.value = false;
-        reset_y_zoom();
-        update_plot();
-    }
-
-    function toggle_y_zero()
-    {
-        y_zero.value = !y_zero.value;
-        reset_y_zoom();
-        update_plot();
-    }
-
-    function toggle_y_nice()
-    {
-        y_nice.value = !y_nice.value;
-        reset_y_zoom();
-        update_plot();
-    }
-
-    function toggle_y_percentage_mode()
-    {
-        y_percentage_mode.value = !y_percentage_mode.value;
-        update_plot();
-    }
-
-    function toggle_y_boxplot()
-    {
-        y_boxplot.value = !y_boxplot.value;
-        if (y_boxplot.value)
-            reset_y_zoom();
-        update_plot();
-    }
-
-    function make_export_name()
-    {
-        const f = d3.timeFormat("%Y%m%d-%H%M%S");
-        return `${f(new Date())}-${group.value}-${test.value}-${y_variable.value}`;
-    }
-
-    function export_png()
-    {
-        view_canvas.toBlob((blob) => saveAs(blob, make_export_name()+'.png'), "image/png");
-    }
-
-    function export_jpg()
-    {
-        view_canvas.toBlob((blob) => saveAs(blob, make_export_name()+'.png'), "image/jpeg", 0.95);
-    }
-
-    function string_value(s)
-    {
-        if (s == "")
-            return "&lt;empty string&gt;";
-        return s;
-    }
-
-    function parameter_value(p)
-    {
-        if (p.value == MISSING)
-            return "&lt;missing&gt;";
-        else if (p.value == "")
-            return "&lt;empty string&gt;";
-        else
-            return p.value;
-    }
-
-    function show_tooltip(event, d)
-    {
-        const x = event.clientX;
-        const y = event.clientY;
-        
-        let s = '<table class="tooltip-table">';
-        s += `
-            <tr><td><b>testcase id</b>          <td>${d.id}</tr>
-            <tr><td><b>timestamp</b>            <td>${TOOLTIP_FORMAT_DATETIME_LOCAL(d.timestamp)}</tr>
-            <tr><td><b>timestamp</b>            <td>${TOOLTIP_FORMAT_DATETIME_UTC(d.timestamp)}</tr>
-            `;
-
-        if (d.result != "success")
-        {
-            s += `<tr><td><b>result</b>               <td style="color: red">${d.result}`;
-            if (d.fail_phase)
-                s += ` (${d.fail_phase} phase)`;
-            s += '</tr>';
-
-            if (d.fail_reason)
-            {
-                let r = d.fail_reason;
-                if (r.length > 128) r = r.substring(0, 128)+'...';
-                s += `<tr><td><b>fail reason</b>          <td style="color: red">${r}</tr>`;
-            }
-        }
-        else
-            s += `<tr><td><b>${y_variable.value}</b>  <td><b>${VALUE_FORMAT.format(d.pv_value)} ${y_unit.value}</b></tr>`;
-
-        s += `
-            <tr style="background-color: lightgrey"><td><b>system</b>               <td>${string_value(d.system)}</tr>
-            <tr style="background-color: lightgrey"><td><b>environment</b>          <td>${string_value(d.environment)}</tr>
-            <tr style="background-color: lightgrey"><td><b>software stack</b>       <td>${
-                string_value(d.software_stack)} ${d.is_production_software_stack ? "(production)" : ""}</tr>
-            <tr style="background-color: lightgrey"><td><b>study</b>                <td>${string_value(d.study)}</tr>
-            `;
-                        
-        // Show all parameter values set on the data point
-        d.test_parameters.forEach(p => {
-            let pn = p.name.length < 40 ? p.name : (p.name.substring(0, 40) + '...');
-            s += `<tr style="background-color: lightgrey"><td><b>${pn}</b>    <td>${parameter_value(p)}</tr>`;
-        })
-
-        if (d.nodes && d.nodes.length > 0)
-            s += `<tr><td><b>nodes</b>          <td>${d.nodes.join(", ")}</tr>`;
-        if (d.description)
-            s += `<tr><td><b>description</b>    <td>${string_value(d.description)}</tr>`;
-        if (d.maintainers && d.maintainers.length > 0)
-            s += `<tr><td><b>maintainers</b>    <td>${d.maintainers.join(", ")}</tr>`;
-        if (d.tags && d.tags.length > 0)
-            s += `<tr><td><b>tags</b>           <td>${d.tags.join(", ")}</tr>`;
-        if (d.test_suite_branch)
-            s += `<tr><td><b>test_suite_branch</b>    <td>${d.test_suite_branch}</tr>`;
-        if (d.test_suite_version)
-            s += `<tr><td><b>test_suite_version</b>   <td>${d.test_suite_version}</tr>`;
-        if (d.test_suite_commit)
-            s += `<tr><td><b>test_suite_commit</b>    <td>${d.test_suite_commit}</tr>`;
-        
-        s += '</table>';
-
-        //console.log('tooltip html', s);
-        d3.select('.tooltip-text').html(s);
-
-        const rect = tooltip_div.node().getBoundingClientRect()
-        
-        //console.log('tooltip', x, y);
-        const tooltip_width = 550;
-        const right = x - 20;
-        const left = right - tooltip_width;
-        let top = y - 70;
-
-        if (top + rect.height > window.innerHeight)
-        {
-            const bottom = window.innerHeight - 20;
-            top = bottom - rect.height;
-        }
-
-        tooltip_div
-            .style("opacity", 1)
-            .style('left', `${left}px`)
-            .style('width', `${tooltip_width}px`)
-            .style('top', `${top}px`)
+function hide_tooltip()
+{
+    tooltip_div
+        //.transition()
+            //.duration(50)
+            .style('opacity', 0)
+            .style('pointer-events', 'none')
+            //.style('right', `3000px`)
+            //.style('top', `3000px`)
             ;
+}
+
+// Mouse event offsetX/Y coordinates are in *displayed* resolution of the canvas
+
+function mouse_over_graph(event)
+{
+    let graph_x = event.offsetX - VIEW_MARGIN_LEFT;
+    let graph_y = event.offsetY - VIEW_MARGIN_TOP;
+    return graph_x >= 0 && graph_x <= GRAPH_WIDTH && graph_y >= 0 && graph_y <= GRAPH_HEIGHT;
+}
+
+function mouse_over_x_brush(event)
+{
+    let brush_x = event.offsetX - BRUSH_X_LEFT;
+    let brush_y = event.offsetY - BRUSH_X_TOP;
+    return brush_x >= 0 && brush_x <= GRAPH_WIDTH && brush_y >= 0 && brush_y <= BRUSH_BAR_THICKNESS;
+}
+
+function mouse_over_x_brush_selection(event)
+{
+    return event.offsetX >= brush_x_selection[0] && event.offsetX <= brush_x_selection[1];
+}
+
+function mouse_over_y_brush(event)
+{
+    let brush_x = event.offsetX - BRUSH_Y_LEFT;
+    let brush_y = event.offsetY - BRUSH_Y_TOP;
+    return brush_x >= 0 && brush_x <= BRUSH_BAR_THICKNESS && brush_y >= 0 && brush_y <= GRAPH_HEIGHT;
+}
+
+function mouse_over_y_brush_selection(event)
+{
+    return event.offsetY >= brush_y_selection[0] && event.offsetY <= brush_y_selection[1];
+}
+
+
+function view_canvas_mousemove(event)
+{
+    //console.log(`view_canvas_mousemove() offset ${event.offsetX} ${event.offsetY}`);
+    debug_last_mouse_offset = [event.offsetX, event.offsetY];
+
+    if (mouse_mode == "translate")
+    {
+        const vx = mousedown_saved_brush_x_selection[1] - mousedown_saved_brush_x_selection[0];
+        const vy = mousedown_saved_brush_y_selection[1] - mousedown_saved_brush_y_selection[0];
+        const ndx = (event.offsetX - mousedown_offset[0]) / GRAPH_WIDTH;
+        const ndy = (event.offsetY - mousedown_offset[1]) / GRAPH_HEIGHT;
+        const dx = ndx * vx;
+        const dy = ndy * vy;
+
+        update_brush_x_selection(
+            Math.floor(mousedown_saved_brush_x_selection[0] - dx),
+            Math.floor(mousedown_saved_brush_x_selection[1] - dx)
+        );
+
+        update_brush_y_selection(
+            Math.floor(mousedown_saved_brush_y_selection[0] - dy),
+            Math.floor(mousedown_saved_brush_y_selection[1] - dy)
+        );
+
+        return;
+    }
+    else if (mouse_mode == "x-selection-translate")
+    {
+        const dx = event.offsetX - mousedown_offset[0];
+
+        update_brush_x_selection(
+            mousedown_saved_brush_x_selection[0] + dx,
+            mousedown_saved_brush_x_selection[1] + dx
+        );
+
+        return;
+    }
+    else if (mouse_mode == "y-selection-translate")
+    {
+        const dy = event.offsetY - mousedown_offset[1];
+
+        update_brush_y_selection(
+            mousedown_saved_brush_y_selection[0] + dy,
+            mousedown_saved_brush_y_selection[1] + dy
+        );
+
+        return;
     }
 
-    function hide_tooltip()
+    // Check for highlighted marker
+    if (mouse_over_graph(event))
     {
-        tooltip_div
-            //.transition()
-                //.duration(50)
-                .style('opacity', 0)
-                .style('pointer-events', 'none')
-                //.style('right', `3000px`)
-                //.style('top', `3000px`)
-                ;
-    }
+        const prev_highlighted_record = highlighted_record;
+        highlighted_record = marker_quadtree.find(event.offsetX, event.offsetY, 6);
+        //console.log('quadtree closest', highlighted_record);
 
-    // Mouse event offsetX/Y coordinates are in *displayed* resolution of the canvas
-
-    function mouse_over_graph(event)
-    {
-        let graph_x = event.offsetX - VIEW_MARGIN_LEFT;
-        let graph_y = event.offsetY - VIEW_MARGIN_TOP;
-        return graph_x >= 0 && graph_x <= GRAPH_WIDTH && graph_y >= 0 && graph_y <= GRAPH_HEIGHT;
-    }
-
-    function mouse_over_x_brush(event)
-    {
-        let brush_x = event.offsetX - BRUSH_X_LEFT;
-        let brush_y = event.offsetY - BRUSH_X_TOP;
-        return brush_x >= 0 && brush_x <= GRAPH_WIDTH && brush_y >= 0 && brush_y <= BRUSH_BAR_THICKNESS;
-    }
-
-    function mouse_over_x_brush_selection(event)
-    {
-        return event.offsetX >= brush_x_selection[0] && event.offsetX <= brush_x_selection[1];
-    }
-
-    function mouse_over_y_brush(event)
-    {
-        let brush_x = event.offsetX - BRUSH_Y_LEFT;
-        let brush_y = event.offsetY - BRUSH_Y_TOP;
-        return brush_x >= 0 && brush_x <= BRUSH_BAR_THICKNESS && brush_y >= 0 && brush_y <= GRAPH_HEIGHT;
-    }
-
-    function mouse_over_y_brush_selection(event)
-    {
-        return event.offsetY >= brush_y_selection[0] && event.offsetY <= brush_y_selection[1];
-    }
-
-
-    function view_canvas_mousemove(event)
-    {
-        //console.log(`view_canvas_mousemove() offset ${event.offsetX} ${event.offsetY}`);
-        debug_last_mouse_offset = [event.offsetX, event.offsetY];
-
-        if (mouse_mode == "translate")
-        {
-            const vx = mousedown_saved_brush_x_selection[1] - mousedown_saved_brush_x_selection[0];
-            const vy = mousedown_saved_brush_y_selection[1] - mousedown_saved_brush_y_selection[0];
-            const ndx = (event.offsetX - mousedown_offset[0]) / GRAPH_WIDTH;
-            const ndy = (event.offsetY - mousedown_offset[1]) / GRAPH_HEIGHT;
-            const dx = ndx * vx;
-            const dy = ndy * vy;
-
-            update_brush_x_selection(
-                Math.floor(mousedown_saved_brush_x_selection[0] - dx),
-                Math.floor(mousedown_saved_brush_x_selection[1] - dx)
-            );
-
-            update_brush_y_selection(
-                Math.floor(mousedown_saved_brush_y_selection[0] - dy),
-                Math.floor(mousedown_saved_brush_y_selection[1] - dy)
-            );
-
-            return;
-        }
-        else if (mouse_mode == "x-selection-translate")
-        {
-            const dx = event.offsetX - mousedown_offset[0];
-
-            update_brush_x_selection(
-                mousedown_saved_brush_x_selection[0] + dx,
-                mousedown_saved_brush_x_selection[1] + dx
-            );
-
-            return;
-        }
-        else if (mouse_mode == "y-selection-translate")
-        {
-            const dy = event.offsetY - mousedown_offset[1];
-
-            update_brush_y_selection(
-                mousedown_saved_brush_y_selection[0] + dy,
-                mousedown_saved_brush_y_selection[1] + dy
-            );
-
-            return;
-        }
-
-        // Check for highlighted marker
-        if (mouse_over_graph(event))
-        {
-            const prev_highlighted_record = highlighted_record;
-            highlighted_record = marker_quadtree.find(event.offsetX, event.offsetY, 6);
-            //console.log('quadtree closest', highlighted_record);
-
-            if (highlighted_record)
-                show_tooltip(event, highlighted_record);
-            else
-                hide_tooltip();
-
-            // Replot to show/hide highlight
-            if (prev_highlighted_record != highlighted_record)
-                view_draw(false);
-        }
+        if (highlighted_record)
+            show_tooltip(event, highlighted_record);
         else
-        {
-            if (highlighted_record)
-            {
-                hide_tooltip();
-                highlighted_record = null;
-                view_draw(false);
-            }
+            hide_tooltip();
 
-            if (mouse_over_x_brush(event))
-            {
-                view_canvas.style.cursor = mouse_over_x_brush_selection(event) ?
-                    'grab' : 'crosshair';
-            }
-            else if (mouse_over_y_brush(event))
-            {
-                view_canvas.style.cursor = mouse_over_y_brush_selection(event) ?
-                    'grab' : 'crosshair';
-            }
-            else
-                view_canvas.style.cursor = 'default';
-        }
+        // Replot to show/hide highlight
+        if (prev_highlighted_record != highlighted_record)
+            view_draw(false);
     }
-
-    function view_canvas_mousedown(event)
+    else
     {
-        //console.log(`view_canvas_mousedown() button ${event.button}, offset ${event.offsetX},${event.offsetY}`);
-
-        if (event.shiftDown || event.controlDown)
-            return;
-
-        if (mouse_mode != '')
-            return;
-
-        if (mouse_over_graph(event))
+        if (highlighted_record)
         {
-            if (event.button == 0 && highlighted_record)
-            {
-                // Left down
-                selected_record.value = highlighted_record;
-                console.log('selected_record', selected_record);
-                if (y_percentage_mode.value)
-                    update_plot();
-            }
-            else if (event.button == 2)
-            {
-                // Right button down
-                mouse_mode = "translate";
-                mousedown_offset = [event.offsetX, event.offsetY];
-                mousedown_saved_brush_x_selection = [...brush_x_selection];
-                mousedown_saved_brush_y_selection = [...brush_y_selection];
-            }
+            hide_tooltip();
+            highlighted_record = null;
+            view_draw(false);
         }
-        else if (mouse_over_x_brush(event))
+
+        if (mouse_over_x_brush(event))
         {
-            if (mouse_over_x_brush_selection(event))
-            {
-                mouse_mode = "x-selection-translate";
-                mousedown_offset = [event.offsetX, event.offsetY];
-                mousedown_saved_brush_x_selection = [...brush_x_selection];
-            }
-            else
-            {
-                reset_x_zoom();
-                update_plot();
-            }
+            view_canvas.style.cursor = mouse_over_x_brush_selection(event) ?
+                'grab' : 'crosshair';
         }
         else if (mouse_over_y_brush(event))
         {
-            if (mouse_over_y_brush_selection(event))
-            {
-                mouse_mode = "y-selection-translate";
-                mousedown_offset = [event.offsetX, event.offsetY];
-                mousedown_saved_brush_y_selection = [...brush_y_selection];
-            }
-            else
-            {
-                reset_y_zoom();
+            view_canvas.style.cursor = mouse_over_y_brush_selection(event) ?
+                'grab' : 'crosshair';
+        }
+        else
+            view_canvas.style.cursor = 'default';
+    }
+}
+
+function view_canvas_mousedown(event)
+{
+    //console.log(`view_canvas_mousedown() button ${event.button}, offset ${event.offsetX},${event.offsetY}`);
+
+    if (event.shiftDown || event.controlDown)
+        return;
+
+    if (mouse_mode != '')
+        return;
+
+    if (mouse_over_graph(event))
+    {
+        if (event.button == 0 && highlighted_record)
+        {
+            // Left down
+            selected_record.value = highlighted_record;
+            console.log('selected_record', selected_record);
+            if (y_percentage_mode.value)
                 update_plot();
-            }
+        }
+        else if (event.button == 2)
+        {
+            // Right button down
+            mouse_mode = "translate";
+            mousedown_offset = [event.offsetX, event.offsetY];
+            mousedown_saved_brush_x_selection = [...brush_x_selection];
+            mousedown_saved_brush_y_selection = [...brush_y_selection];
         }
     }
-
-    function view_canvas_mouseup(event)
+    else if (mouse_over_x_brush(event))
     {
-        if (mouse_mode == "")
-            return;
-
-        mouse_mode = "";
-    }
-
-    function update_brush_x_selection(s0, s1)
-    {
-        const width = s1 - s0;
-
-        if (s0 < BRUSH_X_LEFT)
+        if (mouse_over_x_brush_selection(event))
         {
-            s0 = BRUSH_X_LEFT;
-            s1 = s0 + width;
-        }
-        else if (s1 > BRUSH_X_LEFT+GRAPH_WIDTH)
-        {
-            s1 = BRUSH_X_LEFT+GRAPH_WIDTH;
-            s0 = s1 - width;
-        }
-
-        brush_x_selection = [s0, s1];
-
-        const [t0, t1] = brush_x_selection.map(brush_x_scale.invert);
-        console.log('new X selection', brush_x_selection, t0, t1);
-
-        update_plot_x_range(t0, t1);
-    }
-
-    function update_brush_y_selection(s0, s1)
-    {
-        const height = s1 - s0;
-
-        if (s0 < BRUSH_Y_TOP)
-        {
-            s0 = BRUSH_Y_TOP;
-            s1 = s0 + height;
-        }
-        else if (s1 > BRUSH_Y_TOP+GRAPH_HEIGHT)
-        {
-            s1 = BRUSH_Y_TOP+GRAPH_HEIGHT;
-            s0 = s1 - height;
-        }
-
-        brush_y_selection = [s0, s1];
-
-        const [y1, y0] = brush_y_selection.map(brush_y_scale.invert);
-        console.log('new Y selection', brush_y_selection, y0, y1);
-
-        update_y_value_range(y0, y1);
-    }
-
-    function view_canvas_mousewheel(event)
-    {
-        if (event.ctrlKey)
-        {
-            // Don't bother trying to stay current when the browser zoom is changed
-            return;
-        }
-
-        //console.log(`view_canvas_mousewheel() deltaY=${event.deltaY}`);
-
-        if (event.shiftKey)
-        {
-            // Zoom Y
-            //console.log(`brush_y_scale domain ${brush_y_scale.domain()}, range ${brush_y_scale.range()}`);
-            //console.log(`before zoom update brush_y_selection ${brush_y_selection}`);
-
-            let dy = brush_y_selection[1] - brush_y_selection[0];
-            let cy = brush_y_selection[0] + 0.5*dy;
-
-            const ZOOM_STEP = 1.1;
-            if (event.deltaY < 0)
-                dy /= ZOOM_STEP;
-            else
-                dy *= ZOOM_STEP;
-
-            update_brush_y_selection(
-                Math.max(cy - 0.5*dy, VIEW_MARGIN_TOP),
-                Math.min(cy + 0.5*dy, VIEW_MARGIN_TOP+GRAPH_HEIGHT)
-            );
+            mouse_mode = "x-selection-translate";
+            mousedown_offset = [event.offsetX, event.offsetY];
+            mousedown_saved_brush_x_selection = [...brush_x_selection];
         }
         else
         {
-            // Zoom X
-            //console.log(`brush_x_scale domain ${brush_x_scale.domain()}, range ${brush_x_scale.range()}`);
-            //console.log(`before zoom update brush_x_selection ${brush_x_selection}`);
-
-            let dx = brush_x_selection[1] - brush_x_selection[0];
-            let cx = brush_x_selection[0] + 0.5*dx;
-
-            const ZOOM_STEP = 1.1;
-            if (event.deltaY < 0)
-                dx /= ZOOM_STEP;
-            else
-                dx *= ZOOM_STEP;
-
-            update_brush_x_selection(
-                Math.max(cx - 0.5*dx, VIEW_MARGIN_LEFT),
-                Math.min(cx + 0.5*dx, VIEW_WIDTH-VIEW_MARGIN_RIGHT)
-            );
+            reset_x_zoom();
+            update_plot();
         }
     }
-
-    function view_canvas_mouseleave(event)
+    else if (mouse_over_y_brush(event))
     {
-        hide_tooltip();
-        mouse_mode = "";
+        if (mouse_over_y_brush_selection(event))
+        {
+            mouse_mode = "y-selection-translate";
+            mousedown_offset = [event.offsetX, event.offsetY];
+            mousedown_saved_brush_y_selection = [...brush_y_selection];
+        }
+        else
+        {
+            reset_y_zoom();
+            update_plot();
+        }
+    }
+}
+
+function view_canvas_mouseup(event)
+{
+    if (mouse_mode == "")
+        return;
+
+    mouse_mode = "";
+}
+
+function update_brush_x_selection(s0, s1)
+{
+    const width = s1 - s0;
+
+    if (s0 < BRUSH_X_LEFT)
+    {
+        s0 = BRUSH_X_LEFT;
+        s1 = s0 + width;
+    }
+    else if (s1 > BRUSH_X_LEFT+GRAPH_WIDTH)
+    {
+        s1 = BRUSH_X_LEFT+GRAPH_WIDTH;
+        s0 = s1 - width;
     }
 
-    onMounted(() => {
-        store.dispatch(`reframe/get_studies`).then(()=>{
-            store.dispatch(`reframe/get_groups`, {'study': 'default'})
-        });
+    brush_x_selection = [s0, s1];
 
-        setup_plot();
+    const [t0, t1] = brush_x_selection.map(brush_x_scale.invert);
+    console.log('new X selection', brush_x_selection, t0, t1);
 
-        // Force an initial resizing
-        resize_plot();
+    update_plot_x_range(t0, t1);
+}
 
-        view_draw();
+function update_brush_y_selection(s0, s1)
+{
+    const height = s1 - s0;
 
-        view_canvas.addEventListener('contextmenu', event => event.preventDefault());
-        view_canvas.addEventListener('mousemove', view_canvas_mousemove);
-        view_canvas.addEventListener('mousedown', view_canvas_mousedown);
-        view_canvas.addEventListener('mouseup', view_canvas_mouseup);
-        // See https://developer.mozilla.org/en-US/docs/Web/API/Element/wheel_event for
-        // why wheel and not mousewheel (the latter is deprecated)
-        view_canvas.addEventListener('wheel', view_canvas_mousewheel);
+    if (s0 < BRUSH_Y_TOP)
+    {
+        s0 = BRUSH_Y_TOP;
+        s1 = s0 + height;
+    }
+    else if (s1 > BRUSH_Y_TOP+GRAPH_HEIGHT)
+    {
+        s1 = BRUSH_Y_TOP+GRAPH_HEIGHT;
+        s0 = s1 - height;
+    }
 
-        view_canvas.addEventListener('mouseleave', view_canvas_mouseleave);
-    })
+    brush_y_selection = [s0, s1];
 
-    window.addEventListener("resize", () => {
-        if (view_container.node())
-        {
-            let width = view_container.node().offsetWidth;
-            let height = view_container.node().offsetHeight;
-            console.log(`plot container resized to ${width},${height}`);
-            if (width > 0 && height > 0)
-            {
-                resize_plot();
-                view_draw();
-            }
-        }
+    const [y1, y0] = brush_y_selection.map(brush_y_scale.invert);
+    console.log('new Y selection', brush_y_selection, y0, y1);
+
+    update_y_value_range(y0, y1);
+}
+
+function view_canvas_mousewheel(event)
+{
+    if (event.ctrlKey)
+    {
+        // Don't bother trying to stay current when the browser zoom is changed
+        return;
+    }
+
+    //console.log(`view_canvas_mousewheel() deltaY=${event.deltaY}`);
+
+    if (event.shiftKey)
+    {
+        // Zoom Y
+        //console.log(`brush_y_scale domain ${brush_y_scale.domain()}, range ${brush_y_scale.range()}`);
+        //console.log(`before zoom update brush_y_selection ${brush_y_selection}`);
+
+        let dy = brush_y_selection[1] - brush_y_selection[0];
+        let cy = brush_y_selection[0] + 0.5*dy;
+
+        const ZOOM_STEP = 1.1;
+        if (event.deltaY < 0)
+            dy /= ZOOM_STEP;
+        else
+            dy *= ZOOM_STEP;
+
+        update_brush_y_selection(
+            Math.max(cy - 0.5*dy, VIEW_MARGIN_TOP),
+            Math.min(cy + 0.5*dy, VIEW_MARGIN_TOP+GRAPH_HEIGHT)
+        );
+    }
+    else
+    {
+        // Zoom X
+        //console.log(`brush_x_scale domain ${brush_x_scale.domain()}, range ${brush_x_scale.range()}`);
+        //console.log(`before zoom update brush_x_selection ${brush_x_selection}`);
+
+        let dx = brush_x_selection[1] - brush_x_selection[0];
+        let cx = brush_x_selection[0] + 0.5*dx;
+
+        const ZOOM_STEP = 1.1;
+        if (event.deltaY < 0)
+            dx /= ZOOM_STEP;
+        else
+            dx *= ZOOM_STEP;
+
+        update_brush_x_selection(
+            Math.max(cx - 0.5*dx, VIEW_MARGIN_LEFT),
+            Math.min(cx + 0.5*dx, VIEW_WIDTH-VIEW_MARGIN_RIGHT)
+        );
+    }
+}
+
+function view_canvas_mouseleave(event)
+{
+    hide_tooltip();
+    mouse_mode = "";
+}
+
+onMounted(() => {
+    store.dispatch(`reframe/get_studies`).then(()=>{
+        store.dispatch(`reframe/get_groups`, {'study': 'default'})
     });
 
-    function view_draw(redraw_plot=true)
+    setup_plot();
+
+    // Force an initial resizing
+    resize_plot();
+
+    view_draw();
+
+    view_canvas.addEventListener('contextmenu', event => event.preventDefault());
+    view_canvas.addEventListener('mousemove', view_canvas_mousemove);
+    view_canvas.addEventListener('mousedown', view_canvas_mousedown);
+    view_canvas.addEventListener('mouseup', view_canvas_mouseup);
+    // See https://developer.mozilla.org/en-US/docs/Web/API/Element/wheel_event for
+    // why wheel and not mousewheel (the latter is deprecated)
+    view_canvas.addEventListener('wheel', view_canvas_mousewheel);
+
+    view_canvas.addEventListener('mouseleave', view_canvas_mouseleave);
+})
+
+window.addEventListener("resize", () => {
+    if (view_container.node())
     {
-        const t0 = new Date().getTime();
-
-        if (redraw_plot)
-            draw_plot(plot_context, color_map, line_groups);
-
-        view_context.resetTransform();
-        //view_context.imageSmoothingEnabled = false;   // No effect here
-
-        // Clear
-        view_context.beginPath();
-        view_context.fillStyle = "white";
-        view_context.rect(0, 0, view_canvas.width, view_canvas.height);
-        view_context.fill();
-
-        // plot_canvas is already scaled by dpr itself, no need to scale when showing on-screen
-        view_context.drawImage(plot_canvas, 0, 0);
-
-        // Other elements on the visible canvas do need dpr scaling
-        view_context.scale(window.devicePixelRatio, window.devicePixelRatio);
-
-        // Highlight marker
-        if (highlighted_record)
+        let width = view_container.node().offsetWidth;
+        let height = view_container.node().offsetHeight;
+        console.log(`plot container resized to ${width},${height}`);
+        if (width > 0 && height > 0)
         {
-            //console.log('highlighted_record', highlighted_record);
-            let cx, cy;
-            if (x_is_timestamp())
-            {
-                cx = x_scale(highlighted_record.timestamp);
-                cy = protected_y_scale(+highlighted_record.pv_value);
-            }
-            else
-            {
-                cx = x_scale(highlighted_record.x);
-                cy = protected_y_scale(highlighted_record.y);
-            }
+            resize_plot();
+            view_draw();
+        }
+    }
+});
 
+function view_draw(redraw_plot=true)
+{
+    const t0 = new Date().getTime();
+
+    if (redraw_plot)
+        draw_plot(plot_context, color_map, line_groups);
+
+    view_context.resetTransform();
+    //view_context.imageSmoothingEnabled = false;   // No effect here
+
+    // Clear
+    view_context.beginPath();
+    view_context.fillStyle = "white";
+    view_context.rect(0, 0, view_canvas.width, view_canvas.height);
+    view_context.fill();
+
+    // plot_canvas is already scaled by dpr itself, no need to scale when showing on-screen
+    view_context.drawImage(plot_canvas, 0, 0);
+
+    // Other elements on the visible canvas do need dpr scaling
+    view_context.scale(window.devicePixelRatio, window.devicePixelRatio);
+
+    // Highlight marker
+    if (highlighted_record)
+    {
+        //console.log('highlighted_record', highlighted_record);
+        let cx, cy;
+        if (x_is_timestamp())
+        {
+            cx = x_scale(highlighted_record.timestamp);
+            cy = protected_y_scale(+highlighted_record.pv_value);
+        }
+        else
+        {
+            cx = x_scale(highlighted_record.x);
+            cy = protected_y_scale(highlighted_record.y);
+        }
+
+        view_context.fillStyle = 'none';
+        view_context.strokeStyle = 'black';
+        view_context.lineWidth = 3;
+        view_context.beginPath();
+        view_context.rect(cx-HIGHLIGHT_SIZE/2, cy-HIGHLIGHT_SIZE/2, HIGHLIGHT_SIZE, HIGHLIGHT_SIZE);
+        view_context.stroke();
+    }
+
+    // Selection marker
+    if (selected_record.value)
+    {
+        const SR = selected_record.value;
+
+        let cx, cy;
+        if (x_is_timestamp())
+        {
+            cx = x_scale(SR.timestamp);
+            cy = protected_y_scale(+SR.pv_value);
+        }
+        else
+        {
+            cx = x_scale(SR.x);
+            cy = protected_y_scale(SR.y);
+        }
+
+        if (cx >= VIEW_MARGIN_LEFT && cx <= VIEW_MARGIN_LEFT+GRAPH_WIDTH && cy >= VIEW_MARGIN_TOP && cy <= VIEW_MARGIN_TOP+GRAPH_HEIGHT)
+        {
             view_context.fillStyle = 'none';
-            view_context.strokeStyle = 'black';
+            view_context.strokeStyle = 'red';
             view_context.lineWidth = 3;
             view_context.beginPath();
             view_context.rect(cx-HIGHLIGHT_SIZE/2, cy-HIGHLIGHT_SIZE/2, HIGHLIGHT_SIZE, HIGHLIGHT_SIZE);
             view_context.stroke();
         }
-
-        // Selection marker
-        if (selected_record.value)
-        {
-            const SR = selected_record.value;
-
-            let cx, cy;
-            if (x_is_timestamp())
-            {
-                cx = x_scale(SR.timestamp);
-                cy = protected_y_scale(+SR.pv_value);
-            }
-            else
-            {
-                cx = x_scale(SR.x);
-                cy = protected_y_scale(SR.y);
-            }
-
-            if (cx >= VIEW_MARGIN_LEFT && cx <= VIEW_MARGIN_LEFT+GRAPH_WIDTH && cy >= VIEW_MARGIN_TOP && cy <= VIEW_MARGIN_TOP+GRAPH_HEIGHT)
-            {
-                view_context.fillStyle = 'none';
-                view_context.strokeStyle = 'red';
-                view_context.lineWidth = 3;
-                view_context.beginPath();
-                view_context.rect(cx-HIGHLIGHT_SIZE/2, cy-HIGHLIGHT_SIZE/2, HIGHLIGHT_SIZE, HIGHLIGHT_SIZE);
-                view_context.stroke();
-            }
-        }
-
-        const t1 = new Date().getTime();
-
-        //console.log('view draw', t0, t1, t1-t0);
-
-        if (DEBUG_PLOT)
-        {
-            // Helper lines to see canvas size
-            view_context.lineWidth = 1;
-            view_context.strokeStyle = "magenta";
-
-            view_context.beginPath();
-                // Canvas cross
-                view_context.moveTo(0, 0);
-                view_context.lineTo(VIEW_WIDTH, VIEW_HEIGHT);
-                view_context.moveTo(VIEW_WIDTH, 0);
-                view_context.lineTo(0, VIEW_HEIGHT);
-
-                // Mouse cross-hairs
-                view_context.moveTo(debug_last_mouse_offset[0], 0);
-                view_context.lineTo(debug_last_mouse_offset[0], VIEW_HEIGHT);
-                view_context.moveTo(0, debug_last_mouse_offset[1]);
-                view_context.lineTo(VIEW_WIDTH, debug_last_mouse_offset[1]);
-            view_context.stroke();
-
-            // Drawing and canvas stats
-            view_context.font = "13px sans-serif";
-            view_context.fillStyle = "magenta";
-            view_context.textAlign = "left";
-            view_context.textBaseline = "top";
-            view_context.fillText(`view draw: ${t1-t0}ms`, 5, 5);
-            view_context.fillText(`view canvas: rendered ${view_canvas.width} x ${view_canvas.height}, displayed ${VIEW_WIDTH.toFixed(2)} x ${VIEW_HEIGHT.toFixed(2)}, devicePixelRatio = ${window.devicePixelRatio.toFixed(2)}`,
-                5, 20);
-            view_context.fillText(`view margins: left ${VIEW_MARGIN_LEFT}, right ${VIEW_MARGIN_RIGHT}`, 5, 35);
-            view_context.fillText(`view margins: top ${VIEW_MARGIN_TOP}, bottom ${VIEW_MARGIN_BOTTOM}`, 5, 50);
-            view_context.fillText(`mouse mode: ${mouse_mode}`, 5, 65);
-        }
     }
 
-    const CLIP_MARGIN = 5;
+    const t1 = new Date().getTime();
 
-    function draw_line_graph(ctx)
+    //console.log('view draw', t0, t1, t1-t0);
+
+    if (DEBUG_PLOT)
     {
-        const GRAPH_CLIPPED_LEFT = VIEW_MARGIN_LEFT-CLIP_MARGIN;
-        const GRAPH_CLIPPED_TOP = VIEW_MARGIN_TOP-CLIP_MARGIN;
-        const GRAPH_CLIPPED_WIDTH = GRAPH_WIDTH+2*CLIP_MARGIN;
-        const GRAPH_CLIPPED_HEIGHT = GRAPH_HEIGHT+2*CLIP_MARGIN;
-        const GRAPH_CLIPPED_RIGHT = GRAPH_CLIPPED_LEFT + GRAPH_CLIPPED_WIDTH - 1;
-        const GRAPH_CLIPPED_BOTTOM = GRAPH_CLIPPED_TOP + GRAPH_CLIPPED_HEIGHT - 1;
+        // Helper lines to see canvas size
+        view_context.lineWidth = 1;
+        view_context.strokeStyle = "magenta";
 
-        // Clip rectangle. Slightly larger than the graph area to allow markers to be
-        // less clipped
+        view_context.beginPath();
+            // Canvas cross
+            view_context.moveTo(0, 0);
+            view_context.lineTo(VIEW_WIDTH, VIEW_HEIGHT);
+            view_context.moveTo(VIEW_WIDTH, 0);
+            view_context.lineTo(0, VIEW_HEIGHT);
+
+            // Mouse cross-hairs
+            view_context.moveTo(debug_last_mouse_offset[0], 0);
+            view_context.lineTo(debug_last_mouse_offset[0], VIEW_HEIGHT);
+            view_context.moveTo(0, debug_last_mouse_offset[1]);
+            view_context.lineTo(VIEW_WIDTH, debug_last_mouse_offset[1]);
+        view_context.stroke();
+
+        // Drawing and canvas stats
+        view_context.font = "13px sans-serif";
+        view_context.fillStyle = "magenta";
+        view_context.textAlign = "left";
+        view_context.textBaseline = "top";
+        view_context.fillText(`view draw: ${t1-t0}ms`, 5, 5);
+        view_context.fillText(`view canvas: rendered ${view_canvas.width} x ${view_canvas.height}, displayed ${VIEW_WIDTH.toFixed(2)} x ${VIEW_HEIGHT.toFixed(2)}, devicePixelRatio = ${window.devicePixelRatio.toFixed(2)}`,
+            5, 20);
+        view_context.fillText(`view margins: left ${VIEW_MARGIN_LEFT}, right ${VIEW_MARGIN_RIGHT}`, 5, 35);
+        view_context.fillText(`view margins: top ${VIEW_MARGIN_TOP}, bottom ${VIEW_MARGIN_BOTTOM}`, 5, 50);
+        view_context.fillText(`mouse mode: ${mouse_mode}`, 5, 65);
+    }
+}
+
+const CLIP_MARGIN = 5;
+
+function draw_line_graph(ctx)
+{
+    const GRAPH_CLIPPED_LEFT = VIEW_MARGIN_LEFT-CLIP_MARGIN;
+    const GRAPH_CLIPPED_TOP = VIEW_MARGIN_TOP-CLIP_MARGIN;
+    const GRAPH_CLIPPED_WIDTH = GRAPH_WIDTH+2*CLIP_MARGIN;
+    const GRAPH_CLIPPED_HEIGHT = GRAPH_HEIGHT+2*CLIP_MARGIN;
+    const GRAPH_CLIPPED_RIGHT = GRAPH_CLIPPED_LEFT + GRAPH_CLIPPED_WIDTH - 1;
+    const GRAPH_CLIPPED_BOTTOM = GRAPH_CLIPPED_TOP + GRAPH_CLIPPED_HEIGHT - 1;
+
+    // Clip rectangle. Slightly larger than the graph area to allow markers to be
+    // less clipped
+    ctx.beginPath();
+    ctx.rect(GRAPH_CLIPPED_LEFT, GRAPH_CLIPPED_TOP, GRAPH_CLIPPED_WIDTH, GRAPH_CLIPPED_HEIGHT);
+    ctx.clip();
+
+    // Graph-local coordinates
+    //ctx.translate(VIEW_MARGIN_LEFT, VIEW_MARGIN_TOP);
+    // XXX idea: x and y scale currently take margins into account. could simply leave those off of the scales and use graph-local coordinates here
+
+    // Lines
+
+    line_groups.forEach(line => {
+        let d_prev = line[0];
+        let use_failure_style = d_prev.result != "success";
+        let last_color_func = color_func(d_prev);
+
+        ctx.setLineDash(use_failure_style ? [2,3] : []);
+        ctx.lineWidth = use_failure_style ? 1 : 2;
+        // First record defines initial color for whole line. The only case where it can
+        // change mid-line is if using coloring by software stack, while showing the production stack.
+        // color_func() returns '#rrggbb', append 0xe5 for 0.9 opacity
+        ctx.strokeStyle = color_map[color_func(d_prev)] + 'e5';
+
         ctx.beginPath();
-        ctx.rect(GRAPH_CLIPPED_LEFT, GRAPH_CLIPPED_TOP, GRAPH_CLIPPED_WIDTH, GRAPH_CLIPPED_HEIGHT);
-        ctx.clip();
+        ctx.moveTo(x_scale(d_prev.timestamp), protected_y_scale(+d_prev.pv_value));
 
-        // Graph-local coordinates
-        //ctx.translate(VIEW_MARGIN_LEFT, VIEW_MARGIN_TOP);
-        // XXX idea: x and y scale currently take margins into account. could simply leave those off of the scales and use graph-local coordinates here
+        for (let i = 1; i < line.length; i++)
+        {
+            const d = line[i];
+            const need_failure_style = (d_prev.result != "success") || (d.result != "success");
 
-        // Lines
+            if (need_failure_style != use_failure_style)
+            {
+                // Stroke line up to this point since the style will change
+                ctx.stroke();
 
-        line_groups.forEach(line => {
-            let d_prev = line[0];
-            let use_failure_style = d_prev.result != "success";
-            let last_color_func = color_func(d_prev);
+                // Start new path, from previous point
+                ctx.beginPath();
+                ctx.moveTo(x_scale(d_prev.timestamp), protected_y_scale(+d_prev.pv_value));
 
-            ctx.setLineDash(use_failure_style ? [2,3] : []);
-            ctx.lineWidth = use_failure_style ? 1 : 2;
-            // First record defines initial color for whole line. The only case where it can
-            // change mid-line is if using coloring by software stack, while showing the production stack.
-            // color_func() returns '#rrggbb', append 0xe5 for 0.9 opacity
-            ctx.strokeStyle = color_map[color_func(d_prev)] + 'e5';
+                // Set line style (after beginPath)
+                ctx.setLineDash(need_failure_style ? [2,3] : []);
+                ctx.lineWidth = need_failure_style ? 1 : 2;
+
+                use_failure_style = need_failure_style;
+            }
+
+            ctx.lineTo(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
+
+            if (color_func(d) != last_color_func)
+            {
+                // Update color style from here onwards
+                ctx.stroke();
+                ctx.strokeStyle = color_map[color_func(d)] + 'e5';
+                ctx.beginPath();
+                ctx.moveTo(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
+            }
+
+            last_color_func = color_func(d);
+            d_prev = d;
+        };
+
+        ctx.stroke();
+    })
+
+    // Markers
+
+    const saved_transform = ctx.getTransform();
+    filtered_records.forEach(d => {
+        const x = x_scale(d.timestamp);
+        const y = protected_y_scale(+d.pv_value);
+        // Do manual culling here, to avoid a lot of draw and transform calls when zoomed in
+        // Is probably a minor speed up, line drawing would benefit more, but is somewhat
+        // more complex to implement efficiently.
+        if (x >= GRAPH_CLIPPED_LEFT && x <= GRAPH_CLIPPED_RIGHT && y >= GRAPH_CLIPPED_TOP && y <= GRAPH_CLIPPED_BOTTOM)
+        {
+            ctx.translate(x, y);
+            ctx.fillStyle = color_map[color_func(d)];
+
+            if (d.result == "success")
+            {
+                const draw_func = symbol_generator_map[shape_func(d)];
+
+                ctx.beginPath();
+                draw_func(ctx);
+                ctx.fill();
+            }
+            else
+                draw_symbol_failed(ctx);
+
+            ctx.setTransform(saved_transform);
+        }
+    });
+}
+
+function draw_beeswarm_graph(ctx)
+{
+    const GRAPH_CLIPPED_LEFT = VIEW_MARGIN_LEFT-CLIP_MARGIN;
+    const GRAPH_CLIPPED_TOP = VIEW_MARGIN_TOP-CLIP_MARGIN;
+    const GRAPH_CLIPPED_WIDTH = GRAPH_WIDTH+2*CLIP_MARGIN;
+    const GRAPH_CLIPPED_HEIGHT = GRAPH_HEIGHT+2*CLIP_MARGIN;
+    const GRAPH_CLIPPED_RIGHT = GRAPH_CLIPPED_LEFT + GRAPH_CLIPPED_WIDTH - 1;
+    const GRAPH_CLIPPED_BOTTOM = GRAPH_CLIPPED_TOP + GRAPH_CLIPPED_HEIGHT - 1;
+
+    if (y_boxplot.value)
+    {
+        // Box plot
+        const HALF_BOX_WIDTH = 15;
+        ctx.fillStyle = "white";
+        ctx.lineWidth = 1;
+
+        beeswarm_group_statistics.forEach(stats => {
+            let [group_value, stats_center_x, min_y, q1_y, median_y, q3_y, max_y] = stats;
+            console.log(group_value, stats_center_x, min_y, q1_y, median_y, q3_y, max_y);
+
+            if (x_variable.value == color_variable.value)
+                ctx.strokeStyle = color_map[group_value];
+            else
+                ctx.strokeStyle = 'black';
+
+            const x = x_scale(stats_center_x);
+            const p_min_y = protected_y_scale(min_y);
+            const p_max_y = protected_y_scale(max_y);
+            const p_q1_y = protected_y_scale(q1_y);
+            const p_q3_y = protected_y_scale(q3_y);
+            const p_median_y = protected_y_scale(median_y);
 
             ctx.beginPath();
-            ctx.moveTo(x_scale(d_prev.timestamp), protected_y_scale(+d_prev.pv_value));
+                ctx.moveTo(x, p_min_y);
+                ctx.lineTo(x, p_max_y);
 
-            for (let i = 1; i < line.length; i++)
-            {
-                const d = line[i];
-                const need_failure_style = (d_prev.result != "success") || (d.result != "success");
+                ctx.moveTo(x-HALF_BOX_WIDTH, p_max_y);
+                ctx.lineTo(x+HALF_BOX_WIDTH, p_max_y);
 
-                if (need_failure_style != use_failure_style)
-                {
-                    // Stroke line up to this point since the style will change
-                    ctx.stroke();
-
-                    // Start new path, from previous point
-                    ctx.beginPath();
-                    ctx.moveTo(x_scale(d_prev.timestamp), protected_y_scale(+d_prev.pv_value));
-
-                    // Set line style (after beginPath)
-                    ctx.setLineDash(need_failure_style ? [2,3] : []);
-                    ctx.lineWidth = need_failure_style ? 1 : 2;
-
-                    use_failure_style = need_failure_style;
-                }
-
-                ctx.lineTo(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
-
-                if (color_func(d) != last_color_func)
-                {
-                    // Update color style from here onwards
-                    ctx.stroke();
-                    ctx.strokeStyle = color_map[color_func(d)] + 'e5';
-                    ctx.beginPath();
-                    ctx.moveTo(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
-                }
-
-                last_color_func = color_func(d);
-                d_prev = d;
-            };
-
+                ctx.moveTo(x-HALF_BOX_WIDTH, p_min_y);
+                ctx.lineTo(x+HALF_BOX_WIDTH, p_min_y);
             ctx.stroke();
-        })
 
-        // Markers
+            ctx.beginPath();
+                ctx.rect(x-HALF_BOX_WIDTH, p_q1_y, 2*HALF_BOX_WIDTH, p_q3_y - p_q1_y)
+            ctx.fill();
+            ctx.stroke();
 
+            ctx.beginPath();
+                ctx.moveTo(x-HALF_BOX_WIDTH, p_median_y);
+                ctx.lineTo(x+HALF_BOX_WIDTH, p_median_y);
+            ctx.stroke();
+        });
+    }
+    else
+    {
         const saved_transform = ctx.getTransform();
+
         filtered_records.forEach(d => {
-            const x = x_scale(d.timestamp);
-            const y = protected_y_scale(+d.pv_value);
-            // Do manual culling here, to avoid a lot of draw and transform calls when zoomed in
+            const x = x_scale(d.x);
+            const y = protected_y_scale(d.y);
+
+            // Do manual culling here, to avoid a lot of draw and transform calls when zoomed in.
             // Is probably a minor speed up, line drawing would benefit more, but is somewhat
             // more complex to implement efficiently.
             if (x >= GRAPH_CLIPPED_LEFT && x <= GRAPH_CLIPPED_RIGHT && y >= GRAPH_CLIPPED_TOP && y <= GRAPH_CLIPPED_BOTTOM)
@@ -3274,491 +3341,361 @@ export default defineComponent({
                     draw_func(ctx);
                     ctx.fill();
                 }
-                else
-                    draw_symbol_failed(ctx);
+                // XXX need to figure out a good way to show failed tests (or even if we should show them).
+                // they're also not included in the beeswarm records being layed out anyway
+                //else
+                //  draw_symbol_failed(ctx);
 
                 ctx.setTransform(saved_transform);
             }
         });
     }
+}
 
-    function draw_beeswarm_graph(ctx)
+/*
+Can optimize drawing by using several layered canvas-es, even off-screen:
+- titles, plot outline, legends, grid, axes
+- plot lines and markers
+- highlight
+
+By redrawing only some of these during interaction, and keeping others static, we can save drawing time.
+The highlight layer could even be a mini-canvas that is drawn at the position of the highlight using
+the drawImage(image, dx, dy) coordinates
+
+See https://stackoverflow.com/a/3008863 and https://stackoverflow.com/a/28800335
+*/
+function draw_plot(ctx, color_map, line_groups)
+{
+    ctx.resetTransform();
+    //ctx.translate(0.5, 0.5);
+    ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+
+    //console.log('draw_plot()', view_canvas.width, view_canvas.height, VIEW_WIDTH, VIEW_HEIGHT);
+    // Clear with white, for PNG/JPG export
+    ctx.beginPath();
+    ctx.fillStyle = "white";
+    ctx.rect(0, 0, view_canvas.width, view_canvas.height);
+    ctx.fill();
+
+    if (test.value == '')
     {
-        const GRAPH_CLIPPED_LEFT = VIEW_MARGIN_LEFT-CLIP_MARGIN;
-        const GRAPH_CLIPPED_TOP = VIEW_MARGIN_TOP-CLIP_MARGIN;
-        const GRAPH_CLIPPED_WIDTH = GRAPH_WIDTH+2*CLIP_MARGIN;
-        const GRAPH_CLIPPED_HEIGHT = GRAPH_HEIGHT+2*CLIP_MARGIN;
-        const GRAPH_CLIPPED_RIGHT = GRAPH_CLIPPED_LEFT + GRAPH_CLIPPED_WIDTH - 1;
-        const GRAPH_CLIPPED_BOTTOM = GRAPH_CLIPPED_TOP + GRAPH_CLIPPED_HEIGHT - 1;
+        // Empty plot
+        ctx.font = EMPTY_PLOT_FONT;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "black";
+        ctx.fillText("Select a group and test on the left", VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, VIEW_MARGIN_TOP+GRAPH_HEIGHT/2);
+        return;
+    }
+    else if (line_groups.length == 0)
+    {
+        // Empty plot
+        ctx.font = EMPTY_PLOT_FONT;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "black";
+        ctx.fillText("No records to show", VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, VIEW_MARGIN_TOP+GRAPH_HEIGHT/2);
+        return;
+    }
 
-        if (y_boxplot.value)
+    // Axes and grid
+    ctx.save();
+
+        ctx.font = TICK_LABEL_FONT;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillStyle = "black";
+
+        //
+        // X ticks and labels
+        //
+
+        // Domain extent
+        //let xdom = x_scale.domain();
+        //ctx.fillText(x_tick_format(xdom[0]), VIEW_MARGIN_LEFT, VIEW_MARGIN_TOP+GRAPH_HEIGHT+10);
+        //ctx.fillText(x_tick_format(xdom[1]), VIEW_MARGIN_LEFT+GRAPH_WIDTH, VIEW_MARGIN_TOP+GRAPH_HEIGHT+10);
+
+        // Tick labels
+        if (use_rotated_x_labels)
         {
-            // Box plot
-            const HALF_BOX_WIDTH = 15;
-            ctx.fillStyle = "white";
-            ctx.lineWidth = 1;
+            let saved_transform = ctx.getTransform();
+            ctx.textAlign = "right";
 
-            beeswarm_group_statistics.forEach(stats => {
-                let [group_value, stats_center_x, min_y, q1_y, median_y, q3_y, max_y] = stats;
-                console.log(group_value, stats_center_x, min_y, q1_y, median_y, q3_y, max_y);
-
-                if (x_variable.value == color_variable.value)
-                    ctx.strokeStyle = color_map[group_value];
-                else
-                    ctx.strokeStyle = 'black';
-
-                const x = x_scale(stats_center_x);
-                const p_min_y = protected_y_scale(min_y);
-                const p_max_y = protected_y_scale(max_y);
-                const p_q1_y = protected_y_scale(q1_y);
-                const p_q3_y = protected_y_scale(q3_y);
-                const p_median_y = protected_y_scale(median_y);
-
-                ctx.beginPath();
-                    ctx.moveTo(x, p_min_y);
-                    ctx.lineTo(x, p_max_y);
-
-                    ctx.moveTo(x-HALF_BOX_WIDTH, p_max_y);
-                    ctx.lineTo(x+HALF_BOX_WIDTH, p_max_y);
-
-                    ctx.moveTo(x-HALF_BOX_WIDTH, p_min_y);
-                    ctx.lineTo(x+HALF_BOX_WIDTH, p_min_y);
-                ctx.stroke();
-
-                ctx.beginPath();
-                    ctx.rect(x-HALF_BOX_WIDTH, p_q1_y, 2*HALF_BOX_WIDTH, p_q3_y - p_q1_y)
-                ctx.fill();
-                ctx.stroke();
-
-                ctx.beginPath();
-                    ctx.moveTo(x-HALF_BOX_WIDTH, p_median_y);
-                    ctx.lineTo(x+HALF_BOX_WIDTH, p_median_y);
-                ctx.stroke();
+            x_tick_values.forEach((tick, idx) => {
+                ctx.setTransform(saved_transform);
+                ctx.translate(x_scale(tick), VIEW_MARGIN_TOP+GRAPH_HEIGHT+10);
+                ctx.rotate(-X_LABEL_ROTATION*Math.PI/180);
+                ctx.fillText(x_tick_format(tick), 0, 0);
             });
+
+            ctx.setTransform(saved_transform);
         }
         else
         {
-            const saved_transform = ctx.getTransform();
-
-            filtered_records.forEach(d => {
-                const x = x_scale(d.x);
-                const y = protected_y_scale(d.y);
-
-                // Do manual culling here, to avoid a lot of draw and transform calls when zoomed in.
-                // Is probably a minor speed up, line drawing would benefit more, but is somewhat
-                // more complex to implement efficiently.
-                if (x >= GRAPH_CLIPPED_LEFT && x <= GRAPH_CLIPPED_RIGHT && y >= GRAPH_CLIPPED_TOP && y <= GRAPH_CLIPPED_BOTTOM)
-                {
-                    ctx.translate(x, y);
-                    ctx.fillStyle = color_map[color_func(d)];
-
-                    if (d.result == "success")
-                    {
-                        const draw_func = symbol_generator_map[shape_func(d)];
-
-                        ctx.beginPath();
-                        draw_func(ctx);
-                        ctx.fill();
-                    }
-                    // XXX need to figure out a good way to show failed tests (or even if we should show them).
-                    // they're also not included in the beeswarm records being layed out anyway
-                    //else
-                    //  draw_symbol_failed(ctx);
-
-                    ctx.setTransform(saved_transform);
-                }
+            x_tick_values.forEach((tick, idx) => {
+                ctx.fillText(x_tick_format(tick), x_scale(tick), VIEW_MARGIN_TOP+GRAPH_HEIGHT+10);
             });
         }
-    }
 
-    /*
-    Can optimize drawing by using several layered canvas-es, even off-screen:
-    - titles, plot outline, legends, grid, axes
-    - plot lines and markers
-    - highlight
-
-    By redrawing only some of these during interaction, and keeping others static, we can save drawing time.
-    The highlight layer could even be a mini-canvas that is drawn at the position of the highlight using
-    the drawImage(image, dx, dy) coordinates
-
-    See https://stackoverflow.com/a/3008863 and https://stackoverflow.com/a/28800335
-    */
-    function draw_plot(ctx, color_map, line_groups)
-    {
-        ctx.resetTransform();
-        //ctx.translate(0.5, 0.5);
-        ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
-
-        //console.log('draw_plot()', view_canvas.width, view_canvas.height, VIEW_WIDTH, VIEW_HEIGHT);
-        // Clear with white, for PNG/JPG export
+        // Grid lines
         ctx.beginPath();
-        ctx.fillStyle = "white";
-        ctx.rect(0, 0, view_canvas.width, view_canvas.height);
-        ctx.fill();
+        ctx.strokeStyle = "lightgrey";
 
-        if (test.value == '')
+        if (!x_is_timestamp())
+            ctx.setLineDash([2,3]);
+
+        // Vertical lines at the ticks/categories
+        x_tick_values.forEach(tick => {
+            const x = x_scale(tick);
+            ctx.moveTo(x, VIEW_MARGIN_TOP);
+            ctx.lineTo(x, VIEW_MARGIN_TOP+GRAPH_HEIGHT);
+        });
+
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // X variable
+        ctx.font = XY_LABEL_FONT;
+        ctx.fillText(x_variable.value, VIEW_MARGIN_LEFT+GRAPH_WIDTH/2,
+            use_rotated_x_labels ? VIEW_HEIGHT-20 : VIEW_MARGIN_TOP+GRAPH_HEIGHT+30);
+
+        //
+        // Y ticks and labels
+        //
+        ctx.font = TICK_LABEL_FONT;
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "black";
+
+        //let ydom = y_scale.domain();
+        //ctx.fillText(y_tick_format(ydom[1]), VIEW_MARGIN_LEFT-10, VIEW_MARGIN_TOP);
+        //ctx.fillText(y_tick_format(ydom[0]), VIEW_MARGIN_LEFT-10, VIEW_MARGIN_TOP+GRAPH_HEIGHT);
+
+        let grid_and_tick_y_scale = y_scale;
+        let y_ticks = y_scale.ticks.apply(y_scale);
+
+        // Tick labels
+        if (y_percentage_mode.value)
         {
-            // Empty plot
-            ctx.font = EMPTY_PLOT_FONT;
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.fillStyle = "black";
-            ctx.fillText("Select a group and test on the left", VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, VIEW_MARGIN_TOP+GRAPH_HEIGHT/2);
-            return;
-        }
-        else if (line_groups.length == 0)
-        {
-            // Empty plot
-            ctx.font = EMPTY_PLOT_FONT;
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.fillStyle = "black";
-            ctx.fillText("No records to show", VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, VIEW_MARGIN_TOP+GRAPH_HEIGHT/2);
-            return;
-        }
+            const R = +selected_record.value.pv_value;
+            let max_perc = 100 * (y_scale.domain()[1] - R) / R;
+            let min_perc = 100 * (y_scale.domain()[0] - R) / R;
+            console.log(`value ${R}, extent ${y_scale.domain()}`)
+            console.log(`perc ${min_perc}, ${max_perc}`);
 
-        // Axes and grid
-        ctx.save();
+            let perc_y_type = y_logscale.value ? d3.scaleLog : d3.scaleLinear;
+            grid_and_tick_y_scale = perc_y_type([min_perc, max_perc], y_range);
+            y_ticks = grid_and_tick_y_scale.ticks.apply(grid_and_tick_y_scale);
+            console.log(`y_ticks ${y_ticks}`);
 
-            ctx.font = TICK_LABEL_FONT;
-            ctx.textAlign = "center";
-            ctx.textBaseline = "top";
-            ctx.fillStyle = "black";
-
-            //
-            // X ticks and labels
-            //
-
-            // Domain extent
-            //let xdom = x_scale.domain();
-            //ctx.fillText(x_tick_format(xdom[0]), VIEW_MARGIN_LEFT, VIEW_MARGIN_TOP+GRAPH_HEIGHT+10);
-            //ctx.fillText(x_tick_format(xdom[1]), VIEW_MARGIN_LEFT+GRAPH_WIDTH, VIEW_MARGIN_TOP+GRAPH_HEIGHT+10);
-
-            // Tick labels
-            if (use_rotated_x_labels)
-            {
-                let saved_transform = ctx.getTransform();
-                ctx.textAlign = "right";
-
-                x_tick_values.forEach((tick, idx) => {
-                    ctx.setTransform(saved_transform);
-                    ctx.translate(x_scale(tick), VIEW_MARGIN_TOP+GRAPH_HEIGHT+10);
-                    ctx.rotate(-X_LABEL_ROTATION*Math.PI/180);
-                    ctx.fillText(x_tick_format(tick), 0, 0);
-                });
-
-                ctx.setTransform(saved_transform);
-            }
-            else
-            {
-                x_tick_values.forEach((tick, idx) => {
-                    ctx.fillText(x_tick_format(tick), x_scale(tick), VIEW_MARGIN_TOP+GRAPH_HEIGHT+10);
-                });
-            }
-
-            // Grid lines
-            ctx.beginPath();
-            ctx.strokeStyle = "lightgrey";
-
-            if (!x_is_timestamp())
-                ctx.setLineDash([2,3]);
-
-            // Vertical lines at the ticks/categories
-            x_tick_values.forEach(tick => {
-                const x = x_scale(tick);
-                ctx.moveTo(x, VIEW_MARGIN_TOP);
-                ctx.lineTo(x, VIEW_MARGIN_TOP+GRAPH_HEIGHT);
-            });
-
-            ctx.stroke();
-            ctx.setLineDash([]);
-
-            // X variable
-            ctx.font = XY_LABEL_FONT;
-            ctx.fillText(x_variable.value, VIEW_MARGIN_LEFT+GRAPH_WIDTH/2,
-                use_rotated_x_labels ? VIEW_HEIGHT-20 : VIEW_MARGIN_TOP+GRAPH_HEIGHT+30);
-
-            //
-            // Y ticks and labels
-            //
-            ctx.font = TICK_LABEL_FONT;
-            ctx.textAlign = "right";
-            ctx.textBaseline = "middle";
-            ctx.fillStyle = "black";
-
-            //let ydom = y_scale.domain();
-            //ctx.fillText(y_tick_format(ydom[1]), VIEW_MARGIN_LEFT-10, VIEW_MARGIN_TOP);
-            //ctx.fillText(y_tick_format(ydom[0]), VIEW_MARGIN_LEFT-10, VIEW_MARGIN_TOP+GRAPH_HEIGHT);
-
-            let grid_and_tick_y_scale = y_scale;
-            let y_ticks = y_scale.ticks.apply(y_scale);
-
-            // Tick labels
-            if (y_percentage_mode.value)
-            {
-                const R = +selected_record.value.pv_value;
-                let max_perc = 100 * (y_scale.domain()[1] - R) / R;
-                let min_perc = 100 * (y_scale.domain()[0] - R) / R;
-                console.log(`value ${R}, extent ${y_scale.domain()}`)
-                console.log(`perc ${min_perc}, ${max_perc}`);
-
-                let perc_y_type = y_logscale.value ? d3.scaleLog : d3.scaleLinear;
-                grid_and_tick_y_scale = perc_y_type([min_perc, max_perc], y_range);
-                y_ticks = grid_and_tick_y_scale.ticks.apply(grid_and_tick_y_scale);
-                console.log(`y_ticks ${y_ticks}`);
-
-                // Tick label at each tick value
-                y_ticks.forEach(tick => {
-                    ctx.fillText(y_tick_format(tick)+"%", VIEW_MARGIN_LEFT-10, grid_and_tick_y_scale(tick));
-                });
-            }
-            else if (y_logscale.value)
-            {
-                // Show tick labels only for the powers of ten
-                let [min_value, max_value] = y_scale.domain();
-                let tick = min_value;
-                while (tick <= max_value)
-                {
-                    ctx.fillText(y_tick_format(tick), VIEW_MARGIN_LEFT-10, grid_and_tick_y_scale(tick));
-                    tick *= 10;
-                }
-            }
-            else
-            {
-                // Tick label at each tick value
-                y_ticks.forEach(tick => {
-                    ctx.fillText(y_tick_format(tick), VIEW_MARGIN_LEFT-10, grid_and_tick_y_scale(tick));
-                });
-            }
-
-            // Grid lines for each tick value
-            ctx.beginPath();
-            ctx.strokeStyle = "lightgrey";
+            // Tick label at each tick value
             y_ticks.forEach(tick => {
-                const y = grid_and_tick_y_scale(tick);
-                ctx.moveTo(VIEW_MARGIN_LEFT, y);
-                ctx.lineTo(VIEW_MARGIN_LEFT+GRAPH_WIDTH, y);
+                ctx.fillText(y_tick_format(tick)+"%", VIEW_MARGIN_LEFT-10, grid_and_tick_y_scale(tick));
             });
-            ctx.stroke();
-
-            if (y_percentage_mode.value)
+        }
+        else if (y_logscale.value)
+        {
+            // Show tick labels only for the powers of ten
+            let [min_value, max_value] = y_scale.domain();
+            let tick = min_value;
+            while (tick <= max_value)
             {
-                // 0% line
-                ctx.beginPath();
-                ctx.strokeStyle = "black";
-                const y = grid_and_tick_y_scale(0);
-                ctx.moveTo(VIEW_MARGIN_LEFT, y);
-                ctx.lineTo(VIEW_MARGIN_LEFT+GRAPH_WIDTH, y);
-                ctx.stroke();
+                ctx.fillText(y_tick_format(tick), VIEW_MARGIN_LEFT-10, grid_and_tick_y_scale(tick));
+                tick *= 10;
             }
+        }
+        else
+        {
+            // Tick label at each tick value
+            y_ticks.forEach(tick => {
+                ctx.fillText(y_tick_format(tick), VIEW_MARGIN_LEFT-10, grid_and_tick_y_scale(tick));
+            });
+        }
 
-            // Y axis label (rotated)
-            ctx.font = XY_LABEL_FONT;
-            let saved_transform = ctx.getTransform();
-            //ctx.resetTransform();
-            //ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
-            ctx.translate(50, VIEW_MARGIN_TOP+GRAPH_HEIGHT/2);
-            ctx.rotate(-0.5*Math.PI);
-            ctx.textAlign = "center";
-            ctx.textBaseline = "top";
-            let y_label = `${y_variable.value}`;
-            if (y_unit.value != null)
-                y_label += ` (${y_unit.value})`;
-            if (y_logscale.value)
-                y_label += " • logarithmic";
-            ctx.fillText(y_label, 0, 0);
-            ctx.setTransform(saved_transform);
-
-        ctx.restore();
-
-        // Graph outline
-        ctx.strokeStyle = "black";
+        // Grid lines for each tick value
         ctx.beginPath();
-        ctx.rect(VIEW_MARGIN_LEFT, VIEW_MARGIN_TOP, GRAPH_WIDTH, GRAPH_HEIGHT);
+        ctx.strokeStyle = "lightgrey";
+        y_ticks.forEach(tick => {
+            const y = grid_and_tick_y_scale(tick);
+            ctx.moveTo(VIEW_MARGIN_LEFT, y);
+            ctx.lineTo(VIEW_MARGIN_LEFT+GRAPH_WIDTH, y);
+        });
         ctx.stroke();
 
-        // Graph itself
-        ctx.save();
-            if (x_is_timestamp())
-                draw_line_graph(ctx);
-            else
-                draw_beeswarm_graph(ctx);
-        ctx.restore();
-
-        // X and Y zoom brushes
+        if (y_percentage_mode.value)
         {
-            ctx.save();
-                ctx.fillStyle = "grey";
-                ctx.lineWidth = 1;
-
-                // X and Y selection boxes
-                ctx.strokeStyle = "grey";
-                ctx.beginPath();
-                ctx.rect(brush_x_selection[0], BRUSH_X_TOP, brush_x_selection[1]-brush_x_selection[0], BRUSH_BAR_THICKNESS);
-                ctx.rect(BRUSH_Y_LEFT, brush_y_selection[0], BRUSH_BAR_THICKNESS, brush_y_selection[1]-brush_y_selection[0]);
-                ctx.fill();
-
-                // X and Y brush outlines
-                ctx.strokeStyle = "black";
-                ctx.beginPath();
-                ctx.rect(BRUSH_X_LEFT, BRUSH_X_TOP, GRAPH_WIDTH, BRUSH_BAR_THICKNESS);
-                ctx.rect(BRUSH_Y_LEFT, BRUSH_Y_TOP, BRUSH_BAR_THICKNESS, GRAPH_HEIGHT);
-                ctx.stroke();
-            ctx.restore();
+            // 0% line
+            ctx.beginPath();
+            ctx.strokeStyle = "black";
+            const y = grid_and_tick_y_scale(0);
+            ctx.moveTo(VIEW_MARGIN_LEFT, y);
+            ctx.lineTo(VIEW_MARGIN_LEFT+GRAPH_WIDTH, y);
+            ctx.stroke();
         }
 
-        // Title and subtitle
+        // Y axis label (rotated)
+        ctx.font = XY_LABEL_FONT;
+        let saved_transform = ctx.getTransform();
+        //ctx.resetTransform();
+        //ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+        ctx.translate(50, VIEW_MARGIN_TOP+GRAPH_HEIGHT/2);
+        ctx.rotate(-0.5*Math.PI);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        let y_label = `${y_variable.value}`;
+        if (y_unit.value != null)
+            y_label += ` (${y_unit.value})`;
+        if (y_logscale.value)
+            y_label += " • logarithmic";
+        ctx.fillText(y_label, 0, 0);
+        ctx.setTransform(saved_transform);
+
+    ctx.restore();
+
+    // Graph outline
+    ctx.strokeStyle = "black";
+    ctx.beginPath();
+    ctx.rect(VIEW_MARGIN_LEFT, VIEW_MARGIN_TOP, GRAPH_WIDTH, GRAPH_HEIGHT);
+    ctx.stroke();
+
+    // Graph itself
+    ctx.save();
+        if (x_is_timestamp())
+            draw_line_graph(ctx);
+        else
+            draw_beeswarm_graph(ctx);
+    ctx.restore();
+
+    // X and Y zoom brushes
+    {
         ctx.save();
-            ctx.font = TITLE_FONT;
-            ctx.textAlign = "center";
+            ctx.fillStyle = "grey";
+            ctx.lineWidth = 1;
+
+            // X and Y selection boxes
+            ctx.strokeStyle = "grey";
+            ctx.beginPath();
+            ctx.rect(brush_x_selection[0], BRUSH_X_TOP, brush_x_selection[1]-brush_x_selection[0], BRUSH_BAR_THICKNESS);
+            ctx.rect(BRUSH_Y_LEFT, brush_y_selection[0], BRUSH_BAR_THICKNESS, brush_y_selection[1]-brush_y_selection[0]);
+            ctx.fill();
+
+            // X and Y brush outlines
+            ctx.strokeStyle = "black";
+            ctx.beginPath();
+            ctx.rect(BRUSH_X_LEFT, BRUSH_X_TOP, GRAPH_WIDTH, BRUSH_BAR_THICKNESS);
+            ctx.rect(BRUSH_Y_LEFT, BRUSH_Y_TOP, BRUSH_BAR_THICKNESS, GRAPH_HEIGHT);
+            ctx.stroke();
+        ctx.restore();
+    }
+
+    // Title and subtitle
+    ctx.save();
+        ctx.font = TITLE_FONT;
+        ctx.textAlign = "center";
+        ctx.fillStyle = "black";
+        ctx.fillText(title, VIEW_WIDTH/2, 20);
+        ctx.font = SUBTITLE_FONT;
+        ctx.fillText(subtitle, VIEW_WIDTH/2, 40);
+    ctx.restore();
+
+    // Color and shape legend
+    ctx.save();
+        ctx.translate(VIEW_MARGIN_LEFT+GRAPH_WIDTH+LEGEND_MARGIN_LEFT, VIEW_MARGIN_TOP);
+        let y = 0;
+
+        let color_legend_variable = color_variable.value;
+        if (color_variable.value != '')
+        {
+            if (color_variable.value == "system")
+                color_legend_variable = "System";
+            else if (color_variable.value == "environment")
+                color_legend_variable = "Environment";
+            else if (color_variable.value == "software_stack")
+                color_legend_variable = "Software stack";
+
+            ctx.font = LEGEND_TITLE_FONT;
+            ctx.textAlign = "left";
+            ctx.textBaseline = "top";
             ctx.fillStyle = "black";
-            ctx.fillText(title, VIEW_WIDTH/2, 20);
-            ctx.font = SUBTITLE_FONT;
-            ctx.fillText(subtitle, VIEW_WIDTH/2, 40);
-        ctx.restore();
+            ctx.fillText(color_legend_variable, 0, y);
+            y += 30;
 
-        // Color and shape legend
-        ctx.save();
-            ctx.translate(VIEW_MARGIN_LEFT+GRAPH_WIDTH+LEGEND_MARGIN_LEFT, VIEW_MARGIN_TOP);
-            let y = 0;
+            ctx.font = LEGEND_ENTRY_FONT;
+            ctx.textBaseline = "middle";
+            color_categories.forEach(value => {
+                let color = color_map[value];
 
-            let color_legend_variable = color_variable.value;
-            if (color_variable.value != '')
-            {
-                if (color_variable.value == "system")
-                    color_legend_variable = "System";
-                else if (color_variable.value == "environment")
-                    color_legend_variable = "Environment";
-                else if (color_variable.value == "software_stack")
-                    color_legend_variable = "Software stack";
-
-                ctx.font = LEGEND_TITLE_FONT;
-                ctx.textAlign = "left";
-                ctx.textBaseline = "top";
                 ctx.fillStyle = "black";
-                ctx.fillText(color_legend_variable, 0, y);
-                y += 30;
+                ctx.fillText(value != MISSING ? value : "<missing>",
+                    LEGEND_COLOR_BLOCK_WIDTH+LEGEND_BLOCK_TEXT_SEPARATION, y);
 
-                ctx.font = LEGEND_ENTRY_FONT;
-                ctx.textBaseline = "middle";
-                color_categories.forEach(value => {
-                    let color = color_map[value];
+                ctx.beginPath();
+                ctx.fillStyle = color;
+                ctx.rect(0, y-0.5*LEGEND_COLOR_BLOCK_HEIGHT,
+                    LEGEND_COLOR_BLOCK_WIDTH, LEGEND_COLOR_BLOCK_HEIGHT);
+                ctx.fill();
 
-                    ctx.fillStyle = "black";
-                    ctx.fillText(value != MISSING ? value : "<missing>",
-                        LEGEND_COLOR_BLOCK_WIDTH+LEGEND_BLOCK_TEXT_SEPARATION, y);
+                y += LEGEND_ITEM_HEIGHT;
+            });
 
+            y += 20;
+        }
+
+        let shape_legend_variable = shape_variable.value;
+        if (shape_variable.value != '')
+        {
+            if (shape_variable.value == "system")
+                shape_legend_variable = "System";
+            else if (shape_variable.value == "environment")
+                shape_legend_variable = "Environment";
+            else if (shape_variable.value == "software_stack")
+                shape_legend_variable = "Software stack";
+
+            ctx.font = LEGEND_TITLE_FONT;
+            ctx.fillStyle = "black";
+            ctx.fillText(shape_legend_variable, 0, y);
+            y += 20;
+
+            ctx.font = LEGEND_ENTRY_FONT;
+            ctx.textBaseline = "middle";
+            shape_categories.forEach(value => {
+                const draw_func = symbol_generator_map[value];
+
+                ctx.fillStyle = "black";
+                ctx.fillText(value != MISSING ? value : "<missing>",
+                    LEGEND_COLOR_BLOCK_WIDTH+LEGEND_BLOCK_TEXT_SEPARATION, y);
+
+                ctx.strokeStyle = "#999";
+                ctx.lineWidth = 2;
+
+                const saved_transform = ctx.getTransform();
+                ctx.translate(10, y);
                     ctx.beginPath();
-                    ctx.fillStyle = color;
-                    ctx.rect(0, y-0.5*LEGEND_COLOR_BLOCK_HEIGHT,
-                        LEGEND_COLOR_BLOCK_WIDTH, LEGEND_COLOR_BLOCK_HEIGHT);
-                    ctx.fill();
+                    draw_func(ctx);
+                    ctx.stroke();
+                ctx.setTransform(saved_transform);
 
-                    y += LEGEND_ITEM_HEIGHT;
-                });
+                y += LEGEND_ITEM_HEIGHT;
+            });
+        }
 
-                y += 20;
-            }
+    ctx.restore();
+}
 
-            let shape_legend_variable = shape_variable.value;
-            if (shape_variable.value != '')
-            {
-                if (shape_variable.value == "system")
-                    shape_legend_variable = "System";
-                else if (shape_variable.value == "environment")
-                    shape_legend_variable = "Environment";
-                else if (shape_variable.value == "software_stack")
-                    shape_legend_variable = "Software stack";
+function
+clamp_string(s, n=128)
+{
+    if (s.length > n)
+        return s.substring(0, n)+'...';
+    return s;
+}
 
-                ctx.font = LEGEND_TITLE_FONT;
-                ctx.fillStyle = "black";
-                ctx.fillText(shape_legend_variable, 0, y);
-                y += 20;
-
-                ctx.font = LEGEND_ENTRY_FONT;
-                ctx.textBaseline = "middle";
-                shape_categories.forEach(value => {
-                    const draw_func = symbol_generator_map[value];
-
-                    ctx.fillStyle = "black";
-                    ctx.fillText(value != MISSING ? value : "<missing>",
-                        LEGEND_COLOR_BLOCK_WIDTH+LEGEND_BLOCK_TEXT_SEPARATION, y);
-
-                    ctx.strokeStyle = "#999";
-                    ctx.lineWidth = 2;
-
-                    const saved_transform = ctx.getTransform();
-                    ctx.translate(10, y);
-                        ctx.beginPath();
-                        draw_func(ctx);
-                        ctx.stroke();
-                    ctx.setTransform(saved_transform);
-
-                    y += LEGEND_ITEM_HEIGHT;
-                });
-            }
-
-        ctx.restore();
-    }
-
-    return {
-      store,
-      studies, groups, tests,
-      fetching_data, processing_data,
-      fetched_records, records_retrieval_time,
-      fetched_systems, fetched_environments, fetched_software_stacks,
-      fetched_variables,
-      matching_system_values, matching_environment_values, matching_software_stack_values,
-      unfiltered_parameters, filtered_parameters, occurring_parameter_values,
-      study, group, test, start_date, end_date,
-      study_changed, group_changed, test_changed,
-      start_date_cleared, end_date_cleared, allow_record_fetch, last_period,
-      system, environment, software_stack, 
-      x_variable,
-      y_variable, y_unit,
-      color_variable, shape_variable,
-      x_variable_changed, y_variable_changed, color_variable_changed, shape_variable_changed,
-      y_logscale, y_zero, y_nice, y_boxplot, y_percentage_mode,
-      toggle_y_logscale, toggle_y_zero, toggle_y_nice, toggle_y_percentage_mode, toggle_y_boxplot,
-      system_filter_changed, environment_filter_changed, software_stack_filter_changed, parameter_filter_changed,      
-      view_container,
-      setup_plot, update_plot, draw_plot,
-      selected_parameter_filters,
-      num_matching_records, num_failed_records, num_filtered_records, num_ignored_records,
-      selected_record, clear_selection,
-      export_png, export_jpg,
-      instructions,
-      missing
-    } 
-
-  }, // setup()
-
-  methods: {
-    clamp_string(s, n=128) {
-        if (s.length > n)
-            return s.substring(0, n)+'...';
-        return s;
-    },
-    format_value(s) {
-        return VALUE_FORMAT.format(s);
-    },
-    format_selection_date(d) {
-        return SELECTION_FORMAT_DATE(d);
-    },
-    format_selection_time(d) {
-        return SELECTION_FORMAT_TIME(d);
-    },
-    format_selection_timestamp_local(d) {
-        return SELECTION_FORMAT_DATETIME_LOCAL(d);
-    },
-    format_selection_timestamp_utc(d) {
-        return SELECTION_FORMAT_DATETIME_UTC(d);
-    }
-  }
-})
+function format_value(s)                        { return VALUE_FORMAT.format(s); }
+function format_selection_date(d)               { return SELECTION_FORMAT_DATE(d); }
+function format_selection_time(d)               { return SELECTION_FORMAT_TIME(d); }
+function format_selection_timestamp_local(d)    { return SELECTION_FORMAT_DATETIME_LOCAL(d); }
+function format_selection_timestamp_utc(d)      { return SELECTION_FORMAT_DATETIME_UTC(d); }
 </script>
-
-// CSS
 
 <style scoped lang="scss">
 *{
