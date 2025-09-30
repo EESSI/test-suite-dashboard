@@ -254,7 +254,7 @@
                 we always show all parameters from the unfiltered records, even if some parameters (or parameter values) might not
                 be present in the record subset shown. We *do* highlight values not present in the current subset in parentheses. -->
                 <div class="row" v-for="parameter in unfiltered_parameters" :key=parameter.key>
-                    <div class="col-4"><label class="me-1">{{parameter.key}}</label></div>
+                    <div class="col-4"><label class="me-1">{{clamp_string_middle(parameter.key,24)}}</label></div>
                     <div class="col-7">
                         <select v-if="parameter.values.length > 1 || parameter.has_missing" class="form-select form-select-sm me-2"
                             :value="selected_parameter_filters.get(parameter.key)" @input="parameter_filter_changed(parameter.key, ($event.target as HTMLSelectElement).value)" >
@@ -399,7 +399,7 @@
                     <div v-if="selected_record.result == 'success'" class="col col-3 text-start">
                         <!--- highlight current y_variable? -->
                         <div v-for="pv in selected_record.performance_variables.filter((pv) => pv.name.substr(0,5) != 'time_')" class="row">
-                            <div class="col-7"><label class="mr-1"><b>{{pv.name}}</b></label></div>
+                            <div class="col-7"><label class="mr-1"><b>{{clamp_string_middle(pv.name,26)}}</b></label></div>
                             <div class="col-5"><label class="mr-1">{{format_value(pv.value)}} {{pv.unit != "unitless" ? pv.unit : ""}}</label></div>
                         </div>
                     </div>
@@ -433,7 +433,7 @@
                         </div>
                         <!-- sort by name -->
                         <div v-for="tp in selected_record.test_parameters" class="row">
-                            <div class="col-6"><label class="mr-1"><b>{{clamp_string(tp.name,20)}}</b></label></div>
+                            <div class="col-6"><label class="mr-1"><b>{{clamp_string_middle(tp.name,24)}}</b></label></div>
                             <!-- would like to format number values in a better way -->
                             <div class="col-6"><label class="mr-1">{{tp.value}}</label></div>
                         </div>
@@ -2676,17 +2676,13 @@ function show_tooltip(event, d)
 
     if (d.result != "success")
     {
-        s += `<tr><td><b>result</b>               <td style="color: red">${d.result}`;
+        s += `<tr><td><b>result</b>             <td style="color: red">${d.result}`;
         if (d.fail_phase)
             s += ` (${d.fail_phase} phase)`;
         s += '</tr>';
 
         if (d.fail_reason)
-        {
-            let r = d.fail_reason;
-            if (r.length > 128) r = r.substring(0, 128)+'...';
-            s += `<tr><td><b>fail reason</b>          <td style="color: red">${r}</tr>`;
-        }
+            s += `<tr><td><b>fail reason</b>    <td style="color: red">${clamp_string(d.fail_reason)}</tr>`;
     }
     else
         s += `<tr><td><b>${y_variable.value}</b>  <td><b>${VALUE_FORMAT.format(d.pv_value)} ${y_unit.value}</b></tr>`;
@@ -2701,7 +2697,7 @@ function show_tooltip(event, d)
 
     // Show all parameter values set on the data point
     d.test_parameters.forEach(p => {
-        let pn = p.name.length < 40 ? p.name : (p.name.substring(0, 40) + '...');
+        const pn = clamp_string_middle(p.name, 40);
         s += `<tr style="background-color: lightgrey"><td><b>${pn}</b>    <td>${parameter_value(p)}</tr>`;
     })
 
@@ -3734,7 +3730,18 @@ function
 clamp_string(s, n=128)
 {
     if (s.length > n)
-        return s.substring(0, n)+'...';
+        return s.substring(0, n) + '...';
+    return s;
+}
+
+function
+clamp_string_middle(s, n=128)
+{
+    if (s.length > n)
+    {
+        const visible = Math.floor((n - 3)/2);
+        return s.substring(0, visible) + '...' + s.substring(s.length-visible, s.length);
+    }
     return s;
 }
 
