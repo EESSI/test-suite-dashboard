@@ -20,6 +20,7 @@
             <ul>
                 <li>Fetch data for the last 30 days only, by default. Changed the time period buttons to show days, and fix off-by-one error in period computed (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/199">#199</a>)</li>
                 <li>Show basic usage instructions, to help users(<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/198">#198</a>)</li>
+                <li>Fix rotated X labels still getting clipped sometimes (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/173">#173</a>)</li>
             </ul>
             <b>Updates 6-9 June 2025</b>
             <ul>

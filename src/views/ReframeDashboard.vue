@@ -1864,13 +1864,21 @@ function resize_plot()
 
     VIEW_WIDTH = container_width - 10;
     VIEW_HEIGHT = container_height - 10;
+
+    let tm = plot_context.measureText(x_variable.value);
+    const x_var_height = tm.actualBoundingBoxAscent - tm.actualBoundingBoxDescent;
+    //console.log('x_var_height', x_var_height)
+
+    plot_context.font = TICK_LABEL_FONT;
+    tm = plot_context.measureText("1234567890.");
+    const x_tick_height = tm.actualBoundingBoxAscent - tm.actualBoundingBoxDescent;
+
     VIEW_MARGIN_BOTTOM = 100;
 
     // Heuristic for deciding when to switch to rotated X labels
     use_rotated_x_labels = false;
     if (x_variable.value != "timestamp")
     {
-        plot_context.font = TICK_LABEL_FONT;
         overall_x_categories.forEach(name => {
             const w = plot_context.measureText(name == MISSING ? "(missing)" : name).width;
 
@@ -1880,13 +1888,16 @@ function resize_plot()
 
         if (use_rotated_x_labels)
         {
-            plot_context.font = TICK_LABEL_FONT;
+            const widths = overall_x_categories.map((el) => {
+                let tm = plot_context.measureText(el == MISSING ? "(missing)" : el);
+                return tm.width;
+            });
+            const max_tick_width = Math.max(...widths);
 
-            const max_string_length = Math.max(
-                ...(overall_x_categories.map(el => plot_context.measureText(el == MISSING ? "(missing)" : el).width))
-            );
+            VIEW_MARGIN_BOTTOM = 10 + BRUSH_BAR_THICKNESS
+                + 10 + Math.round(Math.sin(X_LABEL_ROTATION/180*Math.PI)*max_tick_width)+12 +
+                + 10 + x_var_height + 10;
 
-            VIEW_MARGIN_BOTTOM = 10 + Math.round(Math.sin(X_LABEL_ROTATION/180*Math.PI)*max_string_length) + 30;
             //console.log('VIEW_MARGIN_BOTTOM (rotated X labels)', VIEW_MARGIN_BOTTOM);
         }
     }
@@ -1906,8 +1917,8 @@ function resize_plot()
     plot_canvas.width = Math.floor(VIEW_WIDTH * dpr);
     plot_canvas.height = Math.floor(VIEW_HEIGHT * dpr);
 
-    x_range = [VIEW_MARGIN_LEFT, VIEW_WIDTH - VIEW_MARGIN_RIGHT];    // [left, right]
-    y_range = [VIEW_HEIGHT - VIEW_MARGIN_BOTTOM, VIEW_MARGIN_TOP];        // [bottom, top]
+    x_range = [VIEW_MARGIN_LEFT, VIEW_WIDTH - VIEW_MARGIN_RIGHT];       // [left, right]
+    y_range = [VIEW_HEIGHT - VIEW_MARGIN_BOTTOM, VIEW_MARGIN_TOP];      // [bottom, top]
 
     x_scale.range(x_range);
     // XXX do we really need to store a separate brush scale?
@@ -1918,7 +1929,7 @@ function resize_plot()
     brush_y_scale.range(y_range);
 
     BRUSH_X_LEFT = VIEW_MARGIN_LEFT;
-    BRUSH_X_TOP = VIEW_HEIGHT-20-BRUSH_BAR_THICKNESS;
+    BRUSH_X_TOP = VIEW_HEIGHT-10-x_var_height-10-BRUSH_BAR_THICKNESS;
     BRUSH_Y_LEFT = 20;
     BRUSH_Y_TOP = VIEW_MARGIN_TOP;
 
