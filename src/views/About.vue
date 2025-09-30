@@ -16,6 +16,10 @@
             <hr/>
             <h4 style="text-align: center">Reframe dashboard</h4>
             <hr/>
+            <b>Updates 30 September June 2025</b>
+            <ul>
+                <li>Fetch data for the last 30 days only, by default. Changed the time period buttons to show days, and fix off-by-one error in period computed (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/199">#199</a>)</li>
+            </ul>
             <b>Updates 6-9 June 2025</b>
             <ul>
                 <li>Improve sorting of integer parameters, by taking advantage of the type information provided by the API</li>

@@ -70,12 +70,12 @@
                     </div>
                 </div>
                 <div class="row">
-                    <div class="col-3">&nbsp;</div>
-                    <div class="ms-1 ps-2 pe-2 mt-2 push-button" @click.stop="last_period(7)"><span>Week</span></div>
-                    <div class="ms-1 ps-2 pe-2 mt-2 push-button" @click.stop="last_period(30)"><span>Month</span></div>
-                    <div class="ms-1 ps-2 pe-2 mt-2 mb-2 push-button" @click.stop="last_period(90)"><span>3 Months</span></div>
-                    <div class="ms-1 ps-2 pe-2 mt-2 mb-2 push-button" @click.stop="last_period(180)"><span>6 Months</span></div>
-                    <div class="ms-1 ps-2 pe-2 mt-2 mb-2 push-button" @click.stop="last_period(365)"><span>Year</span></div>
+                    <div class="col-4"><label class="mt-2 me-1">Last ... days</label></div>
+                    <div class="ms-3 ps-2 pe-2 mt-2 push-button" :class="{'push-button-active': last_period==7}" @click.stop="set_last_period(7)"><span>7</span></div>
+                    <div class="ms-1 ps-2 pe-2 mt-2 push-button" :class="{'push-button-active': last_period==30}" @click.stop="set_last_period(30)"><span>30</span></div>
+                    <div class="ms-1 ps-2 pe-2 mt-2 mb-2 push-button" :class="{'push-button-active': last_period==90}" @click.stop="set_last_period(90)"><span>90</span></div>
+                    <div class="ms-1 ps-2 pe-2 mt-2 mb-2 push-button" :class="{'push-button-active': last_period==180}" @click.stop="set_last_period(180)"><span>180</span></div>
+                    <div class="ms-1 ps-2 pe-2 mt-2 mb-2 push-button" :class="{'push-button-active': last_period==365}" @click.stop="set_last_period(365)"><span>365</span></div>
                 </div>
                 <div class="row">
                     <div class="col-4"><label class="me-1">Study</label></div>
@@ -534,6 +534,7 @@ const group = ref('')
 const test = ref('')
 const start_date = ref('')
 const end_date = ref('')
+const last_period = ref(0)
 const system = ref('')
 const environment = ref('')
 const software_stack = ref('production')
@@ -805,19 +806,22 @@ function start_date_cleared()
 {
     start_date.value = '';
     allow_record_fetch.value = true;
+    last_period.value = 0;
 }
 
 function end_date_cleared()
 {
     end_date.value = '';
     allow_record_fetch.value = true;
+    last_period.value = 0;
 }
 
-function last_period(days)
+function set_last_period(days)
 {
-    let start = dayjs().subtract(days, 'day');
+    let start = dayjs().subtract(days-1, 'day');
     start_date.value = start.format('YYYY-MM-DD');
     end_date.value = '';
+    last_period.value = days;
     allow_record_fetch.value = true;
 }
 
@@ -3012,6 +3016,8 @@ onMounted(() => {
         store.dispatch(`reframe/get_groups`, {'study': 'default'})
     });
 
+    set_last_period(30);
+
     setup_plot();
 
     // Force an initial resizing
@@ -3769,6 +3775,11 @@ input[type="checkbox"]
   background-color: rgba(150,150,255,0.7);
 }
 
+.push-button-active {
+    background-color: rgb(40, 167, 69) !important;
+    color: white;
+}
+
 .toggle-button {
   max-width: 90px;
   max-height: 24px;
@@ -3791,7 +3802,7 @@ input[type="checkbox"]
 }
 
 .toggle-button-active {
-  background-color: rgb(40, 167, 69) !important;    
+  background-color: rgb(40, 167, 69) !important;
   color: white;
 }
 
