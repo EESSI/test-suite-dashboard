@@ -275,6 +275,7 @@
 
           <!-- Instructions -->
           <div v-if="instructions != ''" class="d-flex card shadow flex-grow-0 m-0 me-1 p-2 scroll">
+
               <label class="me-1"><b>Help</b>: {{instructions}}</label>
 
                 <div v-if="instructions == 'records'">
@@ -348,7 +349,7 @@
                     </div>
                 </div>
 
-              <div class="text-center">
+              <div class="text-right">
                 <button class="btn btn-sm btn-secondary w-0 m-0 mt-2" style="width:70px;" @click="instructions = ''">Close</button>
               </div>
           </div>
@@ -458,6 +459,36 @@
                             <div class="col-4"><label class="mr-1"><b>Tags</b></label></div>
                             <div class="col-8">{{selected_record.tags.join(", ")}}</div>
                         </div>
+                    </div>
+                </div>
+            </div>
+            <div v-else>
+                <div class="row">
+                    <div class="col col-6 text-start">
+                        Basic usage:<br/>
+                        <ol>
+                            <li>Select a <b>Group</b> and <b>Test</b> under <i>Test selection</i></li>
+                            <li>Optionally adjust the time period inspected (press <b>Fetch records</b> to refetch the data if needed)</li>
+                            <li>Under <i>Plotting</i> select the Y value to display</li>
+                            <li>Change the values used for <b>Color</b> and <b>Shape</b> for displaying data points, as needed</li>
+                            <li><b>Nice</b>, <b>Zero</b> and <b>Log</b> influence the Y axis of the plot</li>
+                            <li>Under <b>Filtering</b> a subset of the currently loaded data can be selected. The plot will update automatically.</li>
+                        </ol>
+                    </div>
+                    <div class="col col-4 text-start">
+                        Mouse interaction:<br/>
+                        <ul>
+                            <li>Mouse <b>wheel</b> while over the plot zooms the horizontal axis</li>
+                            <li>Mouse <b>shift+wheel</b> zooms the vertical axis</li>
+                            <li>Drag (cursor ✋) the dark-grey <b>sliders</b> on the zoom bars left of and below the plot to translate</li>
+                            <li>Click (cursor +) the white area of a zoom bar to reset the zoom</li>
+                            <li><b>Hover</b> over a data point to show details. <b>Click</b> to select it.</li>
+                        </ul>
+                    </div>
+                    <div class="col col-2 text-start">
+                        Press the <img class="icon" src="/src/assets/instructions128.png"> button in the top right of each area to get more detailed instructions.
+                        <br/><br/>
+                        The current plot can be saved to image using the <b>Save to</b> buttons in the top left.
                     </div>
                 </div>
             </div>
@@ -3390,7 +3421,7 @@ function draw_plot(ctx, color_map, line_groups)
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillStyle = "black";
-        ctx.fillText("Select a group and test on the left", VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, VIEW_MARGIN_TOP+GRAPH_HEIGHT/2);
+        ctx.fillText("No test selection made yet, see instructions below", VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, VIEW_MARGIN_TOP+GRAPH_HEIGHT/2);
         return;
     }
     else if (line_groups.length == 0)
@@ -3400,7 +3431,7 @@ function draw_plot(ctx, color_map, line_groups)
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillStyle = "black";
-        ctx.fillText("No records to show", VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, VIEW_MARGIN_TOP+GRAPH_HEIGHT/2);
+        ctx.fillText("No records left after filtering, nothing to show", VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, VIEW_MARGIN_TOP+GRAPH_HEIGHT/2);
         return;
     }
 
