@@ -16,14 +16,15 @@
             <hr/>
             <h4 style="text-align: center">Reframe dashboard</h4>
             <hr/>
-            <b>Updates 30 September June 2025</b>
+            <b>Updates 30 September - 1 October 2025</b>
             <ul>
-                <li>Fetch data for the last 30 days only, by default. Changed the time period buttons to show days, and fix off-by-one error in period computed (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/199">#199</a>)</li>
+                <li>Fetch data for the last 30 days only, by default. Changed the time period buttons to show days (as that was what they specified), and fix off-by-one error in the period computed (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/199">#199</a>)</li>
                 <li>Show basic usage instructions, to help users(<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/198">#198</a>)</li>
                 <li>Fix rotated X labels still getting clipped sometimes (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/173">#173</a>)</li>
                 <li>Improve display of really long parameter and variable names (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/176">#176</a>)</li>
                 <li>Fix black lines when having lots of categories (and the rainbow color scale is used) (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/179">#179</a>)</li>
                 <li>When X != timestamp the plot only shows successful tests, as there's no easy way to show failed/skipped ones (no Y value). However, the legend sometimes listed values that only occurred for failed/skipped tests, which was confusing. This is now fixed by basing the legend only on the data points shown. (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/174">#174</a>)</li>
+                <li>Added <code>G</code> buttons to the right of parameter value drop-down boxes. These can be used to control the inclusion of parameters for line grouping. Normally, lines are created by grouping together data points that have the same values for all parameters, followed by sorting the data points in each group by timestamp, and drawing the lines. Sometimes, you might want to ignore certain parameters in this grouping. For example, to ignore the "maint" value for line grouping toggle the <code>G</code> button to the off (grey) position. (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/113">#113</a>)</li>
             </ul>
             <b>Updates 6-9 June 2025</b>
             <ul>

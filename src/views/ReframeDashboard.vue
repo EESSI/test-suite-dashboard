@@ -14,7 +14,7 @@
 
           <!-- Statistics -->
           <div class="d-flex card shadow m-0 me-1 p-1 record-stats record-stats-card">
-            <div class="instructions" @click="instructions = 'records'">
+            <div class="instructions" @click="set_instructions('records')">
                 <img v-if="instructions == 'records'" class="icon" src="@/assets/instructions128active.png"/>
                 <img v-else class="icon" src="@/assets/instructions128.png"/>
             </div>
@@ -44,7 +44,7 @@
           <!-- Test selection -->
           <div class="d-flex card shadow flex-grow-0 m-0 me-1 p-1">
             <label class="me-1"><b>Test selection</b></label>
-            <div class="instructions" @click="instructions = 'test selection'">
+            <div class="instructions" @click="set_instructions('test selection')">
                 <img v-if="instructions == 'test selection'" class="icon" src="@/assets/instructions128active.png"/>
                 <img v-else class="icon" src="@/assets/instructions128.png"/>
             </div>
@@ -125,7 +125,7 @@
           <!-- Plotting -->
           <div class="d-flex card shadow flex-grow-0 m-0 me-1 p-1">
             <label class="me-1 mb-0"><b>Plotting</b></label>
-            <div class="instructions" @click="instructions = 'plotting'">
+            <div class="instructions" @click="set_instructions('plotting')">
                 <img v-if="instructions == 'plotting'" class="icon" src="@/assets/instructions128active.png"/>
                 <img v-else class="icon" src="@/assets/instructions128.png"/>
             </div>
@@ -209,45 +209,48 @@
           <!-- Filtering -->
           <div class="d-flex card shadow flex-grow-0 m-0 me-1 p-1">
             <label class="me-1"><b>Filtering</b></label>
-            <div class="instructions" @click="instructions = 'filtering'">
+            <div class="instructions" @click="set_instructions('filtering')">
                 <img v-if="instructions == 'filtering'" class="icon" src="@/assets/instructions128active.png"/>
                 <img v-else class="icon" src="@/assets/instructions128.png"/>
             </div>
             <div class="container">
                 <div class="row">
                     <div class="col-4"><label class="me-1">System</label></div>
-                    <div class="col-7">
+                    <div class="col-6">
                       <select v-if="matching_system_values.length > 1" class="form-select form-select-sm me-2" v-model="system" @change="system_filter_changed">
                         <option :value="''">*</option>
                         <option v-for="item in matching_system_values" :key="item">{{item}}</option>
                       </select>
                       <label v-else class="py-1">{{matching_system_values.length == 1 ? matching_system_values[0] : ""}}</label>
                     </div>
-                    <div class="col-1 ps-0"><label>({{matching_system_values.length}})</label></div>
+                    <div class="col-1">&nbsp;</div>
+                    <div class="col-1 ps-1 text-align-right"><label>({{matching_system_values.length}})</label></div>
                 </div>
 
                 <div class="row">
                     <div class="col-4"><label class="me-1">Environment</label></div>
-                    <div class="col-7">
+                    <div class="col-6">
                       <select v-if="matching_environment_values.length > 1" class="form-select form-select-sm me-2" v-model="environment" @change="environment_filter_changed">
                         <option :value="''">*</option>
                         <option v-for="item in matching_environment_values" :key="item">{{item}}</option>
                       </select>
                       <label v-else class="py-1">{{matching_environment_values.length == 1 ? matching_environment_values[0] : ""}}</label>
                     </div>
-                    <div class="col-1 ps-0"><label>({{matching_environment_values.length}})</label></div>
+                    <div class="col-1">&nbsp;</div>
+                    <div class="col-1 ps-1 text-align-right"><label>({{matching_environment_values.length}})</label></div>
                 </div>
 
                 <div class="row">
                     <div class="col-4"><label class="me-1">Software Stack</label></div>
-                    <div class="col-7">
+                    <div class="col-6">
                       <select v-if="matching_software_stack_values.length > 1" class="form-select form-select-sm me-2" v-model="software_stack" @change="software_stack_filter_changed">
                         <option :value="''">*</option>
                         <option v-for="item in matching_software_stack_values" :key="item">{{item}}</option>
                       </select>
                       <label v-else class="py-1">{{matching_software_stack_values.length == 1 ? matching_software_stack_values[0] : ""}}</label>
                     </div>
-                    <div class="col-1 ps-0"><label>({{matching_software_stack_values.length}})</label></div>
+                    <div class="col-1">&nbsp;</div>
+                    <div class="col-1 ps-1 text-align-right"><label>({{matching_software_stack_values.length}})</label></div>
                 </div>
 
                 <!-- Available parameters are dynamic per test, possibly further reduced by filtering down to a subset. But currently
@@ -255,7 +258,7 @@
                 be present in the record subset shown. We *do* highlight values not present in the current subset in parentheses. -->
                 <div class="row" v-for="parameter in unfiltered_parameters" :key=parameter.key>
                     <div class="col-4"><label class="me-1">{{clamp_string_middle(parameter.key,24)}}</label></div>
-                    <div class="col-7">
+                    <div class="col-6">
                         <select v-if="parameter.values.length > 1 || parameter.has_missing" class="form-select form-select-sm me-2"
                             :value="selected_parameter_filters.get(parameter.key)" @input="parameter_filter_changed(parameter.key, ($event.target as HTMLSelectElement).value)" >
                             <option :value="''" v-if="parameter.values.length > 1 || parameter.has_missing">*</option>
@@ -268,7 +271,11 @@
                         </select>
                         <label v-else class="py-1">{{parameter.values.length == 1 ? parameter.values[0] : ""}}</label>
                     </div>
-                    <div class="col-1 ps-0"><label>({{parameter.values.length}})</label></div>
+                    <div v-if="x_is_timestamp()" class="col-1 small-toggle-button ps-2 pe-2"
+                            :class="{ 'toggle-button-active' : !ignored_grouping_parameters.has(parameter.key) }"
+                            @click.stop="toggle_ignore_parameter(parameter.key)">G</div>
+                    <div v-else class="col-1 small-toggle-button ps-2 pe-2">&nbsp;&nbsp;&nbsp;</div>
+                    <div class="col-1 ps-4"><label>({{parameter.values.length}})</label></div>
                 </div>
             </div>
           </div>
@@ -331,9 +338,11 @@
 
                         <p>When a filter option is set to <code>*</code> it means that data points are not filtered on that parameter. Otherwise, only data points matching the specific value selected are included. The filter options set are combined in a logical AND-based fashion. A special selection is <code>&lt;missing&gt;</code>, which filters on records missing a value for that parameter.</p>
 
-                        <p>The number right of the selection drop-down boxes shows the number of values present for that test parameter. In case only a single value is present the value will be shown as text directly, without a selection drop-down.</p>
+                        <p>The number in parentheses right of the selection drop-down boxes shows the number of values present for that test parameter. In case only a single value is present the value will be shown as text directly, without a selection drop-down.</p>
 
                         <p>A value listed in a drop-down box in parentheses, e.g. <code>(1024)</code>, indicates that in the currently displayed data that value does not occur for the parameter (but it does occur in the complete dataset loaded). This situation can occur when filtering the initially retrieved data down to a subset.</p>
+
+                        <p>The <code>G</code> button to the right of a parameter value drop-down box controls the inclusion of that parameter for line grouping. Lines are created by grouping together all data points that have the same values for all parameters, followed by sorting the data points in each group by timestamp, and drawing the lines. Sometimes, you might want to ignore certain parameters in this grouping. For example, to ignore the "maint" value for line grouping toggle the <code>G</code> button to the off (grey) position.</p>
                       </div>
                     </div>
                 </div>
@@ -350,7 +359,7 @@
                 </div>
 
               <div class="text-right">
-                <button class="btn btn-sm btn-secondary w-0 m-0 mt-2" style="width:70px;" @click="instructions = ''">Close</button>
+                <button class="btn btn-sm btn-secondary w-0 m-0 mt-2" style="width:70px;" @click="set_instructions('')">Close</button>
               </div>
           </div>
 
@@ -363,7 +372,7 @@
       <div class="d-flex flex-column justify-content-start flex-grow-1 h-100 m-0 p-0 col-9">
 
         <div id='view-container' class="d-flex card shadow flex-grow-1 m-0 p-1 w-100 h-100 vh-78">
-            <div class="instructions" @click="instructions = 'plot'">
+            <div class="instructions" @click="set_instructions('plot')">
               <img v-if="instructions == 'plot'" class="icon" src="@/assets/instructions128active.png"/>
               <img v-else class="icon" src="@/assets/instructions128.png"/>
             </div>
@@ -486,7 +495,7 @@
                         </ul>
                     </div>
                     <div class="col col-2 text-start">
-                        Press the <img class="icon" src="/src/assets/instructions128.png"> button in the top right of each area to get more detailed instructions.
+                        Press the <img class="icon" src="/src/assets/instructions128.png"> button in the top left of each area to get more detailed instructions.
                         <br/><br/>
                         The current plot can be saved to image using the <b>Save to</b> buttons in the top left.
                     </div>
@@ -583,6 +592,7 @@ const y_boxplot = ref(false)
 const color_variable = ref('system')
 const shape_variable = ref('environment')
 const selected_parameter_filters = ref(new Map<string,any>());
+const ignored_grouping_parameters = ref(new Set());
 const instructions = ref("");
 const missing = ref(MISSING);
 
@@ -921,6 +931,19 @@ function clear_selection()
 {
     selected_record.value = null;
     y_percentage_mode.value = false;
+    update_plot();
+}
+
+function toggle_ignore_parameter(pname)
+{
+    if (ignored_grouping_parameters.value.has(pname))
+        ignored_grouping_parameters.value.delete(pname);
+    else
+        ignored_grouping_parameters.value.add(pname);
+
+    console.log('ignored_grouping_parameters now', ignored_grouping_parameters);
+
+    update_line_groups();
     update_plot();
 }
 
@@ -2173,7 +2196,7 @@ function update_y_value_range(y0, y1)
 
 function update_line_groups()
 {
-    // Each set of points for a specific (system, environment, software stack, parameters...) combination will be connected with a line.
+    // Each set of points having a specific (system, environment, software stack, parameters...) combination will be connected with a line.
 
     // Group records by system, environment and software stack, plus any test parameters on the data points
     let keys = [r => r.system, r => r.environment];
@@ -2182,6 +2205,10 @@ function update_line_groups()
 
     let params = Array.from(occurring_parameter_values.keys());
     params.forEach(function(pname) {
+        // Don't include parameters that are ignored for grouping
+        if (ignored_grouping_parameters.value.has(pname))
+            return;
+
         keys.push(function(r) {
             let tp = r.test_parameters.find(e => e.name == pname);
             if (!tp)
@@ -3769,6 +3796,15 @@ function draw_plot(ctx, color_map, line_groups)
 }
 
 function
+set_instructions(s)
+{
+    if (instructions.value == s)
+        instructions.value = '';
+    else
+        instructions.value = s;
+}
+
+function
 clamp_string(s, n=128)
 {
     if (s.length > n)
@@ -3896,6 +3932,34 @@ input[type="checkbox"]
   background-color: rgb(40, 167, 69) !important;
   color: white;
 }
+
+
+.small-toggle-button {
+  max-width: 30px;
+  max-height: 24px;
+  width: auto;
+  height: 24px;
+  cursor: pointer;
+  border-radius: 5px;
+  background-color: #ccc;
+  display: inline-block;
+  line-height: 24px;
+  text-align: center;
+  -webkit-user-select: none; /* Safari */
+  -moz-user-select: none; /* Firefox */
+  -ms-user-select: none; /* IE10+/Edge */
+  user-select: none; /* Standard */
+}
+
+.small-toggle-button:hover {
+  background-color: rgba(150,150,255,0.7);
+}
+
+.small-toggle-button-active {
+  background-color: rgb(40, 167, 69) !important;
+  color: white;
+}
+
 
 /* Status area */
 
@@ -4050,7 +4114,7 @@ input[type="checkbox"]
 .instructions {
     position:absolute;
     top:0rem;
-    right:0px;
+    left:0px;
     margin:0.5rem;
     cursor: pointer;
     user-select: none;
