@@ -26,7 +26,7 @@
                 <label class="me-1 p-0 mb-0 mt-0">{{num_matching_records}} records with valid "{{y_variable}}" Y value</label>
               </div>
               <div class="row justify-content-center">
-                <label class="me-1 p-0 mb-0 mt-0">{{num_failed_records}} records of failed tests</label>
+                <label class="me-1 p-0 mb-0 mt-0">{{num_failed_records}} records marked failed, {{num_skipped_records}} marked skipped</label>
               </div>
               <div class="row justify-content-center">
                 <label class="me-1 p-0 mb-1 mt-0" style="color: red">{{num_ignored_records > 0 ? `${num_ignored_records} records with a missing/null/NaN value ignored`: ""}}</label>
@@ -52,7 +52,7 @@
                 <div class="row">
                     <div class="col-4"><label for="start_date" class="me-1">Start date</label></div>
                     <div class="col-5">
-                        <input id="start_date" v-model="start_date" @change="allow_record_fetch = true" type="date" />
+                        <input id="start_date" v-model="start_date" @change="{ allow_record_fetch = true; last_period = 0; }" type="date" />
                     </div>
                     <div class="col-1 ps-0">
                         <div v-if="start_date != ''" class="ms-1 ps-2 pe-2 push-button" @click.stop="start_date_cleared">Clear</div>
@@ -62,7 +62,7 @@
                 <div class="row">
                     <div class="col-4"><label for="end_date" class="me-1">End date</label></div>
                     <div class="col-5">
-                        <input id="end_date" v-model="end_date" @change="allow_record_fetch = true" type="date" />
+                        <input id="end_date" v-model="end_date" @change="{ allow_record_fetch = true; last_period = 0; }" type="date" />
                     </div>
                     <div class="col-1 ps-0">
                         <div v-if="end_date != ''" class="ms-1 ps-2 pe-2 push-button" @click.stop="end_date_cleared">Clear</div>
@@ -534,6 +534,7 @@ const LOGSCALE_ZERO = 1e-3;
 // is used as a valid value.
 const MISSING = "<missing>";
 const FAILED = "<failed>";
+const SKIPPED = "<skipped>";
 // Used as Y value for segments of test records that all failed (and so
 // no sensible Y performance value is available)
 const FAILED_Y_VALUE = LOGSCALE_ZERO;
@@ -557,6 +558,7 @@ const unfiltered_parameters : ComputedRef<Array<ParameterConfig>> = computed(()=
 const filtered_parameters = ref([]);
 const num_matching_records = ref(0);
 const num_failed_records = ref(0);
+const num_skipped_records = ref(0);
 const num_filtered_records = ref(0);
 const num_ignored_records = ref(0);
 const processing_data = ref(false);
@@ -713,6 +715,17 @@ function draw_symbol_failed(ctx)
     ctx.rect(-L/2, -W/2, L, W);
     ctx.fill();
 }
+
+/*
+function draw_symbol_skipped(ctx)
+{
+    const L = 14;
+
+    ctx.beginPath();
+    ctx.rect(-L/2, -L/2, L, L);
+    ctx.stroke();
+}
+*/
 
 const LEGEND_ITEM_HEIGHT = 24;
 const LEGEND_COLOR_BLOCK_WIDTH = 16;
@@ -1421,10 +1434,11 @@ function filter_data()
     let matching_records = [];
     let matching_record_count = 0;
     let missing_null_nan_count = 0;
-    let failed_count = 0;
+    let failed_count = 0, skipped_count = 0;
 
     fetched_records.value.forEach((r) => {
-        if (r.result == "success")
+        const res = r.result;
+        if (res == "success")
         {
             r.performance_variables.every((pv) => {
                 if (pv.name == y_variable.value)
@@ -1448,7 +1462,7 @@ function filter_data()
                 return true;
             })
         }
-        else
+        else if (res == "failed")
         {
             // Record is technically not matching the chosen Y variable, but we want to know
             // about failed tests.
@@ -1458,6 +1472,15 @@ function filter_data()
             matching_records.push(toRaw(r));
             failed_count++;
         }
+        else if (res == "skipped")
+        {
+            r.pv_value = SKIPPED;
+            r.pv_unit = "unitless";
+            matching_records.push(toRaw(r));
+            skipped_count++;
+        }
+        else
+            console.warn(`Unexpected test result "${res}" on ${r}`);
     });
 
     num_matching_records.value = matching_record_count;
@@ -1479,7 +1502,7 @@ function filter_data()
     matching_environment_values.value = Array.from(temp_env).toSorted();
     matching_software_stack_values.value = Array.from(temp_ss).toSorted();
 
-    console.log(`${matching_record_count} records match variable ${y_variable.value}, ${missing_null_nan_count} null/NaN/missing ignored, plus ${failed_count} failed`);
+    console.log(`${matching_record_count} records match variable ${y_variable.value}, ${missing_null_nan_count} null/NaN/missing ignored, plus ${failed_count} failed and ${skipped_count} skipped`);
     console.log(matching_records);
 
     // Filter on parameter values chosen, if any
@@ -1543,6 +1566,7 @@ function filter_data()
     // been applied above, and records with null/NaN values left out
 
     num_failed_records.value = failed_count;
+    num_skipped_records.value = skipped_count;
     num_ignored_records.value = missing_null_nan_count;
     num_filtered_records.value = filtered_records.length;
 
@@ -3280,6 +3304,9 @@ function draw_line_graph(ctx)
     })
 
     // Markers
+    ctx.setLineDash([]);
+    ctx.lineWidth = 2;
+
     const saved_transform = ctx.getTransform();
     filtered_records.forEach(d => {
         const x = x_scale(d.timestamp);
@@ -3290,9 +3317,10 @@ function draw_line_graph(ctx)
         if (x >= GRAPH_CLIPPED_LEFT && x <= GRAPH_CLIPPED_RIGHT && y >= GRAPH_CLIPPED_TOP && y <= GRAPH_CLIPPED_BOTTOM)
         {
             ctx.translate(x, y);
-            ctx.fillStyle = color_map[color_func(d)];
+            ctx.fillStyle = ctx.strokeStyle = color_map[color_func(d)];
 
-            if (d.result == "success")
+            const res = d.result;
+            if (res == "success")
             {
                 const draw_func = symbol_generator_map[shape_func(d)];
 
@@ -3300,6 +3328,10 @@ function draw_line_graph(ctx)
                 draw_func(ctx);
                 ctx.fill();
             }
+            //else if (res == "failed")
+                //draw_symbol_failed(ctx);
+            //else if (res == "skipped")
+                //draw_symbol_skipped(ctx);
             else
                 draw_symbol_failed(ctx);
 
