@@ -489,7 +489,7 @@
                         <ul>
                             <li>Mouse <b>wheel</b> while over the plot zooms the horizontal axis</li>
                             <li><b>Shift+wheel</b> zooms the vertical axis</li>
-                            <li>While zoomed in drag (cursor ✋) the dark-grey <b>sliders</b> on the zoom bars left of and below the plot to translate</li>
+                            <li>When zoomed in drag (cursor ✋) the dark-grey <b>sliders</b> on the zoom bars left of and below the plot to translate</li>
                             <li>Click (cursor +) the white area of a zoom bar to reset the zoom</li>
                             <li><b>Hover</b> over a data point to show details. <b>Click</b> to select it.</li>
                         </ul>
@@ -744,6 +744,7 @@ const LEGEND_COLOR_BLOCK_HEIGHT = 5;
 let title = "", subtitle = "";
 
 let filtered_records = [];
+let visible_records = [];
 let matching_system_values = ref(new Array<string>());
 let matching_environment_values = ref(new Array<string>());
 let matching_software_stack_values = ref(new Array<string>());
@@ -1239,40 +1240,31 @@ function sorted_unique_attribute(records, attribute)
 
 function update_color_and_shape_categories()
 {
-    let records_shown = filtered_records;
-    if (!x_is_timestamp())
-    {
-        // Beeswarm plot only shows successful tests, so need to filter out
-        // the non-successful ones as the legend entries might contain values
-        // not shown in the plot otherwise
-        records_shown = filtered_records.filter(r => r.result == "success");
-    }
-
     console.log(`color_variable "${color_variable.value}"`);
 
     if (color_variable.value == "system")
     {
         // Order categories by the fixed system type order
-        color_categories = sorted_unique_attribute(records_shown, "system");
+        color_categories = sorted_unique_attribute(visible_records, "system");
         //color_categories.sort((a,b) => SYSTEM_TYPE_ORDER.indexOf(a) - SYSTEM_TYPE_ORDER.indexOf(b));
         color_func = r => r.system;
     }
     else if (color_variable.value == "environment")
     {
-        color_categories = sorted_unique_attribute(records_shown, "environment");
+        color_categories = sorted_unique_attribute(visible_records, "environment");
         //color_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
         color_func = r => r.environment;
     }
     else if (color_variable.value == "software_stack")
     {
-        color_categories = sorted_unique_attribute(records_shown, "software_stack");
+        color_categories = sorted_unique_attribute(visible_records, "software_stack");
         //color_categories.sort((a,b) => SOFTWARE_STACK_ORDER.indexOf(a) - SOFTWARE_STACK_ORDER.indexOf(b));
         color_func = r => r.software_stack;
     }
     else if (color_variable.value != '')
     {
         // Order by value
-        color_categories = sorted_unique_attribute(records_shown, "tp_"+color_variable.value);
+        color_categories = sorted_unique_attribute(visible_records, "tp_"+color_variable.value);
         if (is_int_parameter(color_variable.value))
             color_categories.sort((a,b) => a-b);
         else if (color_variable.value == "scale")
@@ -1293,23 +1285,23 @@ function update_color_and_shape_categories()
     // XXX asserts len(shape_occurring_values) <= len(SYMBOL_ORDER), etc
     if (shape_variable.value == "system")
     {
-        shape_categories = sorted_unique_attribute(records_shown, shape_variable.value);
+        shape_categories = sorted_unique_attribute(visible_records, shape_variable.value);
         shape_func = r => r.system;
     }
     else if (shape_variable.value == "environment")
     {
-        shape_categories = sorted_unique_attribute(records_shown, shape_variable.value);
+        shape_categories = sorted_unique_attribute(visible_records, shape_variable.value);
         shape_func = r => r.environment;
     }
     else if (shape_variable.value == "software_stack")
     {
-        shape_categories = sorted_unique_attribute(records_shown, shape_variable.value);
+        shape_categories = sorted_unique_attribute(visible_records, shape_variable.value);
         shape_func = r => r.software_stack;
     }
     else if (shape_variable.value != '')
     {
         // Order by value
-        shape_categories = sorted_unique_attribute(records_shown, "tp_"+shape_variable.value);
+        shape_categories = sorted_unique_attribute(visible_records, "tp_"+shape_variable.value);
         if (is_int_parameter(shape_variable.value))
             shape_categories.sort((a,b) => a-b);
         else if (shape_variable.value == "scale")
@@ -1643,8 +1635,18 @@ function filter_data()
     filtered_parameters.value = fp;
     console.log('filtered_parameters', filtered_parameters.value);
 
+    // Determine visible records
+
+    visible_records = filtered_records;
+    if (!x_is_timestamp())
+    {
+        // Beeswarm plot only shows successful tests, so need to filter out
+        // the non-successful ones as the legend entries might contain values
+        // not shown in the plot otherwise
+        visible_records = filtered_records.filter(r => r.result == "success");
+    }
+
     // Extents
-    // XXX should ignore non-success records for beeswarm plot
 
     overall_time_extent = d3.extent(filtered_records.map(r => r.timestamp));
     console.log('overall time extent', overall_time_extent);
@@ -1655,25 +1657,25 @@ function filter_data()
         if (x_variable.value == "system")
         {
             // Order categories by the fixed system type order
-            overall_x_categories = sorted_unique_attribute(filtered_records, "system");
+            overall_x_categories = sorted_unique_attribute(visible_records, "system");
             x_func = r => r.system;
         }
         else if (x_variable.value == "environment")
         {
             // Order categories by the fixed environment type order
-            overall_x_categories = sorted_unique_attribute(filtered_records, "environment");
+            overall_x_categories = sorted_unique_attribute(visible_records, "environment");
             x_func = r => r.environment;
         }
         else if (x_variable.value == "software_stack")
         {
             // Order categories by the fixed software stack order
-            overall_x_categories = sorted_unique_attribute(filtered_records, "software_stack");
+            overall_x_categories = sorted_unique_attribute(visible_records, "software_stack");
             x_func = r => r.software_stack;
         }
         else
         {
             // Order by value
-            overall_x_categories = sorted_unique_attribute(filtered_records, "tp_"+x_variable.value);
+            overall_x_categories = sorted_unique_attribute(visible_records, "tp_"+x_variable.value);
 
             // Why oh why, javascript, do you sort alphabetically by default...
             if (is_int_parameter(x_variable.value))
@@ -1708,13 +1710,7 @@ function filter_data()
 
     // Determine value (Y) extent
 
-    if (x_is_timestamp())
-        overall_value_extent = d3.extent(filtered_records.map(r => r.pv_value));
-    else
-    {
-        // Only use non-failed tests in beeswarm plot
-        overall_value_extent = d3.extent(filtered_records.filter(r => r.result == "success").map(r => r.pv_value));
-    }
+    overall_value_extent = d3.extent(visible_records.map(r => r.pv_value));
 
     if (overall_value_extent[0] == overall_value_extent[1])
     {
@@ -3199,27 +3195,32 @@ function view_draw(redraw_plot=true)
     if (selected_record.value)
     {
         const SR = selected_record.value;
+        const SID = SR.id;
 
-        let cx, cy;
-        if (x_is_timestamp())
+        if (visible_records.some((e) => e.id == SID))
         {
-            cx = x_scale(SR.timestamp);
-            cy = protected_y_scale(+SR.pv_value);
-        }
-        else
-        {
-            cx = x_scale(SR.x);
-            cy = protected_y_scale(SR.y);
-        }
+            // Only draw selection outline if it the selected record is actually visible
+            let cx, cy;
+            if (x_is_timestamp())
+            {
+                cx = x_scale(SR.timestamp);
+                cy = protected_y_scale(+SR.pv_value);
+            }
+            else
+            {
+                cx = x_scale(SR.x);
+                cy = protected_y_scale(SR.y);
+            }
 
-        if (cx >= VIEW_MARGIN_LEFT && cx <= VIEW_MARGIN_LEFT+GRAPH_WIDTH && cy >= VIEW_MARGIN_TOP && cy <= VIEW_MARGIN_TOP+GRAPH_HEIGHT)
-        {
-            view_context.fillStyle = 'none';
-            view_context.strokeStyle = 'red';
-            view_context.lineWidth = 3;
-            view_context.beginPath();
-            view_context.rect(cx-HIGHLIGHT_SIZE/2, cy-HIGHLIGHT_SIZE/2, HIGHLIGHT_SIZE, HIGHLIGHT_SIZE);
-            view_context.stroke();
+            if (cx >= VIEW_MARGIN_LEFT && cx <= VIEW_MARGIN_LEFT+GRAPH_WIDTH && cy >= VIEW_MARGIN_TOP && cy <= VIEW_MARGIN_TOP+GRAPH_HEIGHT)
+            {
+                view_context.fillStyle = 'none';
+                view_context.strokeStyle = 'red';
+                view_context.lineWidth = 3;
+                view_context.beginPath();
+                view_context.rect(cx-HIGHLIGHT_SIZE/2, cy-HIGHLIGHT_SIZE/2, HIGHLIGHT_SIZE, HIGHLIGHT_SIZE);
+                view_context.stroke();
+            }
         }
     }
 
