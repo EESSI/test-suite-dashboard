@@ -2161,6 +2161,7 @@ function update_x_ticks_time(t0, t1)
             let tmp = [];
             for (let i = 0; i < ticks.length; i += 2)
                 tmp.push(ticks[i]);
+            ticks = tmp;
         }
         x_tick_values = ticks;
 
