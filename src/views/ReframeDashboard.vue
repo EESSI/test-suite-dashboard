@@ -479,8 +479,8 @@
                         Mouse interaction:<br/>
                         <ul>
                             <li>Mouse <b>wheel</b> while over the plot zooms the horizontal axis</li>
-                            <li>Mouse <b>shift+wheel</b> zooms the vertical axis</li>
-                            <li>Drag (cursor ✋) the dark-grey <b>sliders</b> on the zoom bars left of and below the plot to translate</li>
+                            <li><b>Shift+wheel</b> zooms the vertical axis</li>
+                            <li>While zoomed in drag (cursor ✋) the dark-grey <b>sliders</b> on the zoom bars left of and below the plot to translate</li>
                             <li>Click (cursor +) the white area of a zoom bar to reset the zoom</li>
                             <li><b>Hover</b> over a data point to show details. <b>Click</b> to select it.</li>
                         </ul>
@@ -1216,31 +1216,40 @@ function sorted_unique_attribute(records, attribute)
 
 function update_color_and_shape_categories()
 {
+    let records_shown = filtered_records;
+    if (!x_is_timestamp())
+    {
+        // Beeswarm plot only shows successful tests, so need to filter out
+        // the non-successful ones as the legend entries might contain values
+        // not shown in the plot otherwise
+        records_shown = filtered_records.filter(r => r.result == "success");
+    }
+
     console.log(`color_variable "${color_variable.value}"`);
 
     if (color_variable.value == "system")
     {
         // Order categories by the fixed system type order
-        color_categories = sorted_unique_attribute(filtered_records, "system");
+        color_categories = sorted_unique_attribute(records_shown, "system");
         //color_categories.sort((a,b) => SYSTEM_TYPE_ORDER.indexOf(a) - SYSTEM_TYPE_ORDER.indexOf(b));
         color_func = r => r.system;
     }
     else if (color_variable.value == "environment")
     {
-        color_categories = sorted_unique_attribute(filtered_records, "environment");
+        color_categories = sorted_unique_attribute(records_shown, "environment");
         //color_categories.sort((a,b) => ENVIRONMENT_TYPE_ORDER.indexOf(a) - ENVIRONMENT_TYPE_ORDER.indexOf(b));
         color_func = r => r.environment;
     }
     else if (color_variable.value == "software_stack")
     {
-        color_categories = sorted_unique_attribute(filtered_records, "software_stack");
+        color_categories = sorted_unique_attribute(records_shown, "software_stack");
         //color_categories.sort((a,b) => SOFTWARE_STACK_ORDER.indexOf(a) - SOFTWARE_STACK_ORDER.indexOf(b));
         color_func = r => r.software_stack;
     }
     else if (color_variable.value != '')
     {
         // Order by value
-        color_categories = sorted_unique_attribute(filtered_records, "tp_"+color_variable.value);
+        color_categories = sorted_unique_attribute(records_shown, "tp_"+color_variable.value);
         if (is_int_parameter(color_variable.value))
             color_categories.sort((a,b) => a-b);
         else if (color_variable.value == "scale")
@@ -1261,23 +1270,23 @@ function update_color_and_shape_categories()
     // XXX asserts len(shape_occurring_values) <= len(SYMBOL_ORDER), etc
     if (shape_variable.value == "system")
     {
-        shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
+        shape_categories = sorted_unique_attribute(records_shown, shape_variable.value);
         shape_func = r => r.system;
     }
     else if (shape_variable.value == "environment")
     {
-        shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
+        shape_categories = sorted_unique_attribute(records_shown, shape_variable.value);
         shape_func = r => r.environment;
     }
     else if (shape_variable.value == "software_stack")
     {
-        shape_categories = sorted_unique_attribute(filtered_records, shape_variable.value);
+        shape_categories = sorted_unique_attribute(records_shown, shape_variable.value);
         shape_func = r => r.software_stack;
     }
     else if (shape_variable.value != '')
     {
         // Order by value
-        shape_categories = sorted_unique_attribute(filtered_records, "tp_"+shape_variable.value);
+        shape_categories = sorted_unique_attribute(records_shown, "tp_"+shape_variable.value);
         if (is_int_parameter(shape_variable.value))
             shape_categories.sort((a,b) => a-b);
         else if (shape_variable.value == "scale")
@@ -1462,7 +1471,7 @@ function filter_data()
                 return true;
             })
         }
-        else if (res == "failed")
+        else if (res == "failed" || res == "failure")
         {
             // Record is technically not matching the chosen Y variable, but we want to know
             // about failed tests.
@@ -2348,8 +2357,8 @@ function update_beeswarm_groups()
         // records matching those values
         let group_records = group[group.length-1];
 
-        // XXX don't have a good way to show failed tests in a beeswarm plot yet,
-        // as there's no Y value to use
+        // Don't have a good way to show failed tests in a beeswarm plot,
+        // as there's no Y value to use. So only show successful tests
         group_records = group_records.filter(r => r.result == "success");
 
         if (group_records.length == 0)
