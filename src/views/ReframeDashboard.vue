@@ -390,25 +390,26 @@
             </div>
             <div v-else>
                 <div v-if='instructions == ""' class="row">
-                    <div class="col col-6 text-start">
+                    <div class="col col-5 text-start">
                         Basic usage:<br/>
                         <ol>
                             <li>Select a <b>Group</b> and <b>Test</b> under <i>Test selection</i></li>
-                            <li>Optionally adjust the time period inspected (press <b>Fetch records</b> to refetch the data if needed)</li>
+                            <li>Optionally adjust the time period inspected (press <b>Fetch records</b> to refetch the data)</li>
                             <li>Under <i>Plotting</i> select the Y value to display</li>
                             <li>Change the values used for <b>Color</b> and <b>Shape</b> for displaying data points, as needed</li>
                             <li><b>Nice</b>, <b>Zero</b> and <b>Log</b> influence the Y axis of the plot</li>
-                            <li>Under <b>Filtering</b> a subset of the currently loaded data can be selected. The plot will update automatically.</li>
+                            <li>Under <b>Filtering</b> a subset of the currently loaded data can be selected.</li>
                         </ol>
+                        The plot will update automatically when changing options.
                     </div>
-                    <div class="col col-4 text-start">
-                        Mouse interaction:<br/>
+                    <div class="col col-5 text-start">
                         <ul>
                             <li>Mouse <b>wheel</b> while over the plot zooms the horizontal axis, <b>Shift+wheel</b> zooms the vertical axis</li>
-                            <li>When zoomed, <b>Mouse right button</b> drags the plot</li>
+                            <li>When zoomed, <b>mouse right button</b> drags the plot</li>
                             <li><b>Hover</b> over a data point to show details. <b>Click</b> to select it.</li>
-                            <li>When zoomed in, drag (cursor ✋) the dark-grey <b>sliders</b> on the zoom bars left of and below the plot to translate</li>
-                            <li>Click (cursor +) the white area of a zoom bar to reset the zoom</li>
+                            <li>When zoomed in, drag the light-grey <b>sliders</b> (cursor ✋) on the zoom bars left of and below the plot to translate</li>
+                            <li>Drag the dark-grey ▶ handles (cursor ⇔) to change one zoom range endpoint</li>
+                            <li>Click the white area of a zoom bar (cursor +) to reset the zoom</li>
                         </ul>
                     </div>
                     <div class="col col-2 text-start">
@@ -2910,7 +2911,8 @@ function view_canvas_mousemove(event)
 
         update_brush_x_selection(
             mousedown_saved_brush_x_selection[0] + dx,
-            mousedown_saved_brush_x_selection[1]
+            mousedown_saved_brush_x_selection[1],
+            true
         );
 
         return;
@@ -2921,7 +2923,8 @@ function view_canvas_mousemove(event)
 
         update_brush_x_selection(
             mousedown_saved_brush_x_selection[0],
-            mousedown_saved_brush_x_selection[1] + dx
+            mousedown_saved_brush_x_selection[1] + dx,
+            true
         );
 
         return;
@@ -2943,7 +2946,8 @@ function view_canvas_mousemove(event)
 
         update_brush_y_selection(
             mousedown_saved_brush_y_selection[0] + dy,
-            mousedown_saved_brush_y_selection[1]
+            mousedown_saved_brush_y_selection[1],
+            true
         );
 
         return;
@@ -2954,7 +2958,8 @@ function view_canvas_mousemove(event)
 
         update_brush_y_selection(
             mousedown_saved_brush_y_selection[0],
-            mousedown_saved_brush_y_selection[1] + dy
+            mousedown_saved_brush_y_selection[1] + dy,
+            true
         );
 
         return;
@@ -3099,19 +3104,21 @@ function view_canvas_mouseup(event)
     mouse_mode = "";
 }
 
-function update_brush_x_selection(s0, s1)
+function update_brush_x_selection(s0, s1, handle=false)
 {
     const width = s1 - s0;
 
     if (s0 < BRUSH_X_LEFT)
     {
         s0 = BRUSH_X_LEFT;
-        s1 = s0 + width;
+        if (!handle)
+            s1 = s0 + width;
     }
     else if (s1 > BRUSH_X_LEFT+GRAPH_WIDTH)
     {
         s1 = BRUSH_X_LEFT+GRAPH_WIDTH;
-        s0 = s1 - width;
+        if (!handle)
+            s0 = s1 - width;
     }
 
     brush_x_selection = [s0, s1];
@@ -3122,19 +3129,21 @@ function update_brush_x_selection(s0, s1)
     update_plot_x_range(t0, t1);
 }
 
-function update_brush_y_selection(s0, s1)
+function update_brush_y_selection(s0, s1, handle=false)
 {
     const height = s1 - s0;
 
     if (s0 < BRUSH_Y_TOP)
     {
         s0 = BRUSH_Y_TOP;
-        s1 = s0 + height;
+        if (!handle)
+            s1 = s0 + height;
     }
     else if (s1 > BRUSH_Y_TOP+GRAPH_HEIGHT)
     {
         s1 = BRUSH_Y_TOP+GRAPH_HEIGHT;
-        s0 = s1 - height;
+        if (!handle)
+            s0 = s1 - height;
     }
 
     brush_y_selection = [s0, s1];
