@@ -97,7 +97,7 @@ function sort_eessi_scale_values(values)
     const CORE_PAT = new RegExp("^([0-9]+)_core(s?)$");
     const NODE_PAT = new RegExp("^([0-9]+)_node(s?)$");
     const FRACT_NODE_PAT = new RegExp("^1_([0-9]+)_node(s?)$");
-    const CPN_NODES_PAT = new RegExp("^([0-9]+)_cpn_([0-9]+)_node(s?)$");
+    const CPN_NODES_PAT = new RegExp("^([0-9]+)_?cpn_([0-9]+)_?node(s?)$");
 
     let cores = [];
     let nodes = [];

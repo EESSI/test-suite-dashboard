@@ -260,7 +260,8 @@
                     <div class="col-4"><label class="me-1">{{clamp_string_middle(parameter.key,24)}}</label></div>
                     <div class="col-6">
                         <select v-if="parameter.values.length > 1 || parameter.has_missing" class="form-select form-select-sm me-2"
-                            :value="selected_parameter_filters.get(parameter.key)" @input="parameter_filter_changed(parameter.key, ($event.target as HTMLSelectElement).value)" >
+                            :value="selected_parameter_filters.get(parameter.key)"
+                            @input="parameter_filter_changed(parameter.key, ($event.target as HTMLSelectElement).value)" >
                             <option :value="''" v-if="parameter.values.length > 1 || parameter.has_missing">*</option>
                             <option :value="missing" v-if="parameter.has_missing">&lt;missing&gt;</option>
                             <option v-for="paramvalue in parameter.values" :key="paramvalue" :value="paramvalue">{{
