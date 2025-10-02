@@ -639,6 +639,12 @@ const LEGEND_BLOCK_TEXT_SEPARATION = 8;
 let GRAPH_WIDTH = VIEW_WIDTH - VIEW_MARGIN_LEFT - VIEW_MARGIN_RIGHT;
 let GRAPH_HEIGHT = VIEW_HEIGHT - VIEW_MARGIN_BOTTOM - VIEW_MARGIN_TOP;
 
+// Zoom brushes
+const BRUSH_HANDLE_WIDTH = 12;
+const BRUSH_HANDLE_COLOR = "grey";
+const BRUSH_COLOR = "lightgrey";
+const BRUSH_OUTLINE = "black";
+
 // Fonts
 const TITLE_FONT = "bold 16px sans-serif";
 const SUBTITLE_FONT = "bold 14px sans-serif";
@@ -781,8 +787,8 @@ let y_scale = y_type([0,1], y_range);
 let brush_x_scale = x_type([0,1], x_range);
 let brush_y_scale = y_type([0,1], y_range);
 // Range subset (i.e. pixels)
-let brush_x_selection = [0, 1];
-let brush_y_selection = [0, 1];
+let brush_x_selection = [0, 1];     // Left, right
+let brush_y_selection = [0, 1];     // Top, bottom
 // Domain subset (i.e. values)!
 let saved_brush_x_domain_selection = [0, 1];
 let saved_brush_y_domain_selection = [0, 1];
@@ -1735,11 +1741,12 @@ function filter_data()
 
     // Update axes
 
-    let restore_brush = false;
+    let restore_x_brush = false;
     if (brush_x_selection[0] > BRUSH_X_LEFT || brush_x_selection[1] < BRUSH_X_LEFT+GRAPH_WIDTH)
     {
+        // Currently have a brush range selected
         save_brush_x_selection();
-        restore_brush = true;
+        restore_x_brush = true;
     }
 
     if (x_is_timestamp())
@@ -1773,7 +1780,7 @@ function filter_data()
     // while the brush should always use the full domain/range
     brush_x_scale = x_type(x_domain, x_range);//.nice();
 
-    if (restore_brush)
+    if (restore_x_brush)
     {
         x_domain = [
             Math.max(saved_brush_x_domain_selection[0], full_x_domain[0]),
@@ -2827,10 +2834,17 @@ function mouse_over_x_brush(event)
     let brush_y = event.offsetY - BRUSH_X_TOP;
     return brush_x >= 0 && brush_x <= GRAPH_WIDTH && brush_y >= 0 && brush_y <= BRUSH_BAR_THICKNESS;
 }
-
-function mouse_over_x_brush_selection(event)
+function mouse_over_x_brush_dragarea(event)
 {
-    return event.offsetX >= brush_x_selection[0] && event.offsetX <= brush_x_selection[1];
+    return event.offsetX >= brush_x_selection[0]+BRUSH_HANDLE_WIDTH && event.offsetX <= brush_x_selection[1]-BRUSH_HANDLE_WIDTH;
+}
+function mouse_over_x_brush_left_handle(event)
+{
+    return event.offsetX >= brush_x_selection[0] && event.offsetX < brush_x_selection[0]+BRUSH_HANDLE_WIDTH;
+}
+function mouse_over_x_brush_right_handle(event)
+{
+    return event.offsetX >= brush_x_selection[1]-BRUSH_HANDLE_WIDTH && event.offsetX < brush_x_selection[1];
 }
 
 function mouse_over_y_brush(event)
@@ -2839,10 +2853,17 @@ function mouse_over_y_brush(event)
     let brush_y = event.offsetY - BRUSH_Y_TOP;
     return brush_x >= 0 && brush_x <= BRUSH_BAR_THICKNESS && brush_y >= 0 && brush_y <= GRAPH_HEIGHT;
 }
-
-function mouse_over_y_brush_selection(event)
+function mouse_over_y_brush_dragarea(event)
 {
-    return event.offsetY >= brush_y_selection[0] && event.offsetY <= brush_y_selection[1];
+    return event.offsetY >= brush_y_selection[0]+BRUSH_HANDLE_WIDTH && event.offsetY <= brush_y_selection[1]-BRUSH_HANDLE_WIDTH;
+}
+function mouse_over_y_brush_top_handle(event)
+{
+    return event.offsetY >= brush_y_selection[0] && event.offsetY < brush_y_selection[0]+BRUSH_HANDLE_WIDTH;
+}
+function mouse_over_y_brush_bottom_handle(event)
+{
+    return event.offsetY >= brush_y_selection[1]-BRUSH_HANDLE_WIDTH && event.offsetY < brush_y_selection[1];
 }
 
 
@@ -2922,13 +2943,21 @@ function view_canvas_mousemove(event)
 
         if (mouse_over_x_brush(event))
         {
-            view_canvas.style.cursor = mouse_over_x_brush_selection(event) ?
-                'grab' : 'crosshair';
+            if (mouse_over_x_brush_dragarea(event))
+                view_canvas.style.cursor = 'grab';
+            else if (mouse_over_x_brush_left_handle(event) || mouse_over_x_brush_right_handle(event))
+                view_canvas.style.cursor = 'col-resize';
+            else
+                view_canvas.style.cursor = 'crosshair';
         }
         else if (mouse_over_y_brush(event))
         {
-            view_canvas.style.cursor = mouse_over_y_brush_selection(event) ?
-                'grab' : 'crosshair';
+            if (mouse_over_y_brush_dragarea(event))
+                view_canvas.style.cursor = 'grab';
+            else if (mouse_over_y_brush_top_handle(event) || mouse_over_y_brush_bottom_handle(event))
+                view_canvas.style.cursor = 'row-resize';
+            else
+                view_canvas.style.cursor = 'crosshair';
         }
         else
             view_canvas.style.cursor = 'default';
@@ -2966,7 +2995,7 @@ function view_canvas_mousedown(event)
     }
     else if (mouse_over_x_brush(event))
     {
-        if (mouse_over_x_brush_selection(event))
+        if (mouse_over_x_brush_dragarea(event))
         {
             mouse_mode = "x-selection-translate";
             mousedown_offset = [event.offsetX, event.offsetY];
@@ -2980,7 +3009,7 @@ function view_canvas_mousedown(event)
     }
     else if (mouse_over_y_brush(event))
     {
-        if (mouse_over_y_brush_selection(event))
+        if (mouse_over_y_brush_dragarea(event))
         {
             mouse_mode = "y-selection-translate";
             mousedown_offset = [event.offsetX, event.offsetY];
@@ -3684,18 +3713,45 @@ function draw_plot(ctx, color_map, line_groups)
     // X and Y zoom brushes
     {
         ctx.save();
-            ctx.fillStyle = "grey";
+            ctx.fillStyle = BRUSH_COLOR;
             ctx.lineWidth = 1;
 
             // X and Y selection boxes
-            ctx.strokeStyle = "grey";
+            ctx.strokeStyle = BRUSH_COLOR;
             ctx.beginPath();
             ctx.rect(brush_x_selection[0], BRUSH_X_TOP, brush_x_selection[1]-brush_x_selection[0], BRUSH_BAR_THICKNESS);
             ctx.rect(BRUSH_Y_LEFT, brush_y_selection[0], BRUSH_BAR_THICKNESS, brush_y_selection[1]-brush_y_selection[0]);
             ctx.fill();
 
+            // X and Y handles
+            ctx.fillStyle = BRUSH_HANDLE_COLOR;
+            // Left
+            ctx.beginPath();
+            ctx.moveTo(brush_x_selection[0], BRUSH_X_TOP);
+            ctx.lineTo(brush_x_selection[0], BRUSH_X_TOP+BRUSH_BAR_THICKNESS);
+            ctx.lineTo(brush_x_selection[0]+BRUSH_HANDLE_WIDTH, BRUSH_X_TOP+BRUSH_BAR_THICKNESS/2);
+            ctx.fill();
+            // Right
+            ctx.beginPath();
+            ctx.moveTo(brush_x_selection[1], BRUSH_X_TOP);
+            ctx.lineTo(brush_x_selection[1]-BRUSH_HANDLE_WIDTH, BRUSH_X_TOP+BRUSH_BAR_THICKNESS/2);
+            ctx.lineTo(brush_x_selection[1], BRUSH_X_TOP+BRUSH_BAR_THICKNESS);
+            ctx.fill();
+            // Top
+            ctx.beginPath();
+            ctx.moveTo(BRUSH_Y_LEFT, brush_y_selection[0]);
+            ctx.lineTo(BRUSH_Y_LEFT+BRUSH_BAR_THICKNESS/2, brush_y_selection[0]+BRUSH_HANDLE_WIDTH);
+            ctx.lineTo(BRUSH_Y_LEFT+BRUSH_BAR_THICKNESS, brush_y_selection[0]);
+            ctx.fill();
+            // Bottom
+            ctx.beginPath();
+            ctx.moveTo(BRUSH_Y_LEFT, brush_y_selection[1]);
+            ctx.lineTo(BRUSH_Y_LEFT+BRUSH_BAR_THICKNESS, brush_y_selection[1]);
+            ctx.lineTo(BRUSH_Y_LEFT+BRUSH_BAR_THICKNESS/2, brush_y_selection[1]-BRUSH_HANDLE_WIDTH);
+            ctx.fill();
+
             // X and Y brush outlines
-            ctx.strokeStyle = "black";
+            ctx.strokeStyle = BRUSH_OUTLINE;
             ctx.beginPath();
             ctx.rect(BRUSH_X_LEFT, BRUSH_X_TOP, GRAPH_WIDTH, BRUSH_BAR_THICKNESS);
             ctx.rect(BRUSH_Y_LEFT, BRUSH_Y_TOP, BRUSH_BAR_THICKNESS, GRAPH_HEIGHT);
