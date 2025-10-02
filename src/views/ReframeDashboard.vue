@@ -280,89 +280,6 @@
             </div>
           </div>
 
-          <!-- Instructions -->
-          <div v-if="instructions != ''" class="d-flex card shadow flex-grow-0 m-0 me-1 p-2 scroll">
-
-              <label class="me-1"><b>Help</b>: {{instructions}}</label>
-
-                <div v-if="instructions == 'records'">
-                    <div class="container">
-                      <div class="row text-start">
-                        <p>This panel shows a number of statistics for the currently loaded test data.</p>
-                        <p>In some cases it will be reported here that a number of records was ignored due to containing null or NaN values for the currently selected Y variable.</p>
-                      </div>
-                    </div>
-                </div>
-                <div v-else-if="instructions == 'test selection'">
-                    <div class="container">
-                      <div class="row text-start">
-                        <p>The settings in the <i>Test selection</i> panel control which test records are retrieved from the Reframe database.</p>
-                        <p><code>Group</code> is the test group to query, <code>Test</code> is the specific test <i>within</i> the selected group. The number listed in parentheses with a group/test entry in the drop-down boxes is the number of available test records. The <code>Study</code> selection can be used to access specific sets of test results.</p>
-                        <p>The optional <code>Start date</code> and <code>End date</code> settings can be used to only retrieve records for a specific data range. Both settings specify an inclusive end point on the date range and are in local time.</p>
-                        <p>Based on the selection made all test records matching that selection will be retrieved from the database. You can further reduce the data points shown using the Filtering panel.</p>
-                        <p>As you might want to set multiple options before querying the database (which can take a few seconds), the only time data is retrieved automatically is when the <code>Test</code> value is changed. For other changes a <code>Fetch records</code> button will be shown after a change is made, which needs to be pressed to retrieve the changed selection of records.</p>
-                      </div>
-                    </div>
-                </div>
-                <div v-else-if="instructions == 'plotting'">
-                    <div class="container">
-                      <div class="row text-start">
-                        <p>This panel controls how the loaded data points are plotted in the graph area on the right.</p>
-
-                        <p><b>X</b> determines the variable used on the X axis. <i>Time</i>, <i>Environment</i> and <i>System</i> are always available, but some tests also provide one or more test-specific parameters. When <i>Time</i> is selected the data points will be shown in lines, linking up data points that used the same test configuration (system, environment, parameters, etc). When a variable other than Time is selected each value occurring for that variable will be placed on a specific position on the X axis and individual data points are plotted near this X value (in a so-called "bee-swarm" plot). This type of plot can give an indication of data point distribution.</p>
-
-                        <p><b>Y</b> determines the variable that is plotted on the Y axis. The values available are determined by the performance variables of the data points that are loaded. Note that within the currently loaded dataset the number of data points plotted can be different depending on the Y value chosen, since not all records will have the same performance variables set.</p>
-
-                        <p>The <b>Log</b> option can be enabled to use a logarithmic scale in Y instead of a linear one.</p>
-
-                        <p>The <b>Nice</b> option is enabled by default and expands the Y value range shown to nice round numbers. When disabled, the actual value range covers the actual data range (but also see Zero below).</p>
-
-                        <p>The <b>Zero</b> option can be enabled to force the minimum value shown on the Y axis to be zero. Note that enabling logarithmic scale will disable the Zero option.</p>
-
-                        <p>The <b>%</b> option is only available when a record is selected (by clicking on a data point). When enabled the Y axis scale shows the percentage change relative to the Y value of the selected record.</p>
-
-                        <p>When an X value other than Time is selected the option <b>Box plot</b> can be used to show overall data point statistics instead of the individual points, in the form of minimum-Q1-median-Q3-maximum.</p>
-
-                        <p>The <b>Color</b> selection controls which variable is used to color data points and lines. Note that we use a consistent color mapping for System and Environment values (e.g. values for <code>snellius:gpu</code> are always shown using the same green color).</p>
-
-                        <p>The <b>Shape</b> selection controls which variable is used to for data point symbols (circle, diamond, etc).</p>
-                      </div>
-                    </div>
-                </div>
-                <div v-else-if="instructions == 'filtering'">
-                    <div class="container">
-                      <div class="row text-start">
-                        <p>The selections in this panel can be used to focus on a specific subset of the loaded data points, filtering out data points not matching the selected filter options.</p>
-
-                        <p>Filter options for <i>System</i>, <i>Environment</i> and <i>Software Stack</i> are always available, while additional options are determined by the available test parameters on the records loaded.</p>
-
-                        <p>When a filter option is set to <code>*</code> it means that data points are not filtered on that parameter. Otherwise, only data points matching the specific value selected are included. The filter options set are combined in a logical AND-based fashion. A special selection is <code>&lt;missing&gt;</code>, which filters on records missing a value for that parameter.</p>
-
-                        <p>The number in parentheses right of the selection drop-down boxes shows the number of values present for that test parameter. In case only a single value is present the value will be shown as text directly, without a selection drop-down.</p>
-
-                        <p>A value listed in a drop-down box in parentheses, e.g. <code>(1024)</code>, indicates that in the currently displayed data that value does not occur for the parameter (but it does occur in the complete dataset loaded). This situation can occur when filtering the initially retrieved data down to a subset.</p>
-
-                        <p>The <code>G</code> button to the right of a parameter value drop-down box controls the inclusion of that parameter for line grouping. Lines are created by grouping together all data points that have the same values for all parameters, followed by sorting the data points in each group by timestamp, and drawing the lines. Sometimes, you might want to ignore certain parameters in this grouping. For example, to ignore the "maint" value for line grouping toggle the <code>G</code> button to the off (grey) position.</p>
-                      </div>
-                    </div>
-                </div>
-                <div v-else-if="instructions == 'plot'">
-                    <div class="container">
-                      <div class="row text-start">
-                        <p>The plot shown in this panel displays the data points loaded and any filtering applied. It is controlled by the options selected in the panels on the left.</p>
-
-                        <p>You can <b>hover</b> over each data point to show more underlying data, such as exact timestamp and Y value, the Reframe testcase ID, but also all the test-specific parameter values. When you <b>click</b> on a data point you select it. The data for the currently selected point is shown below the plot panel.</p>
-
-                        <p>You can <b>zoom in X</b> by using the mousewheel while the mouse cursor is in the plot. You can <b>zoom in Y</b> by using SHIFT+mousewheel. When zoomed in you can <b>drag the current view</b> by while holding right mousebutton down. The <b>zoom bars</b> shown to the left and bottom of the plot indicate what part of the full X and Y domain is currently visible. The grey rectangles on the zoom bars can be dragged to <b>change the currently selected range</b> (hand mouse cursor). To <b>reset the zoom</b> on an axes to the full value extent click anywhere in the white area of the corresponding zoom bar (<code>+</code> mouse cursor).</p>
-                      </div>
-                    </div>
-                </div>
-
-              <div class="text-right">
-                <button class="btn btn-sm btn-secondary w-0 m-0 mt-2" style="width:70px;" @click="set_instructions('')">Close</button>
-              </div>
-          </div>
-
           <!--div id="clipboard" class="d-flex card shadow m-1 p-0">
             <a :href="$options.api_server + clipboard_path">{{clipboard_path}}</a>
           </div-->
@@ -472,7 +389,7 @@
                 </div>
             </div>
             <div v-else>
-                <div class="row">
+                <div v-if='instructions == ""' class="row">
                     <div class="col col-6 text-start">
                         Basic usage:<br/>
                         <ol>
@@ -500,6 +417,89 @@
                         The current plot can be saved to image using the <b>Save to</b> buttons in the top left.
                     </div>
                 </div>
+                <div v-if="instructions == 'records'" class="row">
+                    <div class="col col-4 text-start">
+                        <p>The top-most panel shows a number of <b>statistics</b> for the currently loaded test data.</p>
+                        <p>In some cases it will be reported here that a number of records was ignored due to containing null or NaN values for the currently selected Y variable.</p>
+                    </div>
+                    <div class="col col-4 text-start">
+                        <p>The number of test records <code>left after filtering</code> indicates how many data points are actually being plotted.</p>
+                    </div>
+                </div>
+                <div v-else-if="instructions == 'test selection'" class="row">
+                    <div class="col col-4 text-start">
+                        <p>The settings in the <b>Test selection</b> panel control which test records are retrieved from the Reframe database.</p>
+                        <p><code>Group</code> is the test group to query, <code>Test</code> is the specific test <i>within</i> the selected group. The number listed in parentheses with a group/test entry in the drop-down boxes is the number of available test records. The <code>Study</code> selection can be used to access specific sets of test results.</p>
+                    </div>
+                    <div class="col col-4 text-start">
+                        <p>The optional <code>Start date</code> and <code>End date</code> settings can be used to only retrieve records for a specific data range. Both settings specify an inclusive end point on the date range and are in local time. The <code>Last ... days</code> buttons allow easy settings of the data range to retrieve the most recent data points.</p>
+                        <p>Based on the selection made all test records matching that selection will be retrieved from the database. You can further reduce the data points shown using the <b>Filtering</b> panel.</p>
+                    </div>
+                    <div class="col col-4 text-start">
+                        <p>As you might want to set multiple options before querying the database - which can take a few seconds - the only time data is retrieved automatically is when the <code>Test</code> value is changed. For other changes a <code>Fetch records</code> button will be shown after a change is made, which needs to be pressed to retrieve the changed selection of records. The plot will update automatically after the data has been fetched. </p>
+                    </div>
+                </div>
+                <div v-if="instructions == 'plotting'" class="row">
+                    <div class="col col-4 text-start">
+                        <p>The <b>Plotting</b> panel controls how the loaded data points are plotted in the graph area on the right.</p>
+
+                        <p><b>X</b> determines the variable used on the X axis. <i>Time</i>, <i>System</i>, <i>Environment</i> and <i>Software stack</i> are always available, but some tests also provide one or more test-specific parameters. When <i>Time</i> is selected the data points will be shown in lines, linking up data points that used the same test configuration (system, environment, parameters, etc).</p>
+
+                        <p>When a variable other than Time is selected (e.g. System) each value occurring for that variable will be placed on a specific position on the X axis and individual data points are plotted near this X value, in a so-called "bee-swarm" plot. This type of plot can give an indication of data point distribution.</p>
+                    </div>
+                    <div class="col col-4 text-start">
+                        <p><b>Y</b> determines the variable that is plotted on the Y axis. The values available are determined by the performance variables of the data points that are loaded. Note that within the currently loaded dataset the number of data points plotted can be different depending on the Y value chosen, since not all records will have the same performance variables set.</p>
+
+                        <p>The <b>Nice</b> option is enabled by default and expands the Y value range shown to nice round numbers. When disabled, the Y value range covers the actual data range (but also see Zero below).</p>
+
+                        <p>The <b>Zero</b> option can be enabled to force the minimum value shown on the Y axis to be zero. Note that enabling logarithmic scale will disable the Zero option.</p>
+
+                        <p>The <b>Log</b> option can be enabled to use a logarithmic scale in Y instead of a linear one.</p>
+
+                        <p>The <b>%</b> option is only available when a record is selected (by clicking on a data point). When enabled the Y axis scale shows the percentage change relative to the Y value of the selected record.</p>
+
+                        <p>When an X value other than Time is selected the option <b>Box plot</b> can be used to show overall data point statistics instead of the individual points, in the form of minimum-Q1-median-Q3-maximum.</p>
+                    </div>
+                    <div class="col col-4 text-start">
+                        <p>The <b>Color</b> selection controls which variable is used to color data points and lines. Note that we use a consistent color mapping for System and Environment values (e.g. values for <code>snellius:gpu</code> are always shown using the same green color).</p>
+
+                        <p>The <b>Shape</b> selection controls which variable is used to for data point symbols (circle, diamond, etc).</p>
+                    </div>
+                </div>
+                <div v-else-if='instructions == "plot"' class="row">
+                    <div class="col col-4 text-start">
+                        <p>The <b>Graph Area</b> visually shows a plot of the data points loaded and any filtering applied. It is controlled by the options selected in the panels on the left.</p>
+
+                        <p>You can <b>hover</b> over each data point in the plot to show more underlying data, such as exact timestamp and Y value, the Reframe testcase ID, but also all the test-specific parameter values. When you <b>click</b> on a data point you select it. The data for the currently selected point is shown in this panel.</p>
+                    </div>
+                    <div class="col col-4 text-start">
+                        <p>You can <b>zoom in X</b> by using the mousewheel while the mouse cursor is in the plot. You can <b>zoom in Y</b> by using SHIFT+mousewheel.</p>
+                        <p>When zoomed in you can <b>drag the current view</b> by while holding right mousebutton down.</p>
+                    </div>
+                    <div class="col col-4 text-start">
+                        <p>The <b>zoom bars</b> shown to the left and bottom of the plot indicate what part of the full X and Y domain is currently visible. The grey rectangles on the zoom bars can be dragged to <b>change the currently selected range</b> (hand mouse cursor).</p>
+                        <p>To <b>reset the zoom</b> on an axes to the full value extent click anywhere in the white area of the corresponding zoom bar (<code>+</code> mouse cursor).</p>
+                    </div>
+                </div>
+                <div v-else-if="instructions == 'filtering'" class="row">
+                    <div class="col col-4 text-start">
+                        <p>The selections in the <b>Filtering</b> panel can be used to focus on a specific subset of the loaded data points, filtering out data points not matching the selected filter options.</p>
+
+                        <p>Filter options for <i>System</i>, <i>Environment</i> and <i>Software Stack</i> are always available, while additional options are determined by the available <b>test parameters</b> on the records loaded.</p>
+
+                        <p>The number in parentheses right of the selection drop-down boxes shows the number of values present for that test parameter. In case only a single value is present the value will be shown as text directly, without a selection drop-down.</p>
+                    </div>
+                    <div class="col col-4 text-start">
+                        <p>When a filter option is set to <code>*</code> it means that data points are not filtered on that parameter. Otherwise, only data points matching the specific value selected are included. A special selection is <code>&lt;missing&gt;</code>, which filters on records missing a value for that parameter. The filter options set are combined in a logical AND-based fashion. </p>
+
+                        <p>A value listed in a drop-down box in parentheses, e.g. <code>(1024)</code>, indicates that in the currently displayed data that value does not occur for the parameter (but it does occur in the complete dataset loaded). This situation can occur when filtering the initially retrieved data down to a subset.</p>
+                    </div>
+                    <div class="col col-4 text-start">
+
+                        <p>The <code>G</code> button to the right of a parameter value drop-down box controls the inclusion of that parameter for line grouping. Lines are created by grouping together all data points that have the same values for all parameters, followed by sorting the data points in each group by timestamp, and drawing the lines. Sometimes, you might want to ignore certain parameters in this grouping. For example, to ignore the "maint" value for line grouping toggle the <code>G</code> button to the off (grey) position.</p>
+                    </div>
+                </div>
+
             </div>
         </div>
 
