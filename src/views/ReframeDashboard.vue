@@ -404,11 +404,11 @@
                     <div class="col col-4 text-start">
                         Mouse interaction:<br/>
                         <ul>
-                            <li>Mouse <b>wheel</b> while over the plot zooms the horizontal axis</li>
-                            <li><b>Shift+wheel</b> zooms the vertical axis</li>
-                            <li>When zoomed in drag (cursor ✋) the dark-grey <b>sliders</b> on the zoom bars left of and below the plot to translate</li>
-                            <li>Click (cursor +) the white area of a zoom bar to reset the zoom</li>
+                            <li>Mouse <b>wheel</b> while over the plot zooms the horizontal axis, <b>Shift+wheel</b> zooms the vertical axis</li>
+                            <li>When zoomed, <b>Mouse right button</b> drags the plot</li>
                             <li><b>Hover</b> over a data point to show details. <b>Click</b> to select it.</li>
+                            <li>When zoomed in, drag (cursor ✋) the dark-grey <b>sliders</b> on the zoom bars left of and below the plot to translate</li>
+                            <li>Click (cursor +) the white area of a zoom bar to reset the zoom</li>
                         </ul>
                     </div>
                     <div class="col col-2 text-start">
