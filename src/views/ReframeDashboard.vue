@@ -2904,12 +2904,56 @@ function view_canvas_mousemove(event)
 
         return;
     }
+    else if (mouse_mode == "x-selection-left-change")
+    {
+        const dx = event.offsetX - mousedown_offset[0];
+
+        update_brush_x_selection(
+            mousedown_saved_brush_x_selection[0] + dx,
+            mousedown_saved_brush_x_selection[1]
+        );
+
+        return;
+    }
+    else if (mouse_mode == "x-selection-right-change")
+    {
+        const dx = event.offsetX - mousedown_offset[0];
+
+        update_brush_x_selection(
+            mousedown_saved_brush_x_selection[0],
+            mousedown_saved_brush_x_selection[1] + dx
+        );
+
+        return;
+    }
     else if (mouse_mode == "y-selection-translate")
     {
         const dy = event.offsetY - mousedown_offset[1];
 
         update_brush_y_selection(
             mousedown_saved_brush_y_selection[0] + dy,
+            mousedown_saved_brush_y_selection[1] + dy
+        );
+
+        return;
+    }
+    else if (mouse_mode == "y-selection-top-change")
+    {
+        const dy = event.offsetY - mousedown_offset[1];
+
+        update_brush_y_selection(
+            mousedown_saved_brush_y_selection[0] + dy,
+            mousedown_saved_brush_y_selection[1]
+        );
+
+        return;
+    }
+    else if (mouse_mode == "y-selection-bottom-change")
+    {
+        const dy = event.offsetY - mousedown_offset[1];
+
+        update_brush_y_selection(
+            mousedown_saved_brush_y_selection[0],
             mousedown_saved_brush_y_selection[1] + dy
         );
 
@@ -3001,6 +3045,18 @@ function view_canvas_mousedown(event)
             mousedown_offset = [event.offsetX, event.offsetY];
             mousedown_saved_brush_x_selection = [...brush_x_selection];
         }
+        else if (mouse_over_x_brush_left_handle(event))
+        {
+            mouse_mode = "x-selection-left-change";
+            mousedown_offset = [event.offsetX, event.offsetY];
+            mousedown_saved_brush_x_selection = [...brush_x_selection];
+        }
+        else if (mouse_over_x_brush_right_handle(event))
+        {
+            mouse_mode = "x-selection-right-change";
+            mousedown_offset = [event.offsetX, event.offsetY];
+            mousedown_saved_brush_x_selection = [...brush_x_selection];
+        }
         else
         {
             reset_x_zoom();
@@ -3012,6 +3068,18 @@ function view_canvas_mousedown(event)
         if (mouse_over_y_brush_dragarea(event))
         {
             mouse_mode = "y-selection-translate";
+            mousedown_offset = [event.offsetX, event.offsetY];
+            mousedown_saved_brush_y_selection = [...brush_y_selection];
+        }
+        else if (mouse_over_y_brush_top_handle(event))
+        {
+            mouse_mode = "y-selection-top-change";
+            mousedown_offset = [event.offsetX, event.offsetY];
+            mousedown_saved_brush_y_selection = [...brush_y_selection];
+        }
+        else if (mouse_over_y_brush_bottom_handle(event))
+        {
+            mouse_mode = "y-selection-bottom-change";
             mousedown_offset = [event.offsetX, event.offsetY];
             mousedown_saved_brush_y_selection = [...brush_y_selection];
         }
