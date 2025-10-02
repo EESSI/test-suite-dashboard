@@ -26,7 +26,7 @@
                 <label class="me-1 p-0 mb-0 mt-0">{{num_matching_records}} records with valid "{{y_variable}}" Y value</label>
               </div>
               <div class="row justify-content-center">
-                <label class="me-1 p-0 mb-0 mt-0">{{num_failed_records}} records marked failed, {{num_skipped_records}} marked skipped</label>
+                <label class="me-1 p-0 mb-0 mt-0">{{num_failed_records}} failed, {{num_skipped_records}} skipped, {{num_aborted_records}} aborted</label>
               </div>
               <div class="row justify-content-center">
                 <label class="me-1 p-0 mb-1 mt-0" style="color: red">{{num_ignored_records > 0 ? `${num_ignored_records} records with a missing/null/NaN value ignored`: ""}}</label>
@@ -545,6 +545,7 @@ const LOGSCALE_ZERO = 1e-3;
 const MISSING = "<missing>";
 const FAILED = "<failed>";
 const SKIPPED = "<skipped>";
+const ABORTED = "<aborted>";
 // Used as Y value for segments of test records that all failed (and so
 // no sensible Y performance value is available)
 const FAILED_Y_VALUE = LOGSCALE_ZERO;
@@ -569,6 +570,7 @@ const filtered_parameters = ref([]);
 const num_matching_records = ref(0);
 const num_failed_records = ref(0);
 const num_skipped_records = ref(0);
+const num_aborted_records = ref(0);
 const num_filtered_records = ref(0);
 const num_ignored_records = ref(0);
 const processing_data = ref(false);
@@ -1465,7 +1467,7 @@ function filter_data()
     let matching_records = [];
     let matching_record_count = 0;
     let missing_null_nan_count = 0;
-    let failed_count = 0, skipped_count = 0;
+    let failed_count = 0, skipped_count = 0, aborted_count = 0;
 
     fetched_records.value.forEach((r) => {
         const res = r.result;
@@ -1510,6 +1512,13 @@ function filter_data()
             matching_records.push(toRaw(r));
             skipped_count++;
         }
+        else if (res == "aborted")
+        {
+            r.pv_value = ABORTED;
+            r.pv_unit = "unitless";
+            matching_records.push(toRaw(r));
+            aborted_count++;
+        }
         else
             console.warn(`Unexpected test result "${res}" on ${r}`);
     });
@@ -1533,7 +1542,7 @@ function filter_data()
     matching_environment_values.value = Array.from(temp_env).toSorted();
     matching_software_stack_values.value = Array.from(temp_ss).toSorted();
 
-    console.log(`${matching_record_count} records match variable ${y_variable.value}, ${missing_null_nan_count} null/NaN/missing ignored, plus ${failed_count} failed and ${skipped_count} skipped`);
+    console.log(`${matching_record_count} records match variable ${y_variable.value}, ${missing_null_nan_count} null/NaN/missing ignored, ${failed_count} failed, ${skipped_count} skipped, ${aborted_count} aborted`);
     console.log(matching_records);
 
     // Filter on parameter values chosen, if any
@@ -1598,6 +1607,7 @@ function filter_data()
 
     num_failed_records.value = failed_count;
     num_skipped_records.value = skipped_count;
+    num_aborted_records.value = aborted_count;
     num_ignored_records.value = missing_null_nan_count;
     num_filtered_records.value = filtered_records.length;
 
