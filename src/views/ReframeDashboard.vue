@@ -421,10 +421,14 @@
                 <div v-if="instructions == 'records'" class="row">
                     <div class="col col-4 text-start">
                         <p>The top-most panel shows a number of <b>statistics</b> for the currently loaded test data.</p>
-                        <p>In some cases it will be reported here that a number of records was ignored due to containing null or NaN values for the currently selected Y variable.</p>
+                        <p>The <b>Group</b> and <b>Test</b> (with <b>Study</b>) determines the data retrieved.</p>
                     </div>
                     <div class="col col-4 text-start">
-                        <p>The number of test records <code>left after filtering</code> indicates how many data points are actually being plotted.</p>
+                        <p>From the retrieved data, records having a value for currently selected <b>Y</b> variable are kept. In some cases it will be reported that a number of records was ignored due to containing null or NaN values for the currently selected Y variable.</p>
+                        <p>Records for tests that failed, were skipped or aborted, are also kept. These are displayed with an <code>X</code> marker in the plot.</p>
+                    </div>
+                    <div class="col col-4 text-start">
+                        <p>Finally, the chosen filtering is applied. The number of test records <code>left after filtering</code> indicates how many data points are actually being plotted.</p>
                     </div>
                 </div>
                 <div v-else-if="instructions == 'test selection'" class="row">
