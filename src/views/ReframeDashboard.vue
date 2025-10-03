@@ -272,7 +272,7 @@
                         </select>
                         <label v-else class="py-1">{{parameter.values.length == 1 ? parameter.values[0] : ""}}</label>
                     </div>
-                    <div v-if="x_is_timestamp() && parameter.values.length > 1" class="col-1 small-toggle-button ps-2 pe-2"
+                    <div v-if="x_is_timestamp() && (parameter.values.length > 1 || parameter.has_missing)" class="col-1 small-toggle-button ps-2 pe-2"
                             :class="{ 'toggle-button-active' : !ignored_grouping_parameters.has(parameter.key) }"
                             @click.stop="toggle_ignore_parameter(parameter.key)">G</div>
                     <div v-else class="col-1 small-toggle-button ps-2 pe-2">&nbsp;&nbsp;&nbsp;</div>
@@ -396,7 +396,7 @@
                         <ol>
                             <li>Select a <b>Group</b> and <b>Test</b> under <i>Test selection</i></li>
                             <li>Optionally adjust the time period inspected (press <b>Fetch records</b> to refetch the data)</li>
-                            <li>Under <i>Plotting</i> select the Y value to display</li>
+                            <li>Under <i>Plotting</i> select the <b>Y</b> value to display</li>
                             <li>Change the values used for <b>Color</b> and <b>Shape</b> for displaying data points, as needed</li>
                             <li><b>Nice</b>, <b>Zero</b> and <b>Log</b> influence the Y axis of the plot</li>
                             <li>Under <b>Filtering</b> a subset of the currently loaded data can be selected.</li>
@@ -515,9 +515,10 @@
 
 <script setup lang="ts">
 import { defineComponent, computed, Ref, ref, ComputedRef, onMounted, toRaw } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { useStore } from 'vuex';
 import * as d3 from "d3";
 import { saveAs } from "file-saver";
-import { useStore } from 'vuex';
 import { ReframeItem,  ReframeStudy, Record, ParameterConfig, sort_eessi_scale_values } from '../store/modules/ReframeModule'
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
@@ -1020,40 +1021,37 @@ function process_fetched_records()
     // Keep values the same, if possible
 
     // X variable
-    let x_var_set = false;
-    if (x_variable.value != '')
+    let x_var_valid = true;
+
+    if (x_variable.value != '' && !["timestamp", "system", "environment", "software_stack"].includes(x_variable.value))
     {
-        if (!["timestamp", "system", "environment", "software_stack"].includes(x_variable.value))
-        {
-            // Current X variable was set to a parameter. Check if it that one is present in the
-            // newly loaded dataset
-            if (unfiltered_parameters.value.find((e) => e.key == x_variable.value))
-                x_var_set = true;
-        }
-        else
-            x_var_set = true;
+        // Current X variable was set to a parameter. Check if it that one is present in the
+        // newly loaded dataset
+        x_var_valid = (unfiltered_parameters.value.find((e) => e.key == x_variable.value)) != null;
     }
 
-    if (!x_var_set)
+    if (!x_var_valid)
+    {
+        if (x_variable.value != '')
+            console.warn(`X variable set to "${x_variable.value}", which is not a valid value, resetting to default`);
+
+        // Default
         x_variable.value = "timestamp";
+    }
 
     // Y variable
     console.log('fetched_variables', fetched_variables.value)
 
-    let y_var_set = false;
+    // Try to keep Y variable the same
+    console.log('y_variable', y_variable.value);
 
-    if (y_variable.value != '')
-    {
-        // Try to keep Y variable the same
-        if (fetched_variables.value.includes(y_variable.value))
-        {
-            // Can keep Y variable the same
-            y_var_set = true;
-        }
-    }
+    let y_var_valid = y_variable.value != '' && fetched_variables.value.includes(y_variable.value);
 
-    if (!y_var_set)
+    if (!y_var_valid)
     {
+        if (y_variable.value != '')
+            console.warn(`Y variable set to "${y_variable.value}", which is not a valid value, resetting to default`);
+
         // Default Y value. If available, pick first variable that's not a time_... one.
         // If no such variable is available, pick time_run. Otherwise, pick first.
         if (fetched_variables.value.includes("time_run"))
@@ -1465,6 +1463,8 @@ function filter_data()
 
     console.log(new Date(), 'filter_data()');
     processing_data.value = true;
+
+    console.log('x_var', x_variable.value);
 
     // Keep only records matching the selected Y value
     console.log('current fetched data', fetched_records.value)
@@ -2502,7 +2502,7 @@ function update_beeswarm_groups()
 
 function update_plot()
 {
-    console.log(new Date(), `update_plot()`);
+    console.log(`update_plot()`, new Date());
 
     processing_data.value = true;
 
@@ -2581,7 +2581,7 @@ function update_plot()
     console.log('color_categories', color_categories);
 
     processing_data.value = false;
-    console.log(new Date(), 'update_plot() done');
+    console.log('update_plot() done', new Date());
 }
 
 function update_marker_quadtree()
@@ -3228,13 +3228,39 @@ function view_canvas_mouseleave(event)
     mouse_mode = "";
 }
 
+const router = useRouter();
+const route = useRoute();
+
+async function getUrlQueryParams()
+{
+    // router is async so we wait for it to be ready
+    await router.isReady()
+}
+
+function paramGetInt(v)
+{
+    if (Array.isArray(v))
+        v = v[0];
+    return parseInt(v);
+}
+
+function paramGetString(v, regexp: RegExp)
+{
+    if (Array.isArray(v))
+        v = v[0];
+
+    if (!v.match(regexp))
+    {
+        console.warn(`String param value "${v}" does not match regexp "${regexp}"`);
+        return '';
+    }
+
+    return v;
+}
+
 onMounted(() => {
-    store.dispatch(`reframe/get_studies`).then(()=>{
-        store.dispatch(`reframe/get_groups`, {'study': 'default'})
-    });
 
-    set_last_period(30);
-
+    // Plot setup
     setup_plot();
 
     // Force an initial resizing
@@ -3251,6 +3277,52 @@ onMounted(() => {
     view_canvas.addEventListener('wheel', view_canvas_mousewheel);
 
     view_canvas.addEventListener('mouseleave', view_canvas_mouseleave);
+
+    // Parse URL params
+    const route = useRoute();
+    getUrlQueryParams();
+    const query = route.query;
+
+    // Period
+
+    let last_period = 30;
+    if ('last_period' in query)
+        last_period = paramGetInt(query.last_period);
+
+    set_last_period(last_period);
+
+    // X
+
+    if ('X' in query)
+        x_variable.value = paramGetString(query.X, /[a-z_]+/);
+
+    // Y
+
+    if ('Y' in query)
+        y_variable.value = paramGetString(query.Y, /[a-z_]+/);
+
+    // Study, group, test
+
+    if ('study' in query)
+        study.value = paramGetString(query.study, /[A-Za-z0-9_\.-]+/);
+
+    store.dispatch(`reframe/get_studies`).then(()=>{
+
+        store.dispatch(`reframe/get_groups`, {'study': study.value})
+
+        if ('group' in query)
+        {
+            group.value = paramGetString(query.group, /[A-Za-z]+/);
+            group_changed();
+
+            if ('test' in query)
+            {
+                test.value = paramGetString(query.test, /[A-Za-z_]+/);
+                test_changed();
+            }
+        }
+
+    });
 })
 
 window.addEventListener("resize", () => {
@@ -3603,6 +3675,8 @@ See https://stackoverflow.com/a/3008863 and https://stackoverflow.com/a/28800335
 */
 function draw_plot(ctx, color_map, line_groups)
 {
+    console.log('draw_plot()')
+
     ctx.resetTransform();
     //ctx.translate(0.5, 0.5);
     ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
@@ -3624,7 +3698,7 @@ function draw_plot(ctx, color_map, line_groups)
         ctx.fillText("No test selection made yet, see instructions below", VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, VIEW_MARGIN_TOP+GRAPH_HEIGHT/2);
         return;
     }
-    else if (line_groups.length == 0)
+    else if (x_is_timestamp() && line_groups.length == 0)
     {
         // Empty plot
         ctx.font = EMPTY_PLOT_FONT;
@@ -3944,6 +4018,8 @@ function draw_plot(ctx, color_map, line_groups)
         }
 
     ctx.restore();
+
+    console.log('draw_plot() drawing done')
 }
 
 function
