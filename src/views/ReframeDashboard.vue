@@ -272,7 +272,7 @@
                         </select>
                         <label v-else class="py-1">{{parameter.values.length == 1 ? parameter.values[0] : ""}}</label>
                     </div>
-                    <div v-if="x_is_timestamp()" class="col-1 small-toggle-button ps-2 pe-2"
+                    <div v-if="x_is_timestamp() && parameter.values.length > 1" class="col-1 small-toggle-button ps-2 pe-2"
                             :class="{ 'toggle-button-active' : !ignored_grouping_parameters.has(parameter.key) }"
                             @click.stop="toggle_ignore_parameter(parameter.key)">G</div>
                     <div v-else class="col-1 small-toggle-button ps-2 pe-2">&nbsp;&nbsp;&nbsp;</div>
@@ -898,6 +898,7 @@ function test_changed()
 {
     selected_record.value = null;
     y_percentage_mode.value = false;
+    ignored_grouping_parameters.value = new Set();
 
     reset_x_zoom();
     reset_y_zoom();
