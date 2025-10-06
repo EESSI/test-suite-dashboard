@@ -23,7 +23,7 @@
                 <label class="me-1 p-0 mb-0 mt-1">{{fetched_records.length}} records retrieved based on test selection:</label>
               </div>
               <div class="row justify-content-center">
-                <label class="me-1 p-0 mb-0 mt-0">{{num_matching_records}} records with valid "{{y_variable}}" Y value</label>
+                <label class="me-1 p-0 mb-0 mt-0" :style="{color: num_matching_records == 0 ? 'red' : 'black'}">{{num_matching_records}} records with valid "{{y_variable}}" Y value</label>
               </div>
               <div class="row justify-content-center">
                 <label class="me-1 p-0 mb-0 mt-0">{{num_failed_records}} failed, {{num_skipped_records}} skipped, {{num_aborted_records}} aborted</label>
@@ -935,6 +935,8 @@ function test_changed()
         'group': group.value, 'test': test.value, 'study': study.value,
         'min_timestamp': min_timestamp, 'max_timestamp': max_timestamp
     };
+
+    console.log('Fetching test selection', selection);
 
     allow_record_fetch.value = false;
 
@@ -3252,6 +3254,15 @@ function paramGetInt(v)
     return parseInt(v);
 }
 
+function paramGetBool(v)
+{
+    if (Array.isArray(v))
+        v = v[0];
+    if (parseInt(v) == 0)
+        return false;
+    return true;
+}
+
 function paramGetString(v, regexp: RegExp)
 {
     if (Array.isArray(v))
@@ -3293,21 +3304,51 @@ onMounted(() => {
 
     // Period
 
-    let last_period = 30;
-    if ('last_period' in query)
-        last_period = paramGetInt(query.last_period);
+    if ('last' in query)
+    {
+        let last = paramGetInt(query.last);
+        set_last_period(last);
+    }
+    else
+    {
+        set_last_period(0);
 
-    set_last_period(last_period);
+        if ('start' in query)
+            start_date.value = paramGetString(query.start, /[0-9]{4}-[0-9]{2}-[0-9]{2}/);
 
-    // X
+        if ('end' in query)
+            end_date.value = paramGetString(query.end, /[0-9]{4}-[0-9]{2}-[0-9]{2}/);
+    }
+
+    // X & Y
 
     if ('X' in query)
         x_variable.value = paramGetString(query.X, /[a-z_]+/);
 
-    // Y
-
     if ('Y' in query)
         y_variable.value = paramGetString(query.Y, /[a-z_]+/);
+
+    // Color & shape
+
+    if ('color' in query)
+        color_variable.value = paramGetString(query.color, /[A-Za-z_]+/);
+
+    if ('shape' in query)
+        shape_variable.value = paramGetString(query.shape, /[A-Za-z_]+/);
+
+    // Plot options
+
+    if ('logscale' in query)
+        y_logscale.value = paramGetBool(query.logscale);
+
+    if ('nice' in query)
+        y_nice.value = paramGetBool(query.nice);
+
+    if ('zero' in query)
+        y_zero.value = paramGetBool(query.zero);
+
+    if ('boxplot' in query)
+        y_boxplot.value = paramGetBool(query.boxplot);
 
     // Study, group, test
 
@@ -3716,7 +3757,8 @@ function draw_plot(ctx, color_map, line_groups)
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillStyle = "black";
-        ctx.fillText("No records left after filtering, nothing to show", VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, VIEW_MARGIN_TOP+GRAPH_HEIGHT/2);
+        ctx.fillText("No records to show", VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, VIEW_MARGIN_TOP+GRAPH_HEIGHT/2);
+        ctx.fillText("(either none in the retrieved selection, or none left after filtering)", VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, VIEW_MARGIN_TOP+GRAPH_HEIGHT/2+20);
         return;
     }
 

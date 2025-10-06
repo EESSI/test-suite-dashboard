@@ -5,7 +5,7 @@
         <li>See <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/?label_name%5B%5D=reframe">here</a> for the full issue list (internal SURF gitlab)</li>
     </ul>
     <h4 style="text-align: center">Changelog</h4>
-    <b>Updates 30 September - 1 October 2025</b>
+    <b>Updates 30 September - 6 October 2025</b>
     <ul>
         <li>Fetch data for the last 30 days only, by default (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/199">#199</a>)</li>
         <li>Changed the time period buttons to show days (as that was what they specified), and fix off-by-one error in the period computed </li>
