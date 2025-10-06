@@ -474,13 +474,14 @@
                 </div>
                 <div v-else-if='instructions == "plot"' class="row">
                     <div class="col col-4 text-start">
-                        <p>The <b>Graph Area</b> visually shows a plot of the data points loaded and any filtering applied. It is controlled by the options selected in the panels on the left.</p>
-
-                        <p>You can <b>hover</b> over each data point in the plot to show more underlying data, such as exact timestamp and Y value, the Reframe testcase ID, but also all the test-specific parameter values. When you <b>click</b> on a data point you select it. The data for the currently selected point is shown in this panel.</p>
+                        <p>The <b>Graph Area</b> shows a plot of the data points loaded, with any filtering applied. It is controlled by the options selected in the panels on the left.</p>
+                        <p>A failed test is shown as an <b>✕</b>, a skipped or aborted test as an <b>S</b> or <b>A</b> in a rectangle, respectively. The marker shape for a successful test depends on the <b>Shape</b> setting.</p>
+                        <p>Lines are drawn through data points that have the same values for all test parameters.</p>
                     </div>
                     <div class="col col-4 text-start">
-                        <p>You can <b>zoom in X</b> by using the mousewheel while the mouse cursor is in the plot. You can <b>zoom in Y</b> by using SHIFT+mousewheel.</p>
-                        <p>When zoomed in you can <b>drag the current view</b> by while holding right mousebutton down.</p>
+                        <p><b>Hovering</b> over each data point shows underlying data, such as exact timestamp and Y value, the Reframe testcase ID, but also all the test-specific parameter values. When you <b>click</b> on a data point you select it, showing its data in this panel.</p>
+                        <p>You can <b>zoom in X</b> by using the mousewheel while the mouse cursor is in the plot. You can <b>zoom in Y</b> by using SHIFT+mousewheel.
+                        When zoomed in you can <b>drag the current view</b> by while holding right mousebutton down.</p>
                     </div>
                     <div class="col col-4 text-start">
                         <p>The <b>zoom bars</b> shown to the left and bottom of the plot indicate what part of the full X and Y domain is currently visible. The grey rectangles on the zoom bars can be dragged to <b>change the currently selected range</b> (hand mouse cursor).</p>
@@ -661,6 +662,7 @@ const TICK_LABEL_FONT = "13px sans-serif";
 const LEGEND_TITLE_FONT = "bold 13px sans-serif"
 const LEGEND_ENTRY_FONT = "13px sans-serif";
 const EMPTY_PLOT_FONT = "16px sans-serif";
+const SPECIAL_MARKER_FONT = "bold 12px sans-serif";
 
 // Symbol markers for data points
 
@@ -724,9 +726,10 @@ const SYMBOL_ORDER = [
 
 let symbol_generator_map = {};
 
+// Large X
 function draw_symbol_failed(ctx)
 {
-    const L = 14;
+    const L = 15;
     const W = 2.5;
 
     ctx.rotate(Math.PI/4);
@@ -740,16 +743,21 @@ function draw_symbol_failed(ctx)
     ctx.fill();
 }
 
-/*
-function draw_symbol_skipped(ctx)
+// Letter in a rectangle
+function draw_symbol_special(ctx, state)
 {
-    const L = 14;
+    const S = 15;
 
     ctx.beginPath();
-    ctx.rect(-L/2, -L/2, L, L);
+    ctx.rect(-S/2, -S/2, S, S);
     ctx.stroke();
+
+    ctx.font = SPECIAL_MARKER_FONT;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "center";
+    const s = state[0].toUpperCase();
+    ctx.fillText(s, 0, 0);
 }
-*/
 
 const LEGEND_ITEM_HEIGHT = 24;
 const LEGEND_COLOR_BLOCK_WIDTH = 16;
@@ -3488,12 +3496,15 @@ function draw_line_graph(ctx)
                 draw_func(ctx);
                 ctx.fill();
             }
-            //else if (res == "failed")
-                //draw_symbol_failed(ctx);
-            //else if (res == "skipped")
-                //draw_symbol_skipped(ctx);
-            else
+            else if (res == "failed" || res == "failure")
                 draw_symbol_failed(ctx);
+            else if (res == "skipped" || res == "aborted")
+                draw_symbol_special(ctx, res);
+            else
+            {
+                console.warn(`Don't have a specific shape for test state '${res}', showing as failed`);
+                draw_symbol_failed(ctx);
+            }
 
             ctx.setTransform(saved_transform);
         }

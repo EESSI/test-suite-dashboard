@@ -22,6 +22,7 @@
                 <li>Changed the time period buttons to show days (as that was what they specified), and fix off-by-one error in the period computed </li>
                 <li>Show basic usage instructions below the plot, to help users(<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/198">#198</a>). The per-area help now displays below the plot as well.</li>
                 <li>Re-introduced handles on the zoom bars (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/175">#175</a>)</li>
+                <li>Show skipped and aborted test results with a dedicated symbol, instead of the generic X. (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/205">#205</a>)</li>
                 <li>Fix rotated X labels still getting clipped sometimes (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/173">#173</a>)</li>
                 <li>Improve display of really long parameter and variable names (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/176">#176</a>)</li>
                 <li>Fix black lines when having lots of categories (and the rainbow color scale is used) (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/179">#179</a>)</li>
