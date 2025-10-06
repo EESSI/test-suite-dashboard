@@ -515,7 +515,7 @@
 </template>
 
 <script setup lang="ts">
-import { defineComponent, computed, Ref, ref, ComputedRef, onMounted, toRaw } from 'vue';
+import { computed, Ref, ref, ComputedRef, onMounted, toRaw } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useStore } from 'vuex';
 import * as d3 from "d3";
@@ -896,10 +896,18 @@ function end_date_cleared()
 
 function set_last_period(days)
 {
-    let start = dayjs().subtract(days-1, 'day');
-    start_date.value = start.format('YYYY-MM-DD');
-    end_date.value = '';
-    last_period.value = days;
+    if (days > 0)
+    {
+        let start = dayjs().subtract(days-1, 'day');
+        start_date.value = start.format('YYYY-MM-DD');
+        end_date.value = '';
+        last_period.value = days;
+    }
+    else
+    {
+        start_date.value = end_date.value = '';
+        last_period.value = 0;
+    }
     allow_record_fetch.value = true;
 }
 
@@ -3268,10 +3276,19 @@ function paramGetString(v, regexp: RegExp)
     if (Array.isArray(v))
         v = v[0];
 
-    if (!v.match(regexp))
+    const m = v.match(regexp);
+
+    if (m == null)
     {
-        console.warn(`String param value "${v}" does not match regexp "${regexp}"`);
-        return '';
+        console.warn(`String-typed parameter value "${v}" does not match regexp "${regexp}"`);
+        return null;
+    }
+
+    const matched_string = m[0];
+    if (matched_string.length < v.length)
+    {
+        console.warn(`String-typed parameter value "${v}" only matched part of regex ${regexp}: "${matched_string}"`);
+        return null;
     }
 
     return v;
@@ -3301,12 +3318,14 @@ onMounted(() => {
     const route = useRoute();
     getUrlQueryParams();
     const query = route.query;
+    console.log('query', query);
 
     // Period
 
     if ('last' in query)
     {
         let last = paramGetInt(query.last);
+        console.log(`(URL) Retrieving data for last ${last} days`);
         set_last_period(last);
     }
     else
@@ -3314,62 +3333,143 @@ onMounted(() => {
         set_last_period(0);
 
         if ('start' in query)
+        {
             start_date.value = paramGetString(query.start, /[0-9]{4}-[0-9]{2}-[0-9]{2}/);
+            console.log(`(URL) Setting start date to "${start_date.value}"`);
+        }
 
         if ('end' in query)
+        {
             end_date.value = paramGetString(query.end, /[0-9]{4}-[0-9]{2}-[0-9]{2}/);
+            console.log(`(URL) Setting end date to "${end_date.value}"`);
+        }
     }
 
     // X & Y
 
     if ('X' in query)
+    {
         x_variable.value = paramGetString(query.X, /[a-z_]+/);
+        console.log(`(URL) Setting X variable to "${x_variable.value}"`);
+    }
 
     if ('Y' in query)
+    {
         y_variable.value = paramGetString(query.Y, /[a-z_]+/);
+        console.log(`(URL) Setting Y variable to "${y_variable.value}"`);
+    }
 
     // Color & shape
 
     if ('color' in query)
+    {
         color_variable.value = paramGetString(query.color, /[A-Za-z_]+/);
+        console.log(`(URL) Setting color variable to "${color_variable.value}"`);
+    }
 
     if ('shape' in query)
+    {
         shape_variable.value = paramGetString(query.shape, /[A-Za-z_]+/);
+        console.log(`(URL) Setting shape variable to "${shape_variable.value}"`);
+    }
 
     // Plot options
 
     if ('logscale' in query)
+    {
         y_logscale.value = paramGetBool(query.logscale);
+        console.log(`(URL) Setting Y logscale to ${y_logscale.value}`);
+    }
 
     if ('nice' in query)
+    {
         y_nice.value = paramGetBool(query.nice);
+        console.log(`(URL) Setting Y nice to ${y_nice.value}`);
+    }
 
     if ('zero' in query)
+    {
         y_zero.value = paramGetBool(query.zero);
+        console.log(`(URL) Setting Y zero to ${y_zero.value}`);
+    }
 
     if ('boxplot' in query)
+    {
         y_boxplot.value = paramGetBool(query.boxplot);
+        console.log(`(URL) Setting boxplot to ${y_boxplot.value}`);
+    }
 
     // Study, group, test
 
     if ('study' in query)
+    {
         study.value = paramGetString(query.study, /[A-Za-z0-9_\.-]+/);
+        console.log(`(URL) Setting study to "${study.value}"`);
+    }
 
-    store.dispatch(`reframe/get_studies`).then(()=>{
+    // Filters
 
-        store.dispatch(`reframe/get_groups`, {'study': study.value})
+    if ('filter' in query)
+    {
+        let filters;
+        if (Array.isArray(query.filter))
+            filters = query.filter;
+        else
+            filters = [query.filter];
 
-        if ('group' in query)
-        {
-            group.value = paramGetString(query.group, /[A-Za-z]+/);
-            group_changed();
+        console.log('(URL) Filters', filters);
 
-            if ('test' in query)
+        filters.forEach((f) => {
+            const pp = f.split('=');
+
+            if (pp.length == 2)
             {
-                test.value = paramGetString(query.test, /[A-Za-z_]+/);
-                test_changed();
+                const param_name = paramGetString(pp[0], /[a-z_]+/);
+                const param_values = pp[1].split(',');
+
+                if (param_name != null)
+                {
+                    // XXX this currently overwrites the value set in each loop, i.e. no support
+                    // for multiple values yet
+                    param_values.forEach((vs) => {
+
+                        const pv = paramGetString(vs, /[A-Za-z0-9/_\.-]+/);
+                        if (pv != null)
+                        {
+                            console.log(`(URL) Setting filter on parameter "${param_name}" to value "${pv}"`);
+                            selected_parameter_filters.value.set(param_name, pv);
+                        }
+                        else
+                            console.warn(`(URL) Ignoring malformed value "${vs}" for parameter ${param_name} (does not match regex)`);
+                    });
+                }
+                else
+                    console.warn(`(URL) Ignoring filter with malformed parameter name "${pp[0]}"`);
             }
-        }
+            else
+                console.warn(`(URL) Ignoring malformed filter expression "${f}", needs to be "<paramname>=<value>"`);
+        });
+    }
+
+    store.dispatch(`reframe/get_studies`).then(() => {
+
+        store.dispatch(`reframe/get_groups`, {'study': study.value}).then(() => {
+
+            if ('group' in query)
+            {
+                group.value = paramGetString(query.group, /[A-Za-z]+/);
+                console.log(`(URL) Setting group to "${group.value}"`);
+                group_changed();
+
+                if ('test' in query)
+                {
+                    test.value = paramGetString(query.test, /[A-Za-z_]+/);
+                    console.log(`(URL) Setting test to "${test.value}"`);
+                    test_changed();
+                }
+            }
+
+        });
 
     });
 })
