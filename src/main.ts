@@ -21,12 +21,8 @@ async function loadApp(App){
     const app = createApp(App)
         .use(store)
 
-    if (!import.meta.env.VITE_REFRAME_ONLY) {
-        const router = await import('./router')
-        app.use(router.default)
-    } else {
-        document.title = "EESSI Reframe dashboard"
-    }
-        
+    const router = await import('./router')
+    app.use(router.default)
+
     app.mount('#app')
 }
