@@ -3320,6 +3320,8 @@ onMounted(() => {
     const query = route.query;
     console.log('query', query);
 
+    let handled_params = new Set();
+
     // Period
 
     if ('last' in query)
@@ -3327,6 +3329,7 @@ onMounted(() => {
         let last = paramGetInt(query.last);
         console.log(`(URL) Retrieving data for last ${last} days`);
         set_last_period(last);
+        handled_params.add('last');
     }
     else
     {
@@ -3336,27 +3339,31 @@ onMounted(() => {
         {
             start_date.value = paramGetString(query.start, /[0-9]{4}-[0-9]{2}-[0-9]{2}/);
             console.log(`(URL) Setting start date to "${start_date.value}"`);
+            handled_params.add('start');
         }
 
         if ('end' in query)
         {
             end_date.value = paramGetString(query.end, /[0-9]{4}-[0-9]{2}-[0-9]{2}/);
             console.log(`(URL) Setting end date to "${end_date.value}"`);
+            handled_params.add('end');
         }
     }
 
     // X & Y
 
-    if ('X' in query)
+    if ('x' in query)
     {
-        x_variable.value = paramGetString(query.X, /[a-z_]+/);
+        x_variable.value = paramGetString(query.x, /[a-z_]+/);
         console.log(`(URL) Setting X variable to "${x_variable.value}"`);
+        handled_params.add('x');
     }
 
-    if ('Y' in query)
+    if ('y' in query)
     {
-        y_variable.value = paramGetString(query.Y, /[a-z_]+/);
+        y_variable.value = paramGetString(query.y, /[a-z_]+/);
         console.log(`(URL) Setting Y variable to "${y_variable.value}"`);
+        handled_params.add('y');
     }
 
     // Color & shape
@@ -3365,12 +3372,14 @@ onMounted(() => {
     {
         color_variable.value = paramGetString(query.color, /[A-Za-z_]+/);
         console.log(`(URL) Setting color variable to "${color_variable.value}"`);
+        handled_params.add('color');
     }
 
     if ('shape' in query)
     {
         shape_variable.value = paramGetString(query.shape, /[A-Za-z_]+/);
         console.log(`(URL) Setting shape variable to "${shape_variable.value}"`);
+        handled_params.add('shape');
     }
 
     // Plot options
@@ -3379,24 +3388,28 @@ onMounted(() => {
     {
         y_logscale.value = paramGetBool(query.logscale);
         console.log(`(URL) Setting Y logscale to ${y_logscale.value}`);
+        handled_params.add('logscale');
     }
 
     if ('nice' in query)
     {
         y_nice.value = paramGetBool(query.nice);
         console.log(`(URL) Setting Y nice to ${y_nice.value}`);
+        handled_params.add('nice');
     }
 
     if ('zero' in query)
     {
         y_zero.value = paramGetBool(query.zero);
         console.log(`(URL) Setting Y zero to ${y_zero.value}`);
+        handled_params.add('zero');
     }
 
     if ('boxplot' in query)
     {
         y_boxplot.value = paramGetBool(query.boxplot);
         console.log(`(URL) Setting boxplot to ${y_boxplot.value}`);
+        handled_params.add('boxplot');
     }
 
     // Study, group, test
@@ -3405,6 +3418,7 @@ onMounted(() => {
     {
         study.value = paramGetString(query.study, /[A-Za-z0-9_\.-]+/);
         console.log(`(URL) Setting study to "${study.value}"`);
+        handled_params.add('study');
     }
 
     // Filters
@@ -3433,11 +3447,18 @@ onMounted(() => {
                     // for multiple values yet
                     param_values.forEach((vs) => {
 
-                        const pv = paramGetString(vs, /[A-Za-z0-9/_\.-]+/);
+                        const pv = paramGetString(vs, /[A-Za-z0-9/_:\.-]+/);
                         if (pv != null)
                         {
                             console.log(`(URL) Setting filter on parameter "${param_name}" to value "${pv}"`);
-                            selected_parameter_filters.value.set(param_name, pv);
+                            if (param_name == "system")
+                                system.value = pv;
+                            else if (param_name == "environment")
+                                environment.value = pv;
+                            else if (param_name == "software_stack")
+                                software_stack.value = pv;
+                            else
+                                selected_parameter_filters.value.set(param_name, pv);
                         }
                         else
                             console.warn(`(URL) Ignoring malformed value "${vs}" for parameter ${param_name} (does not match regex)`);
@@ -3449,7 +3470,20 @@ onMounted(() => {
             else
                 console.warn(`(URL) Ignoring malformed filter expression "${f}", needs to be "<paramname>=<value>"`);
         });
+
+        handled_params.add('filter');
     }
+
+    // XXX yuck, add group and test here to make them pass the check, as the dispatch()es handlers
+    // will take a bit of time to execute
+    handled_params.add('group');
+    handled_params.add('test');
+    Object.keys(query).forEach((k) => {
+
+        if (!handled_params.has(k))
+            console.warn(`(URL) Not handling unknown option "${k}" (value "${query[k]}")`);
+
+    });
 
     store.dispatch(`reframe/get_studies`).then(() => {
 
@@ -3459,12 +3493,16 @@ onMounted(() => {
             {
                 group.value = paramGetString(query.group, /[A-Za-z]+/);
                 console.log(`(URL) Setting group to "${group.value}"`);
+                handled_params.add('group');
+
                 group_changed();
 
                 if ('test' in query)
                 {
                     test.value = paramGetString(query.test, /[A-Za-z_]+/);
                     console.log(`(URL) Setting test to "${test.value}"`);
+                    handled_params.add('test');
+
                     test_changed();
                 }
             }
