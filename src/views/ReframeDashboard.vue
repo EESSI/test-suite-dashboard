@@ -847,6 +847,7 @@ const selected_record : Ref<Record | null> = ref(null);
 // Canvas and context
 let plot_canvas = null;
 let plot_context = null;
+let plot_message = "";
 
 let x_tick_format = d => d3.timeFormat('%d/%m/%y')(d as Date);
 let x_tick_values = [];
@@ -861,23 +862,33 @@ function protected_y_scale(v)
     return y_scale(v);
 }
 
-function study_changed()
+async function study_changed()
 {
-    store.dispatch(`reframe/get_groups`, {'study':study.value})
     group.value = '';
     test.value = '';
     selected_record.value = null;
     y_percentage_mode.value = false;
     allow_record_fetch.value = true;
+
+    await store.dispatch(`reframe/get_groups`, {'study':study.value})
 }
 
-function group_changed()
+async function group_changed()
 {
-    store.dispatch(`reframe/get_tests`, {'study':study.value, 'group':group.value})
-    test.value = '';
-    selected_record.value = null;
-    y_percentage_mode.value = false;
-    view_draw();
+    if (groups.value.some(item => item.key == group.value))
+    {
+        test.value = '';
+        selected_record.value = null;
+        y_percentage_mode.value = false;
+
+        await store.dispatch(`reframe/get_tests`, {'study':study.value, 'group':group.value})
+    }
+    else
+    {
+        console.warn(`Group ${group.value} not found in study ${study.value}`);
+        plot_message = `Group ${group.value} set by URL not found in study ${study.value}`;
+        view_draw();
+    }
 }
 
 function start_date_cleared()
@@ -908,11 +919,22 @@ function set_last_period(days)
         start_date.value = end_date.value = '';
         last_period.value = 0;
     }
+
     allow_record_fetch.value = true;
 }
 
-function test_changed()
+async function test_changed()
 {
+    console.log('test_changed', tests.value.some(item => item.key == test.value))
+    if (!(tests.value.some(item => item.name == test.value)))
+    {
+        console.warn(`Test "${test.value}" not found in group ${group.value}`);
+        plot_message = `Test "${test.value}" set by URL not found in group ${group.value}`;
+
+        view_draw();
+        return;
+    }
+
     selected_record.value = null;
     y_percentage_mode.value = false;
     ignored_grouping_parameters.value = new Set();
@@ -948,18 +970,12 @@ function test_changed()
 
     allow_record_fetch.value = false;
 
-    store.dispatch(`reframe/get_parameters`, selection).then(()=>
-    {
-        store.dispatch(`reframe/get_software_stacks`, selection).then(()=>
-        {
-            console.log(new Date(), 'dispatching reframe/get_record_aggregation');
-            store.dispatch(`reframe/get_record_aggregation`, selection).then(()=>
-            {
-                console.log(new Date(), `Fetched ${fetched_records.value.length} records`);
-                process_fetched_records();
-            });
-        });
-    });
+    await store.dispatch(`reframe/get_parameters`, selection);
+    await store.dispatch(`reframe/get_software_stacks`, selection);
+    await store.dispatch(`reframe/get_record_aggregation`, selection);
+
+    console.log(new Date(), `Fetched ${fetched_records.value.length} records`);
+    process_fetched_records();
 }
 
 function clear_selection()
@@ -3294,7 +3310,7 @@ function paramGetString(v, regexp: RegExp)
     return v;
 }
 
-onMounted(() => {
+onMounted(async () => {
 
     // Plot setup
     setup_plot();
@@ -3311,7 +3327,6 @@ onMounted(() => {
     // See https://developer.mozilla.org/en-US/docs/Web/API/Element/wheel_event for
     // why wheel and not mousewheel (the latter is deprecated)
     view_canvas.addEventListener('wheel', view_canvas_mousewheel);
-
     view_canvas.addEventListener('mouseleave', view_canvas_mouseleave);
 
     // Parse URL params
@@ -3474,10 +3489,9 @@ onMounted(() => {
         handled_params.add('filter');
     }
 
-    // XXX yuck, add group and test here to make them pass the check, as the dispatch()es handlers
-    // will take a bit of time to execute
-    handled_params.add('group');
-    handled_params.add('test');
+    // Check for unhandled URL options
+    handled_params.add("group");
+    handled_params.add("test");
     Object.keys(query).forEach((k) => {
 
         if (!handled_params.has(k))
@@ -3485,32 +3499,46 @@ onMounted(() => {
 
     });
 
-    store.dispatch(`reframe/get_studies`).then(() => {
+    await store.dispatch(`reframe/get_studies`);
+    await store.dispatch(`reframe/get_groups`, {'study': study.value});
 
-        store.dispatch(`reframe/get_groups`, {'study': study.value}).then(() => {
+    if (!('group' in query))
+        return;
 
-            if ('group' in query)
+    const g = paramGetString(query.group, /[A-Za-z0-9_]+/);
+
+    if (g != null)
+    {
+        console.log(`(URL) Setting group to "${g}"`);
+
+        group.value = g;
+        await group_changed();
+
+        if ('test' in query)
+        {
+            const t = paramGetString(query.test, /[A-Za-z0-9_]+/);
+
+            if (t != null)
             {
-                group.value = paramGetString(query.group, /[A-Za-z]+/);
-                console.log(`(URL) Setting group to "${group.value}"`);
-                handled_params.add('group');
+                console.log(`(URL) Setting test to "${t}"`);
 
-                group_changed();
-
-                if ('test' in query)
-                {
-                    test.value = paramGetString(query.test, /[A-Za-z_]+/);
-                    console.log(`(URL) Setting test to "${test.value}"`);
-                    handled_params.add('test');
-
-                    test_changed();
-                }
+                test.value = t;
+                await test_changed();
             }
+            else
+            {
+                plot_message = `Test value "${query.test}" requested in URL does not match verification pattern`;
+                view_draw();
+            }
+        }
+    }
+    else
+    {
+        plot_message = `Group value "${query.group}" requested in URL does not match verification pattern`;
+        view_draw();
+    }
 
-        });
-
-    });
-})
+});
 
 window.addEventListener("resize", () => {
     if (view_container.node())
@@ -3749,7 +3777,7 @@ function draw_line_graph(ctx)
             }
             else if (res == "failed" || res == "failure")
                 draw_symbol_failed(ctx);
-            else if (res == "skipped" || res == "aborted")
+            else if (res == "skipped" || res == "aborted" || res == "abort")
                 draw_symbol_special(ctx, res);
             else
             {
@@ -3878,9 +3906,23 @@ function draw_plot(ctx, color_map, line_groups)
     ctx.rect(0, 0, view_canvas.width, view_canvas.height);
     ctx.fill();
 
-    if (test.value == '')
+    if (plot_message != '')
     {
-        // Empty plot
+        ctx.font = EMPTY_PLOT_FONT;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "black";
+        const lines = plot_message.split("\n");
+        let y = VIEW_MARGIN_TOP+GRAPH_HEIGHT/2 - lines.length/2*20;
+        const x = VIEW_MARGIN_LEFT+GRAPH_WIDTH/2;
+        lines.forEach(l => {
+            ctx.fillText(l, x, y);
+            y += 20;
+        });
+        return;
+    }
+    else if (test.value == '')
+    {
         ctx.font = EMPTY_PLOT_FONT;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
@@ -3890,7 +3932,6 @@ function draw_plot(ctx, color_map, line_groups)
     }
     else if (x_is_timestamp() && line_groups.length == 0)
     {
-        // Empty plot
         ctx.font = EMPTY_PLOT_FONT;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
