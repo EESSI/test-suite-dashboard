@@ -864,13 +864,26 @@ function protected_y_scale(v)
 
 async function study_changed()
 {
-    group.value = '';
-    test.value = '';
-    selected_record.value = null;
-    y_percentage_mode.value = false;
-    allow_record_fetch.value = true;
+    if (studies.value.some(item => item.name == study.value))
+    {
+        group.value = '';
+        test.value = '';
+        selected_record.value = null;
+        y_percentage_mode.value = false;
+        allow_record_fetch.value = true;
 
-    await store.dispatch(`reframe/get_groups`, {'study':study.value})
+        await store.dispatch(`reframe/get_groups`, {'study':study.value});
+
+        return true;
+    }
+    else
+    {
+        console.warn(`Study "${study.value}" not found`);
+        plot_message = `Study "${study.value}" set by URL not found`;
+        view_draw();
+
+        return false;
+    }
 }
 
 async function group_changed()
@@ -881,13 +894,17 @@ async function group_changed()
         selected_record.value = null;
         y_percentage_mode.value = false;
 
-        await store.dispatch(`reframe/get_tests`, {'study':study.value, 'group':group.value})
+        await store.dispatch(`reframe/get_tests`, {'study':study.value, 'group':group.value});
+
+        return true;
     }
     else
     {
-        console.warn(`Group ${group.value} not found in study ${study.value}`);
-        plot_message = `Group ${group.value} set by URL not found in study ${study.value}`;
+        console.warn(`Group "${group.value}" not found in study "${study.value}"`);
+        plot_message = `Group "${group.value}" set by URL not found in study "${study.value}"`;
         view_draw();
+
+        return false;
     }
 }
 
@@ -928,11 +945,11 @@ async function test_changed()
     console.log('test_changed', tests.value.some(item => item.key == test.value))
     if (!(tests.value.some(item => item.name == test.value)))
     {
-        console.warn(`Test "${test.value}" not found in group ${group.value}`);
-        plot_message = `Test "${test.value}" set by URL not found in group ${group.value}`;
+        console.warn(`Test "${test.value}" not found in group "${group.value}"`);
+        plot_message = `Test "${test.value}" set by URL not found in group "${group.value}"`;
 
         view_draw();
-        return;
+        return false;
     }
 
     selected_record.value = null;
@@ -976,6 +993,8 @@ async function test_changed()
 
     console.log(new Date(), `Fetched ${fetched_records.value.length} records`);
     process_fetched_records();
+
+    return true;
 }
 
 function clear_selection()
@@ -3427,7 +3446,7 @@ onMounted(async () => {
         handled_params.add('boxplot');
     }
 
-    // Study, group, test
+    // Study
 
     if ('study' in query)
     {
@@ -3512,23 +3531,24 @@ onMounted(async () => {
         console.log(`(URL) Setting group to "${g}"`);
 
         group.value = g;
-        await group_changed();
-
-        if ('test' in query)
+        if (await group_changed())
         {
-            const t = paramGetString(query.test, /[A-Za-z0-9_]+/);
-
-            if (t != null)
+            if ('test' in query)
             {
-                console.log(`(URL) Setting test to "${t}"`);
+                const t = paramGetString(query.test, /[A-Za-z0-9_]+/);
 
-                test.value = t;
-                await test_changed();
-            }
-            else
-            {
-                plot_message = `Test value "${query.test}" requested in URL does not match verification pattern`;
-                view_draw();
+                if (t != null)
+                {
+                    console.log(`(URL) Setting test to "${t}"`);
+
+                    test.value = t;
+                    await test_changed();
+                }
+                else
+                {
+                    plot_message = `Test value "${query.test}" requested in URL does not match verification pattern`;
+                    view_draw();
+                }
             }
         }
     }
