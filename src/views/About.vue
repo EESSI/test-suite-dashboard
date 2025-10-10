@@ -16,13 +16,14 @@
             <hr/>
             <h4 style="text-align: center">Reframe dashboard</h4>
             <hr/>
-            <b>Updates 30 September - 1 October 2025</b>
+            <b>Updates 30 September - 10 October 2025</b>
             <ul>
                 <li>Fetch data for the last 30 days only, by default (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/199">#199</a>)</li>
                 <li>Changed the time period buttons to show days (as that was what they specified), and fix off-by-one error in the period computed </li>
                 <li>Show basic usage instructions below the plot, to help users(<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/198">#198</a>). The per-area help now displays below the plot as well.</li>
                 <li>Re-introduced handles on the zoom bars (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/175">#175</a>)</li>
                 <li>Show skipped and aborted test results with a dedicated symbol, instead of the generic X. (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/205">#205</a>)</li>
+                <li>Show testcase hash, if it is available (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/211">#211</a>)</li>
                 <li>Fix rotated X labels still getting clipped sometimes (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/173">#173</a>)</li>
                 <li>Improve display of really long parameter and variable names (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/176">#176</a>)</li>
                 <li>Fix black lines when having lots of categories (and the rainbow color scale is used) (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/179">#179</a>)</li>
