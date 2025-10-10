@@ -313,6 +313,10 @@
                             <div class="col-3"><label class="mr-1"><b>ID</b></label></div>
                             <div class="col-9">{{selected_record.id}}</div>
                         </div>
+                        <div v-if="selected_record.hash" class="row">
+                            <div class="col-3"><label class="mr-1"><b>Hash</b></label></div>
+                            <div class="col-9">{{selected_record.hash}}</div>
+                        </div>
                         <div class="row">
                             <div class="col-3"><b>Nodes</b></div>
                             <div v-if="selected_record.nodes && selected_record.nodes.length > 0" class="col-9">{{selected_record.nodes.join(", ")}}</div>
@@ -2802,8 +2806,13 @@ function show_tooltip(event, d)
     const y = event.clientY;
 
     let s = '<table class="tooltip-table">';
+    s += `<tr><td><b>testcase id</b>          <td>${d.id}</tr>`;
+    if (import.meta.env.VITE_REFRAME_ONLY)
+    {
+        // EESSI testcase hash
+        s += `<tr><td><b>testcase hash</b>       <td>${d.hash}</tr>`;
+    }
     s += `
-        <tr><td><b>testcase id</b>          <td>${d.id}</tr>
         <tr><td><b>timestamp</b>            <td>${TOOLTIP_FORMAT_DATETIME_LOCAL(d.timestamp)}</tr>
         <tr><td><b>timestamp</b>            <td>${TOOLTIP_FORMAT_DATETIME_UTC(d.timestamp)}</tr>
         `;
