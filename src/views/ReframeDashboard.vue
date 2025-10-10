@@ -3376,7 +3376,7 @@ onMounted(async () => {
     }
     else
     {
-        set_last_period(0);
+        set_last_period(30);
 
         if ('start' in query)
         {
