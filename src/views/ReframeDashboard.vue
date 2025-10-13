@@ -2097,17 +2097,27 @@ function reset_y_zoom()
 
 function update_x_ticks(v0, v1)
 {
-    if (x_is_timestamp())
-        update_x_ticks_time(v0, v1);
-    else
+    if (!x_is_timestamp())
     {
+        let step = 1;
+        if (overall_x_categories.length > 20)
+        {
+            // Subsample, as there's no point to show more than 2 dozen
+            // categorical labels on the X axis
+            // XXX should really look at the visible domain to determine
+            // which ticks to show, but that's a bit tricky with categorical domains
+            step = Math.floor(overall_x_categories.length/20);
+        }
+
         x_tick_values = [];
-        for (let i = 0; i < overall_x_categories.length; i++)
+        for (let i = 0; i < overall_x_categories.length; i += step)
         {
             if (i >= v0 && i <= v1)
                 x_tick_values.push(i);
         }
     }
+    else
+        update_x_ticks_time(v0, v1);
 }
 
 // Datetime range in UTC
