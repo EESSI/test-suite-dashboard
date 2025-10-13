@@ -3407,14 +3407,14 @@ onMounted(async () => {
 
     if ('x' in query)
     {
-        x_variable.value = paramGetString(query.x, /[a-z_]+/);
+        x_variable.value = paramGetString(query.x, /[A-Za-z0-9_]+/);
         console.log(`(URL) Setting X variable to "${x_variable.value}"`);
         handled_params.add('x');
     }
 
     if ('y' in query)
     {
-        y_variable.value = paramGetString(query.y, /[a-z_]+/);
+        y_variable.value = paramGetString(query.y, /[A-Za-z0-9_]+/);
         console.log(`(URL) Setting Y variable to "${y_variable.value}"`);
         handled_params.add('y');
     }
