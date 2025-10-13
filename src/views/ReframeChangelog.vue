@@ -5,7 +5,7 @@
         <li>See <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/?label_name%5B%5D=reframe">here</a> for the full issue list (internal SURF gitlab)</li>
     </ul>
     <h4 style="text-align: center">Changelog</h4>
-    <b>Updates 30 September - 10 October 2025</b>
+    <b>Updates 30 September - 13 October 2025</b>
     <ul>
         <li>Fetch data for the last 30 days only, by default (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/199">#199</a>)</li>
         <li>Changed the time period buttons to show days (as that was what they specified), and fix off-by-one error in the period computed </li>
@@ -13,11 +13,12 @@
         <li>Re-introduced handles on the zoom bars (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/175">#175</a>)</li>
         <li>Show skipped and aborted test results with a dedicated symbol, instead of the generic X. (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/205">#205</a>)</li>
         <li>Show testcase hash, if it is available (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/211">#211</a>)</li>
-        <li>Fix rotated X labels still getting clipped sometimes (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/173">#173</a>)</li>
         <li>Improve display of really long parameter and variable names (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/176">#176</a>)</li>
-        <li>Fix black lines when having lots of categories (and the rainbow color scale is used) (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/179">#179</a>)</li>
-        <li>When X != timestamp the plot only shows successful tests, as there's no easy way to show failed/skipped ones (no Y value). However, the legend sometimes listed values that only occurred for failed/skipped tests, which was confusing. This is now fixed by basing the legend only on the data points shown. (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/174">#174</a>)</li>
+        <li>Subsample X category ticks when there's many (> 20) categories. Massively improves performance and X tick readability in this case (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/212">#212</a>)</li>
         <li>Added <code>G</code> buttons to the right of parameter value drop-down boxes. These can be used to control the inclusion of parameters for line grouping. Normally, lines are created by grouping together data points that have the same values for all parameters, followed by sorting the data points in each group by timestamp, and drawing the lines. Sometimes, you might want to ignore certain parameters in this grouping. For example, to ignore the "maint" value for line grouping toggle the <code>G</code> button to the off (grey) position. (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/113">#113</a>)</li>
+        <li>When X != timestamp the plot only shows successful tests, as there's no easy way to show failed/skipped ones (no Y value). However, the legend sometimes listed values that only occurred for failed/skipped tests, which was confusing. This is now fixed by basing the legend only on the data points shown. (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/174">#174</a>)</li>
+        <li>Fix black lines when having lots of categories (and the rainbow color scale is used) (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/179">#179</a>)</li>
+        <li>Fix rotated X labels still getting clipped sometimes (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/173">#173</a>)</li>
         <li>Fix too many X ticks in certain situations, leading to overlap of the tick labels. (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/197">#197</a>)</li>
         <li>Don't draw the selection outline when the selected record isn't visible. This can happen when selecting a record and then filtering down to a subset that doesn't contain the selected record. (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/169">#169</a>)</li>
     </ul>
