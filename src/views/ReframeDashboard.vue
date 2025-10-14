@@ -286,10 +286,10 @@
           </div-->
       </div>
 
-      <!-- 2nd column: main plot -->
+      <!-- 2nd column: main plot and help/selection/info -->
       <div class="d-flex flex-column justify-content-start flex-grow-1 h-100 m-0 p-0 col-9">
 
-        <div id='view-container' class="d-flex card shadow flex-grow-1 m-0 p-1 w-100 h-100 vh-78">
+        <div id='view-container' class="d-flex card shadow flex-grow-1 m-0 p-1 w-100 h-100 vh-75">
             <div class="instructions" @click="set_instructions('plot')">
               <img v-if="instructions == 'plot'" class="icon" src="@/assets/instructions128active.png"/>
               <img v-else class="icon" src="@/assets/instructions128.png"/>
@@ -297,228 +297,253 @@
             <canvas id='view-canvas' class='view-canvas' width=256 height=256 tabindex='0'></canvas>
         </div>
 
-        <div class="d-flex card shadow flex-grow-1 m-0 mt-1 p-3 w-100 h-100 vh-22 add-y-scroll-only">
-            <div v-if="selected_record != null" add-y-scroll-only>
-                <div class="row">
-                    <div class="col col-3 text-start">
-                        <div class="row">
-                            <div class="col-3"><label class="mr-1"><b>Local</b></label></div>
-                            <div class="col-9 pb-0">{{format_selection_timestamp_local(selected_record.timestamp)}}</div>
-                        </div>
-                        <div class="row">
-                            <div class="col-3"><label class="mr-1"><b>UTC</b></label></div>
-                            <div class="col-9 pb-0">{{format_selection_timestamp_utc(selected_record.timestamp)}}</div>
-                        </div>
-                        <div class="row">
-                            <div class="col-3"><label class="mr-1"><b>ID</b></label></div>
-                            <div class="col-9">{{selected_record.id}}</div>
-                        </div>
-                        <div v-if="selected_record.hash" class="row">
-                            <div class="col-3"><label class="mr-1"><b>Hash</b></label></div>
-                            <div class="col-9">{{selected_record.hash}}</div>
-                        </div>
-                        <div class="row">
-                            <div class="col-3"><b>Nodes</b></div>
-                            <div v-if="selected_record.nodes && selected_record.nodes.length > 0" class="col-9">{{selected_record.nodes.join(", ")}}</div>
-                            <div v-else class="col-9">(unknown)</div>
-                        </div>
-                        <div class="row">
-                            <div class="ms-1 ps-2 pe-2 mt-2 push-button" @click="clear_selection()"><span>Clear selection</span></div>
-                        </div>
-                    </div>
+        <div class="tab-content d-flex card shadow flex-grow-1 m-0 mt-1 p-0 w-100 h-100 vh-25">
 
-                    <div v-if="selected_record.result == 'success'" class="col col-3 text-start">
-                        <!--- highlight current y_variable? -->
-                        <div v-for="pv in selected_record.performance_variables.filter((pv) => pv.name.substr(0,5) != 'time_')" class="row">
-                            <div class="col-7"><label class="mr-1"><b>{{clamp_string_middle(pv.name,26)}}</b></label></div>
-                            <div class="col-5"><label class="mr-1">{{format_value(pv.value)}} {{pv.unit != "unitless" ? pv.unit : ""}}</label></div>
-                        </div>
-                    </div>
-                    <div v-else class="col col-3 text-start">
-                        <div class="row">
-                            <div class="col-5 pb-0"><label class="mr-1"><b>Result</b></label></div>
-                            <div class="col-7"><label class="mr-1" style="color: red">{{selected_record.result}}</label></div>
-                        </div>
-                        <div v-if="selected_record.fail_phase" class="row" >
-                            <div class="col-5 pb-0"><label class="mr-1"><b>Fail phase</b></label></div>
-                            <div class="col-7"><label class="mr-1" style="color: red">{{selected_record.fail_phase}}</label></div>
-                        </div>
-                        <div v-if="selected_record.fail_reason" class="row" >
-                            <div class="col-5 pb-0"><label class="mr-1"><b>Fail reason</b></label></div>
-                            <div class="col-7"><label class="mr-1" style="color: red">{{clamp_string(selected_record.fail_reason,128)}}</label></div>
-                        </div>
-                    </div>
-
-                    <div class="col col-3 text-start">
-                        <div class="row">
-                            <div class="col-6"><label class="mr-1"><b>System</b></label></div>
-                            <div class="col-6">{{selected_record.system}}</div>
-                        </div>
-                        <div class="row">
-                            <div class="col-6"><label class="mr-1"><b>Environment</b></label></div>
-                            <div class="col-6">{{selected_record.environment}}</div>
-                        </div>
-                        <div class="row">
-                            <div class="col-6"><label class="mr-1"><b>Software stack</b></label></div>
-                            <div class="col-6">{{selected_record.software_stack}}{{selected_record.is_production_software_stack ? " (production)" : ""}}</div>
-                        </div>
-                        <!-- sort by name -->
-                        <div v-for="tp in selected_record.test_parameters" class="row">
-                            <div class="col-6"><label class="mr-1"><b>{{clamp_string_middle(tp.name,24)}}</b></label></div>
-                            <!-- would like to format number values in a better way -->
-                            <div class="col-6"><label class="mr-1">{{tp.value}}</label></div>
-                        </div>
-                    </div>
-
-                    <div class="col col-3 text-start">
-                        <div v-if="selected_record.description">
-                            <div class="row">
-                                <div v-if="selected_record.git_link" class="col-12 text-start"><i>{{clamp_string(selected_record.description,128)}}</i> <a target="_blank" :href="selected_record.git_link">(code)</a></div>
-                                <div v-else class="col col-12 text-start"><i>{{clamp_string(selected_record.description,128)}}</i></div>
-                            </div>
-                            <div class="row">&nbsp;</div>
-                            <div v-if="selected_record.test_suite_version || selected_record.test_suite_branch" class="row">
-                                <div class="col-4"><label class="mr-1"><b>Test suite</b></label></div>
-                                <div class="col-8">{{selected_record.test_suite_version ? selected_record.test_suite_version : ""}}(branch {{selected_record.test_suite_branch ? selected_record.test_suite_branch : ""}})</div>
-                            </div>
-                        </div>
-                        <div v-if="selected_record.maintainers && selected_record.maintainers.length > 0" class="row">
-                            <div class="col-4"><label class="mr-1"><b>Maintainers</b></label></div>
-                            <div class="col-8">{{selected_record.maintainers.join(", ")}}</div>
-                        </div>
-                        <div v-if="selected_record.tags" class="row">
-                            <div class="col-4"><label class="mr-1"><b>Tags</b></label></div>
-                            <div class="col-8">{{selected_record.tags.join(", ")}}</div>
-                        </div>
-                    </div>
-                </div>
+            <!-- Tab buttons -->
+            <div class="nav nav-tabs" id="nav-tab" role="tablist">
+                <button class="nav-link active" id="nav-tab-help" data-bs-toggle="tab" data-bs-target="#tab-help" type="button" role="tab"
+                    aria-controls="tab-help" aria-selected="true">Help</button>
+                <button class="nav-link" id="nav-tab-selection" data-bs-toggle="tab" data-bs-target="#tab-selection" type="button" role="tab"
+                    aria-controls="tab-selection" aria-selected="false">Selection</button>
+                <button class="nav-link" id="nav-tab-logoutput" data-bs-toggle="tab" data-bs-target="#tab-logoutput" type="button" role="tab"
+                    aria-controls="tab-logoutput" aria-selected="false">Log output</button>
             </div>
-            <div v-else>
-                <div v-if='instructions == ""' class="row">
-                    <div class="col col-5 text-start">
-                        Basic usage:<br/>
-                        <ol>
-                            <li>Select a <b>Group</b> and <b>Test</b> under <i>Test selection</i></li>
-                            <li>Optionally adjust the time period inspected (press <b>Fetch records</b> to refetch the data)</li>
-                            <li>Under <i>Plotting</i> select the <b>Y</b> value to display</li>
-                            <li>Change the values used for <b>Color</b> and <b>Shape</b> for displaying data points, as needed</li>
-                            <li><b>Nice</b>, <b>Zero</b> and <b>Log</b> influence the Y axis of the plot</li>
-                            <li>Under <b>Filtering</b> a subset of the currently loaded data can be selected.</li>
-                        </ol>
-                        The plot will update automatically when changing options.
+
+            <!-- Tab content -->
+            <div class="tab-content add-y-scroll-only" id="tab-content">
+                <!-- Help -->
+                <div class="tab-pane show active ps-3 pt-2 pe-3" id="tab-help" role="tabpanel" aria-labelledby="tab-help">
+                    <div v-if='instructions == ""' class="row">
+                        <div class="col col-5 text-start">
+                            Basic usage:<br/>
+                            <ol>
+                                <li>Select a <b>Group</b> and <b>Test</b> under <i>Test selection</i></li>
+                                <li>Optionally adjust the time period inspected (press <b>Fetch records</b> to refetch the data)</li>
+                                <li>Under <i>Plotting</i> select the <b>Y</b> value to display</li>
+                                <li>Change the values used for <b>Color</b> and <b>Shape</b> for displaying data points, as needed</li>
+                                <li><b>Nice</b>, <b>Zero</b> and <b>Log</b> influence the Y axis of the plot</li>
+                                <li>Under <b>Filtering</b> a subset of the currently loaded data can be selected.</li>
+                            </ol>
+                            The plot will update automatically when changing options.
+                        </div>
+                        <div class="col col-5 text-start">
+                            <ul>
+                                <li>Mouse <b>wheel</b> while over the plot zooms the horizontal axis, <b>Shift+wheel</b> zooms the vertical axis</li>
+                                <li>When zoomed, <b>mouse right button</b> drags the plot</li>
+                                <li><b>Hover</b> over a data point to show details. <b>Click</b> to select it.</li>
+                                <li>When zoomed in, drag the light-grey <b>sliders</b> (cursor ✋) on the zoom bars left of and below the plot to translate</li>
+                                <li>Drag the dark-grey ▶ handles (cursor ⇔) to change one zoom range endpoint</li>
+                                <li>Click the white area of a zoom bar (cursor +) to reset the zoom</li>
+                            </ul>
+                        </div>
+                        <div class="col col-2 text-start">
+                            Press the <img class="icon" src="/src/assets/instructions128.png"> button in the top left of each area to get more detailed instructions.
+                            <br/><br/>
+                            The current plot can be saved to image using the <b>Save to</b> buttons in the top left.
+                        </div>
                     </div>
-                    <div class="col col-5 text-start">
-                        <ul>
-                            <li>Mouse <b>wheel</b> while over the plot zooms the horizontal axis, <b>Shift+wheel</b> zooms the vertical axis</li>
-                            <li>When zoomed, <b>mouse right button</b> drags the plot</li>
-                            <li><b>Hover</b> over a data point to show details. <b>Click</b> to select it.</li>
-                            <li>When zoomed in, drag the light-grey <b>sliders</b> (cursor ✋) on the zoom bars left of and below the plot to translate</li>
-                            <li>Drag the dark-grey ▶ handles (cursor ⇔) to change one zoom range endpoint</li>
-                            <li>Click the white area of a zoom bar (cursor +) to reset the zoom</li>
-                        </ul>
+                    <div v-if="instructions == 'records'" class="row">
+                        <div class="col col-4 text-start">
+                            <p>The top-most panel shows a number of <b>statistics</b> for the currently loaded test data.</p>
+                            <p>The <b>Group</b> and <b>Test</b> (with <b>Study</b>) determines the data retrieved.</p>
+                        </div>
+                        <div class="col col-4 text-start">
+                            <p>From the retrieved data, records having a value for currently selected <b>Y</b> variable are kept. In some cases it will be reported that a number of records was ignored due to containing null or NaN values for the currently selected Y variable.</p>
+                            <p>Records for tests that failed, were skipped or aborted, are also kept. These are displayed with an <code>X</code> marker in the plot.</p>
+                        </div>
+                        <div class="col col-4 text-start">
+                            <p>Finally, the chosen filtering is applied. The number of test records <code>left after filtering</code> indicates how many data points are actually being plotted.</p>
+                        </div>
                     </div>
-                    <div class="col col-2 text-start">
-                        Press the <img class="icon" src="/src/assets/instructions128.png"> button in the top left of each area to get more detailed instructions.
-                        <br/><br/>
-                        The current plot can be saved to image using the <b>Save to</b> buttons in the top left.
+                    <div v-else-if="instructions == 'test selection'" class="row">
+                        <div class="col col-4 text-start">
+                            <p>The settings in the <b>Test selection</b> panel control which test records are retrieved from the Reframe database.</p>
+                            <p><code>Group</code> is the test group to query, <code>Test</code> is the specific test <i>within</i> the selected group. The number listed in parentheses with a group/test entry in the drop-down boxes is the number of available test records. The <code>Study</code> selection can be used to access specific sets of test results.</p>
+                        </div>
+                        <div class="col col-4 text-start">
+                            <p>The optional <code>Start date</code> and <code>End date</code> settings can be used to only retrieve records for a specific data range. Both settings specify an inclusive end point on the date range and are in local time. The <code>Last ... days</code> buttons allow easy settings of the data range to retrieve the most recent data points.</p>
+                            <p>Based on the selection made all test records matching that selection will be retrieved from the database. You can further reduce the data points shown using the <b>Filtering</b> panel.</p>
+                        </div>
+                        <div class="col col-4 text-start">
+                            <p>As you might want to set multiple options before querying the database - which can take a few seconds - the only time data is retrieved automatically is when the <code>Test</code> value is changed. For other changes a <code>Fetch records</code> button will be shown after a change is made, which needs to be pressed to retrieve the changed selection of records. The plot will update automatically after the data has been fetched. </p>
+                        </div>
+                    </div>
+                    <div v-if="instructions == 'plotting'" class="row">
+                        <div class="col col-4 text-start">
+                            <p>The <b>Plotting</b> panel controls how the loaded data points are plotted in the graph area on the right.</p>
+
+                            <p><b>X</b> determines the variable used on the X axis. <i>Time</i>, <i>System</i>, <i>Environment</i> and <i>Software stack</i> are always available, but some tests also provide one or more test-specific parameters. When <i>Time</i> is selected the data points will be shown in lines, linking up data points that used the same test configuration (system, environment, parameters, etc).</p>
+
+                            <p>When a variable other than Time is selected (e.g. System) each value occurring for that variable will be placed on a specific position on the X axis and individual data points are plotted near this X value, in a so-called "bee-swarm" plot. This type of plot can give an indication of data point distribution.</p>
+                        </div>
+                        <div class="col col-4 text-start">
+                            <p><b>Y</b> determines the variable that is plotted on the Y axis. The values available are determined by the performance variables of the data points that are loaded. Note that within the currently loaded dataset the number of data points plotted can be different depending on the Y value chosen, since not all records will have the same performance variables set.</p>
+
+                            <p>The <b>Nice</b> option is enabled by default and expands the Y value range shown to nice round numbers. When disabled, the Y value range covers the actual data range (but also see Zero below).</p>
+
+                            <p>The <b>Zero</b> option can be enabled to force the minimum value shown on the Y axis to be zero. Note that enabling logarithmic scale will disable the Zero option.</p>
+
+                            <p>The <b>Log</b> option can be enabled to use a logarithmic scale in Y instead of a linear one.</p>
+
+                            <p>The <b>%</b> option is only available when a record is selected (by clicking on a data point). When enabled the Y axis scale shows the percentage change relative to the Y value of the selected record.</p>
+
+                            <p>When an X value other than Time is selected the option <b>Box plot</b> can be used to show overall data point statistics instead of the individual points, in the form of minimum-Q1-median-Q3-maximum.</p>
+                        </div>
+                        <div class="col col-4 text-start">
+                            <p>The <b>Color</b> selection controls which variable is used to color data points and lines. Note that we use a consistent color mapping for System and Environment values (e.g. values for <code>snellius:gpu</code> are always shown using the same green color).</p>
+
+                            <p>The <b>Shape</b> selection controls which variable is used to for data point symbols (circle, diamond, etc).</p>
+                        </div>
+                    </div>
+                    <div v-else-if='instructions == "plot"' class="row">
+                        <div class="col col-4 text-start">
+                            <p>The <b>Graph Area</b> shows a plot of the data points loaded, with any filtering applied. It is controlled by the options selected in the panels on the left.</p>
+                            <p>A failed test is shown as an <b>✕</b>, a skipped or aborted test as an <b>S</b> or <b>A</b> in a rectangle, respectively. The marker shape for a successful test depends on the <b>Shape</b> setting.</p>
+                            <p>Lines are drawn through data points that have the same values for all test parameters.</p>
+                        </div>
+                        <div class="col col-4 text-start">
+                            <p><b>Hovering</b> over each data point shows underlying data, such as exact timestamp and Y value, the Reframe testcase ID, but also all the test-specific parameter values. When you <b>click</b> on a data point you select it, showing its data in this panel.</p>
+                            <p>You can <b>zoom in X</b> by using the mousewheel while the mouse cursor is in the plot. You can <b>zoom in Y</b> by using SHIFT+mousewheel.
+                            When zoomed in you can <b>drag the current view</b> by while holding right mousebutton down.</p>
+                        </div>
+                        <div class="col col-4 text-start">
+                            <p>The <b>zoom bars</b> shown to the left and bottom of the plot indicate what part of the full X and Y domain is currently visible. The grey rectangles on the zoom bars can be dragged to <b>change the currently selected range</b> (hand mouse cursor).</p>
+                            <p>To <b>reset the zoom</b> on an axes to the full value extent click anywhere in the white area of the corresponding zoom bar (<code>+</code> mouse cursor).</p>
+                        </div>
+                    </div>
+                    <div v-else-if="instructions == 'filtering'" class="row">
+                        <div class="col col-4 text-start">
+                            <p>The selections in the <b>Filtering</b> panel can be used to focus on a specific subset of the loaded data points, filtering out data points not matching the selected filter options.</p>
+
+                            <p>Filter options for <i>System</i>, <i>Environment</i> and <i>Software Stack</i> are always available, while additional options are determined by the available <b>test parameters</b> on the records loaded.</p>
+
+                            <p>The number in parentheses right of the selection drop-down boxes shows the number of values present for that test parameter. In case only a single value is present the value will be shown as text directly, without a selection drop-down.</p>
+                        </div>
+                        <div class="col col-4 text-start">
+                            <p>When a filter option is set to <code>*</code> it means that data points are not filtered on that parameter. Otherwise, only data points matching the specific value selected are included. A special selection is <code>&lt;missing&gt;</code>, which filters on records missing a value for that parameter. The filter options set are combined in a logical AND-based fashion. </p>
+
+                            <p>A value listed in a drop-down box in parentheses, e.g. <code>(1024)</code>, indicates that in the currently displayed data that value does not occur for the parameter (but it does occur in the complete dataset loaded). This situation can occur when filtering the initially retrieved data down to a subset.</p>
+                        </div>
+                        <div class="col col-4 text-start">
+
+                            <p>The <code>G</code> button to the right of a parameter value drop-down box controls the inclusion of that parameter for line grouping. Lines are created by grouping together all data points that have the same values for all parameters, followed by sorting the data points in each group by timestamp, and drawing the lines. Sometimes, you might want to ignore certain parameters in this grouping. For example, to ignore the "maint" value for line grouping toggle the <code>G</code> button to the off (grey) position.</p>
+                        </div>
                     </div>
                 </div>
-                <div v-if="instructions == 'records'" class="row">
-                    <div class="col col-4 text-start">
-                        <p>The top-most panel shows a number of <b>statistics</b> for the currently loaded test data.</p>
-                        <p>The <b>Group</b> and <b>Test</b> (with <b>Study</b>) determines the data retrieved.</p>
+
+                <!-- Selection -->
+                <div class="tab-pane p-2 justify-content-start" id="tab-selection" role="tabpanel" aria-labelledby="tab-selection">
+                    <div v-if="selected_record != null" add-y-scroll-only>
+                        <div class="row m-1">
+                            <div class="col col-3 text-start">
+                                <div class="row">
+                                    <div class="col-3"><label class="mr-1"><b>Local</b></label></div>
+                                    <div class="col-9 pb-0">{{format_selection_timestamp_local(selected_record.timestamp)}}</div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-3"><label class="mr-1"><b>UTC</b></label></div>
+                                    <div class="col-9 pb-0">{{format_selection_timestamp_utc(selected_record.timestamp)}}</div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-3"><label class="mr-1"><b>ID</b></label></div>
+                                    <div class="col-9">{{selected_record.id}}</div>
+                                </div>
+                                <div v-if="selected_record.hash" class="row">
+                                    <div class="col-3"><label class="mr-1"><b>Hash</b></label></div>
+                                    <div class="col-9">{{selected_record.hash}}</div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-3"><b>Nodes</b></div>
+                                    <div v-if="selected_record.nodes && selected_record.nodes.length > 0" class="col-9">{{selected_record.nodes.join(", ")}}</div>
+                                    <div v-else class="col-9">(unknown)</div>
+                                </div>
+                                <div class="row">
+                                    <div class="ms-1 ps-2 pe-2 mt-2 push-button" @click="clear_selection()"><span>Clear selection</span></div>
+                                </div>
+                            </div>
+
+                            <div v-if="selected_record.result == 'success'" class="col col-3 text-start">
+                                <!--- highlight current y_variable? -->
+                                <div v-for="pv in selected_record.performance_variables.filter((pv) => pv.name.substr(0,5) != 'time_')" class="row">
+                                    <div class="col-7"><label class="mr-1"><b>{{clamp_string_middle(pv.name,26)}}</b></label></div>
+                                    <div class="col-5"><label class="mr-1">{{format_value(pv.value)}} {{pv.unit != "unitless" ? pv.unit : ""}}</label></div>
+                                </div>
+                            </div>
+                            <div v-else class="col col-3 text-start">
+                                <div class="row">
+                                    <div class="col-5 pb-0"><label class="mr-1"><b>Result</b></label></div>
+                                    <div class="col-7"><label class="mr-1" style="color: red">{{selected_record.result}}</label></div>
+                                </div>
+                                <div v-if="selected_record.fail_phase" class="row" >
+                                    <div class="col-5 pb-0"><label class="mr-1"><b>Fail phase</b></label></div>
+                                    <div class="col-7"><label class="mr-1" style="color: red">{{selected_record.fail_phase}}</label></div>
+                                </div>
+                                <div v-if="selected_record.fail_reason" class="row" >
+                                    <div class="col-5 pb-0"><label class="mr-1"><b>Fail reason</b></label></div>
+                                    <div class="col-7"><label class="mr-1" style="color: red">{{clamp_string(selected_record.fail_reason,128)}}</label></div>
+                                </div>
+                            </div>
+
+                            <div class="col col-3 text-start">
+                                <div class="row">
+                                    <div class="col-6"><label class="mr-1"><b>System</b></label></div>
+                                    <div class="col-6">{{selected_record.system}}</div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-6"><label class="mr-1"><b>Environment</b></label></div>
+                                    <div class="col-6">{{selected_record.environment}}</div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-6"><label class="mr-1"><b>Software stack</b></label></div>
+                                    <div class="col-6">{{selected_record.software_stack}}{{selected_record.is_production_software_stack ? " (production)" : ""}}</div>
+                                </div>
+                                <!-- sort by name -->
+                                <div v-for="tp in selected_record.test_parameters" class="row">
+                                    <div class="col-6"><label class="mr-1"><b>{{clamp_string_middle(tp.name,24)}}</b></label></div>
+                                    <!-- would like to format number values in a better way -->
+                                    <div class="col-6"><label class="mr-1">{{tp.value}}</label></div>
+                                </div>
+                            </div>
+
+                            <div class="col col-3 text-start">
+                                <div v-if="selected_record.description">
+                                    <div class="row">
+                                        <div v-if="selected_record.git_link" class="col-12 text-start"><i>{{clamp_string(selected_record.description,128)}}</i> <a target="_blank" :href="selected_record.git_link">(code)</a></div>
+                                        <div v-else class="col col-12 text-start"><i>{{clamp_string(selected_record.description,128)}}</i></div>
+                                    </div>
+                                    <div class="row">&nbsp;</div>
+                                    <div v-if="selected_record.test_suite_version || selected_record.test_suite_branch" class="row">
+                                        <div class="col-4"><label class="mr-1"><b>Test suite</b></label></div>
+                                        <div class="col-8">{{selected_record.test_suite_version ? selected_record.test_suite_version : ""}}(branch {{selected_record.test_suite_branch ? selected_record.test_suite_branch : ""}})</div>
+                                    </div>
+                                </div>
+                                <div v-if="selected_record.maintainers && selected_record.maintainers.length > 0" class="row">
+                                    <div class="col-4"><label class="mr-1"><b>Maintainers</b></label></div>
+                                    <div class="col-8">{{selected_record.maintainers.join(", ")}}</div>
+                                </div>
+                                <div v-if="selected_record.tags" class="row">
+                                    <div class="col-4"><label class="mr-1"><b>Tags</b></label></div>
+                                    <div class="col-8">{{selected_record.tags.join(", ")}}</div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    <div class="col col-4 text-start">
-                        <p>From the retrieved data, records having a value for currently selected <b>Y</b> variable are kept. In some cases it will be reported that a number of records was ignored due to containing null or NaN values for the currently selected Y variable.</p>
-                        <p>Records for tests that failed, were skipped or aborted, are also kept. These are displayed with an <code>X</code> marker in the plot.</p>
-                    </div>
-                    <div class="col col-4 text-start">
-                        <p>Finally, the chosen filtering is applied. The number of test records <code>left after filtering</code> indicates how many data points are actually being plotted.</p>
+                    <div v-else class="justify-content-start">
+                        No data point selected
                     </div>
                 </div>
-                <div v-else-if="instructions == 'test selection'" class="row">
-                    <div class="col col-4 text-start">
-                        <p>The settings in the <b>Test selection</b> panel control which test records are retrieved from the Reframe database.</p>
-                        <p><code>Group</code> is the test group to query, <code>Test</code> is the specific test <i>within</i> the selected group. The number listed in parentheses with a group/test entry in the drop-down boxes is the number of available test records. The <code>Study</code> selection can be used to access specific sets of test results.</p>
-                    </div>
-                    <div class="col col-4 text-start">
-                        <p>The optional <code>Start date</code> and <code>End date</code> settings can be used to only retrieve records for a specific data range. Both settings specify an inclusive end point on the date range and are in local time. The <code>Last ... days</code> buttons allow easy settings of the data range to retrieve the most recent data points.</p>
-                        <p>Based on the selection made all test records matching that selection will be retrieved from the database. You can further reduce the data points shown using the <b>Filtering</b> panel.</p>
-                    </div>
-                    <div class="col col-4 text-start">
-                        <p>As you might want to set multiple options before querying the database - which can take a few seconds - the only time data is retrieved automatically is when the <code>Test</code> value is changed. For other changes a <code>Fetch records</code> button will be shown after a change is made, which needs to be pressed to retrieve the changed selection of records. The plot will update automatically after the data has been fetched. </p>
-                    </div>
+
+                <!-- Log output -->
+                <div class="tab-pane p2 justify-content-start" id="tab-logoutput" role="tabpanel" aria-labelledby="tab-logoutput">
                 </div>
-                <div v-if="instructions == 'plotting'" class="row">
-                    <div class="col col-4 text-start">
-                        <p>The <b>Plotting</b> panel controls how the loaded data points are plotted in the graph area on the right.</p>
-
-                        <p><b>X</b> determines the variable used on the X axis. <i>Time</i>, <i>System</i>, <i>Environment</i> and <i>Software stack</i> are always available, but some tests also provide one or more test-specific parameters. When <i>Time</i> is selected the data points will be shown in lines, linking up data points that used the same test configuration (system, environment, parameters, etc).</p>
-
-                        <p>When a variable other than Time is selected (e.g. System) each value occurring for that variable will be placed on a specific position on the X axis and individual data points are plotted near this X value, in a so-called "bee-swarm" plot. This type of plot can give an indication of data point distribution.</p>
-                    </div>
-                    <div class="col col-4 text-start">
-                        <p><b>Y</b> determines the variable that is plotted on the Y axis. The values available are determined by the performance variables of the data points that are loaded. Note that within the currently loaded dataset the number of data points plotted can be different depending on the Y value chosen, since not all records will have the same performance variables set.</p>
-
-                        <p>The <b>Nice</b> option is enabled by default and expands the Y value range shown to nice round numbers. When disabled, the Y value range covers the actual data range (but also see Zero below).</p>
-
-                        <p>The <b>Zero</b> option can be enabled to force the minimum value shown on the Y axis to be zero. Note that enabling logarithmic scale will disable the Zero option.</p>
-
-                        <p>The <b>Log</b> option can be enabled to use a logarithmic scale in Y instead of a linear one.</p>
-
-                        <p>The <b>%</b> option is only available when a record is selected (by clicking on a data point). When enabled the Y axis scale shows the percentage change relative to the Y value of the selected record.</p>
-
-                        <p>When an X value other than Time is selected the option <b>Box plot</b> can be used to show overall data point statistics instead of the individual points, in the form of minimum-Q1-median-Q3-maximum.</p>
-                    </div>
-                    <div class="col col-4 text-start">
-                        <p>The <b>Color</b> selection controls which variable is used to color data points and lines. Note that we use a consistent color mapping for System and Environment values (e.g. values for <code>snellius:gpu</code> are always shown using the same green color).</p>
-
-                        <p>The <b>Shape</b> selection controls which variable is used to for data point symbols (circle, diamond, etc).</p>
-                    </div>
-                </div>
-                <div v-else-if='instructions == "plot"' class="row">
-                    <div class="col col-4 text-start">
-                        <p>The <b>Graph Area</b> shows a plot of the data points loaded, with any filtering applied. It is controlled by the options selected in the panels on the left.</p>
-                        <p>A failed test is shown as an <b>✕</b>, a skipped or aborted test as an <b>S</b> or <b>A</b> in a rectangle, respectively. The marker shape for a successful test depends on the <b>Shape</b> setting.</p>
-                        <p>Lines are drawn through data points that have the same values for all test parameters.</p>
-                    </div>
-                    <div class="col col-4 text-start">
-                        <p><b>Hovering</b> over each data point shows underlying data, such as exact timestamp and Y value, the Reframe testcase ID, but also all the test-specific parameter values. When you <b>click</b> on a data point you select it, showing its data in this panel.</p>
-                        <p>You can <b>zoom in X</b> by using the mousewheel while the mouse cursor is in the plot. You can <b>zoom in Y</b> by using SHIFT+mousewheel.
-                        When zoomed in you can <b>drag the current view</b> by while holding right mousebutton down.</p>
-                    </div>
-                    <div class="col col-4 text-start">
-                        <p>The <b>zoom bars</b> shown to the left and bottom of the plot indicate what part of the full X and Y domain is currently visible. The grey rectangles on the zoom bars can be dragged to <b>change the currently selected range</b> (hand mouse cursor).</p>
-                        <p>To <b>reset the zoom</b> on an axes to the full value extent click anywhere in the white area of the corresponding zoom bar (<code>+</code> mouse cursor).</p>
-                    </div>
-                </div>
-                <div v-else-if="instructions == 'filtering'" class="row">
-                    <div class="col col-4 text-start">
-                        <p>The selections in the <b>Filtering</b> panel can be used to focus on a specific subset of the loaded data points, filtering out data points not matching the selected filter options.</p>
-
-                        <p>Filter options for <i>System</i>, <i>Environment</i> and <i>Software Stack</i> are always available, while additional options are determined by the available <b>test parameters</b> on the records loaded.</p>
-
-                        <p>The number in parentheses right of the selection drop-down boxes shows the number of values present for that test parameter. In case only a single value is present the value will be shown as text directly, without a selection drop-down.</p>
-                    </div>
-                    <div class="col col-4 text-start">
-                        <p>When a filter option is set to <code>*</code> it means that data points are not filtered on that parameter. Otherwise, only data points matching the specific value selected are included. A special selection is <code>&lt;missing&gt;</code>, which filters on records missing a value for that parameter. The filter options set are combined in a logical AND-based fashion. </p>
-
-                        <p>A value listed in a drop-down box in parentheses, e.g. <code>(1024)</code>, indicates that in the currently displayed data that value does not occur for the parameter (but it does occur in the complete dataset loaded). This situation can occur when filtering the initially retrieved data down to a subset.</p>
-                    </div>
-                    <div class="col col-4 text-start">
-
-                        <p>The <code>G</code> button to the right of a parameter value drop-down box controls the inclusion of that parameter for line grouping. Lines are created by grouping together all data points that have the same values for all parameters, followed by sorting the data points in each group by timestamp, and drawing the lines. Sometimes, you might want to ignore certain parameters in this grouping. For example, to ignore the "maint" value for line grouping toggle the <code>G</code> button to the off (grey) position.</p>
-                    </div>
-                </div>
-
             </div>
         </div>
-
       </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { Tab } from 'bootstrap';
 import { computed, Ref, ref, ComputedRef, onMounted, toRaw } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useStore } from 'vuex';
@@ -575,8 +600,8 @@ const fetched_variables : ComputedRef<Array<string>> = computed(()=>store.state.
 // The set of parameters that occurs in at least one record, including the values occurring for them.
 // Some records might not have all of these parameters set.
 const unfiltered_parameters : ComputedRef<Array<ParameterConfig>> = computed(()=>store.state.reframe.parameters)
-// The set of parameters that occurs at least once in *a filtered* record.
-// Some filtered records might not have all of these parameters set.
+// The set of parameters that occurs at least once in *a filtered* record,
+// as controlled by the current filtering. Some filtered records might not have all of these parameters set.
 const filtered_parameters = ref([]);
 const num_matching_records = ref(0);
 const num_failed_records = ref(0);
@@ -1048,8 +1073,8 @@ function process_fetched_records()
     console.log('occurring_test_parameters', occurring_test_parameters);
 
     // Flag missing performance variables and test parameters on records without them.
-    // Note that this adds values on the records, so after we're done below we have difference
-    // with respect to what is retrieved through the API.
+    // Note that this adds values on the records, so after we're done below we have
+    // a difference with respect to what is retrieved through the API.
 
     fetched_records.value.forEach(r => {
         occurring_performance_variables.forEach(pv => {
@@ -1213,6 +1238,9 @@ function process_fetched_records()
 
     console.log('unfiltered_parameters', unfiltered_parameters.value);
     console.log('selected_parameter_filters (after removing non-present parameters)', selected_parameter_filters.value);
+
+    // Check currently selected parameter filters against the actually
+    // available (unfiltered) parameters and their values
 
     unfiltered_parameters.value.forEach(parameter => {
 
@@ -3118,8 +3146,12 @@ function view_canvas_mousedown(event)
             // Left down
             selected_record.value = highlighted_record;
             console.log('selected_record', selected_record);
+
+            new Tab(document.querySelector('#nav-tab-selection')).show();
+
             if (y_percentage_mode.value)
                 update_plot();
+
         }
         else if (event.button == 2)
         {
@@ -3349,6 +3381,15 @@ function paramGetString(v, regexp: RegExp)
 }
 
 onMounted(async () => {
+
+    /*
+    document.querySelectorAll('#mybut').forEach(el =>
+        el.addEventListener('click', function() {
+            var sel = document.querySelector('#nav-tab-logoutput')
+            new Tab(sel).show()
+        })
+    );
+    */
 
     // Plot setup
     setup_plot();
@@ -4531,6 +4572,16 @@ input[type="checkbox"]
   max-height: 22vh !important;
 }
 
+.vh-23 {
+  height: 23vh !important;
+  max-height: 23vh !important;
+}
+
+.vh-25 {
+  height: 25vh !important;
+  max-height: 25vh !important;
+}
+
 .vh-30 {
   height: 30vh !important;
   max-height: 30vh !important;
@@ -4554,6 +4605,16 @@ input[type="checkbox"]
 .vh-70 {
   height: 70vh !important;
   max-height: 70vh !important;
+}
+
+.vh-75 {
+  height: 75vh !important;
+  max-height: 75vh !important;
+}
+
+.vh-77 {
+  height: 77vh !important;
+  max-height: 77vh !important;
 }
 
 .vh-78 {
