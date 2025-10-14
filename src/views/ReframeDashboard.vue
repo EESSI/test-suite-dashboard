@@ -301,12 +301,12 @@
 
             <!-- Tab buttons -->
             <div class="nav nav-tabs" id="nav-tab" role="tablist">
-                <button class="nav-link active" id="nav-tab-help" data-bs-toggle="tab" data-bs-target="#tab-help" type="button" role="tab"
-                    aria-controls="tab-help" aria-selected="true">Help</button>
                 <button class="nav-link" id="nav-tab-selection" data-bs-toggle="tab" data-bs-target="#tab-selection" type="button" role="tab"
                     aria-controls="tab-selection" aria-selected="false">Selection</button>
                 <button class="nav-link" id="nav-tab-logoutput" data-bs-toggle="tab" data-bs-target="#tab-logoutput" type="button" role="tab"
                     aria-controls="tab-logoutput" aria-selected="false">Log output</button>
+                <button class="nav-link active" id="nav-tab-help" data-bs-toggle="tab" data-bs-target="#tab-help" type="button" role="tab"
+                    aria-controls="tab-help" aria-selected="true">Help</button>
             </div>
 
             <!-- Tab content -->
@@ -528,7 +528,7 @@
                             </div>
                         </div>
                     </div>
-                    <div v-else class="justify-content-start">
+                    <div v-else class="p-2 text-start">
                         No data point selected
                     </div>
                 </div>
