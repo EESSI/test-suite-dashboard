@@ -1417,7 +1417,7 @@ function update_color_and_shape_categories()
 
     console.log('shape categories', shape_categories);
     if (shape_categories.length > SYMBOL_ORDER.length)
-        console.warn(`More shape categories (${shape_categories.length}) than symbols (${SYMBOL_ORDER.length})! Will use shapes more than once.`);
+        log_warning(`More shape categories (${shape_categories.length}) than symbols (${SYMBOL_ORDER.length})! Will use shapes more than once.`);
 
     // Color and shape mapping
     // We use a fixed color scheme for system and environment, for meaningful and consistent interpretation
@@ -1472,7 +1472,7 @@ function update_color_and_shape_categories()
         if (color_categories.length > 10)
         {
             const N = color_categories.length;
-            console.warn(`More than 10 color categories (${N}), switching to rainbow color map`);
+            log_warning(`More than 10 color categories (${N}), switching to rainbow color map`);
             color_categories.map(function(e,i) {
                 color_map[e] = toRaw(e) == MISSING ? MISSING_COLOR : d3.color(d3.interpolateRainbow(i/N)).formatHex();
             });
@@ -1613,7 +1613,17 @@ function filter_data()
             aborted_count++;
         }
         else
-            console.warn(`Unexpected test result "${res}" on ${r}`);
+        {
+            let s = ` ID ${r.id}`;
+            if (r.hash)
+                s = `${s} (hash ${r.hash})`;
+            log_warning(`Unexpected test result value "${res}" on record ${s}, treating as FAILED`);
+
+            r.pv_value = FAILED;
+            r.pv_unit = "unitless";
+            matching_records.push(toRaw(r));
+            failed_count++;
+        }
     });
 
     num_matching_records.value = matching_record_count;
@@ -3585,7 +3595,7 @@ onMounted(async () => {
     Object.keys(query).forEach((k) => {
 
         if (!handled_params.has(k))
-            log_warning(`Not handling unknown option "${k}" (value "${query[k]}") (URL)`);
+            log_warning(`Ignoring unknown option "${k}", with value "${query[k]}" (URL)`);
 
     });
 
@@ -4393,6 +4403,7 @@ log_warning(msg)
 
     const div = document.querySelector('#log-output');
     div.insertAdjacentHTML('beforeend', `<span style="color:orange">${hhmmss} - WARNING: ${msg}</span><br>`);
+    div.scrollTop = div.scrollHeight;
 
     console.warn(`log_warning(): ${msg}`);
 }
