@@ -1,5 +1,5 @@
 <template>
-  <div class="d-flex w-100 h-100 flex-row flex-grow-1 justify-content-between">
+  <div class="d-flex w-100 h-100 flex-row flex-grow-1 justify-content-between ps-1">
 
       <!-- 1st column: plot controls and stats -->
       <div class="d-flex flex-column justify-content-start col-3 m-0 p-0 add-y-scroll-only">
@@ -534,7 +534,9 @@
                 </div>
 
                 <!-- Log output -->
-                <div class="tab-pane p2 justify-content-start" id="tab-logoutput" role="tabpanel" aria-labelledby="tab-logoutput">
+                <div class="tab-pane p-2 justify-content-start" id="tab-logoutput" role="tabpanel" aria-labelledby="tab-logoutput">
+                    <div id='log-output' class="p-2 text-start">
+                    </div>
                 </div>
             </div>
         </div>
@@ -3147,11 +3149,10 @@ function view_canvas_mousedown(event)
             selected_record.value = highlighted_record;
             console.log('selected_record', selected_record);
 
-            new Tab(document.querySelector('#nav-tab-selection')).show();
+            switch_to_tab('selection');
 
             if (y_percentage_mode.value)
                 update_plot();
-
         }
         else if (event.button == 2)
         {
@@ -3332,6 +3333,14 @@ function view_canvas_mouseleave(event)
     mouse_mode = "";
 }
 
+function
+switch_to_tab(tab)
+{
+    new Tab(document.querySelector(`#nav-tab-${tab}`)).show();
+}
+
+// URL parsing
+
 const router = useRouter();
 const route = useRoute();
 
@@ -3382,6 +3391,8 @@ function paramGetString(v, regexp: RegExp)
 
 onMounted(async () => {
 
+    log_info('Setting up');
+
     /*
     document.querySelectorAll('#mybut').forEach(el =>
         el.addEventListener('click', function() {
@@ -3421,7 +3432,7 @@ onMounted(async () => {
     if ('last' in query)
     {
         let last = paramGetInt(query.last);
-        console.log(`(URL) Retrieving data for last ${last} days`);
+        log_info(`Retrieving data for last ${last} days (URL)`);
         set_last_period(last);
         handled_params.add('last');
     }
@@ -3432,14 +3443,14 @@ onMounted(async () => {
         if ('start' in query)
         {
             start_date.value = paramGetString(query.start, /[0-9]{4}-[0-9]{2}-[0-9]{2}/);
-            console.log(`(URL) Setting start date to "${start_date.value}"`);
+            log_info(`Setting start date to "${start_date.value}" (URL)`);
             handled_params.add('start');
         }
 
         if ('end' in query)
         {
             end_date.value = paramGetString(query.end, /[0-9]{4}-[0-9]{2}-[0-9]{2}/);
-            console.log(`(URL) Setting end date to "${end_date.value}"`);
+            log_info(`Setting end date to "${end_date.value}" (URL)`);
             handled_params.add('end');
         }
     }
@@ -3449,14 +3460,14 @@ onMounted(async () => {
     if ('x' in query)
     {
         x_variable.value = paramGetString(query.x, /[A-Za-z0-9_]+/);
-        console.log(`(URL) Setting X variable to "${x_variable.value}"`);
+        log_info(`Setting X variable to "${x_variable.value}" (URL)`);
         handled_params.add('x');
     }
 
     if ('y' in query)
     {
         y_variable.value = paramGetString(query.y, /[A-Za-z0-9_]+/);
-        console.log(`(URL) Setting Y variable to "${y_variable.value}"`);
+        log_info(`Setting Y variable to "${y_variable.value}" (URL)`);
         handled_params.add('y');
     }
 
@@ -3465,14 +3476,14 @@ onMounted(async () => {
     if ('color' in query)
     {
         color_variable.value = paramGetString(query.color, /[A-Za-z_]+/);
-        console.log(`(URL) Setting color variable to "${color_variable.value}"`);
+        log_info(`Setting color variable to "${color_variable.value}" (URL)`);
         handled_params.add('color');
     }
 
     if ('shape' in query)
     {
         shape_variable.value = paramGetString(query.shape, /[A-Za-z_]+/);
-        console.log(`(URL) Setting shape variable to "${shape_variable.value}"`);
+        log_info(`Setting shape variable to "${shape_variable.value}" (URL)`);
         handled_params.add('shape');
     }
 
@@ -3481,28 +3492,28 @@ onMounted(async () => {
     if ('logscale' in query)
     {
         y_logscale.value = paramGetBool(query.logscale);
-        console.log(`(URL) Setting Y logscale to ${y_logscale.value}`);
+        log_info(`Setting Y logscale to ${y_logscale.value} (URL)`);
         handled_params.add('logscale');
     }
 
     if ('nice' in query)
     {
         y_nice.value = paramGetBool(query.nice);
-        console.log(`(URL) Setting Y nice to ${y_nice.value}`);
+        log_info(`Setting Y nice to ${y_nice.value} (URL)`);
         handled_params.add('nice');
     }
 
     if ('zero' in query)
     {
         y_zero.value = paramGetBool(query.zero);
-        console.log(`(URL) Setting Y zero to ${y_zero.value}`);
+        log_info(`Setting Y zero to ${y_zero.value} (URL)`);
         handled_params.add('zero');
     }
 
     if ('boxplot' in query)
     {
         y_boxplot.value = paramGetBool(query.boxplot);
-        console.log(`(URL) Setting boxplot to ${y_boxplot.value}`);
+        log_info(`Setting boxplot to ${y_boxplot.value} (URL)`);
         handled_params.add('boxplot');
     }
 
@@ -3511,7 +3522,7 @@ onMounted(async () => {
     if ('study' in query)
     {
         study.value = paramGetString(query.study, /[A-Za-z0-9_\.-]+/);
-        console.log(`(URL) Setting study to "${study.value}"`);
+        log_info(`Setting study to "${study.value}" (URL)`);
         handled_params.add('study');
     }
 
@@ -3544,7 +3555,7 @@ onMounted(async () => {
                         const pv = paramGetString(vs, /[A-Za-z0-9/_:\.-]+/);
                         if (pv != null)
                         {
-                            console.log(`(URL) Setting filter on parameter "${param_name}" to value "${pv}"`);
+                            log_info(`Setting filter on parameter "${param_name}" to value "${pv}" (URL)`);
                             if (param_name == "system")
                                 system.value = pv;
                             else if (param_name == "environment")
@@ -3555,14 +3566,14 @@ onMounted(async () => {
                                 selected_parameter_filters.value.set(param_name, pv);
                         }
                         else
-                            console.warn(`(URL) Ignoring malformed value "${vs}" for parameter ${param_name} (does not match regex)`);
+                            log_warning(`Ignoring malformed value "${vs}" for parameter ${param_name} (does not match regex) (URL)`);
                     });
                 }
                 else
-                    console.warn(`(URL) Ignoring filter with malformed parameter name "${pp[0]}"`);
+                    log_warning(`Ignoring filter with malformed parameter name "${pp[0]}" (URL)`);
             }
             else
-                console.warn(`(URL) Ignoring malformed filter expression "${f}", needs to be "<paramname>=<value>"`);
+                log_warning(`Ignoring malformed filter expression "${f}", needs to be "<paramname>=<value>" (URL)`);
         });
 
         handled_params.add('filter');
@@ -3574,7 +3585,7 @@ onMounted(async () => {
     Object.keys(query).forEach((k) => {
 
         if (!handled_params.has(k))
-            console.warn(`(URL) Not handling unknown option "${k}" (value "${query[k]}")`);
+            log_warning(`Not handling unknown option "${k}" (value "${query[k]}") (URL)`);
 
     });
 
@@ -3588,7 +3599,7 @@ onMounted(async () => {
 
     if (g != null)
     {
-        console.log(`(URL) Setting group to "${g}"`);
+        log_info(`Setting group to "${g}" (URL)`);
 
         group.value = g;
         if (await group_changed())
@@ -3599,24 +3610,18 @@ onMounted(async () => {
 
                 if (t != null)
                 {
-                    console.log(`(URL) Setting test to "${t}"`);
+                    log_info(`Setting test to "${t}" (URL)`);
 
                     test.value = t;
                     await test_changed();
                 }
                 else
-                {
-                    plot_message = `Test value "${query.test}" requested in URL does not match verification pattern`;
-                    view_draw();
-                }
+                    log_warning(`Test value "${query.test}" requested does not match verification pattern, ignoring (URL)`);
             }
         }
     }
     else
-    {
-        plot_message = `Group value "${query.group}" requested in URL does not match verification pattern`;
-        view_draw();
-    }
+        log_warning(`Group value "${query.group}" requested does not match verification pattern, ignoring (URL)`);
 
 });
 
@@ -4007,7 +4012,7 @@ function draw_plot(ctx, color_map, line_groups)
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillStyle = "black";
-        ctx.fillText("No test selection made yet, see instructions below", VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, VIEW_MARGIN_TOP+GRAPH_HEIGHT/2);
+        ctx.fillText("No test selection made yet, see instructions below under Help", VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, VIEW_MARGIN_TOP+GRAPH_HEIGHT/2);
         return;
     }
     else if (x_is_timestamp() && line_groups.length == 0)
@@ -4367,6 +4372,30 @@ function format_selection_date(d)               { return SELECTION_FORMAT_DATE(d
 function format_selection_time(d)               { return SELECTION_FORMAT_TIME(d); }
 function format_selection_timestamp_local(d)    { return SELECTION_FORMAT_DATETIME_LOCAL(d); }
 function format_selection_timestamp_utc(d)      { return SELECTION_FORMAT_DATETIME_UTC(d); }
+
+function
+log_info(msg)
+{
+    const hhmmss = new Date().toTimeString().split(' ')[0]
+
+    const div = document.querySelector('#log-output');
+    div.insertAdjacentHTML('beforeend', `${hhmmss} - ${msg}<br>`);
+
+    console.log(`log_info(): ${msg}`);
+}
+
+function
+log_warning(msg)
+{
+    switch_to_tab('logoutput');
+
+    const hhmmss = new Date().toTimeString().split(' ')[0]
+
+    const div = document.querySelector('#log-output');
+    div.insertAdjacentHTML('beforeend', `<span style="color:orange">${hhmmss} - WARNING: ${msg}</span><br>`);
+
+    console.warn(`log_warning(): ${msg}`);
+}
 </script>
 
 <style scoped lang="scss">
