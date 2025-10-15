@@ -1136,8 +1136,8 @@ function process_fetched_records()
 
     if (!x_var_valid)
     {
-        if (x_variable.value != '')
-            log_warning(`X variable set to "${x_variable.value}", which is not a valid value, resetting to default`);
+        if (x_variable.value != '' && options_set_by_url.has('x'))
+            log_warning(`X variable set to "${x_variable.value}", which is not a valid value, resetting to default (URL)`);
 
         // Default
         x_variable.value = "timestamp";
