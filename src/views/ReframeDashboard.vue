@@ -9,6 +9,7 @@
             <div class="btn-group" role="group">
               <button class="btn btn-sm btn-dark m-0 me-1" @click="export_jpg()">Save to JPG</button>
               <button class="btn btn-sm btn-dark m-0 me-1" @click="export_png()">Save to PNG</button>
+              <button class="btn btn-sm btn-dark m-0 me-1" @click="copy_state_url()">Copy state URL</button>
             </div>
           </div>
 
@@ -536,8 +537,8 @@
                 <!-- Log output -->
                 <div class="tab-pane p-2 justify-content-start" id="tab-logoutput" role="tabpanel" aria-labelledby="tab-logoutput">
                     <div id='log-output' class="p-2 text-start" style="scroll: auto">
-                        <span v-for="msg in log_messages" :style="{'color': msg.level=='warning' ? 'orange' : 'black'}">
-                            {{ msg.timestamp }} - {{ msg.level == 'warning' ? 'WARNING: ' : ''}}{{ msg.msg }}<br/>
+                        <span v-for="msg in log_messages" :style="{'color': LOG_OUTPUT_COLORS[msg.level]}">
+                            {{ msg.timestamp }} - {{ msg.msg }}<br/>
                         </span>
                     </div>
                 </div>
@@ -616,6 +617,7 @@ const num_filtered_records = ref(0);
 const num_ignored_records = ref(0);
 const processing_data = ref(false);
 const allow_record_fetch = ref(false);
+const study = ref('default')
 const group = ref('')
 const test = ref('')
 const start_date = ref('')
@@ -624,7 +626,6 @@ const last_period = ref(0)
 const system = ref('')
 const environment = ref('')
 const software_stack = ref('production')
-const study = ref('default')
 const y_variable = ref('')
 const y_unit = ref('');
 const x_variable = ref('timestamp')
@@ -902,7 +903,7 @@ function protected_y_scale(v)
 
 async function study_changed()
 {
-    if (studies.value.some(item => item.name == study.value))
+    if (study.value == '' || studies.value.some(item => item.name == study.value))
     {
         group.value = '';
         test.value = '';
@@ -990,7 +991,7 @@ function set_last_period(days)
 async function test_changed()
 {
     console.log('test_changed', tests.value.some(item => item.key == test.value))
-    if (!(tests.value.some(item => item.name == test.value)))
+    if (test.value != '' && !(tests.value.some(item => item.key == test.value)))
     {
         log_warning(`Test "${test.value}" not found in group "${group.value}"`);
         return false;
@@ -2879,6 +2880,47 @@ function export_jpg()
     view_canvas.toBlob((blob) => saveAs(blob, make_export_name()+'.png'), "image/jpeg", 0.95);
 }
 
+async function copy_state_url()
+{
+    try {
+
+        const current = URL.parse(window.location.href);
+        let url = current.origin + current.pathname + '?';
+
+        url += `study=${study.value}&group=${group.value}&test=${test.value}`;
+
+        // XXX When the end date is not set, should we substitute today?
+        // We don't have a good choice when start date is not set.
+        if (start_date.value != '')
+            url += `&start=${start_date.value}`;
+        if (end_date.value != '')
+            url += `&end=${end_date.value}`;
+
+        url += `&x=${x_variable.value}&y=${y_variable.value}&color=${color_variable.value}&shape=${shape_variable.value}`;
+        // XXX could turn into single option plot=nice,logscale etc
+        url += `&nice=${y_nice.value}&zero=${y_zero.value}&boxplot=${y_boxplot.value}&logscale=${y_logscale.value}`;
+
+        if (system.value != '')
+            url += `&filter=system=${system.value}`;
+        if (environment.value != '')
+            url += `&filter=environment=${environment.value}`;
+        // XXX handle production
+        if (software_stack.value != '')
+            url += `&filter=software_stack=${software_stack.value}`;
+
+        selected_parameter_filters.value.forEach((value, key) => {
+            if (value != '')
+                url += `&filter=${key}=${value}`;
+        });
+
+        await navigator.clipboard.writeText(url);
+
+    } catch (error) {
+        log_error(`Failed to copy URL to clipboard: ${error}`);
+    }
+    //<a :href="$options.api_server + clipboard_path">{{clipboard_path}}</a>
+}
+
 function string_value(s)
 {
     if (s == "")
@@ -3413,11 +3455,12 @@ function paramGetInt(v)
     return parseInt(v);
 }
 
+// XXX could be a bit nicer and actually only accept 0|1|true|false
 function paramGetBool(v)
 {
     if (Array.isArray(v))
         v = v[0];
-    if (parseInt(v) == 0)
+    if (v == 'false' || parseInt(v) == 0)
         return false;
     return true;
 }
@@ -3487,20 +3530,23 @@ onMounted(async () => {
     }
     else
     {
-        set_last_period(30);
+        if ('start' in query || 'end' in query)
+            set_last_period(0);
+        else
+            set_last_period(30);
 
         if ('start' in query)
         {
+            log_info(`Setting start date to "${query.start}" (URL)`);
             start_date.value = paramGetString(query.start, /[0-9]{4}-[0-9]{2}-[0-9]{2}/);
-            log_info(`Setting start date to "${start_date.value}" (URL)`);
             handled_params.add('start');
             options_set_by_url.add('start');
         }
 
         if ('end' in query)
         {
+            log_info(`Setting end date to "${query.end}" (URL)`);
             end_date.value = paramGetString(query.end, /[0-9]{4}-[0-9]{2}-[0-9]{2}/);
-            log_info(`Setting end date to "${end_date.value}" (URL)`);
             handled_params.add('end');
             options_set_by_url.add('end');
         }
@@ -3612,7 +3658,7 @@ onMounted(async () => {
                     // for multiple values yet
                     param_values.forEach((vs) => {
 
-                        const pv = paramGetString(vs, /[A-Za-z0-9/_:\.-]*/);
+                        const pv = paramGetString(vs, /[A-Za-z0-9/_:<>\.-]*/);
                         if (pv != null)
                         {
                             log_info(`Setting filter on parameter "${param_name}" to value "${pv}" (URL)`);
@@ -4439,6 +4485,12 @@ function format_selection_time(d)               { return SELECTION_FORMAT_TIME(d
 function format_selection_timestamp_local(d)    { return SELECTION_FORMAT_DATETIME_LOCAL(d); }
 function format_selection_timestamp_utc(d)      { return SELECTION_FORMAT_DATETIME_UTC(d); }
 
+const LOG_OUTPUT_COLORS = {
+    'info': 'black',
+    'warning': 'orange',
+    'error': 'red'
+};
+
 function
 log_info(msg)
 {
@@ -4454,12 +4506,26 @@ log_warning(msg)
     switch_to_tab('logoutput');
 
     const hhmmss = new Date().toTimeString().split(' ')[0]
-    log_messages.push({'timestamp': hhmmss, 'level': 'warning', 'msg': msg });
+    log_messages.push({'timestamp': hhmmss, 'level': 'warning', 'msg': 'WARNING: '+msg });
 
     const div = document.querySelector('#log-output');
     nextTick(() => div.scrollIntoView({'block': 'end'}));
 
     console.warn(`log_warning(): ${msg}`);
+}
+
+function
+log_error(msg)
+{
+    switch_to_tab('logoutput');
+
+    const hhmmss = new Date().toTimeString().split(' ')[0]
+    log_messages.push({'timestamp': hhmmss, 'level': 'error', 'msg': 'ERROR: '+msg });
+
+    const div = document.querySelector('#log-output');
+    nextTick(() => div.scrollIntoView({'block': 'end'}));
+
+    console.warn(`log_error(): ${msg}`);
 }
 </script>
 
