@@ -352,7 +352,7 @@
                     <div v-else-if='instructions == "buttons"' class="row">
                         <div class="col col-5 text-start">
                             <p>The <b>Save to JPG</b> and <b>Save to PNG</b> buttons save the current plot to an image file.</p>
-                            <p>The <b>Copy state URL</b> button creates a URL that captures the current state of the dashboard controls and copies it to the clipboard. <b>Note that not all state elements are captured (yet), but many useful ones are.</b> Currently missing: selected record, plot zoom, percentage mode and grouping (G) settings.</p>
+                            <p>The <b>Copy state URL</b> button creates a URL that captures the current state of the dashboard controls and copies it to the clipboard. <b>Note that not all state elements are captured (yet), but many useful ones are.</b> Currently missing: selected record, last X days (but start/end date is captured), plot zoom, percentage mode and grouping (G) settings.</p>
                         </div>
                     </div>
                     <div v-else-if="instructions == 'records'" class="row">
