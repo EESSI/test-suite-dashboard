@@ -6,11 +6,17 @@
 
           <!-- Save buttons -->
           <div class="d-flex card row shadow m-0 me-1 p-1">
-            <div class="btn-group" role="group">
-              <button class="btn btn-sm btn-dark m-0 me-1" @click="export_jpg()">Save to JPG</button>
-              <button class="btn btn-sm btn-dark m-0 me-1" @click="export_png()">Save to PNG</button>
-              <button class="btn btn-sm btn-dark m-0 me-1" @click="copy_state_url()">Copy state URL</button>
-            </div>
+            <div class="container">
+                <div class="instructions col-1 p-0 ms-0" @click="set_instructions('buttons')">
+                    <img v-if="instructions == 'buttons'" class="icon" src="@/assets/instructions128active.png"/>
+                    <img v-else class="icon" src="@/assets/instructions128.png"/>
+                </div>
+                <div class="btn-group col-11 ps-2" role="group">
+                  <button class="btn btn-sm btn-dark m-0 me-1" @click="export_jpg()">Save to JPG</button>
+                  <button class="btn btn-sm btn-dark m-0 me-1" @click="export_png()">Save to PNG</button>
+                  <button class="btn btn-sm btn-dark m-0 me-1" @click="copy_state_url()">Copy state URL</button>
+                </div>
+              </div>
           </div>
 
           <!-- Statistics -->
@@ -343,7 +349,13 @@
                             The current plot can be saved to image using the <b>Save to</b> buttons in the top left.
                         </div>
                     </div>
-                    <div v-if="instructions == 'records'" class="row">
+                    <div v-else-if='instructions == "buttons"' class="row">
+                        <div class="col col-5 text-start">
+                            <p>The <b>Save to JPG</b> and <b>Save to PNG</b> buttons save the current plot to an image file.</p>
+                            <p>The <b>Copy state URL</b> button creates a URL that captures the current state of the dashboard controls and copies it to the clipboard. <b>Note that not all state elements are captured (yet), but many useful ones are.</b> Currently missing: selected record, plot zoom, percentage mode and grouping (G) settings.</p>
+                        </div>
+                    </div>
+                    <div v-else-if="instructions == 'records'" class="row">
                         <div class="col col-4 text-start">
                             <p>The top-most panel shows a number of <b>statistics</b> for the currently loaded test data.</p>
                             <p>The <b>Group</b> and <b>Test</b> (with <b>Study</b>) determines the data retrieved.</p>
@@ -369,7 +381,7 @@
                             <p>As you might want to set multiple options before querying the database - which can take a few seconds - the only time data is retrieved automatically is when the <code>Test</code> value is changed. For other changes a <code>Fetch records</code> button will be shown after a change is made, which needs to be pressed to retrieve the changed selection of records. The plot will update automatically after the data has been fetched. </p>
                         </div>
                     </div>
-                    <div v-if="instructions == 'plotting'" class="row">
+                    <div v-else-if="instructions == 'plotting'" class="row">
                         <div class="col col-4 text-start">
                             <p>The <b>Plotting</b> panel controls how the loaded data points are plotted in the graph area on the right.</p>
 
