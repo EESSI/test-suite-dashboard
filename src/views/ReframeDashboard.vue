@@ -1207,7 +1207,12 @@ function process_fetched_records()
     if (system.value != '')
     {
         if (!fetched_systems.value.includes(system.value))
+        {
+            if (filters_set_by_url.has('system'))
+                log_warning(`No records have value "${system.value}" for parameter "system", resetting to default (URL)`);
+
             system.value = '';
+        }
         else if (fetched_systems.value.length == 1)
             system.value = fetched_systems.value[0];
     }
@@ -1216,7 +1221,12 @@ function process_fetched_records()
     if (environment.value != '')
     {
         if (!fetched_environments.value.includes(environment.value))
+        {
+            if (filters_set_by_url.has('environment'))
+                log_warning(`No records have value "${environment.value}" for parameter "environment", resetting to default (URL)`);
+
             environment.value = '';
+        }
         else if (fetched_environments.value.length == 1)
             environment.value = fetched_environments.value[0];
     }
@@ -1228,10 +1238,16 @@ function process_fetched_records()
     {
         if (software_stack.value == 'production' && !have_production_software_stack)
         {
+            if (filters_set_by_url.has('software_stack'))
+                log_warning(`No records have value "production" for parameter "software_stack"", resetting to default (URL)`);
+
             software_stack.value = '';
         }
         else if (!fetched_software_stacks.value.includes(software_stack.value))
         {
+            if (filters_set_by_url.has('software_stack'))
+                log_warning(`No records have value "${software_stack.value}" for parameter "software_stack", resetting to default (URL)`);
+
             if (study.value == 'default')
                 software_stack.value = 'production';
             else
@@ -1261,6 +1277,7 @@ function process_fetched_records()
             log_warning(`Removing filter set on parameter "${pname}", as parameter isn't present (URL)`);
         else
             console.log(`removing currently set filter on "${pname}", as parameter isn't present (anymore)`);
+
         selected_parameter_filters.value.delete(pname);
     });
 
@@ -1286,7 +1303,7 @@ function process_fetched_records()
             {
                 value_set = true;
             }
-            else if (filters_set_by_url.has(parameter.key))
+            else if (current_value != "" && filters_set_by_url.has(parameter.key))
                 log_warning(`No records have value "${current_value}" for parameter "${parameter.key}", resetting to default (URL)`);
         }
 
@@ -3595,7 +3612,7 @@ onMounted(async () => {
                     // for multiple values yet
                     param_values.forEach((vs) => {
 
-                        const pv = paramGetString(vs, /[A-Za-z0-9/_:\.-]+/);
+                        const pv = paramGetString(vs, /[A-Za-z0-9/_:\.-]*/);
                         if (pv != null)
                         {
                             log_info(`Setting filter on parameter "${param_name}" to value "${pv}" (URL)`);
