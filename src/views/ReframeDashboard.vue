@@ -80,7 +80,7 @@
                 <div class="row">
                     <div class="col-4"><label class="me-1">Study</label></div>
                     <div class="col-7">
-                        <select class="form-select form-select-sm me-2" v-model="study" @change="study_changed">
+                        <select class="form-select form-select-sm me-2" v-model="study" @change="study_changed_manually">
                             <option :value="''">*</option>
                             <option v-for="item in studies" :key="item.name" v-bind:value="item.name">{{item.name}}</option>
                         </select>
@@ -90,7 +90,7 @@
                 <div class="row">
                     <div class="col-4"><label class="me-1">Group</label></div>
                     <div class="col-7">
-                        <select class="form-select form-select-sm me-2 me-2" v-model="group" @change="group_changed">
+                        <select class="form-select form-select-sm me-2 me-2" v-model="group" @change="group_changed_manually">
                             <option :value="null" disabled>Select a group...</option>
                             <option v-for="item in groups" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
                         </select>
@@ -100,7 +100,7 @@
                 <div class="row">
                     <div class="col-4"><label class="me-1">Test</label></div>
                     <div class="col-7">
-                        <select class="form-select form-select-sm me-2" v-model="test" @change="test_changed">
+                        <select class="form-select form-select-sm me-2" v-model="test" @change="test_changed_manually">
                             <option :value="null" disabled>Select a test...</option>
                             <option v-for="item in tests" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
                         </select>
@@ -116,7 +116,7 @@
                         <span>Processing data...</span>
                         <div class="spinner-border spinner-border-sm ms-auto" role="status" aria-hidden="true"></div>
                     </div>
-                    <div v-else-if="group != '' && test != '' && allow_record_fetch" class="col-12 push-button" style="width: 100%" @click.stop="test_changed"><span>Fetch records</span></div>
+                    <div v-else-if="group != '' && test != '' && allow_record_fetch" class="col-12 push-button" style="width: 100%" @click.stop="test_changed_manually"><span>Fetch records</span></div>
                     <div v-else class="col-12"><span>&nbsp;</span></div>
                 </div>
             </div>
@@ -289,7 +289,7 @@
       <!-- 2nd column: main plot and help/selection/info -->
       <div class="d-flex flex-column justify-content-start flex-grow-1 h-100 m-0 p-0 col-9">
 
-        <div id='view-container' class="d-flex card shadow flex-grow-1 m-0 p-1 w-100 h-100 vh-75">
+        <div id='view-container' class="d-flex card shadow flex-grow-1 m-0 p-1 w-100 h-100 vh-73">
             <div class="instructions" @click="set_instructions('plot')">
               <img v-if="instructions == 'plot'" class="icon" src="@/assets/instructions128active.png"/>
               <img v-else class="icon" src="@/assets/instructions128.png"/>
@@ -297,14 +297,14 @@
             <canvas id='view-canvas' class='view-canvas' width=256 height=256 tabindex='0'></canvas>
         </div>
 
-        <div class="tab-content d-flex card shadow flex-grow-1 m-0 mt-1 p-0 w-100 h-100 vh-25">
+        <div class="tab-content d-flex card shadow flex-grow-1 m-0 mt-1 p-0 w-100 h-100 vh-26">
 
             <!-- Tab buttons -->
             <div class="nav nav-tabs" id="nav-tab" role="tablist">
                 <button class="nav-link" id="nav-tab-selection" data-bs-toggle="tab" data-bs-target="#tab-selection" type="button" role="tab"
                     aria-controls="tab-selection" aria-selected="false">Selection</button>
                 <button class="nav-link" id="nav-tab-logoutput" data-bs-toggle="tab" data-bs-target="#tab-logoutput" type="button" role="tab"
-                    aria-controls="tab-logoutput" aria-selected="false">Log output</button>
+                    aria-controls="tab-logoutput" aria-selected="false">Messages</button>
                 <button class="nav-link active" id="nav-tab-help" data-bs-toggle="tab" data-bs-target="#tab-help" type="button" role="tab"
                     aria-controls="tab-help" aria-selected="true">Help</button>
             </div>
@@ -535,7 +535,10 @@
 
                 <!-- Log output -->
                 <div class="tab-pane p-2 justify-content-start" id="tab-logoutput" role="tabpanel" aria-labelledby="tab-logoutput">
-                    <div id='log-output' class="p-2 text-start">
+                    <div id='log-output' class="p-2 text-start" style="scroll: auto">
+                        <span v-for="msg in log_messages" :style="{'color': msg.level=='warning' ? 'orange' : 'black'}">
+                            {{ msg.timestamp }} - {{ msg.level == 'warning' ? 'WARNING: ' : ''}}{{ msg.msg }}<br/>
+                        </span>
                     </div>
                 </div>
             </div>
@@ -546,7 +549,7 @@
 
 <script setup lang="ts">
 import { Tab } from 'bootstrap';
-import { computed, Ref, ref, ComputedRef, onMounted, toRaw } from 'vue';
+import { computed, Ref, ref, ComputedRef, onMounted, toRaw, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useStore } from 'vuex';
 import * as d3 from "d3";
@@ -880,6 +883,10 @@ let plot_canvas = null;
 let plot_context = null;
 let plot_message = "";
 
+let log_messages = [];
+let options_set_by_url = new Set();
+let filters_set_by_url = new Set();
+
 let x_tick_format = d => d3.timeFormat('%d/%m/%y')(d as Date);
 let x_tick_values = [];
 
@@ -909,12 +916,16 @@ async function study_changed()
     }
     else
     {
-        console.warn(`Study "${study.value}" not found`);
-        plot_message = `Study "${study.value}" set by URL not found`;
-        view_draw();
-
+        log_warning(`Study "${study.value}" not found`);
         return false;
     }
+}
+
+async function study_changed_manually()
+{
+    filters_set_by_url.clear();
+    options_set_by_url.clear();
+    await study_changed();
 }
 
 async function group_changed()
@@ -931,13 +942,18 @@ async function group_changed()
     }
     else
     {
-        console.warn(`Group "${group.value}" not found in study "${study.value}"`);
-        plot_message = `Group "${group.value}" set by URL not found in study "${study.value}"`;
-        view_draw();
-
+        log_warning(`Group "${group.value}" not found in study "${study.value}"`);
         return false;
     }
 }
+
+async function group_changed_manually()
+{
+    filters_set_by_url.clear();
+    options_set_by_url.clear();
+    await group_changed();
+}
+
 
 function start_date_cleared()
 {
@@ -976,10 +992,7 @@ async function test_changed()
     console.log('test_changed', tests.value.some(item => item.key == test.value))
     if (!(tests.value.some(item => item.name == test.value)))
     {
-        console.warn(`Test "${test.value}" not found in group "${group.value}"`);
-        plot_message = `Test "${test.value}" set by URL not found in group "${group.value}"`;
-
-        view_draw();
+        log_warning(`Test "${test.value}" not found in group "${group.value}"`);
         return false;
     }
 
@@ -1026,6 +1039,13 @@ async function test_changed()
     process_fetched_records();
 
     return true;
+}
+
+async function test_changed_manually()
+{
+    filters_set_by_url.clear();
+    options_set_by_url.clear();
+    await test_changed();
 }
 
 function clear_selection()
@@ -1117,7 +1137,7 @@ function process_fetched_records()
     if (!x_var_valid)
     {
         if (x_variable.value != '')
-            console.warn(`X variable set to "${x_variable.value}", which is not a valid value, resetting to default`);
+            log_warning(`X variable set to "${x_variable.value}", which is not a valid value, resetting to default`);
 
         // Default
         x_variable.value = "timestamp";
@@ -1133,8 +1153,8 @@ function process_fetched_records()
 
     if (!y_var_valid)
     {
-        if (y_variable.value != '')
-            console.warn(`Y variable set to "${y_variable.value}", which is not a valid value, resetting to default`);
+        if (y_variable.value != '' && options_set_by_url.has('y'))
+            log_warning(`Y variable set to "${y_variable.value}", which is not a valid value, resetting to default (URL)`);
 
         // Default Y value. If available, pick first variable that's not a time_... one.
         // If no such variable is available, pick time_run. Otherwise, pick first.
@@ -1230,11 +1250,17 @@ function process_fetched_records()
     // Remove filtered parameters that are currently set, but that
     // are not present in the newly loaded data
     let filters_to_delete = new Set<string>(selected_parameter_filters.value.keys());
+
     unfiltered_parameters.value.forEach(parameter => {
         filters_to_delete.delete(parameter.key);
     });
+
     filters_to_delete.forEach(pname => {
-        console.log(`removing currently set filter on "${pname}", as parameter isn't present anymore`);
+
+        if (filters_set_by_url.has(pname))
+            log_warning(`Removing filter set on parameter "${pname}", as parameter isn't present (URL)`);
+        else
+            console.log(`removing currently set filter on "${pname}", as parameter isn't present (anymore)`);
         selected_parameter_filters.value.delete(pname);
     });
 
@@ -1247,6 +1273,7 @@ function process_fetched_records()
     unfiltered_parameters.value.forEach(parameter => {
 
         let value_set = false;
+
         if (selected_parameter_filters.value.has(parameter.key))
         {
             const current_value = selected_parameter_filters.value.get(parameter.key);
@@ -1259,6 +1286,8 @@ function process_fetched_records()
             {
                 value_set = true;
             }
+            else if (filters_set_by_url.has(parameter.key))
+                log_warning(`No records have value "${current_value}" for parameter "${parameter.key}", resetting to default (URL)`);
         }
 
         if (!value_set)
@@ -1277,7 +1306,7 @@ function process_fetched_records()
                 selected_parameter_filters.value.set(parameter.key, '');
             }
             else
-                console.warn(`Parameter ${parameter.key} does not list any values`);
+                log_warning(`Parameter ${parameter.key} does not list any values`);
         }
     });
 
@@ -2185,13 +2214,13 @@ function update_x_ticks(v0, v1)
     if (!x_is_timestamp())
     {
         let step = 1;
-        if (overall_x_categories.length > 20)
+        if (overall_x_categories.length > 25)
         {
             // Subsample, as there's no point to show more than 2 dozen
             // categorical labels on the X axis
             // XXX should really look at the visible domain to determine
             // which ticks to show, but that's a bit tricky with categorical domains
-            step = Math.floor(overall_x_categories.length/20);
+            step = Math.floor(overall_x_categories.length/25);
         }
 
         x_tick_values = [];
@@ -3403,21 +3432,11 @@ onMounted(async () => {
 
     log_info('Setting up');
 
-    /*
-    document.querySelectorAll('#mybut').forEach(el =>
-        el.addEventListener('click', function() {
-            var sel = document.querySelector('#nav-tab-logoutput')
-            new Tab(sel).show()
-        })
-    );
-    */
-
     // Plot setup
     setup_plot();
 
     // Force an initial resizing
     resize_plot();
-
     view_draw();
 
     view_canvas.addEventListener('contextmenu', event => event.preventDefault());
@@ -3436,6 +3455,8 @@ onMounted(async () => {
     console.log('query', query);
 
     let handled_params = new Set();
+    options_set_by_url.clear();
+    filters_set_by_url.clear();
 
     // Period
 
@@ -3445,6 +3466,7 @@ onMounted(async () => {
         log_info(`Retrieving data for last ${last} days (URL)`);
         set_last_period(last);
         handled_params.add('last');
+        options_set_by_url.add('last');
     }
     else
     {
@@ -3455,6 +3477,7 @@ onMounted(async () => {
             start_date.value = paramGetString(query.start, /[0-9]{4}-[0-9]{2}-[0-9]{2}/);
             log_info(`Setting start date to "${start_date.value}" (URL)`);
             handled_params.add('start');
+            options_set_by_url.add('start');
         }
 
         if ('end' in query)
@@ -3462,6 +3485,7 @@ onMounted(async () => {
             end_date.value = paramGetString(query.end, /[0-9]{4}-[0-9]{2}-[0-9]{2}/);
             log_info(`Setting end date to "${end_date.value}" (URL)`);
             handled_params.add('end');
+            options_set_by_url.add('end');
         }
     }
 
@@ -3472,6 +3496,7 @@ onMounted(async () => {
         x_variable.value = paramGetString(query.x, /[A-Za-z0-9_]+/);
         log_info(`Setting X variable to "${x_variable.value}" (URL)`);
         handled_params.add('x');
+        options_set_by_url.add('x');
     }
 
     if ('y' in query)
@@ -3479,6 +3504,7 @@ onMounted(async () => {
         y_variable.value = paramGetString(query.y, /[A-Za-z0-9_]+/);
         log_info(`Setting Y variable to "${y_variable.value}" (URL)`);
         handled_params.add('y');
+        options_set_by_url.add('y');
     }
 
     // Color & shape
@@ -3488,6 +3514,7 @@ onMounted(async () => {
         color_variable.value = paramGetString(query.color, /[A-Za-z_]+/);
         log_info(`Setting color variable to "${color_variable.value}" (URL)`);
         handled_params.add('color');
+        options_set_by_url.add('color');
     }
 
     if ('shape' in query)
@@ -3495,6 +3522,7 @@ onMounted(async () => {
         shape_variable.value = paramGetString(query.shape, /[A-Za-z_]+/);
         log_info(`Setting shape variable to "${shape_variable.value}" (URL)`);
         handled_params.add('shape');
+        options_set_by_url.add('shape');
     }
 
     // Plot options
@@ -3504,6 +3532,7 @@ onMounted(async () => {
         y_logscale.value = paramGetBool(query.logscale);
         log_info(`Setting Y logscale to ${y_logscale.value} (URL)`);
         handled_params.add('logscale');
+        options_set_by_url.add('logscale');
     }
 
     if ('nice' in query)
@@ -3511,6 +3540,7 @@ onMounted(async () => {
         y_nice.value = paramGetBool(query.nice);
         log_info(`Setting Y nice to ${y_nice.value} (URL)`);
         handled_params.add('nice');
+        options_set_by_url.add('nice');
     }
 
     if ('zero' in query)
@@ -3518,6 +3548,7 @@ onMounted(async () => {
         y_zero.value = paramGetBool(query.zero);
         log_info(`Setting Y zero to ${y_zero.value} (URL)`);
         handled_params.add('zero');
+        options_set_by_url.add('zero');
     }
 
     if ('boxplot' in query)
@@ -3525,6 +3556,7 @@ onMounted(async () => {
         y_boxplot.value = paramGetBool(query.boxplot);
         log_info(`Setting boxplot to ${y_boxplot.value} (URL)`);
         handled_params.add('boxplot');
+        options_set_by_url.add('boxplot');
     }
 
     // Study
@@ -3534,6 +3566,7 @@ onMounted(async () => {
         study.value = paramGetString(query.study, /[A-Za-z0-9_\.-]+/);
         log_info(`Setting study to "${study.value}" (URL)`);
         handled_params.add('study');
+        options_set_by_url.add('study');
     }
 
     // Filters
@@ -3553,7 +3586,7 @@ onMounted(async () => {
 
             if (pp.length == 2)
             {
-                const param_name = paramGetString(pp[0], /[a-z_]+/);
+                const param_name = paramGetString(pp[0], /[a-z0-9_]+/);
                 const param_values = pp[1].split(',');
 
                 if (param_name != null)
@@ -3574,9 +3607,11 @@ onMounted(async () => {
                                 software_stack.value = pv;
                             else
                                 selected_parameter_filters.value.set(param_name, pv);
+
+                            filters_set_by_url.add(param_name);
                         }
                         else
-                            log_warning(`Ignoring malformed value "${vs}" for parameter ${param_name} (does not match regex) (URL)`);
+                            log_warning(`Value "${vs}" for parameter ${param_name} does not pass validation (URL)`);
                     });
                 }
                 else
@@ -3605,6 +3640,8 @@ onMounted(async () => {
     if (!('group' in query))
         return;
 
+    options_set_by_url.add('group');
+
     const g = paramGetString(query.group, /[A-Za-z0-9_]+/);
 
     if (g != null)
@@ -3616,6 +3653,8 @@ onMounted(async () => {
         {
             if ('test' in query)
             {
+                options_set_by_url.add('test');
+
                 const t = paramGetString(query.test, /[A-Za-z0-9_]+/);
 
                 if (t != null)
@@ -4387,9 +4426,7 @@ function
 log_info(msg)
 {
     const hhmmss = new Date().toTimeString().split(' ')[0]
-
-    const div = document.querySelector('#log-output');
-    div.insertAdjacentHTML('beforeend', `${hhmmss} - ${msg}<br>`);
+    log_messages.push({'timestamp': hhmmss, 'level': 'info', 'msg': msg });
 
     console.log(`log_info(): ${msg}`);
 }
@@ -4400,10 +4437,10 @@ log_warning(msg)
     switch_to_tab('logoutput');
 
     const hhmmss = new Date().toTimeString().split(' ')[0]
+    log_messages.push({'timestamp': hhmmss, 'level': 'warning', 'msg': msg });
 
     const div = document.querySelector('#log-output');
-    div.insertAdjacentHTML('beforeend', `<span style="color:orange">${hhmmss} - WARNING: ${msg}</span><br>`);
-    div.scrollTop = div.scrollHeight;
+    nextTick(() => div.scrollIntoView({'block': 'end'}));
 
     console.warn(`log_warning(): ${msg}`);
 }
@@ -4622,6 +4659,11 @@ input[type="checkbox"]
   max-height: 25vh !important;
 }
 
+.vh-26 {
+  height: 26vh !important;
+  max-height: 26vh !important;
+}
+
 .vh-30 {
   height: 30vh !important;
   max-height: 30vh !important;
@@ -4646,6 +4688,22 @@ input[type="checkbox"]
   height: 70vh !important;
   max-height: 70vh !important;
 }
+
+.vh-71 {
+  height: 71vh !important;
+  max-height: 71vh !important;
+}
+
+.vh-72 {
+  height: 72vh !important;
+  max-height: 72vh !important;
+}
+
+.vh-73 {
+  height: 73vh !important;
+  max-height: 73vh !important;
+}
+
 
 .vh-75 {
   height: 75vh !important;
