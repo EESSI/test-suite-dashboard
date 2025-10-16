@@ -69,6 +69,8 @@ const router = createRouter({
 })
 
 router.beforeEach((to, from, next) => {
+  //Handle client side authentication
+
   if(!import.meta.env.SSR){
     document.title = `${to.name as string} - SURF HPC Dashboard`;
   }

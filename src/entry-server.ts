@@ -8,7 +8,7 @@ import router from './router'
 export async function render(_url, context) {
   const { app } = await createApp()
 
-  await router.push('_url')
+  await router.push(_url)
   await router.isReady()
 
   // Handle authentication of routes here
@@ -26,7 +26,7 @@ export async function render(_url, context) {
   const allowedRoles : Array<string> = route.meta.roles as Array<string>;
   const accessDenied = !allowedRoles?.includes(context.role)
   if (accessDenied){
-    await router.push('/home')
+    await router.push('/')
     await router.isReady()
   }
 
