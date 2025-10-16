@@ -10,6 +10,7 @@
   import { withDefaults, defineProps, defineEmits, onMounted, watch, ref } from 'vue';
   import { useStore } from 'vuex'
   import * as d3 from "d3";
+  import { timeFormat } from "d3";
   import pkg from 'uuid';
 const {v4} = pkg;
   import legend from "../utils/d3-legend"

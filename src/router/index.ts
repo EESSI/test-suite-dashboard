@@ -73,7 +73,7 @@ const eessi_routes: Array<RouteRecordRaw> = [
   {
     path: '/about',
     name: 'About',
-    component: () => import('../views/EESIAbout.vue')
+    component: () => import('../views/EESSIAbout.vue')
   }
 ]
 
