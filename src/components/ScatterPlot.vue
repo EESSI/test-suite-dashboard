@@ -12,7 +12,8 @@
 import { defineComponent, onMounted, watch, computed, toRefs, ref, PropType } from 'vue';
 import { useStore } from 'vuex'
 import * as d3 from "d3";
-import { v4 as uuidv4 } from 'uuid';
+import pkg from 'uuid';
+const {v4} = pkg;
 import colors from '@/utils/colors'
 import { SYSTEMROOFLINEINFORMATION, SYSTEMPARTTIONS } from '@/utils/systemInfo';
 
@@ -87,7 +88,7 @@ export default defineComponent({
 
     const margin = ({top: 30, right: 20, bottom: 40, left: 60})    
 
-    const plotuuid = ref(uuidv4());
+    const plotuuid = ref(v4());
 
     const xyinfo = ref(null)
 

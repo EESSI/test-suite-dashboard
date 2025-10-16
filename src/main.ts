@@ -1,28 +1,12 @@
-import { createApp } from 'vue'
+import { createSSRApp } from 'vue'
 import store from './store'
-import 'bootstrap'
-import './css/main.scss'
+import App from './App.vue'
+import router from './router'
 
-import 'bootstrap/dist/css/bootstrap.min.css'
-
-if(import.meta.env.VITE_REFRAME_ONLY){
-    import('./App-reframe-only.vue').then((App)=>{
-        loadApp(App.default)
-    })    
-}
-else{
-    import('./App.vue').then((App)=>{
-        loadApp(App.default)
-    })    
-}
-
-
-async function loadApp(App){
-    const app = createApp(App)
+export async function createApp(){
+    const app = createSSRApp(App)
         .use(store)
-
-    const router = await import('./router')
-    app.use(router.default)
-
-    app.mount('#app')
+        .use(router)
+    
+    return { app }
 }

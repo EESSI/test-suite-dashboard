@@ -566,8 +566,10 @@ import { computed, Ref, ref, ComputedRef, onMounted, toRaw, nextTick } from 'vue
 import { useRoute, useRouter } from 'vue-router';
 import { useStore } from 'vuex';
 import * as d3 from "d3";
-import { saveAs } from "file-saver";
-import { ReframeItem,  ReframeStudy, Record, ParameterConfig, sort_eessi_scale_values } from '../store/modules/ReframeModule'
+import pkg from 'file-saver';
+const {saveAs} = pkg;
+import { useStore } from 'vuex';
+import { ReframeItem,  ReframeStudy, Record, ParameterConfig } from '../store/modules/ReframeModule'
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 //import timezone from 'dayjs/plugin/timezone';

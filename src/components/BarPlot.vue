@@ -9,7 +9,8 @@
 <script setup lang="ts">
 import { defineProps, defineEmits, onMounted, watch, computed, withDefaults, ref } from 'vue';
 import * as d3 from "d3";
-import { v4 as uuidv4 } from 'uuid';
+import pkg from 'uuid';
+const {v4} = pkg;
 import colors from '@/utils/colors'
 import { timeFormat } from "d3";
 
@@ -49,7 +50,7 @@ const plotRoot = ref(null)
 
 const margin = ({top: 30, right: 100, bottom: 90, left: 80})    
 
-const plotuuid = ref(uuidv4());
+const plotuuid = ref(v4());
 
 let x = undefined
 
