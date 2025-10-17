@@ -7,6 +7,6 @@ export async function createApp(){
     const app = createSSRApp(App)
         .use(store)
         .use(router)
-    
+
     return { app }
 }
