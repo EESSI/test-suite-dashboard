@@ -561,7 +561,7 @@
 </template>
 
 <script setup lang="ts">
-import { Tab } from 'bootstrap';
+
 import { computed, Ref, ref, ComputedRef, onMounted, toRaw, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useStore } from 'vuex';
@@ -3447,7 +3447,11 @@ function view_canvas_mouseleave(event)
 function
 switch_to_tab(tab)
 {
-    // new Tab(document.querySelector(`#nav-tab-${tab}`)).show();
+    if(!import.meta.env.SSR){
+        import('bootstrap').then((bs)=>{
+            new bs.Tab(document.querySelector(`#nav-tab-${tab}`)).show();
+        });
+    }
 }
 
 // URL parsing
@@ -3750,19 +3754,21 @@ onMounted(async () => {
 
 });
 
-window.addEventListener("resize", () => {
-    if (view_container.node())
-    {
-        let width = view_container.node().offsetWidth;
-        let height = view_container.node().offsetHeight;
-        console.log(`plot container resized to ${width},${height}`);
-        if (width > 0 && height > 0)
+if(!import.meta.env.SSR){
+    window.addEventListener("resize", () => {
+        if (view_container.node())
         {
-            resize_plot();
-            view_draw();
+            let width = view_container.node().offsetWidth;
+            let height = view_container.node().offsetHeight;
+            console.log(`plot container resized to ${width},${height}`);
+            if (width > 0 && height > 0)
+            {
+                resize_plot();
+                view_draw();
+            }
         }
-    }
-});
+    });
+}
 
 function view_draw(redraw_plot=true)
 {
