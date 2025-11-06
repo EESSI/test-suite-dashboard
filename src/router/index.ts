@@ -5,6 +5,8 @@ import earIcon from '@/assets/energy.png'
 import reframeIcon from '@/assets/reframe.png'
 import xaltIcon from '@/assets/XALT_Sticker.png'
 import aboutIcon from '@/assets/about.png'
+import store from "./../store";
+import { checkRoles } from '@/utils/keycloakUtils'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -27,7 +29,7 @@ const surf_routes: Array<RouteRecordRaw> = [
     name: 'EAR',
     component: () => import('../views/EarDashboard.vue'),
     meta: { requiresAuth: true, 
-            roles: ['user', 'admin'], 
+            roles: ['user', 'advisor'], 
             description: "The EAR (Energy Aware Runtime) dashboard will give an inside into the energy usage of your jobs.",
             iconUrl: earIcon
           },
@@ -37,7 +39,7 @@ const surf_routes: Array<RouteRecordRaw> = [
     name: 'ReFrame',
     component: () => import('../views/ReframeDashboard.vue'),
     meta: { requiresAuth: true, 
-            roles: ['admin'], 
+            roles: ['advisor'], 
             description: "The Reframe dashboard will provide regression tests and benchmarks visualizations ran Snellius.",
             iconUrl: reframeIcon
           },
@@ -47,7 +49,7 @@ const surf_routes: Array<RouteRecordRaw> = [
     name: 'XALT',
     component: () => import('../views/XaltDashboard.vue'),
     meta: { requiresAuth: true, 
-            roles: ['admin'], 
+            roles: ['advisor'], 
             description: "The Xalt dashhboard visualizes the Xalt data, giving inside on the usage of modules and executable information on Snellius.",
             iconUrl: xaltIcon
           },
@@ -77,19 +79,43 @@ const eessi_routes: Array<RouteRecordRaw> = [
   }
 ]
 
-
 const router = createRouter({
   history: import.meta.env.SSR === false ? createWebHistory(import.meta.env.BASE_URL) : createMemoryHistory(),
   routes: import.meta.env.VITE_REFRAME_ONLY ? eessi_routes : surf_routes
 })
 
-router.beforeEach((to, from, next) => {
+let keycloak;
+if(!import.meta.env.SSR){
+  const { useKeycloak } = await import('@dsb-norge/vue-keycloak-js')
+  keycloak = useKeycloak()
+}
+
+router.beforeEach((to, from) => {
   //Handle client side authentication
+
+  store.dispatch('setAuthMessage',undefined)
+
+  if(import.meta.env.VITE_REFRAME_ONLY){
+    return true; // navigation always allowed in non-authenticated environment of EESSI 
+  }
 
   if(!import.meta.env.SSR){
     document.title = `${to.name as string} - SURF HPC Dashboard`;
   }
-  next();
+
+  if(!keycloak?.authenticated && to.name !== "Home"){
+    store.dispatch('setAuthMessage', 'You are not authenticated, please login.')
+    return { name: 'Home' }
+  }
+
+  if(to.meta.roles){
+    if(keycloak?.resourceAccess && !checkRoles(keycloak?.resourceAccess["dashboard-test"].roles, to.meta.roles) && to.name !== "Home"){
+      store.dispatch('setAuthMessage', `You are not authorized to access the ${to.name.toString()} dashboard.`)
+      return { name: 'Home' }
+    }  
+  }
+
+  return true; // No return is allowed but returning true to show that its validated, authenticated and authorized.
 });
 
 export default router

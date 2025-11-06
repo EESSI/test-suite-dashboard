@@ -1,4 +1,6 @@
+import { useKeycloak, VueKeycloakInstance } from "@dsb-norge/vue-keycloak-js";
 import * as d3 from "d3";
+import { DeepReadonly } from "vue";
 
 interface ReframeItem {
   doc_count: number,
@@ -91,6 +93,12 @@ interface ReframeState {
 
 const REFRAME_API_ENDPOINT = `${import.meta.env.VITE_REFRAME_API_ENDPOINT}`;
 const parse_timestamp = d3.utcParse("%Y-%m-%dT%H:%M:%S")
+
+let keycloak;
+if(!import.meta.env.SSR){
+  const { useKeycloak } = await import('@dsb-norge/vue-keycloak-js')
+  keycloak = useKeycloak()
+}
 
 function sort_eessi_scale_values(values)
 {
@@ -234,7 +242,8 @@ export default {
         return fetch(url, { 
                   method: 'GET',
                   headers: {
-                      "Content-type": "application/json; charset=UTF-8"
+                      "Content-type": "application/json; charset=UTF-8",
+                      "Authorization": keycloak ? `Bearer ${keycloak?.token}` : ''
                   },
               })
               .then((response) => {

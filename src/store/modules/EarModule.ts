@@ -1,3 +1,5 @@
+import { DeepReadonly } from "vue";
+
 interface ConsumptionEquivalentsInfo {
     icon: string,
     source: string,
@@ -109,6 +111,12 @@ interface EarState {
 
 const BACKEND_URL = `${import.meta.env.VITE_EAR_BACKEND_ENDPOINT}`; 
 
+let keycloak;
+if(!import.meta.env.SSR){
+  const { useKeycloak } = await import('@dsb-norge/vue-keycloak-js')
+  keycloak = useKeycloak()
+}
+
 export default {
     namespaced: true,
     state: (): EarState => ({
@@ -154,7 +162,8 @@ export default {
                 method: 'POST',
                 body: JSON.stringify(queryData),
                 headers: {
-                    "Content-type": "application/json; charset=UTF-8"
+                    "Content-type": "application/json; charset=UTF-8",
+                    "Authorization": keycloak ? `Bearer ${keycloak?.token}` : ''
                 },
             })
             .then((response) => {
@@ -180,7 +189,8 @@ export default {
               method: 'POST',
               body: JSON.stringify({'job_id':job_id, 'step_id':step_id}),
               headers: {
-                  "Content-type": "application/json; charset=UTF-8"
+                  "Content-type": "application/json; charset=UTF-8",
+                  "Authorization": keycloak ? `Bearer ${keycloak?.token}` : ''
               },
           })
           .then((response) => {

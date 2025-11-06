@@ -5,8 +5,10 @@ import './css/main.scss'
 import 'bootstrap/dist/css/bootstrap.min.css'
 import VueKeyCloak from '@dsb-norge/vue-keycloak-js'
 import router from './router'
+import store from './store'
 
 createApp().then(({app})=>{
+    // Mount only when keycloak authentication is ready
     if(!import.meta.env.VITE_DISABLEAUTH){
         app.use(VueKeyCloak, {
             config: {
@@ -14,23 +16,26 @@ createApp().then(({app})=>{
                 realm: 'cua',
                 clientId: 'dashboard-test',
             },
-            init:{
-                onLoad: 'check-sso',
-                silentCheckSsoRedirectUri: window.location.origin + '/silent-check-sso.html'
-            },
+            // init:{
+            //     onLoad: 'check-sso',
+            //     silentCheckSsoRedirectUri: window.location.origin + '/silent-check-sso.html'
+            // },
             onReady (keycloak) {
-                console.log('Keycloak ready', keycloak)
+                store.dispatch('setKeyCloakError', undefined)
+                app.mount('#app')
             },
             onInitError(error){
-                console.error(error)
+                store.dispatch('setKeyCloakError', `Could not authenticate, please contact the helpdesk.`)
+                app.mount('#app')
             },
             onAuthRefreshError(keycloak){
-                console.log("Key cloak auth error", keycloak)
+                store.dispatch('setKeyCloakError', `Could not refresh authentication, please contact the helpdesk.`)
+                app.mount('#app')
             }
         })
     }
-    router.isReady().then(()=>{
+    else{
         app.mount('#app')
-    })
+    }
 })
 

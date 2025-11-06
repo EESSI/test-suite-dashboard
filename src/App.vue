@@ -4,9 +4,10 @@
     <reframe-dashboard/>
   </template>
   <template v-else>
-    <div class="d-flex h-100 flex-column">
+    <div class="d-flex h-100 flex-column" v-if="routes.length !== 0">
       <div class="d-flex card shadow p-2 m-1 h-100">
           <router-link v-for="route in routes" :to="route.path" class="mb-1 nav-button"><img :src="route.meta.iconUrl" class="w-100"/></router-link>
+          <div @click="logout" v-if="authenticated" class="mb-1 nav-button" style="margin-top: auto;"><img src="./assets/logout.png" class="w-100"/></div>
       </div>
     </div>
     <router-view/>
@@ -15,20 +16,45 @@
 
 <script lang="ts">
 
-import { ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import ReframeDashboard from './views/ReframeDashboard.vue'
 import router from './router';
 import { RouteRecordRaw } from 'vue-router';
+import { checkRoles } from './utils/keycloakUtils';
 export default {
   components: {
     ReframeDashboard
   },
   setup() {
     const reframeOnly = ref(import.meta.env.VITE_REFRAME_ONLY);
-    const routes = ref<Array<RouteRecordRaw>>(router.getRoutes())
+    const routes = ref<Array<RouteRecordRaw>>([])
+    const authenticated = ref<boolean>(false);
+    let keycloak;
+
+    onMounted(async ()=>{
+
+      if(!import.meta.env.SSR){
+          const { useKeycloak } = await import('@dsb-norge/vue-keycloak-js')
+          keycloak = useKeycloak()
+      }
+
+      authenticated.value = keycloak.authenticated
+
+      routes.value = router.getRoutes().filter((route)=>{
+        return route.meta.roles == undefined || // no roles specified means access to all roles
+               keycloak.resourceAccess && checkRoles(keycloak?.resourceAccess['dashboard-test'].roles,  route.meta.roles)
+      })
+    })
+
+    function logout(){
+      keycloak.logout()
+    }
+
     return {
       reframeOnly,
-      routes
+      routes,
+      authenticated,
+      logout
     }
   }
 }

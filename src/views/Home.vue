@@ -2,8 +2,12 @@
     <div class="d-flex flex-column justify-content-center align-items-center w-100 h-100">
         <h1 class="mb-3">Welcome</h1>
         <h2 style="margin-bottom: 4em;">to the SURF HPC-dashboards</h2>
-        <div v-if="accessDenied" class="alert alert-warning" role="alert">
-            You don't have the permissions to access the dashboard you tried to access.
+        <div v-if="authMessage" class="alert alert-warning" role="alert">
+            {{ authMessage }}
+        </div>
+
+        <div v-if="keyCloakError" class="alert alert-error" role="alert">
+            {{ keyCloakError }}
         </div>
 
         <h3 class="mb-3">Select one of the following dashboards:</h3>
@@ -21,8 +25,9 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, inject, ref, useSSRContext  } from 'vue';
+import { computed, defineComponent, inject, onMounted, ref, useSSRContext  } from 'vue';
 import router from '../router'
+import { useStore } from 'vuex';
 
 interface CardItem {
     title: string,
@@ -37,36 +42,52 @@ export default defineComponent({
     
   },
   setup(props){
-    let ssrContext;    
-    if(import.meta.env.SSR){
-        ssrContext = useSSRContext()
-    }
+
+    const store = useStore()
+
     
-    const accessDenied = ref<boolean>(ssrContext?.accessDenied)
+
+    const authMessage = computed(() => {
+      return store.state.authMessage
+    })
+
+    const keyCloakError = computed(() => {
+      return store.state.keyCloakError
+    })
 
     const dashboardCards = ref<Array<CardItem>>([])
 
     const routes = router.getRoutes()
 
-    dashboardCards.value = routes.reduce((routes, route)=>{
-        if(!['Home','About'].includes(route.name.toString())){
-            routes.push({ 
-                title: route.name.toString(),
-                description: route.meta.description as string,
-                path: route.path,
-                icon: route.meta.iconUrl
-            })
-        }
-        return routes;
-    },[])
+    onMounted(async ()=>{
 
+        let keycloak;
+        if(!import.meta.env.SSR){
+            const { useKeycloak } = await import('@dsb-norge/vue-keycloak-js')
+            keycloak = useKeycloak()
+        }
+
+        dashboardCards.value = routes.reduce((cards, route)=>{
+            if(!['Home','About'].includes(route.name.toString())){
+                cards.push({ 
+                    title: route.name.toString(),
+                    description: route.meta.description as string,
+                    path: route.path,
+                    icon: route.meta.iconUrl
+                })
+            }
+            return cards;
+        },[])
+    })
+   
     function openDashboard(path:string){
         router.push(path)
     }
 
     return {
         dashboardCards,
-        accessDenied,
+        keyCloakError,
+        authMessage,
         openDashboard
     }
   }
