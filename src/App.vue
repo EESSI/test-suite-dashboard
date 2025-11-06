@@ -47,7 +47,7 @@ export default {
     })
 
     function logout(){
-      keycloak.logout()
+      keycloak.logoutFn()
     }
 
     return {
