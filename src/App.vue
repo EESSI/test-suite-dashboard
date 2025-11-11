@@ -16,20 +16,28 @@
 
 <script lang="ts">
 
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import ReframeDashboard from './views/ReframeDashboard.vue'
 import router from './router';
 import { RouteRecordRaw } from 'vue-router';
 import { checkRoles } from './utils/keycloakUtils';
+import { useStore } from 'vuex';
 export default {
   components: {
     ReframeDashboard
   },
   setup() {
+    const store = useStore()
     const reframeOnly = ref(import.meta.env.VITE_REFRAME_ONLY);
     const routes = ref<Array<RouteRecordRaw>>([])
     const authenticated = ref<boolean>(false);
     let keycloak;
+
+    const roles = computed(()=>store.state.roles)
+
+    watch(()=> roles, ()=>{
+      setupAllowedRoutes()
+    })
 
     onMounted(async ()=>{
 
@@ -40,11 +48,15 @@ export default {
 
       authenticated.value = keycloak.authenticated
 
+      setupAllowedRoutes()
+    })
+
+    function setupAllowedRoutes(){
       routes.value = router.getRoutes().filter((route)=>{
         return route.meta.roles == undefined || // no roles specified means access to all roles
-               keycloak.resourceAccess && checkRoles(keycloak?.resourceAccess['dashboard-test'].roles,  route.meta.roles)
+               roles.value && checkRoles(roles.value,  route.meta.roles)
       })
-    })
+    }
 
     function logout(){
       keycloak.logoutFn()

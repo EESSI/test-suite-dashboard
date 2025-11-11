@@ -83,17 +83,27 @@
             <div class="card shadow p-2 d-flex align-items-center flex-column w-100 add-y-scroll-only mh-20">
               <h6>Query application information</h6>
               <form class="mt-2 w-100" v-on:submit.prevent="submitQuery">
-                <div class="d-flex form-group flex-row mb-1">
+                <div class="d-flex form-group flex-row mb-1" v-if="isAdvisor">
                   <label for="username" class="col-form-label me-1 flex-grow-1 text-truncate">User name</label>
-                  <input :disabled="ids.length != 0" v-model="username" type="text" class="form-control w-70" id="username" :placeholder="ids.length == 0 ? 'Type a username' : 'Remove job ids'">
+                  <input v-model="username" type="text" class="form-control w-70" id="username" :placeholder="'Type a username'">
                 </div>
                 <div class="d-flex form-group flex-row mb-1">
                   <label for="jobids" class="col-form-label me-1 flex-grow-1">Job ids</label>
-                  <input :disabled="username.length != 0" v-model="ids" type="text" class="form-control w-70" id="jobids" :placeholder="username.length == 0 ? 'Type job ids comma separated (xxxx, xxxx, ...)' : 'Remove username'">
+                  <input v-model="ids" type="text" class="form-control w-70" id="jobids" :placeholder="'Type job ids comma separated (xxxx, xxxx, ...)'">
                 </div>
                 <div class="d-flex form-group flex-row mb-1">
                   <label for="limit" class="col-form-label me-1 flex-grow-1">Query limit</label>
-                  <input v-model="queryLimit" type="number" class="form-control w-70" id="queryLimit" :placeholder="'The queried jobs will be limited to this number.'">
+                  <input v-model="queryLimit" type="number" class="form-control w-70" id="queryLimit" :placeholder="'The queried jobs will be limited to this number.'"/>
+                </div>
+                <div class="d-flex form-group flex-column mb-1">
+                  <div class="d-flex flex-row w-100"> 
+                    <div class="w-50">Start (date/time):</div>
+                    <div class="w-50">End (date/time):</div>
+                  </div>
+                  <div class="d-flex flex-row">
+                    <input v-model="startDate" type="datetime-local" class="form-control w-30 me-1" id="startDate"/>
+                    <input v-model="endDate" type="datetime-local" class="form-control w-30" id="endDate"/>
+                  </div>
                 </div>
                 <button type="submit" class="btn btn-primary w-100">Submit</button>
               </form>
@@ -208,6 +218,7 @@ import numeral from 'numeral'
 import { useRoute } from 'vue-router'
 import { partition, timeFormat } from "d3";
 import { SYSTEMPARTTIONS } from '@/utils/systemInfo';
+import { checkRoles } from '@/utils/keycloakUtils';
 
 const BACKEND_URL = `${import.meta.env.VITE_EAR_BACKEND_ENDPOINT}`;
 
@@ -378,9 +389,15 @@ export default defineComponent({
 
     const route = useRoute()
 
-    const ids = ref("");
-    const username = ref("");
-    const queryLimit = ref(100);
+    const isAdvisor = computed(()=>{
+      return checkRoles(store.state.roles, ['advisor'])
+    })
+
+    const ids = ref();
+    const username = ref(store.state.userId);
+    const queryLimit = ref();
+    const startDate = ref(new Date(new Date().setUTCHours(0,0,0,0)).toISOString().slice(0, -8));
+    const endDate = ref(new Date().toISOString().slice(0, -8));
 
     const advancedCharacteristics = ref(false);
 
@@ -571,23 +588,39 @@ export default defineComponent({
     function submitQuery(){
       store.commit('ear/SET_LOOP_DATA',[])
       store.commit('ear/SET_APPLICATION_DATA',[])
-      let idsArr : string[] = ids.value.split(',')
-      if(username.value.length != 0){
-        store.dispatch('ear/get_applicationData', {'queryData':{'user':username.value, 'queryLimit':queryLimit.value, 'get_gpu': true}})
-      }
-      else{
-        store.dispatch('ear/get_applicationData', {'queryData':{'ids':idsArr, 'queryLimit':queryLimit.value, 'get_gpu': true}})
-      }
+      let idsArr : string[] = ids.value?.split(',')
+      store.dispatch('ear/get_applicationData', {
+        'queryData':{
+          'user':username.value, 
+          'ids':idsArr, 
+          'queryLimit':queryLimit.value, 
+          'dateRange': {
+            'start':startDate.value, 
+            'end':endDate.value, 
+          }
+        }
+      })
     }
 
     onMounted(() => {
-      if('username' in route.query){
-        store.dispatch('ear/get_applicationData', {'queryData':{'user':route.query.username, 'get_gpu': true}})
+      store.commit('ear/SET_LOOP_DATA',[])
+      store.commit('ear/SET_APPLICATION_DATA',[])
+
+      let query = {
+          'dateRange': {
+            'start':startDate.value, 
+            'end':endDate.value, 
+          }
+        }
+
+      // Advisors can query without user name, so username needs to be given.
+      if(isAdvisor){
+        query['user'] = username.value;
       }
-      else if('jobid' in route.query){
-        store.dispatch('ear/get_applicationData', {'queryData':{'ids':[route.query.jobid], 'get_gpu': true}})
-      }
-      
+
+      store.dispatch('ear/get_applicationData', {
+        'queryData':query
+      })
     })    
 
     const hoverApplicationInformation = computed(()=> {
@@ -640,11 +673,14 @@ export default defineComponent({
     }
 
     return{
+        isAdvisor,
         applicationData,
         submitQuery,
         ids,
         username,
         queryLimit,
+        startDate,
+        endDate,
         graphData,
         barData,
         activeApplication,

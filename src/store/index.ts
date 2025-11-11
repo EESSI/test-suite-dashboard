@@ -8,6 +8,8 @@ export interface State {
   authMessage: string;
   keyCloakError: string;
   accessDenied: boolean | undefined;
+  roles: Array<string> | undefined;
+  userId: string | undefined;
   ear: EarState;
   reframe: ReframeState;
 }
@@ -21,6 +23,8 @@ export default createStore<State>({
     authMessage: undefined,
     keyCloakError: undefined,
     accessDenied: false,
+    roles: undefined,
+    userId: undefined
   } as State,
   mutations: {
     SET_AUTH_MESSAGE(state, authMessage){
@@ -28,6 +32,12 @@ export default createStore<State>({
     },
     SET_KEYCLOAK_ERROR(state, keyCloakError){
       state.keyCloakError = keyCloakError;
+    },
+    SET_USER_ID(state, userId){
+      state.userId = userId;
+    },
+    SET_ROLES(state, roles){
+      state.roles = roles;
     },
   },
   actions: {
@@ -37,5 +47,9 @@ export default createStore<State>({
     setKeyCloakError({commit}, keyCloakError){
       commit('SET_KEYCLOAK_ERROR', keyCloakError)
     },
+    setUserInfo({commit}, {userId, roles}){
+      commit('SET_USER_ID', userId)
+      commit('SET_ROLES', roles)
+    }
   },
 })

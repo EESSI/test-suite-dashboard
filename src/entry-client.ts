@@ -21,6 +21,11 @@ createApp().then(({app})=>{
             //     silentCheckSsoRedirectUri: window.location.origin + '/silent-check-sso.html'
             // },
             onReady (keycloak) {
+                let userId = keycloak?.tokenParsed?.preferred_username
+                let roles = keycloak?.tokenParsed?.resource_access['dashboard-test'].roles
+
+                store.dispatch('setUserInfo', {'userId':userId,'roles':roles})
+
                 store.dispatch('setKeyCloakError', undefined)
                 app.mount('#app')
             },

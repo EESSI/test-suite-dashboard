@@ -1,12 +1,13 @@
 <template>
     <div class="d-flex flex-column justify-content-center align-items-center w-100 h-100">
         <h1 class="mb-3">Welcome</h1>
+        <h2 class="mb-3">{{ userId }}</h2>
         <h2 style="margin-bottom: 4em;">to the SURF HPC-dashboards</h2>
-        <div v-if="authMessage" class="alert alert-warning" role="alert">
+        <div v-if="authMessage" class="my-3 alert alert-warning" role="alert">
             {{ authMessage }}
         </div>
 
-        <div v-if="keyCloakError" class="alert alert-error" role="alert">
+        <div v-if="keyCloakError" class="my-3 alert alert-danger" role="alert">
             {{ keyCloakError }}
         </div>
 
@@ -28,6 +29,7 @@
 import { computed, defineComponent, inject, onMounted, ref, useSSRContext  } from 'vue';
 import router from '../router'
 import { useStore } from 'vuex';
+import { checkRoles } from '@/utils/keycloakUtils';
 
 interface CardItem {
     title: string,
@@ -45,7 +47,13 @@ export default defineComponent({
 
     const store = useStore()
 
-    
+    const userId = computed(() => {
+      return store.state.userId
+    })
+
+    const roles = computed(() => {
+      return store.state.roles
+    })
 
     const authMessage = computed(() => {
       return store.state.authMessage
@@ -68,7 +76,7 @@ export default defineComponent({
         }
 
         dashboardCards.value = routes.reduce((cards, route)=>{
-            if(!['Home','About'].includes(route.name.toString())){
+            if(!['Home','About'].includes(route.name.toString()) && roles.value && checkRoles(roles.value,  route.meta.roles)){
                 cards.push({ 
                     title: route.name.toString(),
                     description: route.meta.description as string,
@@ -88,7 +96,9 @@ export default defineComponent({
         dashboardCards,
         keyCloakError,
         authMessage,
-        openDashboard
+        openDashboard,
+        userId,
+        roles
     }
   }
 });
