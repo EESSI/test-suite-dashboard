@@ -1,3 +1,4 @@
+import { checkRoles } from "@/utils/keycloakUtils";
 import { DeepReadonly } from "vue";
 
 interface ConsumptionEquivalentsInfo {
@@ -156,8 +157,24 @@ export default {
       }
     },
     actions: {
-      get_applicationData({commit, state}, {queryData}){
+      get_applicationData({commit, state, rootState}, {queryData}){
           commit('SET_APPS_LOADING', true)
+          
+          // Format time to Unix time
+          if(queryData.dateRange){
+            if(queryData.dateRange.start){
+              queryData.dateRange.start = Math.floor(new Date(queryData.dateRange.start).getTime() / 1000)
+            }
+            if(queryData.dateRange.end){
+              queryData.dateRange.end = Math.floor(new Date(queryData.dateRange.end).getTime() / 1000)
+            }
+          }
+          
+          // remove user from query when user is not an advisor
+          if(queryData.user && !checkRoles(rootState.roles, ['advisor'])){
+            delete queryData.user
+          }
+
           return fetch(`${BACKEND_URL}/application-stats`, { 
                 method: 'POST',
                 body: JSON.stringify(queryData),

@@ -82,31 +82,33 @@
           <div class="p-1 d-flex align-items-center flex-column flex-shrink-1">
             <div class="card shadow p-2 d-flex align-items-center flex-column w-100 add-y-scroll-only mh-20">
               <h6>Query application information</h6>
-              <form class="mt-2 w-100" v-on:submit.prevent="submitQuery">
-                <div class="d-flex form-group flex-row mb-1" v-if="isAdvisor">
-                  <label for="username" class="col-form-label me-1 flex-grow-1 text-truncate">User name</label>
-                  <input v-model="username" type="text" class="form-control w-70" id="username" :placeholder="'Type a username'">
-                </div>
-                <div class="d-flex form-group flex-row mb-1">
-                  <label for="jobids" class="col-form-label me-1 flex-grow-1">Job ids</label>
-                  <input v-model="ids" type="text" class="form-control w-70" id="jobids" :placeholder="'Type job ids comma separated (xxxx, xxxx, ...)'">
-                </div>
-                <div class="d-flex form-group flex-row mb-1">
-                  <label for="limit" class="col-form-label me-1 flex-grow-1">Query limit</label>
-                  <input v-model="queryLimit" type="number" class="form-control w-70" id="queryLimit" :placeholder="'The queried jobs will be limited to this number.'"/>
-                </div>
-                <div class="d-flex form-group flex-column mb-1">
-                  <div class="d-flex flex-row w-100"> 
-                    <div class="w-50">Start (date/time):</div>
-                    <div class="w-50">End (date/time):</div>
+              <div class="d-flex w-100 h-100 add-y-scroll-only">
+                <form class="mt-2 w-100" id="queryForm" v-on:submit.prevent="submitQuery">
+                  <div class="d-flex form-group flex-row mb-1" v-if="isAdvisor">
+                    <label for="username" class="col-form-label me-1 flex-grow-1 text-truncate">User name</label>
+                    <input v-model="username" type="text" class="form-control w-70" id="username" :placeholder="'Type a username'">
                   </div>
-                  <div class="d-flex flex-row">
-                    <input v-model="startDate" type="datetime-local" class="form-control w-30 me-1" id="startDate"/>
-                    <input v-model="endDate" type="datetime-local" class="form-control w-30" id="endDate"/>
+                  <div class="d-flex form-group flex-row mb-1">
+                    <label for="jobids" class="col-form-label me-1 flex-grow-1">Job ids</label>
+                    <input v-model="ids" type="text" class="form-control w-70" id="jobids" :placeholder="'Type job ids comma separated (xxxx, xxxx, ...)'">
                   </div>
-                </div>
-                <button type="submit" class="btn btn-primary w-100">Submit</button>
-              </form>
+                  <div class="d-flex form-group flex-row mb-1">
+                    <label for="limit" class="col-form-label me-1 flex-grow-1">Query limit</label>
+                    <input v-model="queryLimit" type="number" class="form-control w-70" id="queryLimit" :placeholder="'The queried jobs will be limited to this number.'"/>
+                  </div>
+                  <div class="d-flex form-group flex-column pb-2">
+                    <div class="d-flex flex-row w-100"> 
+                      <div class="w-50">Start (date/time):</div>
+                      <div class="w-50">End (date/time):</div>
+                    </div>
+                    <div class="d-flex flex-row w-100">
+                      <input v-model="startDate" type="datetime-local" class="form-control w-50" id="startDate"/>
+                      <input v-model="endDate" type="datetime-local" class="form-control w-50" id="endDate"/>
+                    </div>
+                  </div>
+                </form>
+              </div>
+              <button type="submit" form="queryForm" class="btn btn-primary w-100">Submit</button>
             </div>
           </div>
           <div class="p-shadow-fix-1 d-flex justify-content-start align-items-center flex-column flex-grow-1 overflow-hidden">
@@ -394,10 +396,10 @@ export default defineComponent({
     })
 
     const ids = ref();
-    const username = ref(store.state.userId);
-    const queryLimit = ref();
-    const startDate = ref(new Date(new Date().setUTCHours(0,0,0,0)).toISOString().slice(0, -8));
-    const endDate = ref(new Date().toISOString().slice(0, -8));
+    const username = ref();
+    const queryLimit = ref(100);
+    const startDate = ref();
+    const endDate = ref();
 
     const advancedCharacteristics = ref(false);
 
@@ -591,7 +593,7 @@ export default defineComponent({
       let idsArr : string[] = ids.value?.split(',')
       store.dispatch('ear/get_applicationData', {
         'queryData':{
-          'user':username.value, 
+          'user':isAdvisor ? username.value : undefined, 
           'ids':idsArr, 
           'queryLimit':queryLimit.value, 
           'dateRange': {
@@ -607,15 +609,13 @@ export default defineComponent({
       store.commit('ear/SET_APPLICATION_DATA',[])
 
       let query = {
-          'dateRange': {
-            'start':startDate.value, 
-            'end':endDate.value, 
-          }
+          'limit': queryLimit.value,
         }
 
       // Advisors can query without user name, so username needs to be given.
       if(isAdvisor){
-        query['user'] = username.value;
+        username.value = store.state.userId;
+        query['user'] = store.state.userId;
       }
 
       store.dispatch('ear/get_applicationData', {
