@@ -20,7 +20,7 @@
                   <div class="align-self-center d-flex flex-column" :title="ce.tooltip">
                     <!-- <h6 class="align-self-start"> {{ ce.type }}: </h6> -->
                     <div class="d-flex flex-row align-items-center align-self-center">
-                      <img class="icon me-2" :src="`${backendurl}${ce.icon}`"/>
+                      <img class="icon me-2" :src="`${dynamicIcons[ce.type]}`"/>
                       <div class="d-flex flex-row align-items-center">
                         <strong class="me-1"> {{ ce.value.toFixed(6) }} </strong>
                         <small> {{ ce.unit }} </small>
@@ -391,6 +391,12 @@ export default defineComponent({
 
     const route = useRoute()
 
+    const dynamicIcons = ref<{[key:string]:string}>({
+      'House holds': new URL('../assets/household.svg',import.meta.url).href,
+      'Electric car distance': new URL('../assets/electric-car.svg',import.meta.url).href,
+      'Solar panel area': new URL('../assets/solar-panel.svg',import.meta.url).href,
+    })
+
     const isAdvisor = computed(()=>{
       return checkRoles(store.state.roles, ['advisor'])
     })
@@ -609,7 +615,7 @@ export default defineComponent({
       store.commit('ear/SET_APPLICATION_DATA',[])
 
       let query = {
-          'limit': queryLimit.value,
+          'queryLimit': queryLimit.value,
         }
 
       // Advisors can query without user name, so username needs to be given.
@@ -673,6 +679,7 @@ export default defineComponent({
     }
 
     return{
+        dynamicIcons,
         isAdvisor,
         applicationData,
         submitQuery,

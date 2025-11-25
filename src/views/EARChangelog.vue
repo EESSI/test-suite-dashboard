@@ -1,3 +1,5 @@
 <template>
-    <p>Updates to be listed</p>
+    <div class="d-flex flex-column w-100">
+        <div></div>
+    </div>
 </template>

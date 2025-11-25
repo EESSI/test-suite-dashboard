@@ -1,5 +1,6 @@
 import { checkRoles } from "@/utils/keycloakUtils";
 import { DeepReadonly } from "vue";
+import { useKeycloak } from "@dsb-norge/vue-keycloak-js";
 
 interface ConsumptionEquivalentsInfo {
     icon: string,
@@ -113,9 +114,12 @@ interface EarState {
 const BACKEND_URL = `${import.meta.env.VITE_EAR_BACKEND_ENDPOINT}`; 
 
 let keycloak;
-if(!import.meta.env.SSR){
-  const { useKeycloak } = await import('@dsb-norge/vue-keycloak-js')
+if(!import.meta.env.SSR && typeof window !== 'undefined'){
+  //const { useKeycloak } = await import('@dsb-norge/vue-keycloak-js')
   keycloak = useKeycloak()
+}
+else{
+  console.log('not importing keycloak in nodejs server')
 }
 
 export default {

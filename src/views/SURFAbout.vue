@@ -12,7 +12,7 @@
             <hr/>
             <EARChangelog />
         </div>
-        <div class="col-sm text-start">
+        <div v-if='isAdvisor' class="col-sm text-start">
             <hr/>
             <h4 style="text-align: center">ReFrame dashboard</h4>
             <hr/>
@@ -25,6 +25,22 @@
 <script setup>
 import ReframeChangelog from './ReframeChangelog.vue'
 import EARChangelog from './EARChangelog.vue'
+import { checkRoles } from '@/utils/keycloakUtils';
+import { onMounted, ref, computed } from 'vue';
+import { useStore } from 'vuex';
+
+const store = useStore();
+
+const isAdvisor = ref<Boolean>(false)
+
+const roles = computed(() => {
+    return store.state.roles
+})
+
+onMounted(()=>{
+    isAdvisor.value = checkRoles(roles.value, ['advisor'])
+})
+
 </script>
 
 <style>

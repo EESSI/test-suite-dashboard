@@ -3,7 +3,7 @@ import express from 'express'
 import { createProxyMiddleware } from 'http-proxy-middleware';
 // Constants
 const isProduction = process.env.NODE_ENV === 'production'
-const reframeAPI = process.env.REFRAME_API
+const reframeAPI = process.env.REFRAME_API // Only for development proxy
 const port = process.env.PORT || 5173
 const base = process.env.BASE || '/'
 

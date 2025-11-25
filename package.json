@@ -21,6 +21,7 @@
     "express": "^5.1.0",
     "file-saver": "^2.0.5",
     "http-server": "^14.1.1",
+    "madge": "^8.0.0",
     "numeral": "^2.0.6",
     "sirv": "^3.0.1",
     "uuid": "^3.4.0",
