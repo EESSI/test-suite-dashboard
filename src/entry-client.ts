@@ -12,14 +12,10 @@ createApp().then(({app})=>{
     if(!import.meta.env.VITE_DISABLEAUTH){
         app.use(VueKeyCloak, {
             config: {
-                url: 'https://sso-dev.cua.surf.nl',
-                realm: 'cua',
-                clientId: 'dashboard-test',
+                url: import.meta.env.VITE_KEYCLOAK_URL,
+                realm: import.meta.env.VITE_KEYCLOAK_URL,
+                clientId: import.meta.env.VITE_KEYCLOAK_CLIENT_ID,
             },
-            // init:{
-            //     onLoad: 'check-sso',
-            //     silentCheckSsoRedirectUri: window.location.origin + '/silent-check-sso.html'
-            // },
             onReady (keycloak) {
                 let userId = keycloak?.tokenParsed?.preferred_username
                 let roles = keycloak?.tokenParsed?.resource_access['dashboard-test'].roles
