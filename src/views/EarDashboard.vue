@@ -221,8 +221,9 @@ import { useRoute } from 'vue-router'
 import { partition, timeFormat } from "d3";
 import { SYSTEMPARTTIONS } from '@/utils/systemInfo';
 import { checkRoles } from '@/utils/keycloakUtils';
+import config from '@/config';
 
-const BACKEND_URL = `${import.meta.env.VITE_EAR_BACKEND_ENDPOINT}`;
+const BACKEND_URL = `${config.env.VITE_EAR_BACKEND_ENDPOINT}`;
 
 interface ValueMappingEntry {
   name: string,

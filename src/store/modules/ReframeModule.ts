@@ -1,3 +1,4 @@
+import config from "@/config";
 import { useKeycloak, VueKeycloakInstance } from "@dsb-norge/vue-keycloak-js";
 import * as d3 from "d3";
 import { DeepReadonly } from "vue";
@@ -91,7 +92,7 @@ interface ReframeState {
   retrievalTime: number
 }
 
-const REFRAME_API_ENDPOINT = `${import.meta.env.VITE_REFRAME_API_ENDPOINT}`;
+const REFRAME_API_ENDPOINT = `${config.env.VITE_REFRAME_API_ENDPOINT}`;
 const parse_timestamp = d3.utcParse("%Y-%m-%dT%H:%M:%S")
 
 let keycloak;

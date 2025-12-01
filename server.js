@@ -71,17 +71,19 @@ app.use('/', async (req, res) => {
       render = (await import('./dist/server/entry-server.js')).render
     }
 
-    const context = { // get user and role from session when external authlayer is finished
-      user: undefined, 
-      role: undefined,
-    }
+    const runtimeconfig = Object.keys(process.env).reduce((acc, key)=>{
+      if(key.includes('VITE_')){
+        acc[key] = process.env[key];
+      }
+      return acc;
+    },{})
 
-
-    const rendered = await render(url,context)
+    const rendered = await render(url)
 
     const html = template
       .replace(`<!--app-head-->`, rendered.head ?? '')
       .replace(`<!--app-html-->`, rendered.html ?? '')
+      .replace(`__RUNTIME_CONFIG__`, JSON.stringify(runtimeconfig))
 
     res.status(200).set({ 'Content-Type': 'text/html' }).send(html)
   } catch (e) {

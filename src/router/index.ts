@@ -7,6 +7,7 @@ import xaltIcon from '@/assets/XALT_Sticker.png'
 import aboutIcon from '@/assets/about.png'
 import store from "./../store";
 import { checkRoles } from '@/utils/keycloakUtils'
+import config from '@/config'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -81,7 +82,7 @@ const eessi_routes: Array<RouteRecordRaw> = [
 
 const router = createRouter({
   history: import.meta.env.SSR === false ? createWebHistory(import.meta.env.BASE_URL) : createMemoryHistory(),
-  routes: import.meta.env.VITE_REFRAME_ONLY ? eessi_routes : surf_routes
+  routes: config.env.VITE_REFRAME_ONLY ? eessi_routes : surf_routes
 })
 
 let keycloak;
@@ -95,7 +96,7 @@ router.beforeEach((to, from) => {
 
   store.dispatch('setAuthMessage',undefined)
 
-  if(import.meta.env.VITE_REFRAME_ONLY){
+  if(config.env.VITE_REFRAME_ONLY){
     return true; // navigation always allowed in non-authenticated environment of EESSI 
   }
 

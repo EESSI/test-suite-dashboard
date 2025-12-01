@@ -22,13 +22,14 @@ import router from './router';
 import { RouteRecordRaw } from 'vue-router';
 import { checkRoles } from './utils/keycloakUtils';
 import { useStore } from 'vuex';
+import config from './config';
 export default {
   components: {
     ReframeDashboard
   },
   setup() {
     const store = useStore()
-    const reframeOnly = ref(import.meta.env.VITE_REFRAME_ONLY);
+    const reframeOnly = ref(config.env.VITE_REFRAME_ONLY);
     const routes = ref<Array<RouteRecordRaw>>([])
     const authenticated = ref<boolean>(false);
     let keycloak;

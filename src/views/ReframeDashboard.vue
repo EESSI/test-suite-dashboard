@@ -571,6 +571,7 @@ const {saveAs} = pkg;
 import { ReframeItem,  ReframeStudy, Record, ParameterConfig, sort_eessi_scale_values } from '../store/modules/ReframeModule'
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
+import config from '@/config';
 //import timezone from 'dayjs/plugin/timezone';
 
 // Enable UTC plugin
@@ -2958,7 +2959,7 @@ function show_tooltip(event, d)
 
     let s = '<table class="tooltip-table">';
     s += `<tr><td><b>testcase id</b>          <td>${d.id}</tr>`;
-    if (import.meta.env.VITE_REFRAME_ONLY)
+    if (config.env.VITE_REFRAME_ONLY)
     {
         // EESSI testcase hash
         s += `<tr><td><b>testcase hash</b>       <td>${d.hash}</tr>`;

@@ -1,6 +1,7 @@
 import { checkRoles } from "@/utils/keycloakUtils";
 import { DeepReadonly } from "vue";
 import { useKeycloak } from "@dsb-norge/vue-keycloak-js";
+import config from "@/config";
 
 interface ConsumptionEquivalentsInfo {
     icon: string,
@@ -111,7 +112,7 @@ interface EarState {
   loopsLoading: boolean,
 }
 
-const BACKEND_URL = `${import.meta.env.VITE_EAR_BACKEND_ENDPOINT}`; 
+const BACKEND_URL = `${config.env.VITE_EAR_BACKEND_ENDPOINT}`; 
 
 let keycloak;
 if(!import.meta.env.SSR && typeof window !== 'undefined'){
