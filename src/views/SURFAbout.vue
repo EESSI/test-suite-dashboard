@@ -22,7 +22,7 @@
 </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import ReframeChangelog from './ReframeChangelog.vue'
 import EARChangelog from './EARChangelog.vue'
 import { checkRoles } from '@/utils/keycloakUtils';
@@ -31,7 +31,7 @@ import { useStore } from 'vuex';
 
 const store = useStore();
 
-const isAdvisor = ref<Boolean>(false)
+const isAdvisor = ref<boolean>(false);
 
 const roles = computed(() => {
     return store.state.roles

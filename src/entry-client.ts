@@ -10,10 +10,19 @@ import store from './store'
 createApp().then(({app})=>{
     // Mount only when keycloak authentication is ready
     if(!import.meta.env.VITE_DISABLEAUTH){
+
+        var authStr = `Using keycloak auth with the following params:
+            url: ${import.meta.env.VITE_KEYCLOAK_URL},
+            realm: ${import.meta.env.VITE_KEYCLOAK_REALM},
+            clientid: ${import.meta.env.VITE_KEYCLOAK_CLIENT_ID},
+            `
+
+        console.log()
+
         app.use(VueKeyCloak, {
             config: {
                 url: import.meta.env.VITE_KEYCLOAK_URL,
-                realm: import.meta.env.VITE_KEYCLOAK_URL,
+                realm: import.meta.env.VITE_KEYCLOAK_REALM,
                 clientId: import.meta.env.VITE_KEYCLOAK_CLIENT_ID,
             },
             onReady (keycloak) {
