@@ -17,7 +17,7 @@ Then in this same root directory start the front-end development server with: `n
 For both EAR backend and Reframe API please refer to their repositories:
 
 - [EAR back-end](https://git.ia.surfsara.nl/visalisation/hpc-dashboards/ear-backend)
-- [Reframe API](https://git.ia.surfsara.nl/visalisation/hpc-dashboards/refame-api)
+- [Reframe API](https://git.ia.surfsara.nl/visalisation/hpc-dashboards/reframe-api)
 
 ## Local Docker deployment
 
