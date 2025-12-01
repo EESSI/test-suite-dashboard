@@ -5,8 +5,8 @@
             "changes": [
                 "Deployment configuration, EAR now has role restricted access for some features.",
                 "Backend of all dashboards are now authenticated and authorized based on roles.",
-                "Start and end date are now included in the query",
-                "Styling of the application information panel and the query panel are improved"
+                "Start and end date are now included in the query.",
+                "Styling of the application information panel and the query panel are improved."
             ]
         }
     ],
