@@ -28,7 +28,7 @@ createApp().then(({app})=>{
             },
             onReady (keycloak) {
                 let userId = keycloak?.tokenParsed?.preferred_username
-                let roles = keycloak?.tokenParsed?.resource_access['dashboard-test'].roles
+                let roles = keycloak?.tokenParsed?.resource_access[config.env.VITE_KEYCLOAK_CLIENT_ID].roles
 
                 store.dispatch('setUserInfo', {'userId':userId,'roles':roles})
 

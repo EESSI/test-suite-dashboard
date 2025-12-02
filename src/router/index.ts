@@ -110,7 +110,7 @@ router.beforeEach((to, from) => {
   }
 
   if(to.meta.roles){
-    if(keycloak?.resourceAccess && !checkRoles(keycloak?.resourceAccess["dashboard-test"].roles, to.meta.roles) && to.name !== "Home"){
+    if(keycloak?.resourceAccess && !checkRoles(keycloak?.resourceAccess[config.env.VITE_KEYCLOAK_CLIENT_ID].roles, to.meta.roles) && to.name !== "Home"){
       store.dispatch('setAuthMessage', `You are not authorized to access the ${to.name.toString()} dashboard.`)
       return { name: 'Home' }
     }  
