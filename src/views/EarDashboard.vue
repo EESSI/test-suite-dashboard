@@ -399,7 +399,7 @@ export default defineComponent({
     })
 
     const isAdvisor = computed(()=>{
-      return checkRoles(store.state.roles, ['advisor'])
+      return checkRoles(store.state.roles, ['advisor']) || config.env.VITE_DISABLEAUTH
     })
 
     const ids = ref();
@@ -597,10 +597,10 @@ export default defineComponent({
     function submitQuery(){
       store.commit('ear/SET_LOOP_DATA',[])
       store.commit('ear/SET_APPLICATION_DATA',[])
-      let idsArr : string[] = ids.value?.split(',')
+      let idsArr : string[] = ids.value?.length == 0 ? undefined : ids.value?.split(',')
       store.dispatch('ear/get_applicationData', {
         'queryData':{
-          'user':isAdvisor ? username.value : undefined, 
+          'user':isAdvisor.value ? username.value?.length == 0 ? undefined : username.value : undefined, 
           'ids':idsArr, 
           'queryLimit':queryLimit.value, 
           'dateRange': {
@@ -620,14 +620,16 @@ export default defineComponent({
         }
 
       // Advisors can query without user name, so username needs to be given.
-      if(isAdvisor){
+      if(isAdvisor.value){
         username.value = store.state.userId;
         query['user'] = store.state.userId;
       }
 
-      store.dispatch('ear/get_applicationData', {
-        'queryData':query
-      })
+      if(!config.env.VITE_DISABLEAUTH){
+        store.dispatch('ear/get_applicationData', {
+          'queryData':query
+        })
+      }
     })    
 
     const hoverApplicationInformation = computed(()=> {

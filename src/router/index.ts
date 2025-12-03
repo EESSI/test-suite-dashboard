@@ -96,7 +96,7 @@ router.beforeEach((to, from) => {
 
   store.dispatch('setAuthMessage',undefined)
 
-  if(config.env.VITE_REFRAME_ONLY){
+  if(config.env.VITE_REFRAME_ONLY || config.env.VITE_DISABLEAUTH){
     return true; // navigation always allowed in non-authenticated environment of EESSI 
   }
 

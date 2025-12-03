@@ -30,6 +30,7 @@ import { computed, defineComponent, inject, onMounted, ref, useSSRContext  } fro
 import router from '../router'
 import { useStore } from 'vuex';
 import { checkRoles } from '@/utils/keycloakUtils';
+import config from '@/config';
 
 interface CardItem {
     title: string,
@@ -76,7 +77,7 @@ export default defineComponent({
         }
 
         dashboardCards.value = routes.reduce((cards, route)=>{
-            if(!['Home','About'].includes(route.name.toString()) && roles.value && checkRoles(roles.value,  route.meta.roles)){
+            if(!['Home','About'].includes(route.name.toString()) && ((roles.value && checkRoles(roles.value,  route.meta.roles)) || config.env.VITE_DISABLEAUTH)){
                 cards.push({ 
                     title: route.name.toString(),
                     description: route.meta.description as string,

@@ -28,6 +28,7 @@ import EARChangelog from './EARChangelog.vue'
 import { checkRoles } from '@/utils/keycloakUtils';
 import { onMounted, ref, computed } from 'vue';
 import { useStore } from 'vuex';
+import config from '@/config';
 
 const store = useStore();
 
@@ -38,7 +39,7 @@ const roles = computed(() => {
 })
 
 onMounted(()=>{
-    isAdvisor.value = checkRoles(roles.value, ['advisor'])
+    isAdvisor.value = checkRoles(roles.value, ['advisor']) || config.env.VITE_DISABLEAUTH
 })
 
 </script>

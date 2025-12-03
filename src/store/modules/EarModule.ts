@@ -176,7 +176,7 @@ export default {
           }
           
           // remove user from query when user is not an advisor
-          if(queryData.user && !checkRoles(rootState.roles, ['advisor'])){
+          if((queryData.user && !checkRoles(rootState.roles, ['advisor']) && !config.env.VITE_DISABLEAUTH)){
             delete queryData.user
           }
 

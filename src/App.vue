@@ -55,7 +55,8 @@ export default {
     function setupAllowedRoutes(){
       routes.value = router.getRoutes().filter((route)=>{
         return route.meta.roles == undefined || // no roles specified means access to all roles
-               roles.value && checkRoles(roles.value,  route.meta.roles)
+               roles.value && checkRoles(roles.value,  route.meta.roles) ||
+               config.env.VITE_DISABLEAUTH
       })
     }
 
