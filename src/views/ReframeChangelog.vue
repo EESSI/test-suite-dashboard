@@ -7,7 +7,7 @@
     <h4 style="text-align: center">Changelog</h4>
     <b>Updates 5 December 2025</b>
     <ul>
-        <li>Added handing of "skip" results (we already special-cased "skipped") (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/223">#223</a>)</li>
+        <li>Added handling of "skip" results (we already special-cased "skipped") (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/223">#223</a>)</li>
     </ul>
     <b>Updates 30 September - 15 October 2025</b>
     <ul>
