@@ -5,6 +5,10 @@
         <li>See <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/?label_name%5B%5D=reframe">here</a> for the full issue list (internal SURF gitlab)</li>
     </ul>
     <h4 style="text-align: center">Changelog</h4>
+    <b>Updates 5 December 2025</b>
+    <ul>
+        <li>Added handing of "skip" results (we already special-cased "skipped") (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/223">#223</a>)</li>
+    </ul>
     <b>Updates 30 September - 15 October 2025</b>
     <ul>
         <li>Fetch data for the last 30 days only, by default (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/199">#199</a>)</li>
