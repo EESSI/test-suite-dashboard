@@ -1659,7 +1659,7 @@ function filter_data()
             matching_records.push(toRaw(r));
             failed_count++;
         }
-        else if (res == "skipped")
+        else if (res == "skipped" || res == "skip")
         {
             r.pv_value = SKIPPED;
             r.pv_unit = "unitless";
@@ -3994,7 +3994,7 @@ function draw_line_graph(ctx)
             }
             else if (res == "failed" || res == "failure")
                 draw_symbol_failed(ctx);
-            else if (res == "skipped" || res == "aborted" || res == "abort")
+            else if (res == "skipped" || res == "skip" || res == "aborted" || res == "abort")
                 draw_symbol_special(ctx, res);
             else
             {
