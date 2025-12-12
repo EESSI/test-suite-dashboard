@@ -1666,7 +1666,7 @@ function filter_data()
             matching_records.push(toRaw(r));
             skipped_count++;
         }
-        else if (res == "aborted")
+        else if (res == "aborted" || res == "abort")
         {
             r.pv_value = ABORTED;
             r.pv_unit = "unitless";

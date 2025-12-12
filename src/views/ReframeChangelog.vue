@@ -5,9 +5,9 @@
         <li>See <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/?label_name%5B%5D=reframe">here</a> for the full issue list (internal SURF gitlab)</li>
     </ul>
     <h4 style="text-align: center">Changelog</h4>
-    <b>Updates 5 December 2025</b>
+    <b>Updates 12 December 2025</b>
     <ul>
-        <li>Added handling of "skip" results (we already special-cased "skipped") (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/223">#223</a>)</li>
+        <li>Added handling of "skip" and "abort" results (we already special-cased "skipped" and "aborted") (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/223">#223</a>)</li>
     </ul>
     <b>Updates 30 September - 15 October 2025</b>
     <ul>
