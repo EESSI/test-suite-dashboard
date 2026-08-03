@@ -693,7 +693,7 @@ const VIEW_MARGIN_LEFT = 140;
 let VIEW_MARGIN_RIGHT = 220;        // Gets updated in response to parameter string changes when loading new dataset
 
 const LEGEND_MARGIN_LEFT = 20;
-const LEGEND_BLOCK_TEXT_SEPARATION = 8;
+const LEGEND_BLOCK_TEXT_SEPARATION = 8; // Distance between legend color block and text label to the right of it
 
 let GRAPH_WIDTH = VIEW_WIDTH - VIEW_MARGIN_LEFT - VIEW_MARGIN_RIGHT;
 let GRAPH_HEIGHT = VIEW_HEIGHT - VIEW_MARGIN_BOTTOM - VIEW_MARGIN_TOP;
@@ -809,7 +809,7 @@ function draw_symbol_special(ctx, state)
     ctx.fillText(s, 0, 0);
 }
 
-const LEGEND_ITEM_HEIGHT = 24;
+const LEGEND_ITEM_HEIGHT = 20;
 const LEGEND_COLOR_BLOCK_WIDTH = 16;
 const LEGEND_COLOR_BLOCK_HEIGHT = 5;
 
@@ -1559,7 +1559,7 @@ function update_color_and_shape_categories()
         if (color_categories.length > 10)
         {
             const N = color_categories.length;
-            log_warning(`More than 10 color categories (${N}), switching to rainbow color map`);
+            log_warning(`More than 10 color categories (${N}) for value ${color_variable.value}, switching to rainbow color map`);
             color_categories.map(function(e,i) {
                 color_map[e] = toRaw(e) == MISSING ? MISSING_COLOR : d3.color(d3.interpolateRainbow(i/N)).formatHex();
             });
