@@ -1058,6 +1058,7 @@ async function test_changed()
 
 async function test_changed_manually()
 {
+    log_clear();
     filters_set_by_url.clear();
     options_set_by_url.clear();
     await test_changed();
@@ -4544,6 +4545,12 @@ log_info(msg)
     log_messages.push({'timestamp': hhmmss, 'level': 'info', 'msg': msg });
 
     console.log(`log_info(): ${msg}`);
+}
+
+function
+log_clear()
+{
+    log_messages = [];
 }
 
 function
