@@ -5,6 +5,10 @@
         <li>See <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/?label_name%5B%5D=reframe">here</a> for the full issue list (internal SURF gitlab)</li>
     </ul>
     <h4 style="text-align: center">Changelog</h4>
+    <b>Updates 3 August 2026</b>
+    <ul>
+        <li>Improve the color scheme for non-SURF (i.e. EESSI) use (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/229">#229</a>). Also adds more colors, so cases with many categories should reuse fewer colors.</li>
+    </ul>
     <b>Updates 12 December 2025</b>
     <ul>
         <li>Added handling of "skip" and "abort" results (we already special-cased "skipped" and "aborted") (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/223">#223</a>)</li>
