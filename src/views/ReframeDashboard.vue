@@ -1485,6 +1485,32 @@ function update_color_and_shape_categories()
     // (e.g. Snellius GPU nodes are always shown in green)
     // XXX Need to handle MISSING here in all cases?
 
+    // A combination of d3.schemePaired and d3.schemeObservable10, with some tweaks (e.g. less bright yellow, which is hard to see)
+    const COLOR_SCHEME = [
+        '#a6cee3',
+        '#1f78b4',
+        '#b2df8a',
+        '#33a02c',
+        '#fb9a99',
+        '#e31a1c',
+        '#fdbf6f',
+        '#ff7f00',
+        '#cab2d6',
+        '#6a3d9a',
+        '#e6e645',
+        '#b15928',
+        '#4269d0',
+        '#efb118',
+        '#ff725c',
+        '#6cc5b0',
+        '#3ca951',
+        '#ff8ab7',
+        '#a463f2',
+        '#97bbf5',
+        '#9c6b4e',
+        '#9498a0',
+    ];
+
     color_map = {};
     let next_missing_color_index = 0;
     if (color_variable.value == "system")
@@ -1498,7 +1524,7 @@ function update_color_and_shape_categories()
             else
             {
                 //console.warn(`Unknown node type "${e}" in determining color map!`);
-                color_map[e] = d3.schemePaired[next_missing_color_index % d3.schemePaired.length];
+                color_map[e] = COLOR_SCHEME[next_missing_color_index % COLOR_SCHEME.length];
                 next_missing_color_index++;
             }
 
@@ -1515,7 +1541,7 @@ function update_color_and_shape_categories()
             else
             {
                 //console.warn(`Unknown environment type "${e}" in determining color map!`);
-                color_map[e] = d3.schemePaired[next_missing_color_index % d3.schemePaired.length];
+                color_map[e] = COLOR_SCHEME[next_missing_color_index % COLOR_SCHEME.length];
                 next_missing_color_index++
             }
 
@@ -1524,7 +1550,7 @@ function update_color_and_shape_categories()
     else if (color_variable.value == "software_stack")
     {
         color_categories.map(function(e) {
-            color_map[e] = d3.schemePaired[next_missing_color_index % d3.schemePaired.length];
+            color_map[e] = COLOR_SCHEME[next_missing_color_index % COLOR_SCHEME.length];
             next_missing_color_index++;
         });
     }
