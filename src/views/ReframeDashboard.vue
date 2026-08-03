@@ -689,7 +689,7 @@ let VIEW_HEIGHT = 600;
 // Margins
 const VIEW_MARGIN_TOP = 60;
 let VIEW_MARGIN_BOTTOM = 100;       // Gets set based on the need for rotated X labels
-const VIEW_MARGIN_LEFT = 140;
+const VIEW_MARGIN_LEFT = 160;
 let VIEW_MARGIN_RIGHT = 220;        // Gets updated in response to parameter string changes when loading new dataset
 
 const LEGEND_MARGIN_LEFT = 20;

@@ -9,6 +9,7 @@
     <ul>
         <li>Improve the color scheme for non-SURF (i.e. EESSI) use (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/229">#229</a>). Also adds more colors, so cases with many categories should reuse fewer colors.</li>
         <li>Slightly decrease the vertical spacing between color/shape legend entries (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/231">#231</a>), to allow extreme cases to still fit on the plot</li>
+        <li>Slightly increase the space for Y-axes labels on the left (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/230">#230</a>)</li>
     </ul>
     <b>Updates 12 December 2025</b>
     <ul>
