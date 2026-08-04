@@ -224,27 +224,15 @@
                 <div class="row">
                     <div class="col-4"><label class="me-1">System</label></div>
                     <div class="col-6">
-                      <select v-if="matching_system_values.length > 1" class="form-select form-select-sm me-2" v-model="system" @change="system_filter_changed">
-                        <option :value="''">*</option>
-                        <option v-for="item in matching_system_values" :key="item">{{item}}</option>
-                      </select>
-                      <label v-else class="py-1">{{matching_system_values.length == 1 ? matching_system_values[0] : ""}}</label>
+                        <multiselect id="test" class="me-2" v-model="system" @select="system_filter_changed" @remove="system_filter_changed"
+                        :options="matching_system_values" :multiple="true" :tagging="false"
+                        placeholder="Search or add">
+                        <!-- Always shows selection as tags, can change with local template. See https://github.com/shentao/vue-multiselect/issues/1718 -->
+                        <!-- <template v-slot:selection><span class="multiselect__single" v-if="system.length">{{ system.length }} options selected</span></template> -->
+                        </multiselect>
                     </div>
                     <div class="col-1">&nbsp;</div>
                     <div class="col-1 ps-1 text-align-right"><label>({{matching_system_values.length}})</label></div>
-                </div>
-
-                <div class="row">
-                    <div class="col-4"><label class="me-1">{{system}}</label></div>
-                </div>
-
-                <div class="row">
-                    <div class="col-4"><label class="me-1">TEST</label></div>
-                    <div class="col-6">
-                        <multiselect id="tagging" v-model="system" @select="system_filter_changed" @remove="system_filter_changed"
-                        :options="matching_system_values" :multiple="true" 
-                        :taggable="true" tag-placeholder="Add" placeholder="Search or add"></multiselect>
-                    </div>
                 </div>
 
                 <div class="row">
@@ -668,8 +656,6 @@ const selected_parameter_filters = ref(new Map<string,any>());
 const ignored_grouping_parameters = ref(new Set());
 const instructions = ref("");
 const missing = ref(MISSING);
-
-const multiselect_value = ref([]);
 
 // Well-defined (and fixed) colors per system node type and environment, for consistency and easy interpretation
 const SYSTEM_TYPE_COLORS = {
@@ -4966,3 +4952,9 @@ input[type="checkbox"]
 </style>
 
 <style src="vue-multiselect/dist/vue-multiselect.min.css"></style>
+
+<style>
+span.multiselect__tag {
+    background: rgb(40, 167, 69) !important;
+}
+</style>
