@@ -235,6 +235,19 @@
                 </div>
 
                 <div class="row">
+                    <div class="col-4"><label class="me-1">{{system}}</label></div>
+                </div>
+
+                <div class="row">
+                    <div class="col-4"><label class="me-1">TEST</label></div>
+                    <div class="col-6">
+                        <multiselect id="tagging" v-model="system" @select="system_filter_changed" @remove="system_filter_changed"
+                        :options="matching_system_values" :multiple="true" 
+                        :taggable="true" tag-placeholder="Add" placeholder="Search or add"></multiselect>
+                    </div>
+                </div>
+
+                <div class="row">
                     <div class="col-4"><label class="me-1">Environment</label></div>
                     <div class="col-6">
                       <select v-if="matching_environment_values.length > 1" class="form-select form-select-sm me-2" v-model="environment" @change="environment_filter_changed">
@@ -565,6 +578,7 @@
 import { computed, Ref, ref, ComputedRef, onMounted, toRaw, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useStore } from 'vuex';
+import Multiselect from 'vue-multiselect';
 import * as d3 from "d3";
 import pkg from 'file-saver';
 const {saveAs} = pkg;
@@ -637,7 +651,7 @@ const test = ref('')
 const start_date = ref('')
 const end_date = ref('')
 const last_period = ref(0)
-const system = ref('')
+const system = ref([])
 const environment = ref('')
 const software_stack = ref('production')
 const y_variable = ref('')
@@ -654,6 +668,8 @@ const selected_parameter_filters = ref(new Map<string,any>());
 const ignored_grouping_parameters = ref(new Set());
 const instructions = ref("");
 const missing = ref(MISSING);
+
+const multiselect_value = ref([]);
 
 // Well-defined (and fixed) colors per system node type and environment, for consistency and easy interpretation
 const SYSTEM_TYPE_COLORS = {
@@ -1217,22 +1233,31 @@ function process_fetched_records()
 
     //
     // Reset current filters.
-    // Keep values if possible
+    // Keep values if they are still present on the newly fetched records 
     //
 
-    if (system.value != '')
+    if (system.value.length > 0)
     {
-        if (!fetched_systems.value.includes(system.value))
-        {
-            if (filters_set_by_url.has('system'))
-                log_warning(`No records have value "${system.value}" for parameter "system", resetting to default (URL)`);
+        let new_system_filter = [];
 
-            system.value = '';
+        for (let value in system.value)
+        {
+            if (!fetched_systems.value.includes(value))
+            {
+                // XXX URL handling currenly broken?
+                if (filters_set_by_url.has('system'))
+                    log_warning(`No records have value "${system.value}" for parameter "system", resetting to default (URL)`);
+            }
+            else
+                new_system_filter.push(value);
         }
-        else if (fetched_systems.value.length == 1)
-            system.value = fetched_systems.value[0];
+
+        if (new_system_filter.length == 0 && fetched_systems.value.length == 1)
+            new_system_filter = [ fetched_systems.value[0] ];
+
+        system.value = new_system_filter;
     }
-    // else: leave on ''
+    // else: leave as []
 
     if (environment.value != '')
     {
@@ -1729,6 +1754,8 @@ function filter_data()
             temp_ss.add("production");
     });
 
+    // These lists of values are set based on the test selection only, the filter
+    // settings have no influence.
     matching_system_values.value = Array.from(temp_sys).toSorted();
     matching_environment_values.value = Array.from(temp_env).toSorted();
     matching_software_stack_values.value = Array.from(temp_ss).toSorted();
@@ -1739,10 +1766,10 @@ function filter_data()
     // Filter on parameter values chosen, if any
     let parameter_value_filters = [];
 
-    if (system.value != '')
+    if (system.value.length > 0)
     {
-        console.log(`filtering on system equal to "${system.value}"`);
-        parameter_value_filters.push(r => r.system == toRaw(system.value));
+        console.log(`filtering on system one of ${system.value}`);
+        parameter_value_filters.push(r => toRaw(system.value).includes(r.system));
     }
 
     if (environment.value != '')
@@ -2731,8 +2758,9 @@ function update_plot()
 
     subtitle = "";
     let first = true;
-    if (system.value != '')
+    if (system.value.length > 0)
     {
+        // XXX could special-case single value
         subtitle += `System=${toRaw(system.value)}`;
         first = false;
     }
@@ -2831,8 +2859,10 @@ function shape_variable_changed()
     update_plot();
 }
 
+// These 3 do the same thing, so could be handled by the same function
 function system_filter_changed()
 {
+    system.value.sort();
     reset_x_zoom();
     reset_y_zoom();
     filter_data();
@@ -2941,7 +2971,8 @@ async function copy_state_url()
         // XXX could turn into single option plot=nice,logscale etc
         url += `&nice=${y_nice.value}&zero=${y_zero.value}&boxplot=${y_boxplot.value}&logscale=${y_logscale.value}`;
 
-        if (system.value != '')
+        if (system.value.length > 0)
+            // XXX broken
             url += `&filter=system=${system.value}`;
         if (environment.value != '')
             url += `&filter=environment=${environment.value}`;
@@ -3708,7 +3739,7 @@ onMounted(async () => {
                         {
                             log_info(`Setting filter on parameter "${param_name}" to value "${pv}" (URL)`);
                             if (param_name == "system")
-                                system.value = pv;
+                                system.value = [pv];
                             else if (param_name == "environment")
                                 environment.value = pv;
                             else if (param_name == "software_stack")
@@ -4933,3 +4964,5 @@ input[type="checkbox"]
 }
 
 </style>
+
+<style src="vue-multiselect/dist/vue-multiselect.min.css"></style>
