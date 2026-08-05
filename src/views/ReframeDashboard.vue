@@ -224,11 +224,13 @@
                 <div class="row">
                     <div class="col-4"><label class="me-1">System</label></div>
                     <div class="col-6">
-                        <multiselect id="test" class="me-2" v-model="system" @select="system_filter_changed" @remove="system_filter_changed"
-                        :options="matching_system_values" :multiple="true" selectLabel="" deselectLabel="" placeholder="Search or add">
-                        <!-- Always shows selection as tags, can change with local template. See https://github.com/shentao/vue-multiselect/issues/1718 -->
-                        <!-- <template v-slot:selection><span class="multiselect__single" v-if="system.length">{{ system.length }} options selected</span></template> -->
+                        <multiselect v-if="matching_system_values.length > 1"
+                            class="me-2" v-model="system" @select="system_filter_changed" @remove="system_filter_changed"
+                            :options="matching_system_values" :multiple="true" selectLabel="" deselectLabel="" placeholder="Search or add">
+                            <!-- Always shows selection as tags, can change with local template. See https://github.com/shentao/vue-multiselect/issues/1718 -->
+                            <!-- <template v-slot:selection><span class="multiselect__single" v-if="system.length">{{ system.length }} options selected</span></template> -->
                         </multiselect>
+                        <label v-else class="py-1">{{matching_system_values.values[0]}}</label>
                     </div>
                     <div class="col-1">&nbsp;</div>
                     <div class="col-1 ps-1 text-align-right"><label>({{matching_system_values.length}})</label></div>
@@ -237,9 +239,11 @@
                 <div class="row">
                     <div class="col-4"><label class="me-1">Environment</label></div>
                     <div class="col-6">
-                        <multiselect id="test" class="me-2" v-model="environment" @select="environment_filter_changed" @remove="environment_filter_changed"
-                        :options="matching_environment_values" :multiple="true" selectLabel="" deselectLabel="" placeholder="Search or add">
+                        <multiselect v-if="matching_environment_values.length > 1"
+                            class="me-2" v-model="environment" @select="environment_filter_changed" @remove="environment_filter_changed"
+                            :options="matching_environment_values" :multiple="true" selectLabel="" deselectLabel="" placeholder="Search or add">
                         </multiselect>
+                        <label v-else class="py-1">{{matching_environment_values[0]}}</label>
                     </div>
                     <div class="col-1">&nbsp;</div>
                     <div class="col-1 ps-1 text-align-right"><label>({{matching_environment_values.length}})</label></div>
@@ -248,11 +252,12 @@
                 <div class="row">
                     <div class="col-4"><label class="me-1">Software Stack</label></div>
                     <div class="col-6">
-                      <select v-if="matching_software_stack_values.length > 1" class="form-select form-select-sm me-2" v-model="software_stack" @change="software_stack_filter_changed">
-                        <option :value="''">*</option>
-                        <option v-for="item in matching_software_stack_values" :key="item">{{item}}</option>
-                      </select>
-                      <label v-else class="py-1">{{matching_software_stack_values.length == 1 ? matching_software_stack_values[0] : ""}}</label>
+                        <multiselect v-if="matching_software_stack_values.length > 1 || "
+                            class="me-2" v-model="software_stack" @select="software_stack_filter_changed" @remove="software_stack_filter_changed"
+                            :options="matching_software_stack_values" :multiple="true" selectLabel="" deselectLabel="" placeholder="Search or add">
+                        </multiselect>
+                        <!-- xxx production -->
+                        <label v-else class="py-1">{{matching_software_stack_values[0]}}</label>
                     </div>
                     <div class="col-1">&nbsp;</div>
                     <div class="col-1 ps-1 text-align-right"><label>({{matching_software_stack_values.length}})</label></div>
@@ -637,8 +642,8 @@ const start_date = ref('')
 const end_date = ref('')
 const last_period = ref(0)
 const system = ref([])
-const environment = ref('')
-const software_stack = ref('production')
+const environment = ref([])
+const software_stack = ref(['production'])
 const y_variable = ref('')
 const y_unit = ref('');
 const x_variable = ref('timestamp')
@@ -1216,7 +1221,7 @@ function process_fetched_records()
 
     //
     // Reset current filters.
-    // Keep values if they are still present on the newly fetched records 
+    // Keep current values set if they are still present on the newly fetched records 
     //
 
     if (system.value.length > 0)
@@ -1227,9 +1232,9 @@ function process_fetched_records()
         {
             if (!fetched_systems.value.includes(value))
             {
-                // XXX URL handling currenly broken?
+                // XXX needs to check list of values set for system in URL
                 if (filters_set_by_url.has('system'))
-                    log_warning(`No records have value "${system.value}" for parameter "system", resetting to default (URL)`);
+                    log_warning(`No records have value "${system.value}" for parameter "system", ignoring`);
             }
             else
                 new_system_filter.push(value);
@@ -1242,45 +1247,72 @@ function process_fetched_records()
     }
     // else: leave as []
 
-    if (environment.value != '')
+    if (environment.value.length > 0)
     {
-        if (!fetched_environments.value.includes(environment.value))
-        {
-            if (filters_set_by_url.has('environment'))
-                log_warning(`No records have value "${environment.value}" for parameter "environment", resetting to default (URL)`);
+        let new_environment_filter = [];
 
-            environment.value = '';
+        for (let value in environment.value)
+        {
+            if (!fetched_environments.value.includes(value))
+            {
+                // XXX URL handling currenly broken?
+                if (filters_set_by_url.has('environment'))
+                    log_warning(`No records have value "${environment.value}" for parameter "environment", resetting to default (URL)`);
+            }
+            else
+                new_environment_filter.push(value);
         }
-        else if (fetched_environments.value.length == 1)
-            environment.value = fetched_environments.value[0];
+
+        if (new_environment_filter.length == 0 && fetched_environments.value.length == 1)
+            new_environment_filter = [ fetched_environments.value[0] ];
+
+        environment.value = new_environment_filter;
     }
-    // else: leave on ''
+    // else: leave as []
 
     let have_production_software_stack = fetched_records.value.some(r => { return r.is_production_software_stack; });
 
-    if (software_stack.value != '')
+    if (software_stack.value.length > 0)
     {
-        if (software_stack.value == 'production' && !have_production_software_stack)
-        {
-            if (filters_set_by_url.has('software_stack'))
-                log_warning(`No records have value "production" for parameter "software_stack"", resetting to default (URL)`);
+        let new_software_stacks_filter = [];
 
-            software_stack.value = '';
-        }
-        else if (!fetched_software_stacks.value.includes(software_stack.value))
+        if (software_stack.value.includes('production'))
         {
-            if (filters_set_by_url.has('software_stack'))
-                log_warning(`No records have value "${software_stack.value}" for parameter "software_stack", resetting to default (URL)`);
-
-            if (study.value == 'default')
-                software_stack.value = 'production';
+            if (!have_production_software_stack)
+            {
+                // XXX improve check, see above
+                if (filters_set_by_url.has('software_stack'))
+                    log_warning(`No records have value "production" for parameter "software_stack"", resetting to default (URL)`);
+            }
             else
-                software_stack.value = '';
+                new_software_stacks_filter.push('production');
         }
-        else if (fetched_software_stacks.value.length == 1)
-            software_stack.value = fetched_software_stacks.value[0];
+
+        for (let value in software_stack.value)
+        {
+            if (value != 'production')
+            {
+                if (!fetched_software_stacks.value.includes(value))
+                {
+                    // XXX URL handling currenly broken?
+                    if (filters_set_by_url.has('software_stack'))
+                        log_warning(`No records have value "${software_stack.value}" for parameter "software_stack", resetting to default (URL)`);
+                }
+                else
+                    new_software_stacks_filter.push(value);
+            }
+        }
+
+        if (new_software_stacks_filter.length == 0 && fetched_software_stacks.value.length == 1)
+            new_software_stacks_filter = [ fetched_software_stacks.value[0] ];
+        else if (study.value == 'default')
+            new_software_stacks_filter = [ 'production' ];
+        else
+            new_software_stacks_filter = [];
+
+        software_stack.value = new_software_stacks_filter;
     }
-    // else: leave on ''
+    // else: leave as []
 
     // Set up test parameter filters.
     // A value of '' means any value (i.e. '*' in the UI)
@@ -1755,21 +1787,22 @@ function filter_data()
         parameter_value_filters.push(r => toRaw(system.value).includes(r.system));
     }
 
-    if (environment.value != '')
+    if (environment.value.length > 0)
     {
-        console.log(`filtering on environment equal to "${environment.value}"`);
-        parameter_value_filters.push(r => r.environment == toRaw(environment.value));
+        console.log(`filtering on environment one of "${environment.value}"`);
+        parameter_value_filters.push(r => toRaw(environment.value).includes(r.environment));
     }
 
-    if (software_stack.value !== '')
+    if (software_stack.value.length > 0)
     {
-        console.log(`filtering on software_stack equal to "${software_stack.value}"`);
-        if (software_stack.value == "production") {
-            parameter_value_filters.push(r => r.is_production_software_stack);
+        console.log(`filtering on software_stack one of "${software_stack.value}"`);
+
+        let f = r => false;
+        if (software_stack.value.includes("production")) {
+            f = r => r.is_production_software_stack;
         }
-        else {
-            parameter_value_filters.push(r => r.software_stack == toRaw(software_stack.value));
-        }
+
+        parameter_value_filters.push(r => toRaw(software_stack.value).includes(r.software_stack) || f(r));
     }
 
     console.log('selected_parameter_filters', selected_parameter_filters.value);
@@ -2426,7 +2459,13 @@ function update_line_groups()
 
     // Group records by system, environment and software stack, plus any test parameters on the data points
     let keys = [r => r.system, r => r.environment];
-    if (software_stack.value != "production")
+
+    // If the *only* filter on software stack value is "production" then we can ignore the value of software_stack
+    // for each data point. But what to do if the filter selects "production" *and* some other software_stack value (e.g. 2025)?
+    // What is the grouping key to use then? Do it even make sense to use such a selection?
+    if (software_stack.value.includes("production"))
+        keys.push(r => r.is_production_software_stack);
+    if (software_stack.value.length > 1 || software_stack.value[0] != 'production')
         keys.push(r => r.software_stack);
 
     let params = Array.from(occurring_parameter_values.keys());
@@ -2748,7 +2787,7 @@ function update_plot()
         first = false;
     }
 
-    if (environment.value != '')
+    if (environment.value.length > 0)
     {
         if (!first)
             subtitle += " • ";
@@ -2756,7 +2795,7 @@ function update_plot()
         first = false;
     }
 
-    if (software_stack.value != '')
+    if (software_stack.value.length > 0)
     {
         if (!first)
             subtitle += " • ";
@@ -2957,10 +2996,10 @@ async function copy_state_url()
         if (system.value.length > 0)
             // XXX broken
             url += `&filter=system=${system.value}`;
-        if (environment.value != '')
+        if (environment.value.length > 0)
             url += `&filter=environment=${environment.value}`;
         // XXX handle production
-        if (software_stack.value != '')
+        if (software_stack.value.length > 0)
             url += `&filter=software_stack=${software_stack.value}`;
 
         selected_parameter_filters.value.forEach((value, key) => {
