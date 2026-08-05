@@ -225,7 +225,7 @@
                     <div class="col-4"><label class="me-1">System</label></div>
                     <div class="col-6">
                         <multiselect id="test" class="me-2" v-model="system" @select="system_filter_changed" @remove="system_filter_changed"
-                        :options="matching_system_values" :multiple="true" :tagging="false"
+                        :options="matching_system_values" :multiple="true" selectLabel="" deselectLabel=""
                         placeholder="Search or add">
                         <!-- Always shows selection as tags, can change with local template. See https://github.com/shentao/vue-multiselect/issues/1718 -->
                         <!-- <template v-slot:selection><span class="multiselect__single" v-if="system.length">{{ system.length }} options selected</span></template> -->
@@ -4956,5 +4956,16 @@ input[type="checkbox"]
 <style>
 span.multiselect__tag {
     background: rgb(40, 167, 69) !important;
+}
+
+.multiselect,
+.multiselect__input,
+.multiselect__single {
+    font-family: inherit;
+    font-size: 14px;
+}
+
+.multiselect__option--highlight {
+    background: rgb(40, 167, 69);
 }
 </style>
