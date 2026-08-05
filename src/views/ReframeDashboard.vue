@@ -425,20 +425,17 @@
                     </div>
                     <div v-else-if="instructions == 'filtering'" class="row">
                         <div class="col col-4 text-start">
-                            <p>The selections in the <b>Filtering</b> panel can be used to focus on a specific subset of the loaded data points, filtering out data points not matching the selected filter options.</p>
+                            <p>The  <b>Filtering</b> panel can be used to focus on a specific subset of the loaded test results, filtering out data points not matching the selected filter options. Filter options for <i>System</i>, <i>Environment</i> and <i>Software Stack</i> are always available, additional options are determined by the <b>test parameters</b> present on the records loaded.</p>
 
-                            <p>Filter options for <i>System</i>, <i>Environment</i> and <i>Software Stack</i> are always available, while additional options are determined by the available <b>test parameters</b> on the records loaded.</p>
+                            <p>The number in parentheses right of the filter drop-down boxes shows the number of values present for that test parameter. Single values will be shown as text directly, without a selection drop-down box.</p>
 
-                            <p>The number in parentheses right of the selection drop-down boxes shows the number of values present for that test parameter. In case only a single value is present the value will be shown as text directly, without a selection drop-down.</p>
                         </div>
                         <div class="col col-4 text-start">
-                            <p>When a filter option is set to <code>*</code> it means that data points are not filtered on that parameter. Otherwise, only data points matching the specific value selected are included. A special selection is <code>&lt;missing&gt;</code>, which filters on records missing a value for that parameter. The filter options set are combined in a logical AND-based fashion. </p>
-
-                            <p>A value listed in a drop-down box in parentheses, e.g. <code>(1024)</code>, indicates that in the currently displayed data that value does not occur for the parameter (but it does occur in the complete dataset loaded). This situation can occur when filtering the initially retrieved data down to a subset.</p>
+                            <p>When no filter option is set for a parameter no filtering is applied, i.e. all records included. Otherwise, only data points matching the specific value(s) selected for a parameter are included (logical OR of all selected values). The filter options set <i>over all parameters</i> are combined in a logical AND-based fashion.</p>
+                            <p>A special selection that can be available for a parameter is <code>&lt;missing&gt;</code>, which filters on records missing a value for that parameter.</p>
                         </div>
                         <div class="col col-4 text-start">
-
-                            <p>The <code>G</code> button to the right of a parameter value drop-down box controls the inclusion of that parameter for line grouping. Lines are created by grouping together all data points that have the same values for all parameters, followed by sorting the data points in each group by timestamp, and drawing the lines. Sometimes, you might want to ignore certain parameters in this grouping. For example, to ignore the "maint" value for line grouping toggle the <code>G</code> button to the off (grey) position.</p>
+                            <p>The <code>G</code> button to the right of a parameter drop-down box controls the inclusion of that parameter for line grouping. Lines in the plot are created by grouping together all data points that have the same values for all parameters, followed by sorting the data points in each group by timestamp, and drawing the lines. Sometimes, you might want to ignore certain parameters in this grouping. For example, to ignore the "maint" value for line grouping toggle the <code>G</code> button to the off (grey) position.</p>
                         </div>
                     </div>
                 </div>
