@@ -526,7 +526,7 @@
                                     <div class="row">&nbsp;</div>
                                     <div v-if="selected_record.test_suite_version || selected_record.test_suite_branch" class="row">
                                         <div class="col-4"><label class="mr-1"><b>Test suite</b></label></div>
-                                        <div class="col-8">{{selected_record.test_suite_version ? selected_record.test_suite_version : ""}}(branch {{selected_record.test_suite_branch ? selected_record.test_suite_branch : ""}})</div>
+                                        <div class="col-8">{{selected_record.test_suite_version ? selected_record.test_suite_version : ""}} (branch {{selected_record.test_suite_branch ? selected_record.test_suite_branch : ""}})</div>
                                     </div>
                                 </div>
                                 <div v-if="selected_record.maintainers && selected_record.maintainers.length > 0" class="row">
