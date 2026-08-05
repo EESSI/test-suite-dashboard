@@ -278,10 +278,10 @@
                         </multiselect>
                         <label v-else class="py-2">{{parameter.values.length == 1 ? parameter.values[0] : ""}}</label>
                     </div>
-                    <div v-if="x_is_timestamp() && (parameter.values.length > 1 || parameter.has_missing)" class="col-1 small-toggle-button ps-2 pe-2"
-                            :class="{ 'toggle-button-active' : !ignored_grouping_parameters.has(parameter.key) }"
-                            @click.stop="toggle_ignore_parameter(parameter.key)">G</div>
-                    <div v-else class="col-1 small-toggle-button ps-2 pe-2">&nbsp;&nbsp;&nbsp;</div>
+                    <div v-if="x_is_timestamp() && (parameter.values.length > 1 || parameter.has_missing)" class="col-1">
+                        <span class="small-toggle-button ps-2 pe-2" :class="{ 'small-toggle-button-active' : !ignored_grouping_parameters.has(parameter.key) }"
+                            @click.stop="toggle_ignore_parameter(parameter.key)">G</span></div>
+                    <div v-else class="col-1">&nbsp;&nbsp;&nbsp;</div>
                     <div class="col-1 ps-1 text-align-right"><label>({{parameter.values.length}})</label></div>
                 </div>
             </div>
