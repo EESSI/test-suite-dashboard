@@ -273,33 +273,9 @@
                     <div class="col-6">
                         <multiselect :id="parameter.key" v-if="parameter.values.length > 1 || parameter.has_missing"
                             class="me-2" :modelValue="selected_parameter_filters.get(parameter.key)"
-                            @update:modelValue="value => parameter_filter_changed2(value, parameter.key)"
+                            @update:modelValue="value => parameter_filter_changed(value, parameter.key)"
                             :options="parameter.values" :multiple="true" selectLabel="" deselectLabel="" placeholder="Search or add">
                         </multiselect>
-                        <label v-else class="py-1">{{parameter.values.length == 1 ? parameter.values[0] : ""}}</label>
-                    </div>
-                    <div v-if="x_is_timestamp() && (parameter.values.length > 1 || parameter.has_missing)" class="col-1 small-toggle-button ps-2 pe-2"
-                            :class="{ 'toggle-button-active' : !ignored_grouping_parameters.has(parameter.key) }"
-                            @click.stop="toggle_ignore_parameter(parameter.key)">G</div>
-                    <div v-else class="col-1 small-toggle-button ps-2 pe-2">&nbsp;&nbsp;&nbsp;</div>
-                    <div class="col-1 ps-4"><label>({{parameter.values.length}})</label></div>
-                </div>
-
-
-                <div class="row" v-for="parameter in unfiltered_parameters" :key=parameter.key>
-                    <div class="col-4"><label class="me-1">{{clamp_string_middle(parameter.key,24)}}</label></div>
-                    <div class="col-6">
-                        <select v-if="parameter.values.length > 1 || parameter.has_missing" class="form-select form-select-sm me-2"
-                            :value="selected_parameter_filters.get(parameter.key)"
-                            @input="parameter_filter_changed(parameter.key, ($event.target as HTMLSelectElement).value)" >
-                            <option :value="''" v-if="parameter.values.length > 1 || parameter.has_missing">*</option>
-                            <option :value="missing" v-if="parameter.has_missing">&lt;missing&gt;</option>
-                            <option v-for="paramvalue in parameter.values" :key="paramvalue" :value="paramvalue">{{
-                              occurring_parameter_values.has(parameter.key) && occurring_parameter_values.get(parameter.key).includes(paramvalue)
-                              ? `${paramvalue}` : `(${paramvalue})`
-                            }}</option>
-                            <!-- <option v-for="paramvalue in parameter.values" :key="paramvalue" :value="paramvalue">{{paramvalue}}</option> -->
-                        </select>
                         <label v-else class="py-1">{{parameter.values.length == 1 ? parameter.values[0] : ""}}</label>
                     </div>
                     <div v-if="x_is_timestamp() && (parameter.values.length > 1 || parameter.has_missing)" class="col-1 small-toggle-button ps-2 pe-2"
@@ -1375,7 +1351,7 @@ function process_fetched_records()
 
             for (let value in current_values)
             {
-                if ((value == MISSING && parameter.has_missing) || parameter.values.includes(value))
+                if (parameter.values.includes(value))
                     valid_values.push(value);
             }
 
@@ -2501,10 +2477,9 @@ function update_line_groups()
 
         keys.push(function(r) {
             let tp = r.test_parameters.find(e => e.name == pname);
-            if (!tp)
-                return MISSING;
-            else
-                return tp.value;
+            if (tp === undefined)
+                console.warn(`Parameter ${pname} not found on record ${r}!`);
+            return tp.value;
         });
     });
 
@@ -2934,23 +2909,9 @@ function software_stack_filter_changed()
     update_plot();
 }
 
-function parameter_filter_changed(param_name, param_value)
+function parameter_filter_changed(param_value, param_name)
 {
-    console.log(`parameter_filter_changed(${param_name}, ${param_value})`);
-    selected_parameter_filters.value.set(param_name, param_value);
-
-    console.log(`selected_parameter_filters (${selected_parameter_filters.value.size} entries):`);
-    console.log(selected_parameter_filters.value);
-
-    reset_x_zoom();
-    reset_y_zoom();
-    filter_data();
-    update_plot();
-}
-
-function parameter_filter_changed2(param_value, param_name)
-{
-    console.log(`parameter_filter_changed2(${param_name}, ${param_value}, ${typeof(param_value)})`);
+    console.log(`parameter_filter_changed(${param_name}, ${param_value}, ${typeof(param_value)})`);
 
     param_value.sort();
     selected_parameter_filters.value.set(param_name, param_value);

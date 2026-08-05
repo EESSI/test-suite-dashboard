@@ -3,6 +3,8 @@ import { useKeycloak, VueKeycloakInstance } from "@dsb-norge/vue-keycloak-js";
 import * as d3 from "d3";
 import { DeepReadonly } from "vue";
 
+const MISSING = "<missing>";
+
 interface ReframeItem {
   doc_count: number,
   key: string,
@@ -382,6 +384,9 @@ export default {
                 }
                 else if (paramName == "scale")
                     values = sort_eessi_scale_values(values);
+
+                if (paramSpecification.has_missing)
+                  values.push(MISSING);
 
                 params.push({
                     'key': paramName,
