@@ -252,7 +252,7 @@
                 <div class="row align-items-center">
                     <div class="col-4"><label class="me-1 p-2">Software Stack</label></div>
                     <div class="col-6">
-                        <multiselect v-if="matching_software_stack_values.length > 1"
+                        <multiselect v-if="matching_software_stack_values.length > 1 || have_production_software_stack"
                             class="me-2" v-model="software_stack" @select="software_stack_filter_changed" @remove="software_stack_filter_changed"
                             :options="matching_software_stack_values" :multiple="true" selectLabel="" deselectLabel="" placeholder="Search or add">
                         </multiselect>
@@ -820,6 +820,7 @@ let visible_records = [];
 let matching_system_values = ref(new Array<string>());
 let matching_environment_values = ref(new Array<string>());
 let matching_software_stack_values = ref(new Array<string>());
+let have_production_software_stack = ref(true);
 // Parameters actually occurring in the filtered records, including their values
 let occurring_parameter_values = new Map<string,any>();
 
@@ -1266,7 +1267,7 @@ function process_fetched_records()
     }
     // else: leave as []
 
-    let have_production_software_stack = fetched_records.value.some(r => { return r.is_production_software_stack; });
+    have_production_software_stack.value = fetched_records.value.some(r => { return r.is_production_software_stack; });
 
     if (software_stack.value.length > 0)
     {
@@ -1274,7 +1275,7 @@ function process_fetched_records()
 
         if (software_stack.value.includes('production'))
         {
-            if (!have_production_software_stack)
+            if (!have_production_software_stack.value)
             {
                 // XXX improve check, see above
                 if (filters_set_by_url.has('software_stack'))
@@ -1301,7 +1302,7 @@ function process_fetched_records()
 
         if (new_software_stacks_filter.length == 0 && fetched_software_stacks.value.length == 1)
             new_software_stacks_filter = [ fetched_software_stacks.value[0] ];
-        else if (study.value == 'default')
+        else if (study.value == 'default' && have_production_software_stack.value)
             new_software_stacks_filter = [ 'production' ];
         else
             new_software_stacks_filter = [];
