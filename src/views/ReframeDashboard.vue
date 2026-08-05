@@ -50,7 +50,7 @@
 
           <!-- Test selection -->
           <div class="d-flex card shadow flex-grow-0 m-0 me-1 p-1">
-            <label class="me-1"><b>Test selection</b></label>
+            <label class="me-1 py-2"><b>Test selection</b></label>
             <div class="instructions" @click="set_instructions('test selection')">
                 <img v-if="instructions == 'test selection'" class="icon" src="@/assets/instructions128active.png"/>
                 <img v-else class="icon" src="@/assets/instructions128.png"/>
@@ -131,7 +131,7 @@
 
           <!-- Plotting -->
           <div class="d-flex card shadow flex-grow-0 m-0 me-1 p-1">
-            <label class="me-1 mb-0"><b>Plotting</b></label>
+            <label class="me-1 mb-0 py-2"><b>Plotting</b></label>
             <div class="instructions" @click="set_instructions('plotting')">
                 <img v-if="instructions == 'plotting'" class="icon" src="@/assets/instructions128active.png"/>
                 <img v-else class="icon" src="@/assets/instructions128.png"/>
@@ -215,14 +215,14 @@
 
           <!-- Filtering -->
           <div class="d-flex card shadow flex-grow-0 m-0 me-1 p-1">
-            <label class="me-1"><b>Filtering</b></label>
+            <label class="me-1 py-2"><b>Filtering</b></label>
             <div class="instructions" @click="set_instructions('filtering')">
                 <img v-if="instructions == 'filtering'" class="icon" src="@/assets/instructions128active.png"/>
                 <img v-else class="icon" src="@/assets/instructions128.png"/>
             </div>
             <div class="container">
-                <div class="row">
-                    <div class="col-4"><label class="me-1">System</label></div>
+                <div class="row align-items-center">
+                    <div class="col-4"><label class="me-1 p-2">System</label></div>
                     <div class="col-6">
                         <multiselect v-if="matching_system_values.length > 1"
                             class="me-2" v-model="system" @select="system_filter_changed" @remove="system_filter_changed"
@@ -230,34 +230,34 @@
                             <!-- Always shows selection as tags, can change with local template. See https://github.com/shentao/vue-multiselect/issues/1718 -->
                             <!-- <template v-slot:selection><span class="multiselect__single" v-if="system.length">{{ system.length }} options selected</span></template> -->
                         </multiselect>
-                        <label v-else class="py-1">{{matching_system_values.values[0]}}</label>
+                        <label v-else class="py-2">{{matching_system_values.values[0]}}</label>
                     </div>
                     <div class="col-1">&nbsp;</div>
                     <div class="col-1 ps-1 text-align-right"><label>({{matching_system_values.length}})</label></div>
                 </div>
 
-                <div class="row">
-                    <div class="col-4"><label class="me-1">Environment</label></div>
+                <div class="row align-items-center">
+                    <div class="col-4"><label class="me-1 p-2">Environment</label></div>
                     <div class="col-6">
                         <multiselect v-if="matching_environment_values.length > 1"
                             class="me-2" v-model="environment" @select="environment_filter_changed" @remove="environment_filter_changed"
                             :options="matching_environment_values" :multiple="true" selectLabel="" deselectLabel="" placeholder="Search or add">
                         </multiselect>
-                        <label v-else class="py-1">{{matching_environment_values[0]}}</label>
+                        <label v-else class="py-2">{{matching_environment_values[0]}}</label>
                     </div>
                     <div class="col-1">&nbsp;</div>
                     <div class="col-1 ps-1 text-align-right"><label>({{matching_environment_values.length}})</label></div>
                 </div>
 
-                <div class="row">
-                    <div class="col-4"><label class="me-1">Software Stack</label></div>
+                <div class="row align-items-center">
+                    <div class="col-4"><label class="me-1 p-2">Software Stack</label></div>
                     <div class="col-6">
                         <multiselect v-if="matching_software_stack_values.length > 1"
                             class="me-2" v-model="software_stack" @select="software_stack_filter_changed" @remove="software_stack_filter_changed"
                             :options="matching_software_stack_values" :multiple="true" selectLabel="" deselectLabel="" placeholder="Search or add">
                         </multiselect>
                         <!-- xxx production -->
-                        <label v-else class="py-1">{{matching_software_stack_values[0]}}</label>
+                        <label v-else class="py-2">{{matching_software_stack_values[0]}}</label>
                     </div>
                     <div class="col-1">&nbsp;</div>
                     <div class="col-1 ps-1 text-align-right"><label>({{matching_software_stack_values.length}})</label></div>
@@ -268,21 +268,21 @@
                 be present in the record subset shown. We *do* highlight values not present in the current subset in parentheses. 
                 A further complexity is that some parameter values might be missing on records (e.g. test got updated at some point
                 to add a parameter), which can also be filtered on. -->
-                <div class="row" v-for="parameter in unfiltered_parameters" :key=parameter.key>
-                    <div class="col-4"><label class="me-1">{{clamp_string_middle(parameter.key,24)}}</label></div>
+                <div class="row align-items-center" v-for="parameter in unfiltered_parameters" :key=parameter.key>
+                    <div class="col-4"><label class="me-1 p-2">{{clamp_string_middle(parameter.key,24)}}</label></div>
                     <div class="col-6">
                         <multiselect :id="parameter.key" v-if="parameter.values.length > 1 || parameter.has_missing"
                             class="me-2" :modelValue="selected_parameter_filters.get(parameter.key)"
                             @update:modelValue="value => parameter_filter_changed(value, parameter.key)"
                             :options="parameter.values" :multiple="true" selectLabel="" deselectLabel="" placeholder="Search or add">
                         </multiselect>
-                        <label v-else class="py-1">{{parameter.values.length == 1 ? parameter.values[0] : ""}}</label>
+                        <label v-else class="py-2">{{parameter.values.length == 1 ? parameter.values[0] : ""}}</label>
                     </div>
                     <div v-if="x_is_timestamp() && (parameter.values.length > 1 || parameter.has_missing)" class="col-1 small-toggle-button ps-2 pe-2"
                             :class="{ 'toggle-button-active' : !ignored_grouping_parameters.has(parameter.key) }"
                             @click.stop="toggle_ignore_parameter(parameter.key)">G</div>
                     <div v-else class="col-1 small-toggle-button ps-2 pe-2">&nbsp;&nbsp;&nbsp;</div>
-                    <div class="col-1 ps-4"><label>({{parameter.values.length}})</label></div>
+                    <div class="col-1 ps-1 text-align-right"><label>({{parameter.values.length}})</label></div>
                 </div>
             </div>
           </div>
@@ -5003,6 +5003,41 @@ span.multiselect__tag {
 .multiselect__single {
     font-family: inherit;
     font-size: 14px;
+}
+
+.multiselect {
+    width: 100%;
+    min-height: 18px;
+    line-height: 18px;
+}
+
+.multiselect__input,
+.multiselect__single {
+    min-height: 14px;
+    line-height: 14px;
+}
+
+.multiselect__current {
+    line-height: 16px;
+    min-height: 20px;
+    color: #f00;
+}
+
+.multiselect__select {
+    height: 16px;
+}
+
+.multiselect__spinner {
+    height: 16px;
+}
+
+.multiselect__option {
+    min-height: 20px;
+    line-height: 16px;
+}
+
+.multiselect__option::after {
+    line-height: 16px;
 }
 
 .multiselect__option--highlight {
