@@ -252,7 +252,7 @@
                 <div class="row">
                     <div class="col-4"><label class="me-1">Software Stack</label></div>
                     <div class="col-6">
-                        <multiselect v-if="matching_software_stack_values.length > 1 || "
+                        <multiselect v-if="matching_software_stack_values.length > 1"
                             class="me-2" v-model="software_stack" @select="software_stack_filter_changed" @remove="software_stack_filter_changed"
                             :options="matching_software_stack_values" :multiple="true" selectLabel="" deselectLabel="" placeholder="Search or add">
                         </multiselect>
@@ -265,7 +265,27 @@
 
                 <!-- Available parameters are dynamic per test, possibly further reduced by filtering down to a subset. But currently
                 we always show all parameters from the unfiltered records, even if some parameters (or parameter values) might not
-                be present in the record subset shown. We *do* highlight values not present in the current subset in parentheses. -->
+                be present in the record subset shown. We *do* highlight values not present in the current subset in parentheses. 
+                A further complexity is that some parameter values might be missing on records (e.g. test got updated at some point
+                to add a parameter), which can also be filtered on. -->
+                <div class="row" v-for="parameter in unfiltered_parameters" :key=parameter.key>
+                    <div class="col-4"><label class="me-1">{{clamp_string_middle(parameter.key,24)}}</label></div>
+                    <div class="col-6">
+                        <multiselect :id="parameter.key" v-if="parameter.values.length > 1 || parameter.has_missing"
+                            class="me-2" :modelValue="selected_parameter_filters.get(parameter.key)"
+                            @update:modelValue="value => parameter_filter_changed2(value, parameter.key)"
+                            :options="parameter.values" :multiple="true" selectLabel="" deselectLabel="" placeholder="Search or add">
+                        </multiselect>
+                        <label v-else class="py-1">{{parameter.values.length == 1 ? parameter.values[0] : ""}}</label>
+                    </div>
+                    <div v-if="x_is_timestamp() && (parameter.values.length > 1 || parameter.has_missing)" class="col-1 small-toggle-button ps-2 pe-2"
+                            :class="{ 'toggle-button-active' : !ignored_grouping_parameters.has(parameter.key) }"
+                            @click.stop="toggle_ignore_parameter(parameter.key)">G</div>
+                    <div v-else class="col-1 small-toggle-button ps-2 pe-2">&nbsp;&nbsp;&nbsp;</div>
+                    <div class="col-1 ps-4"><label>({{parameter.values.length}})</label></div>
+                </div>
+
+
                 <div class="row" v-for="parameter in unfiltered_parameters" :key=parameter.key>
                     <div class="col-4"><label class="me-1">{{clamp_string_middle(parameter.key,24)}}</label></div>
                     <div class="col-6">
@@ -654,7 +674,7 @@ const y_percentage_mode = ref(false)
 const y_boxplot = ref(false)
 const color_variable = ref('system')
 const shape_variable = ref('environment')
-const selected_parameter_filters = ref(new Map<string,any>());
+const selected_parameter_filters = ref(new Map<string, Array<string>>());
 const ignored_grouping_parameters = ref(new Set());
 const instructions = ref("");
 const missing = ref(MISSING);
@@ -1315,7 +1335,7 @@ function process_fetched_records()
     // else: leave as []
 
     // Set up test parameter filters.
-    // A value of '' means any value (i.e. '*' in the UI)
+    // A value of [] means any value
 
     console.log('selected_parameter_filters (before removing non-present parameters)', selected_parameter_filters.value);
 
@@ -1345,42 +1365,47 @@ function process_fetched_records()
 
     unfiltered_parameters.value.forEach(parameter => {
 
-        let value_set = false;
+        let valid_values = [];
 
         if (selected_parameter_filters.value.has(parameter.key))
         {
-            const current_value = selected_parameter_filters.value.get(parameter.key);
-            console.log(`current value for ${parameter.key} is "${current_value}"`);
-            if (
-                (current_value == MISSING && parameter.has_missing)
-                ||
-                (parameter.values.includes(current_value))
-               )
+            const current_values = selected_parameter_filters.value.get(parameter.key);
+            console.log(`Current value for ${parameter.key} is "${current_values}"`);
+
+
+            for (let value in current_values)
             {
-                value_set = true;
+                if ((value == MISSING && parameter.has_missing) || parameter.values.includes(value))
+                    valid_values.push(value);
             }
-            else if (current_value != "" && filters_set_by_url.has(parameter.key))
-                log_warning(`No records have value "${current_value}" for parameter "${parameter.key}", resetting to default (URL)`);
+
+            // XXX todo fix URL handling
+            //else if (current_value != "" && filters_set_by_url.has(parameter.key))
+            //    log_warning(`No records have value "${current_value}" for parameter "${parameter.key}", resetting to default (URL)`);
+
+            console.log(`Valid values set for parameter ${parameter.key}: ${valid_values}`);
         }
 
-        if (!value_set)
+        if (valid_values.length == 0)
         {
-            console.log("Need to update the value currently set");
+            console.log("No valid values left, need to update the value currently set");
+
             // Select default parameter filter value
             if (parameter.values.length == 1 && !parameter.has_missing)
             {
                 // Select single entry (first)
-                selected_parameter_filters.value.set(parameter.key, parameter.values[0]);
+                selected_parameter_filters.value.set(parameter.key, [ parameter.values[0] ]);
                 console.info(`Parameter ${parameter.key} only has a single value ${parameter.values[0]}`);
             }
             else if (parameter.values.length > 1 || parameter.has_missing)
             {
                 // Select all entry (*)
-                selected_parameter_filters.value.set(parameter.key, '');
+                selected_parameter_filters.value.set(parameter.key, []);
             }
             else
                 log_warning(`Parameter ${parameter.key} does not list any values`);
-        }
+        } else
+            selected_parameter_filters.value.set(parameter.key, valid_values);
     });
 
     filter_data();
@@ -1807,13 +1832,13 @@ function filter_data()
 
     console.log('selected_parameter_filters', selected_parameter_filters.value);
 
-    selected_parameter_filters.value.forEach((param_value, param_name) =>
+    selected_parameter_filters.value.forEach((param_values, param_name) =>
     {
-        if (param_value != '')
+        if (param_values.length > 0)
         {
-            //console.log(`selected test parameter value for ${param_name}: ${param_value}`);
-            console.log(`filtering on test parameter '${toRaw(param_name)}' equal to ${toRaw(param_value)}`);
-            parameter_value_filters.push(r => r["tp_"+toRaw(param_name)] == toRaw(param_value));
+            //console.log(`selected test parameter value(s) for ${param_name}: ${param_values}`);
+            console.log(`filtering on test parameter '${toRaw(param_name)}' matching ${toRaw(param_values)}`);
+            parameter_value_filters.push(r => toRaw(param_values).includes(r["tp_"+toRaw(param_name)]));
         }
     });
 
@@ -2807,13 +2832,13 @@ function update_plot()
     if (selected_parameter_filters.value)
     {
         console.log('TITLE', selected_parameter_filters.value);
-        for (let [param_name, param_value] of selected_parameter_filters.value)
+        for (let [param_name, param_values] of selected_parameter_filters.value)
         {
-            if (param_value != '') {
+            if (param_values.length > 0) {
                 if (!first)
                     subtitle += " • ";
-                let value = toRaw(param_value);
-                subtitle += `${toRaw(param_name)}=${value}`;
+                let values = toRaw(param_values);
+                subtitle += `${toRaw(param_name)}=${values}`;
                 first = false;
             }
         }
@@ -2881,9 +2906,9 @@ function shape_variable_changed()
     update_plot();
 }
 
-// These 3 do the same thing, so could be handled by the same function
 function system_filter_changed()
 {
+    // Sort the values, as that is the order in which the multi-select shows them
     system.value.sort();
     reset_x_zoom();
     reset_y_zoom();
@@ -2893,6 +2918,7 @@ function system_filter_changed()
 
 function environment_filter_changed()
 {
+    environment.value.sort();
     reset_x_zoom();
     reset_y_zoom();
     filter_data();
@@ -2901,6 +2927,7 @@ function environment_filter_changed()
 
 function software_stack_filter_changed()
 {
+    software_stack.value.sort();
     reset_x_zoom();
     reset_y_zoom();
     filter_data();
@@ -2910,6 +2937,22 @@ function software_stack_filter_changed()
 function parameter_filter_changed(param_name, param_value)
 {
     console.log(`parameter_filter_changed(${param_name}, ${param_value})`);
+    selected_parameter_filters.value.set(param_name, param_value);
+
+    console.log(`selected_parameter_filters (${selected_parameter_filters.value.size} entries):`);
+    console.log(selected_parameter_filters.value);
+
+    reset_x_zoom();
+    reset_y_zoom();
+    filter_data();
+    update_plot();
+}
+
+function parameter_filter_changed2(param_value, param_name)
+{
+    console.log(`parameter_filter_changed2(${param_name}, ${param_value}, ${typeof(param_value)})`);
+
+    param_value.sort();
     selected_parameter_filters.value.set(param_name, param_value);
 
     console.log(`selected_parameter_filters (${selected_parameter_filters.value.size} entries):`);
@@ -3002,9 +3045,9 @@ async function copy_state_url()
         if (software_stack.value.length > 0)
             url += `&filter=software_stack=${software_stack.value}`;
 
-        selected_parameter_filters.value.forEach((value, key) => {
-            if (value != '')
-                url += `&filter=${key}=${value}`;
+        selected_parameter_filters.value.forEach((values, key) => {
+            if (values.length > 0)
+                url += `&filter=${key}=${values}`;
         });
 
         await navigator.clipboard.writeText(url);
