@@ -5,12 +5,14 @@
         <li>See <a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/?label_name%5B%5D=reframe">here</a> for the full issue list (internal SURF gitlab)</li>
     </ul>
     <h4 style="text-align: center">Changelog</h4>
-    <b>Updates 3 August 2026</b>
+    <b>Updates 3-6 August 2026</b>
     <ul>
+        <li>Allow multiple filter values to be selected, using drop-downs that allow selecting and/or searching. Currently selected filter values are displayed and can be clicked away easily. This is a long-standing feature request (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/71">#71</a>). When no filter values are selected no filtering is done on that parameter (i.e. all records included). When one or more values are selected for a parameter they are matched in a logical OR fashion. Matching of different parameter filters as a whole is still logical AND, this hasn't changed.</li>
         <li>Improve the color scheme for non-SURF (i.e. EESSI) use (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/229">#229</a>). Also adds more colors, so cases with many categories should reuse fewer colors.</li>
         <li>Slightly decrease the vertical spacing between color/shape legend entries (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/231">#231</a>), to allow extreme cases to still fit on the plot</li>
         <li>Slightly increase the space for Y-axes labels on the left (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/230">#230</a>)</li>
         <li>Clear the log messages in the Messages tab when switching tests (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/227">#227</a>)</li>
+        <li>Fixed several bugs due to type mismatching (int vs string) in handling parameter values</li>
     </ul>
     <b>Updates 12 December 2025</b>
     <ul>
