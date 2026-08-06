@@ -23,7 +23,7 @@ interface ParameterConfig {
   type: string,
   has_missing: boolean,
   has_null: boolean,
-  values: string[]
+  values: Array<string|number>
 }
 
 /*

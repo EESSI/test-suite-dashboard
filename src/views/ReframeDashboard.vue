@@ -647,7 +647,7 @@ const y_percentage_mode = ref(false)
 const y_boxplot = ref(false)
 const color_variable = ref('system')
 const shape_variable = ref('environment')
-const selected_parameter_filters = ref(new Map<string, Array<string>>());
+const selected_parameter_filters = ref(new Map<string, Array<string|number>>());
 const ignored_grouping_parameters = ref(new Set());
 const instructions = ref("");
 const missing = ref(MISSING);
@@ -1222,7 +1222,7 @@ function process_fetched_records()
     {
         let new_system_filter = [];
 
-        for (let value in system.value)
+        for (const value of system.value)
         {
             if (!fetched_systems.value.includes(value))
             {
@@ -1245,7 +1245,7 @@ function process_fetched_records()
     {
         let new_environment_filter = [];
 
-        for (let value in environment.value)
+        for (const value of environment.value)
         {
             if (!fetched_environments.value.includes(value))
             {
@@ -1265,6 +1265,7 @@ function process_fetched_records()
     // else: leave as []
 
     have_production_software_stack.value = fetched_records.value.some(r => { return r.is_production_software_stack; });
+    //log_info(have_production_software_stack.value ? "Production software stack set on (some) records" : "Production software stack not set on any records");
 
     if (software_stack.value.length > 0)
     {
@@ -1274,23 +1275,21 @@ function process_fetched_records()
         {
             if (!have_production_software_stack.value)
             {
-                // XXX improve check, see above
                 if (filters_set_by_url.has('software_stack'))
-                    log_warning(`No records have value "production" for parameter "software_stack"", resetting to default (URL)`);
+                    log_warning(`No records have value "production" for parameter "software_stack"", ignoring value (URL)`);
             }
             else
                 new_software_stacks_filter.push('production');
         }
 
-        for (let value in software_stack.value)
+        for (const value of software_stack.value)
         {
             if (value != 'production')
             {
                 if (!fetched_software_stacks.value.includes(value))
                 {
-                    // XXX URL handling currenly broken?
                     if (filters_set_by_url.has('software_stack'))
-                        log_warning(`No records have value "${software_stack.value}" for parameter "software_stack", resetting to default (URL)`);
+                        log_warning(`No records have value "${value}" for parameter "software_stack", resetting to default (URL)`);
                 }
                 else
                     new_software_stacks_filter.push(value);
@@ -1309,7 +1308,7 @@ function process_fetched_records()
     // else: leave as []
 
     // Set up test parameter filters.
-    // A value of [] means any value
+    // A value of [] means any value            
 
     console.log('selected_parameter_filters (before removing non-present parameters)', selected_parameter_filters.value);
 
@@ -1344,20 +1343,16 @@ function process_fetched_records()
         if (selected_parameter_filters.value.has(parameter.key))
         {
             const current_values = selected_parameter_filters.value.get(parameter.key);
-            console.log(`Current value for ${parameter.key} is "${current_values}"`);
 
+            console.log(`Current value(s) for parameter "${parameter.key}": ${current_values}`);
 
-            for (let value in current_values)
+            for (var value of current_values)
             {
-                if (parameter.values.includes(value))
+                if (parameter.values.includes(value) || (parameter.type == "int" && parameter.values.includes(Number(value))))
                     valid_values.push(value);
+                else
+                    console.log(`Value ${value} (${typeof(value)}) not included in ${parameter.values}, removing`);
             }
-
-            // XXX todo fix URL handling
-            //else if (current_value != "" && filters_set_by_url.has(parameter.key))
-            //    log_warning(`No records have value "${current_value}" for parameter "${parameter.key}", resetting to default (URL)`);
-
-            console.log(`Valid values set for parameter ${parameter.key}: ${valid_values}`);
         }
 
         if (valid_values.length == 0)
@@ -1378,8 +1373,12 @@ function process_fetched_records()
             }
             else
                 log_warning(`Parameter ${parameter.key} does not list any values`);
-        } else
+        } 
+        else 
+        {
+            console.log(`Valid values set for parameter ${parameter.key}: ${valid_values}`);
             selected_parameter_filters.value.set(parameter.key, valid_values);
+        }
     });
 
     filter_data();
@@ -1811,8 +1810,14 @@ function filter_data()
         if (param_values.length > 0)
         {
             //console.log(`selected test parameter value(s) for ${param_name}: ${param_values}`);
-            console.log(`filtering on test parameter '${toRaw(param_name)}' matching ${toRaw(param_values)}`);
-            parameter_value_filters.push(r => toRaw(param_values).includes(r["tp_"+toRaw(param_name)]));
+            console.log(`filtering on test parameter '${toRaw(param_name)}' matching ${toRaw(param_values)} (type of [0] ${typeof(toRaw(param_values[0]))})`);
+
+            parameter_value_filters.push(r => {
+                // XXX it's pretty horrible that we cast the value to string here, as that is what the list of
+                // available values is typed as (due to the use of the multiselect)
+                let value = String(r["tp_"+toRaw(param_name)]);                
+                return toRaw(param_values).includes(value);
+            });
         }
     });
 
@@ -2801,19 +2806,14 @@ function update_plot()
         first = false;
     }
 
-    // XXX check size instead of bool value
-    if (selected_parameter_filters.value)
+    for (let [param_name, param_values] of selected_parameter_filters.value)
     {
-        console.log('TITLE', selected_parameter_filters.value);
-        for (let [param_name, param_values] of selected_parameter_filters.value)
-        {
-            if (param_values.length > 0) {
-                if (!first)
-                    subtitle += " • ";
-                let values = toRaw(param_values);
-                subtitle += `${toRaw(param_name)}=${values}`;
-                first = false;
-            }
+        if (param_values.length > 0) {
+            if (!first)
+                subtitle += " • ";
+            let values = toRaw(param_values);
+            subtitle += `${toRaw(param_name)}=${values}`;
+            first = false;
         }
     }
 
@@ -3608,7 +3608,10 @@ onMounted(async () => {
     view_canvas.addEventListener('wheel', view_canvas_mousewheel);
     view_canvas.addEventListener('mouseleave', view_canvas_mouseleave);
 
+    //
     // Parse URL params
+    //
+
     const route = useRoute();
     getUrlQueryParams();
     const query = route.query;
@@ -3744,32 +3747,41 @@ onMounted(async () => {
 
         console.log('(URL) Filters', filters);
 
+        let system_values = new Set<string>();
+        let environment_values = new Set<string>();
+        let software_stack_values = new Set<string>();
+        let parameter_values = new Map<string, Set<string|number>>();
+
         filters.forEach((f) => {
             const pp = f.split('=');
 
             if (pp.length == 2)
             {
                 const param_name = paramGetString(pp[0], /[a-z0-9_]+/);
-                const param_values = pp[1].split(',');
 
                 if (param_name != null)
                 {
-                    // XXX this currently overwrites the value set in each loop, i.e. no support
-                    // for multiple values yet
+                    const param_values = pp[1].split(',');
+                    
                     param_values.forEach((vs) => {
 
-                        const pv = paramGetString(vs, /[A-Za-z0-9/_:<>\.-]*/);
+                        // XXX is this generic enough to cover all parameter values?
+                        const pv : string = paramGetString(vs, /[A-Za-z0-9/_:<>\.-]*/);
                         if (pv != null)
                         {
-                            log_info(`Setting filter on parameter "${param_name}" to value "${pv}" (URL)`);
+                            log_info(`Adding filter on parameter "${param_name}" for value "${pv}" (URL)`);
                             if (param_name == "system")
-                                system.value = [pv];
+                                system_values.add(pv);
                             else if (param_name == "environment")
-                                environment.value = pv;
+                                environment_values.add(pv);
                             else if (param_name == "software_stack")
-                                software_stack.value = pv;
+                                software_stack_values.add(pv);
                             else
-                                selected_parameter_filters.value.set(param_name, pv);
+                            {
+                                if (!parameter_values.has(param_name))
+                                    parameter_values.set(param_name, new Set<string|number>());
+                                parameter_values.get(param_name).add(pv);
+                            }
 
                             filters_set_by_url.add(param_name);
                         }
@@ -3785,6 +3797,25 @@ onMounted(async () => {
         });
 
         handled_params.add('filter');
+
+        system.value = Array.from(system_values).sort();
+        environment.value = Array.from(environment_values).sort();
+        software_stack.value = Array.from(software_stack_values).sort();
+
+        for (let [pname, pvalues] of parameter_values) {
+            selected_parameter_filters.value.set(pname, Array.from(pvalues).sort() as Array<string|number>);
+        }
+
+        log_info('Filters after parsing URL:')
+        if (system.value.length > 0)
+            log_info(`[System] ${system.value}`)
+        if (environment.value.length > 0)
+            log_info(`[Environment] ${environment.value}`)
+        if (software_stack.value.length > 0)
+            log_info(`[Software stack] ${software_stack.value}`)
+        for (let [pname, pvalues] of parameter_values) {
+            log_info(`[${pname}] ${selected_parameter_filters.value.get(pname)}`);
+        }
     }
 
     // Check for unhandled URL options
