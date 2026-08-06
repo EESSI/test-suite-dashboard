@@ -5041,4 +5041,9 @@ span.multiselect__tag {
 .multiselect__option--highlight {
     background: rgb(40, 167, 69);
 }
+
+/* The rectangle with the caret */
+.multiselect__select {
+     /*background-color: blue;*/
+}
 </style>
