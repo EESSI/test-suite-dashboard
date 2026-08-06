@@ -1091,8 +1091,8 @@ function process_fetched_records()
     // with pv_ respectively tp_ prefix. This makes it easier to use those values
     // for plotting, not having to search the array of sub-records they're in.
 
-    let occurring_performance_variables = new Set();
-    let occurring_test_parameters = new Set();
+    let occurring_performance_variables = new Set<string>();
+    let occurring_test_parameters = new Set<string>();
 
     fetched_records.value.forEach(r => {
         r.performance_variables.forEach(pv => {
@@ -1269,39 +1269,35 @@ function process_fetched_records()
 
     if (software_stack.value.length > 0)
     {
-        let new_software_stacks_filter = [];
-
-        if (software_stack.value.includes('production'))
-        {
-            if (!have_production_software_stack.value)
-            {
-                if (filters_set_by_url.has('software_stack'))
-                    log_warning(`No records have value "production" for parameter "software_stack"", ignoring value (URL)`);
-            }
-            else
-                new_software_stacks_filter.push('production');
-        }
+        let new_software_stacks_filter = new Array<string>();
 
         for (const value of software_stack.value)
         {
-            if (value != 'production')
+            if (value == 'production')
             {
-                if (!fetched_software_stacks.value.includes(value))
-                {
-                    if (filters_set_by_url.has('software_stack'))
-                        log_warning(`No records have value "${value}" for parameter "software_stack", resetting to default (URL)`);
-                }
-                else
-                    new_software_stacks_filter.push(value);
+                if (have_production_software_stack.value)
+                    new_software_stacks_filter.push('production');
+                else if (filters_set_by_url.has('software_stack'))
+                    log_warning(`No records have value "production" for parameter "software_stack"", ignoring value (URL)`);
+            }
+            else
+            {
+                if (fetched_software_stacks.value.includes(value) || fetched_software_stacks.value.includes(String(value)))
+                    new_software_stacks_filter.push(String(value));
+                else if (filters_set_by_url.has('software_stack'))
+                    log_warning(`No records have value "${value}" for parameter "software_stack", resetting to default (URL)`);
             }
         }
 
-        if (new_software_stacks_filter.length == 0 && fetched_software_stacks.value.length == 1)
-            new_software_stacks_filter = [ fetched_software_stacks.value[0] ];
-        else if (study.value == 'default' && have_production_software_stack.value)
-            new_software_stacks_filter = [ 'production' ];
-        else
-            new_software_stacks_filter = [];
+        if (new_software_stacks_filter.length == 0)
+        {
+            if (fetched_software_stacks.value.length == 1)
+                new_software_stacks_filter = [ fetched_software_stacks.value[0] ];
+            else if (study.value == 'default' && have_production_software_stack.value)
+                new_software_stacks_filter = [ 'production' ];
+            else
+                new_software_stacks_filter = [];
+        }
 
         software_stack.value = new_software_stacks_filter;
     }
@@ -1312,10 +1308,10 @@ function process_fetched_records()
 
     console.log('selected_parameter_filters (before removing non-present parameters)', selected_parameter_filters.value);
 
-    // Remove filtered parameters that are currently set, but that
-    // are not present in the newly loaded data
-    let filters_to_delete = new Set<string>(selected_parameter_filters.value.keys());
+    // Remove filters for parameter that are currently set, but that
+    // don't match the newly loaded data
 
+    let filters_to_delete = new Set<string>(selected_parameter_filters.value.keys());
     unfiltered_parameters.value.forEach(parameter => {
         filters_to_delete.delete(parameter.key);
     });
@@ -1323,9 +1319,9 @@ function process_fetched_records()
     filters_to_delete.forEach(pname => {
 
         if (filters_set_by_url.has(pname))
-            log_warning(`Removing filter set on parameter "${pname}", as parameter isn't present (URL)`);
+            log_warning(`Removing filter set on parameter "${pname}", as parameter isn't present (set from URL)`);
         else
-            console.log(`removing currently set filter on "${pname}", as parameter isn't present (anymore)`);
+            console.log(`removing currently set filter on "${pname}", as parameter isn't present (set earlier)`);
 
         selected_parameter_filters.value.delete(pname);
     });
@@ -1348,8 +1344,10 @@ function process_fetched_records()
 
             for (var value of current_values)
             {
-                if (parameter.values.includes(value) || (parameter.type == "int" && parameter.values.includes(Number(value))))
+                if (parameter.values.includes(value))
                     valid_values.push(value);
+                else if (parameter.type == "int" && parameter.values.includes(Number(value)))
+                    valid_values.push(Number(value));
                 else
                     console.log(`Value ${value} (${typeof(value)}) not included in ${parameter.values}, removing`);
             }
@@ -1793,7 +1791,7 @@ function filter_data()
 
     if (software_stack.value.length > 0)
     {
-        console.log(`filtering on software_stack one of "${software_stack.value}"`);
+        console.log(`filtering on software_stack one of "${software_stack.value}" (typeof [0] ${typeof(software_stack.value[0])})`);
 
         let f = r => false;
         if (software_stack.value.includes("production")) {
@@ -1813,10 +1811,15 @@ function filter_data()
             console.log(`filtering on test parameter '${toRaw(param_name)}' matching ${toRaw(param_values)} (type of [0] ${typeof(toRaw(param_values[0]))})`);
 
             parameter_value_filters.push(r => {
-                // XXX it's pretty horrible that we cast the value to string here, as that is what the list of
-                // available values is typed as (due to the use of the multiselect)
-                let value = String(r["tp_"+toRaw(param_name)]);                
-                return toRaw(param_values).includes(value);
+                let value = r["tp_"+toRaw(param_name)];
+
+                const pspec = unfiltered_parameters.value.find(p => p.key == param_name);
+                //console.log(`DOH pspec.type ${pspec.type}: ${param_values} (${typeof(param_values[0])})`)
+
+                if (pspec.type == "int")
+                    return toRaw(param_values).includes(Number(value));
+                else
+                    return toRaw(param_values).includes(String(value));
             });
         }
     });
@@ -3806,7 +3809,7 @@ onMounted(async () => {
             selected_parameter_filters.value.set(pname, Array.from(pvalues).sort() as Array<string|number>);
         }
 
-        log_info('Filters after parsing URL:')
+        log_info('Filter settings after parsing URL:')
         if (system.value.length > 0)
             log_info(`[System] ${system.value}`)
         if (environment.value.length > 0)
