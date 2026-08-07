@@ -3384,8 +3384,7 @@ function view_canvas_mousedown(event)
 
             switch_to_tab('selection');
 
-            if (y_percentage_mode.value)
-                update_plot();
+            update_plot();
         }
         else if (event.button == 2)
         {
