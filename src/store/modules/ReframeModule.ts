@@ -204,6 +204,7 @@ export default {
     }),
     mutations: {
       SET_GROUPS(state: ReframeState, payload: ReframeItem[]): void {
+        // XXX shouldn't this sort on a/b.name?
         state.groups = [...payload].sort((a,b) => a.toString().toLowerCase().localeCompare(b.toString().toLowerCase()));
       },
       SET_TESTS(state: ReframeState, payload: ReframeItem[]): void {
