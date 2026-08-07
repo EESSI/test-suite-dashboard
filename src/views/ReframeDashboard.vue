@@ -1817,7 +1817,7 @@ function filter_data()
                 const pspec = unfiltered_parameters.value.find(p => p.key == param_name);
                 //console.log(`DOH pspec.type ${pspec.type}: ${param_values} (${typeof(param_values[0])})`)
 
-                if (pspec.type == "int")
+                if (pspec.type == "int" && value != MISSING)
                     return toRaw(param_values).includes(Number(value));
                 else
                     return toRaw(param_values).includes(String(value));
