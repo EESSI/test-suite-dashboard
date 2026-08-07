@@ -3223,24 +3223,30 @@ function view_canvas_mousemove(event)
     else if (mouse_mode == "x-selection-left-change")
     {
         const dx = event.offsetX - mousedown_offset[0];
+        const nx = mousedown_saved_brush_x_selection[0] + dx;
 
-        update_brush_x_selection(
-            mousedown_saved_brush_x_selection[0] + dx,
-            mousedown_saved_brush_x_selection[1],
-            true
-        );
+        if (nx+2*BRUSH_HANDLE_WIDTH < mousedown_saved_brush_x_selection[1]) {
+            update_brush_x_selection(
+                nx,
+                mousedown_saved_brush_x_selection[1],
+                true
+            );
+        }
 
         return;
     }
     else if (mouse_mode == "x-selection-right-change")
     {
         const dx = event.offsetX - mousedown_offset[0];
+        const nx = mousedown_saved_brush_x_selection[1] + dx;
 
-        update_brush_x_selection(
-            mousedown_saved_brush_x_selection[0],
-            mousedown_saved_brush_x_selection[1] + dx,
-            true
-        );
+        if (nx-2*BRUSH_HANDLE_WIDTH > mousedown_saved_brush_x_selection[0]) {
+            update_brush_x_selection(
+                mousedown_saved_brush_x_selection[0],
+                nx,
+                true
+            );
+        }
 
         return;
     }
@@ -3258,24 +3264,30 @@ function view_canvas_mousemove(event)
     else if (mouse_mode == "y-selection-top-change")
     {
         const dy = event.offsetY - mousedown_offset[1];
+        const ny = mousedown_saved_brush_y_selection[0] + dy;
 
-        update_brush_y_selection(
-            mousedown_saved_brush_y_selection[0] + dy,
-            mousedown_saved_brush_y_selection[1],
-            true
-        );
+        if (ny+2*BRUSH_HANDLE_WIDTH < mousedown_saved_brush_y_selection[1]) {
+            update_brush_y_selection(
+                ny,
+                mousedown_saved_brush_y_selection[1],
+                true
+            );
+        }
 
         return;
     }
     else if (mouse_mode == "y-selection-bottom-change")
     {
         const dy = event.offsetY - mousedown_offset[1];
+        const ny = mousedown_saved_brush_y_selection[1] + dy;
 
-        update_brush_y_selection(
-            mousedown_saved_brush_y_selection[0],
-            mousedown_saved_brush_y_selection[1] + dy,
-            true
-        );
+        if (ny-2*BRUSH_HANDLE_WIDTH > mousedown_saved_brush_y_selection[0]) {
+            update_brush_y_selection(
+                mousedown_saved_brush_y_selection[0],
+                ny,
+                true
+            );
+        }
 
         return;
     }
