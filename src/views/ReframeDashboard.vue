@@ -1912,6 +1912,7 @@ function filter_data()
     if (overall_time_extent[0] == overall_time_extent[1] && overall_time_extent[0] !== undefined)
     {
         console.log('overall time extent delta is zero, adding a tiny bit of range (10s before and after)');
+
         // Add a bit of extent, as the plot X range in pixels needs a bit of domain to work
         const m = overall_time_extent[0];
         overall_time_extent[0] = new Date(m.getTime() - 10000);
@@ -1979,24 +1980,36 @@ function filter_data()
     // Determine value (Y) extent
 
     overall_value_extent = d3.extent(visible_records.map(r => r.pv_value));
+    console.log('overall value extent', overall_value_extent);
 
     if (overall_value_extent[0] == overall_value_extent[1])
     {
-        // Add a bit of extent, as the plot Y range in pixels needs a bit of domain to work
-        let c = overall_value_extent[0];
-        if (c < 1e-3)
+        if (overall_value_extent[0] !== undefined)
         {
-            overall_value_extent[0] = c-0.01;
-            overall_value_extent[1] = c+0.01;
+            console.log('overall value extent delta is zero, adding a tiny bit of range above and below');
+
+            // Add a bit of extent, as the plot Y range in pixels needs a bit of domain to work
+            let c = overall_value_extent[0];
+            if (c < 1e-3)
+            {
+                overall_value_extent[0] = c-0.01;
+                overall_value_extent[1] = c+0.01;
+            }
+            else
+            {
+                overall_value_extent[0] = 0.99*c;
+                overall_value_extent[1] = 1.01*c;
+            }
         }
         else
         {
-            overall_value_extent[0] = 0.99*c;
-            overall_value_extent[1] = 1.01*c;
+            console.log('overall value extent is [undefined, undefined] (all tests failed?), setting to zero plus/minus a bit')
+            overall_value_extent[0] = -0.01;
+            overall_value_extent[1] = 0.01;
         }
-    }
 
-    console.log('overall value extent', overall_value_extent);
+        console.log('overall value extent now', overall_value_extent);
+    }
 
     // Determine color and shape categories
     update_color_and_shape_categories();
