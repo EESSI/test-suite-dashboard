@@ -1,3 +1,4 @@
+
 #!/usr/bin/env python
 import os, json, re
 from elasticsearch import Elasticsearch
@@ -5,11 +6,18 @@ from flask import Flask, jsonify, request
 from werkzeug.exceptions import BadRequest
 
 #print(os.environ['ES_API_KEY'])
+ES_API_KEY = os.environ['ES_API_KEY']
+ES_VERIFY_CERTS = os.environ.get('ES_VERIFY_CERTS', '') == "YES"
+ES_URL = os.environ.get('ES_URL', 'https://145.38.194.99:80/')
+ES_INDEX = os.environ.get('ES_INDEX', 'eessi')
+ES_API_VERSION = os.environ.get('ES_API_VERSION', 'eessi')
 
-STUDY_REGEXP = r'[A-Za-z0-9\.-]+'
+STUDY_REGEXP = r'[A-Za-z0-9\.\-_]+'
 GROUP_REGEXP = r'[A-Za-z0-9_-]+'
 TEST_REGEXP = r'[A-Za-z0-9_-]+'
 TIMESTAMP_REGEXP = r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z'
+
+
 
 def get_request_argument(name, regexp):
     value = request.args.get(name)
@@ -34,97 +42,153 @@ def validate_request_argument(name, value, regexp):
 # Note: the CONNECTION for the ElasticSearch UI is using http and thus INSECURE!
 
 # Connect to the query
-client = Elasticsearch('https://145.38.194.99:80/', 
-    api_key=os.environ['ES_API_KEY'],
-    verify_certs=False)
+client = Elasticsearch(ES_URL,
+                       api_key=ES_API_KEY,
+                       verify_certs=ES_VERIFY_CERTS)
 
 app = Flask(__name__)
 
 @app.route("/reframe-api/_studies")
 def studies():
-    # Hardcoded to only "default", as we currently don't have studies in EESSI
-    return jsonify(dict(studies=[dict(name='default')]))
+    resp = client.search(index=ES_INDEX,
+                             aggs={
+                                 "unique_values": {
+                                     "terms": {"field": "study.keyword", "size": 1000}
+                                 }
+                             },
+                             size=0)
+    studies = [bucket["key"] for bucket in resp["aggregations"]["unique_values"]["buckets"]]
+    if len(studies) == 0:
+        studies = ["default"]
+    return jsonify(studies)
+
 
 @app.route("/reframe-api/tests")
 def groups():
-    # Ignored atm
     study = get_request_argument('study', STUDY_REGEXP)
+    if not study:
+        study = "default"
+    if ES_API_VERSION == "eessi":
+        # study ignored here
+        r = client.search(index=ES_INDEX,
+                          aggs={
+                              "group_counts": {
+                                  "terms": {
+                                      "field": "short_test_name.enum",
+                                      "size": 100
+                                  }
+                              }
+                          },
+                          size=10000,
+                          _source=False
+                          ).body
 
-    r = client.search(index='eessi', 
-       aggs={
-           "group_counts": {
-             "terms": {
-               "field": "short_test_name.enum",
-               "size": 100
-             }
-           }
-       },
-       size=10000,
-       _source=False
-    ).body
+        total_count = 0
+        for bucket in r['aggregations']['group_counts']['buckets']:
+            total_count += bucket['doc_count']
 
-    total_count = 0
-    for bucket in r['aggregations']['group_counts']['buckets']:
-        total_count += bucket['doc_count']
-
-    res = dict(
-        tests=dict(
-            tests=[
+        res = dict(
+            tests=dict(
+                tests=[
                 dict(key="EESSI", name="EESSI", doc_count=total_count)
-            ]
+                ]
+            )
         )
-    )
-    return jsonify(res)
+        return jsonify(res)
+    else:
+        resp = client.search(index=ES_INDEX,
+                             size=0,
+                             query={
+                                 "bool": {
+                                     "filter": [
+                                         {"term": {"study.keyword": study}},
+                                     ],
+                                     "must_not": [
+                                         {"term": {"marked_faulty": True}}
+                                     ]
+                                 }
+                             },
+                             aggs={
+                                 "group_counts": {
+                                     "terms": {"field": "name.keyword", "size": 1000}
+                                 }
+                             },
+                             )
+        return jsonify({"study": study,
+                        "groups": resp['aggregations']['group_counts']['buckets']})
+
 
 @app.route("/reframe-api/tests/<group>")
 def tests_in_a_group(group):
-
-    # Ignored atm
     study = get_request_argument('study', STUDY_REGEXP)
-
     group = validate_request_argument('group', group, GROUP_REGEXP)
+    if not study:
+        study = "default"
+    if ES_API_VERSION == "eessi":
+        # Ignored atm
+        # study and group
+        r = client.search(index=ES_INDEX,
+                          query={
+                              "wildcard": {
+                                  "short_test_name.enum": {
+                                      "value": group+"_*"
+                                  }
+                              }
+                          },
+                          aggs={
+                              "test_counts": {
+                                  "terms": {
+                                      "script": {
+                                          # short_test_name == "<group>_...."
+                                          "inline": "doc['short_test_name.enum'].getValue().substring(%d)" % (len(group)+1)
+                                      },
+                                      "size": 100
+                                  }
+                              }
+                          },
+                          size=1000,
+                          _source=False,
+                          ).body
+        tests = []
+        total_count = 0
+        for bucket in r['aggregations']['test_counts']['buckets']:
+            name = bucket['key']
+            n = bucket['doc_count']
+            total_count += n
+            tests.append(dict(key=name, name=name, doc_count=n))
 
-    r = client.search(index='eessi', 
-        query={
-            "wildcard": {
-              "short_test_name.enum": {
-                "value": group+"_*"
-              }
-            }
-        },
+            tests.sort(key=lambda e: e['name'])
 
-        aggs={
-           "test_counts": {
-             "terms": {
-                "script": {
-                    # short_test_name == "<group>_...."
-                   "inline": "doc['short_test_name.enum'].getValue().substring(%d)" % (len(group)+1)
-                },
-                "size": 100
-             }
-           }
-       },
-       size=1000,
-       _source=False,
-    ).body
+            res = dict(
+                tests=dict(
+                    size=len(tests),
+                    tests=tests
+                )
+            )
+            return jsonify(res)
+    else:
+        resp = client.search(index=ES_INDEX,
+                             size=0,
+                             query={
+                                 "bool": {
+                                     "filter": [
+                                         {"term": {"study.keyword": study}},
+                                         {"term": {"name.keyword": group}},
+                                     ],
+                                     "must_not": [
+                                         {"term": {"marked_faulty": True}}
+                                     ]
+                                 }
+                             },
+                             aggs={
+                                 "group_counts": {
+                                     "terms": {"field": "subname.keyword", "size": 1000}
+                                 }
+                             },
+                             )
+        return jsonify({"study": study,
+                        "groups": resp['aggregations']['group_counts']['buckets']})
 
-    tests = []
-    total_count = 0
-    for bucket in r['aggregations']['test_counts']['buckets']:
-        name = bucket['key']
-        n = bucket['doc_count']
-        total_count += n
-        tests.append(dict(key=name, name=name, doc_count=n))
-
-    tests.sort(key=lambda e: e['name'])
-
-    res = dict(
-        tests=dict(
-            size=len(tests),
-            tests=tests
-        )
-    )
-    return jsonify(res)
 
 def get_consolidated_param_type(values):
     str_match = False
@@ -157,6 +221,31 @@ def get_consolidated_param_type(values):
             return "str"
 
 
+def add_timestamp_to_query(min_timestamp, max_timestamp, q):
+    ts = {}
+    if min_timestamp is not None:
+        ts['gte'] = min_timestamp
+    if max_timestamp is not None:
+        ts['lte'] = max_timestamp
+
+    if len(ts) > 0:
+        if "bool" in q:
+            q['bool'].update({
+                'must': [
+                    { 'range': {'timestamp': ts } }
+                ]})
+        else:
+            q = {
+                'bool': {
+                    'must': [
+                        q,
+                        { 'range': {'timestamp': ts } }
+                    ]
+                }
+            }
+    return q
+
+
 @app.route("/reframe-api/tests/<group>/<test>/_params")
 def test_params(group, test):
     # https://monitor.hpcv-performanc.src.surf-hosted.nl/reframe-api/tests/CUDA/CUFFT/_params
@@ -169,9 +258,12 @@ def test_params(group, test):
     group = validate_request_argument('group', group, GROUP_REGEXP)
     test = validate_request_argument('test', test, TEST_REGEXP)
 
+    if not study:
+        study = "default"
+
     # XXX might need nested datatype for this type of query
     """
-    r = client.search(index='eessi', 
+    r = client.search(index=ES_INDEX, 
        query={
              "wildcard": {
                "short_test_name.enum": {
@@ -200,30 +292,27 @@ def test_params(group, test):
     """
 
     # XXX for now retrieve full documents and process them...
-    q = {
-         "wildcard": {
-           "short_test_name.enum": { "value": group+"_"+test }
-         }
-     }
-
-    ts = {}
-    if min_timestamp is not None:
-        ts['gte'] = min_timestamp
-    if max_timestamp is not None:
-        ts['lte'] = max_timestamp
-
-    if len(ts) > 0:
+    # todo: merge el versions
+    if ES_API_VERSION == "eessi":
         q = {
-            'bool': {
-                'must': [
-                    q,
-                    { 'range': {'timestamp': ts } }
+            "wildcard": {
+                "short_test_name.enum": { "value": group+"_"+test }
+            }
+        }
+    else:
+        q = {
+            "bool": {
+                "filter": [
+                    {"term": {"study.keyword": study}},
+                    {"term": {"name.keyword": group}},
+                    {"term": {"subname.keyword": test}}
                 ]
             }
         }
 
-    #print('QUERY:', q)
-
+    q = add_timestamp_to_query(min_timestamp, max_timestamp, q)
+    # print('QUERY:', q)
+    # return jsonify({"q": q})
     occurring_parameters = set()
     occurring_parameter_values = {}
     occurring_parameter_counts = {}
@@ -232,9 +321,9 @@ def test_params(group, test):
     search_after = None
 
     while True:
-
+        # todo: check if this aggregation can be implemented server side !!!
         r = client.search(
-            index='eessi',
+            index=ES_INDEX,
             query=q,
             size=10000,
             search_after=search_after,
@@ -284,38 +373,37 @@ def test_timeseries(group, test):
     max_timestamp = get_request_argument('max_timestamp', TIMESTAMP_REGEXP)
     # Ignored atm
     study = get_request_argument('study', STUDY_REGEXP)
-
+    if not study:
+        study = "default"
     group = validate_request_argument('group', group, GROUP_REGEXP)
     test = validate_request_argument('test', test, TEST_REGEXP)
+    if not group:
+        group = "default"
 
-    q = {
-        "wildcard": {
-            "short_test_name.enum": { "value": group+"_"+test }
-        }
-    }
-
-    ts = {}
-    if min_timestamp is not None:
-        ts['gte'] = min_timestamp
-    if max_timestamp is not None:
-        ts['lte'] = max_timestamp
-
-    if len(ts) > 0:
+    if ES_API_VERSION == "eessi":
         q = {
-            'bool': {
-                'must': [
-                    q,
-                    { 'range': {'timestamp': ts } }
-                ]
+            "wildcard": {
+                "short_test_name.enum": { "value": group+"_"+test }
+            }
+        }
+    else:
+        q = {
+            "bool": {
+                "filter": [
+                    {"term": {"study.keyword": study}},
+                    {"term": {"name.keyword": group}},
+                    {"term": {"subname.keyword": test}}]
             }
         }
 
+    q = add_timestamp_to_query(min_timestamp, max_timestamp, q)
+    # return jsonify(q)
     timeseries = []
     search_after = None
 
     while True:
 
-        r = client.search(index='eessi',
+        r = client.search(index=ES_INDEX,
             query=q,
             sort=[
                 {"timestamp": "asc"}
@@ -336,10 +424,10 @@ def test_timeseries(group, test):
             del source['perfvars']
             source['id'] = hit['_id']
             #source['test_parameters'] = []
-            source['software_stack'] = 'production'
-            source['is_production_software_stack'] = True
-            source['environment'] = 'default'
-            source['study'] = 'default'
+            source.setdefault('software_stack', 'production')
+            source.setdefault('is_production_software_stack', True)
+            source.setdefault('environment', 'default')
+            source.setdefault('study', study)
             source['timestamp'] = source['timestamp'][:-1]  # Strip off Z at the end
             timeseries.append(source)
 
@@ -417,7 +505,7 @@ def latest_tests():
         },
     }
 
-    r = client.search(index='eessi',
+    r = client.search(index=ES_INDEX,
         query=query,
         aggs=aggs,
         size=0,
@@ -443,9 +531,35 @@ def latest_tests():
 def test_software_stacks(group, test):
     # https://monitor.hpcv-performanc.src.surf-hosted.nl/reframe-api/tests/CUDA/CUFFT/_software_stacks
     # Ignored atm
+    if ES_API_VERSION == "eessi":
+        return dict(software_stacks=["production"])
+
     min_timestamp = get_request_argument('min_timestamp', TIMESTAMP_REGEXP)
     max_timestamp = get_request_argument('max_timestamp', TIMESTAMP_REGEXP)
     study = get_request_argument('study', STUDY_REGEXP)
     group = validate_request_argument('group', group, GROUP_REGEXP)
     test = validate_request_argument('test', test, TEST_REGEXP)
-    return dict(software_stacks=["production"])
+    if not study:
+        study = "default"
+    q = {
+        "bool": {
+            "filter": [
+                {"term": {"study.keyword": study}},
+                {"term": {"name.keyword": group}},
+                {"term": {"subname.keyword": test}}]
+        }
+    }
+    q = add_timestamp_to_query(min_timestamp, max_timestamp, q)
+    r = client.search(index=ES_INDEX, 
+       query=q,
+       aggs={
+           "parameters": {
+               "terms": {
+                   "field": "software_stack.keyword"
+               }
+           }
+       },
+       _source=False,
+    ).body
+
+    return {"software_stacks": r["aggregations"]["parameters"]["buckets"]}
