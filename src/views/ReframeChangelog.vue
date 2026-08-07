@@ -13,6 +13,7 @@
         <li>Slightly increase the space for Y-axes labels on the left (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/230">#230</a>)</li>
         <li>Clear the log messages in the Messages tab when switching tests (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/227">#227</a>)</li>
         <li>Don't allow the zoom bar handles to cross (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/215">#215</a>)</li>
+        <li>Fix incorrect time range and zoom bar after switching, when all datapoints have the same timestamp (<a href="https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/216">#216</a>)</li>
         <li>Fixed several bugs due to type mismatching (int vs string) in handling parameter values</li>
     </ul>
     <b>Updates 12 December 2025</b>

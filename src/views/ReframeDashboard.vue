@@ -821,16 +821,16 @@ let have_production_software_stack = ref(true);
 // Parameters actually occurring in the filtered records, including their values
 let occurring_parameter_values = new Map<string,any>();
 
-let overall_time_extent = [0,0];
+let overall_time_extent = [new Date(), new Date()];
 let overall_x_categories = [];
 let overall_value_extent = [0,0];
 
 // Unzoomed
-let full_x_domain = [...overall_time_extent];
+let full_x_domain : Array<any> = [...overall_time_extent];
 let full_y_domain = [...overall_value_extent];
 
 // Current plot domain (might be zoomed)
-let x_domain = [...full_x_domain];
+let x_domain : Array<any> = [...full_x_domain];
 let y_domain = [...full_y_domain];
 
 // For plotting
@@ -1908,6 +1908,16 @@ function filter_data()
 
     overall_time_extent = d3.extent(filtered_records.map(r => r.timestamp));
     console.log('overall time extent', overall_time_extent);
+
+    if (overall_time_extent[0] == overall_time_extent[1] && overall_time_extent[0] !== undefined)
+    {
+        console.log('overall time extent delta is zero, adding a tiny bit of range (10s before and after)');
+        // Add a bit of extent, as the plot X range in pixels needs a bit of domain to work
+        const m = overall_time_extent[0];
+        overall_time_extent[0] = new Date(m.getTime() - 10000);
+        overall_time_extent[1] = new Date(m.getTime() + 10000);
+        console.log('overall time extent now', overall_time_extent);
+    }
 
     console.log(`X variable is ${x_variable.value}`)
     if (x_variable.value != "timestamp")
