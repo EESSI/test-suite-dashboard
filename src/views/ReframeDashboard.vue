@@ -60,7 +60,7 @@
                 <div class="row">
                     <div class="col-4"><label for="start_date" class="me-1">Start date</label></div>
                     <div class="col-5">
-                        <VueDatePicker id="start_date" v-model="start_date" :formats="{input:'dd/MM/yyyy'}" model-type='dd/MM/yyyy'
+                        <VueDatePicker id="start_date" v-model="start_date" :formats="{input:'dd-MM-yyyy'}" model-type='dd-MM-yyyy'
                             text-input auto-apply  :hide-navigation="['time']"
                             @update:model-value="{ console.log('DOH', start_date); allow_record_fetch = true; last_period = 0; }" />
                     </div>
@@ -72,7 +72,9 @@
                 <div class="row">
                     <div class="col-4"><label for="end_date" class="me-1">End date</label></div>
                     <div class="col-5">
-                        <input id="end_date" v-model="end_date" @change="{ allow_record_fetch = true; last_period = 0; }" type="date" />
+                        <VueDatePicker id="end_date" v-model="end_date" :formats="{input:'dd-MM-yyyy'}" model-type='dd-MM-yyyy'
+                            text-input auto-apply  :hide-navigation="['time']"
+                            @update:model-value="{ console.log('DOH', end_date); allow_record_fetch = true; last_period = 0; }" />
                     </div>
                     <div class="col-1 ps-0">
                         <div v-if="end_date != ''" class="ms-1 ps-2 pe-2 push-button" @click.stop="end_date_cleared">Clear</div>
@@ -992,7 +994,7 @@ function set_last_period(days)
     if (days > 0)
     {
         let start = dayjs().subtract(days-1, 'day');
-        start_date.value = start.format('DD/MM/YYYY');
+        start_date.value = start.format('DD-MM-YYYY');
         end_date.value = '';
         last_period.value = days;
     }
@@ -1003,6 +1005,14 @@ function set_last_period(days)
     }
 
     allow_record_fetch.value = true;
+}
+
+function
+date_reverse(s)
+{
+    // dd-MM-yyyy <-> yyyy-MM-dd
+    const pp = s.split('-');
+    return pp.reverse().join('-');
 }
 
 async function test_changed()
@@ -1027,22 +1037,21 @@ async function test_changed()
 
     if (start_date.value != '')
     {
-        // dd/MM/yyyy -> yyyy-MM-dd
-        const dd = start_date.value.substring(0, 2);
-        const mm = start_date.value.substring(3, 5);
-        const yyyy = start_date.value.substring(6, 10);
-        const d = `${yyyy}-${mm}-${dd}T00:00:00.000`;
+        // dayjs() expects ISO 8601 format, e.g. 2018-04-04T16:00:00.000[Z]
+        const d = date_reverse(start_date.value)+'T00:00:00.000';
         let sd_local = dayjs(d);
-        console.log(`parsing "${d}" -> ${sd_local}`);
+        console.log(`parsing "${d}" (UTC) -> ${sd_local} (local)`);
         let sd_utc = sd_local.utc();
         min_timestamp = sd_utc.format();
     }
 
     if (end_date.value != '')
     {
-        let sd_local = dayjs(end_date.value+'T23:59:59.999');
-        let sd_utc = sd_local.utc();
-        max_timestamp = sd_utc.format();
+        const d = date_reverse(end_date.value)+'T23:59:59.999';
+        let ed_local = dayjs(d);
+        console.log(`parsing "${d}" (UTC) -> ${ed_local} (local)`);
+        let ed_utc = ed_local.utc();
+        max_timestamp = ed_utc.format();
     }
 
     // Get records for the chosen selection
@@ -2801,17 +2810,17 @@ function update_plot()
     {
         let sd = dayjs(start_date.value);
         if (end_date.value == '')
-            extra_title.push(`${sd.format('DD/MM/YYYY')} - end`);
+            extra_title.push(`${sd.format('DD-MM-YYYY')} - end`);
         else
         {
             let ed = dayjs(end_date.value);
-            extra_title.push(`${sd.format('DD/MM/YYYY')} - ${ed.format('DD/MM/YYYY')}`);
+            extra_title.push(`${sd.format('DD-MM-YYYY')} - ${ed.format('DD-MM-YYYY')}`);
         }
     }
     else if (end_date.value != '')
     {
         let ed = dayjs(end_date.value);
-        extra_title.push(`start - ${ed.format('DD/MM/YYYY')}`);
+        extra_title.push(`start - ${ed.format('DD-MM-YYYY')}`);
     }
 
     title = `${group.value} / ${test.value} `;
@@ -3689,7 +3698,7 @@ onMounted(async () => {
         if ('start' in query)
         {
             log_info(`Setting start date to "${query.start}" (URL)`);
-            start_date.value = paramGetString(query.start, /[0-9]{4}-[0-9]{2}-[0-9]{2}/);
+            start_date.value = paramGetString(query.start, /[0-9]{2}-[0-9]{2}-[0-9]{4}/);
             handled_params.add('start');
             options_set_by_url.add('start');
         }
@@ -3697,7 +3706,7 @@ onMounted(async () => {
         if ('end' in query)
         {
             log_info(`Setting end date to "${query.end}" (URL)`);
-            end_date.value = paramGetString(query.end, /[0-9]{4}-[0-9]{2}-[0-9]{2}/);
+            end_date.value = paramGetString(query.end, /[0-9]{2}-[0-9]{2}-[0-9]{4}/);
             handled_params.add('end');
             options_set_by_url.add('end');
         }
