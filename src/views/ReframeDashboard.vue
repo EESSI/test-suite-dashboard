@@ -2808,18 +2808,18 @@ function update_plot()
 
     if (start_date.value != '')
     {
-        let sd = dayjs(start_date.value);
+        let sd = dayjs(date_reverse(start_date.value));
         if (end_date.value == '')
             extra_title.push(`${sd.format('DD-MM-YYYY')} - end`);
         else
         {
-            let ed = dayjs(end_date.value);
+            let ed = dayjs(date_reverse(end_date.value));
             extra_title.push(`${sd.format('DD-MM-YYYY')} - ${ed.format('DD-MM-YYYY')}`);
         }
     }
     else if (end_date.value != '')
     {
-        let ed = dayjs(end_date.value);
+        let ed = dayjs(date_reverse(end_date.value));
         extra_title.push(`start - ${ed.format('DD-MM-YYYY')}`);
     }
 
