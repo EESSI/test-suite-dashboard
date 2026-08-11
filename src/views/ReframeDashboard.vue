@@ -60,7 +60,9 @@
                 <div class="row">
                     <div class="col-4"><label for="start_date" class="me-1">Start date</label></div>
                     <div class="col-5">
-                        <input id="start_date" v-model="start_date" @change="{ allow_record_fetch = true; last_period = 0; }" type="date" />
+                        <VueDatePicker id="start_date" v-model="start_date" :formats="{input:'dd/MM/yyyy'}" model-type='dd/MM/yyyy'
+                            text-input auto-apply  :hide-navigation="['time']"
+                            @update:model-value="{ console.log('DOH', start_date); allow_record_fetch = true; last_period = 0; }" />
                     </div>
                     <div class="col-1 ps-0">
                         <div v-if="start_date != ''" class="ms-1 ps-2 pe-2 push-button" @click.stop="start_date_cleared">Clear</div>
@@ -563,6 +565,8 @@ import { computed, Ref, ref, ComputedRef, onMounted, toRaw, nextTick } from 'vue
 import { useRoute, useRouter } from 'vue-router';
 import { useStore } from 'vuex';
 import Multiselect from 'vue-multiselect';
+import { VueDatePicker } from '@vuepic/vue-datepicker';
+import '@vuepic/vue-datepicker/dist/main.css';
 import * as d3 from "d3";
 import pkg from 'file-saver';
 const {saveAs} = pkg;
@@ -988,7 +992,7 @@ function set_last_period(days)
     if (days > 0)
     {
         let start = dayjs().subtract(days-1, 'day');
-        start_date.value = start.format('YYYY-MM-DD');
+        start_date.value = start.format('DD/MM/YYYY');
         end_date.value = '';
         last_period.value = days;
     }
@@ -1023,7 +1027,13 @@ async function test_changed()
 
     if (start_date.value != '')
     {
-        let sd_local = dayjs(start_date.value+'T00:00:00.000');
+        // dd/MM/yyyy -> yyyy-MM-dd
+        const dd = start_date.value.substring(0, 2);
+        const mm = start_date.value.substring(3, 5);
+        const yyyy = start_date.value.substring(6, 10);
+        const d = `${yyyy}-${mm}-${dd}T00:00:00.000`;
+        let sd_local = dayjs(d);
+        console.log(`parsing "${d}" -> ${sd_local}`);
         let sd_utc = sd_local.utc();
         min_timestamp = sd_utc.format();
     }
