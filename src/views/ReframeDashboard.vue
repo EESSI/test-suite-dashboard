@@ -1035,7 +1035,7 @@ async function test_changed()
     let min_timestamp = '';
     let max_timestamp = '';
 
-    if (start_date.value != '')
+    if (start_date.value != null && start_date.value != '')
     {
         // dayjs() expects ISO 8601 format, e.g. 2018-04-04T16:00:00.000[Z]
         const d = date_reverse(start_date.value)+'T00:00:00.000';
@@ -1045,7 +1045,7 @@ async function test_changed()
         min_timestamp = sd_utc.format();
     }
 
-    if (end_date.value != '')
+    if (end_date.value != null && end_date.value != '')
     {
         const d = date_reverse(end_date.value)+'T23:59:59.999';
         let ed_local = dayjs(d);
@@ -1248,7 +1248,7 @@ function process_fetched_records()
             {
                 // XXX needs to check list of values set for system in URL
                 if (filters_set_by_url.has('system'))
-                    log_warning(`No records have value "${system.value}" for parameter "system", ignoring`);
+                    log_warning(`No records have value "${value}" for parameter "system", ignoring`);
             }
             else
                 new_system_filter.push(value);
@@ -1271,7 +1271,7 @@ function process_fetched_records()
             {
                 // XXX URL handling currenly broken?
                 if (filters_set_by_url.has('environment'))
-                    log_warning(`No records have value "${environment.value}" for parameter "environment", resetting to default (URL)`);
+                    log_warning(`No records have value "${value}" for parameter "environment", resetting to default (URL)`);
             }
             else
                 new_environment_filter.push(value);
@@ -2806,7 +2806,7 @@ function update_plot()
     if (study.value != '')
         extra_title.push(`study "${study.value}"`);
 
-    if (start_date.value != '')
+    if (start_date.value != null && start_date.value != '')
     {
         let sd = dayjs(date_reverse(start_date.value));
         if (end_date.value == '')
@@ -2817,7 +2817,7 @@ function update_plot()
             extra_title.push(`${sd.format('DD-MM-YYYY')} - ${ed.format('DD-MM-YYYY')}`);
         }
     }
-    else if (end_date.value != '')
+    else if (end_date.value != null && end_date.value != '')
     {
         let ed = dayjs(date_reverse(end_date.value));
         extra_title.push(`start - ${ed.format('DD-MM-YYYY')}`);
@@ -3042,12 +3042,12 @@ async function copy_state_url()
         params += `&test=${encodeURIComponent(test.value)}`;
 
         // Follows date part of ISO 8601 format, i.e. 2026-04-04
-        if (start_date.value != '')
+        if (start_date.value != null && start_date.value != '')
             params += `&start=${date_reverse(start_date.value)}`;
         // XXX When the end date is not set, should we substitute today?
         // As not specifying the end value will change the query results
         // when the URL is fetched again on a later date
-        if (end_date.value != '')
+        if (end_date.value != null && end_date.value != '')
             params += `&end=${date_reverse(end_date.value)}`;
 
         params += `&x=${encodeURIComponent(x_variable.value)}`;
@@ -3071,7 +3071,8 @@ async function copy_state_url()
             params += `&f:software_stack=${encode_parameter_list(software_stack.value)}`;
 
         selected_parameter_filters.value.forEach((values, key) => {
-            params += `&f:${encodeURIComponent(key)}=${encode_parameter_list(values)}`;
+            if (values.length > 0)
+               params += `&f:${encodeURIComponent(key)}=${encode_parameter_list(values)}`;
         });
 
         const current = URL.parse(window.location.href);
@@ -3720,18 +3721,28 @@ onMounted(async () => {
             {
                 log_info(`Setting start date to "${query.start}" (URL)`);
                 const d = paramGetString(query.start, /[0-9]{4}-[0-9]{2}-[0-9]{2}/);
-                start_date.value = date_reverse(d);
+                if (d != null)
+                {
+                    start_date.value = date_reverse(d);
+                    options_set_by_url.add('start');
+                }
+                else
+                    log_warning(`Start date '${query.start}' has invalid format, should be yyyy-mm-dd`);
                 handled_params.add('start');
-                options_set_by_url.add('start');
             }
 
             if ('end' in query)
             {
                 log_info(`Setting end date to "${query.end}" (URL)`);
                 const d = paramGetString(query.end, /[0-9]{4}-[0-9]{2}-[0-9]{2}/);
-                end_date.value = date_reverse(d);
+                if (d != null)
+                {
+                    end_date.value = date_reverse(d);
+                    options_set_by_url.add('end');
+                }
+                else
+                    log_warning(`End date '${query.end}' has invalid format, should be yyyy-mm-dd`);
                 handled_params.add('end');
-                options_set_by_url.add('end');
             }
         }
         else
@@ -3865,7 +3876,6 @@ onMounted(async () => {
         selected_parameter_filters.value.set(pname, Array.from(pvalues).sort() as Array<string|number>);
     }
 
-    log_info('Filter settings after parsing URL:');
     if (system.value.length > 0)
         log_info(`[System] ${system.value}`);
     if (environment.value.length > 0)
