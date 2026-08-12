@@ -21,6 +21,7 @@
         <li>Fix filtering on <code>&lt;missing&gt;</code> when testing against an integer parameter (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/235">#235</a>)</li>
         <li>Fix redraw of selection marker immediately after clicking on a data point (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/213">#213</a>)</li>
         <li>Fixed several bugs due to type mismatching (int vs string) in handling parameter values</li>
+        <li>Didn't switch to tab Help when help was selected, but a different tab was currently active</li>
     </ul>
     <b>Updates 12 December 2025</b>
     <ul>

@@ -4657,7 +4657,10 @@ set_instructions(s)
     if (instructions.value == s)
         instructions.value = '';
     else
+    {
         instructions.value = s;
+        switch_to_tab('help');
+    }
 }
 
 function
