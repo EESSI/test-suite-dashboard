@@ -638,7 +638,7 @@ const allow_record_fetch = ref(false);
 const study = ref('default')
 const group = ref('')
 const test = ref('')
-const start_date = ref('')
+const start_date = ref('')  // Local timezone
 const end_date = ref('')
 const last_period = ref(0)
 const system = ref([])
@@ -1040,7 +1040,7 @@ async function test_changed()
         // dayjs() expects ISO 8601 format, e.g. 2018-04-04T16:00:00.000[Z]
         const d = date_reverse(start_date.value)+'T00:00:00.000';
         let sd_local = dayjs(d);
-        console.log(`parsing "${d}" (UTC) -> ${sd_local} (local)`);
+        console.log(`parsing "${d}" -> ${sd_local} (local)`);
         let sd_utc = sd_local.utc();
         min_timestamp = sd_utc.format();
     }
@@ -1049,7 +1049,7 @@ async function test_changed()
     {
         const d = date_reverse(end_date.value)+'T23:59:59.999';
         let ed_local = dayjs(d);
-        console.log(`parsing "${d}" (UTC) -> ${ed_local} (local)`);
+        console.log(`parsing "${d}" -> ${ed_local} (local)`);
         let ed_utc = ed_local.utc();
         max_timestamp = ed_utc.format();
     }
@@ -3021,39 +3021,61 @@ function export_jpg()
     view_canvas.toBlob((blob) => saveAs(blob, make_export_name()+'.png'), "image/jpeg", 0.95);
 }
 
+function encode_parameter_list(values)
+{
+    const e = values.map((v) => encodeURIComponent(v));
+    return e.join(',');
+}
+
+function decode_parameter_list(s)
+{
+    return s.split(',').map((vs) => decodeURIComponent(vs));
+}
+
 async function copy_state_url()
 {
     try {
+        let params = "";
 
-        const current = URL.parse(window.location.href);
-        let url = current.origin + current.pathname + '?';
+        params += `study=${encodeURIComponent(study.value)}`;
+        params += `&group=${encodeURIComponent(group.value)}`;
+        params += `&test=${encodeURIComponent(test.value)}`;
 
-        url += `study=${study.value}&group=${group.value}&test=${test.value}`;
-
-        // XXX When the end date is not set, should we substitute today?
-        // We don't have a good choice when start date is not set.
+        // Follows date part of ISO 8601 format, i.e. 2026-04-04
         if (start_date.value != '')
-            url += `&start=${start_date.value}`;
+            params += `&start=${date_reverse(start_date.value)}`;
+        // XXX When the end date is not set, should we substitute today?
+        // As not specifying the end value will change the query results
+        // when the URL is fetched again on a later date
         if (end_date.value != '')
-            url += `&end=${end_date.value}`;
+            params += `&end=${date_reverse(end_date.value)}`;
 
-        url += `&x=${x_variable.value}&y=${y_variable.value}&color=${color_variable.value}&shape=${shape_variable.value}`;
+        params += `&x=${encodeURIComponent(x_variable.value)}`;
+        params += `&y=${encodeURIComponent(y_variable.value)}`;
+        params += `&color=${encodeURIComponent(color_variable.value)}`;
+        params += `&shape=${encodeURIComponent(shape_variable.value)}`;
+
         // XXX could turn into single option plot=nice,logscale etc
-        url += `&nice=${y_nice.value}&zero=${y_zero.value}&boxplot=${y_boxplot.value}&logscale=${y_logscale.value}`;
+        params += `&nice=${y_nice.value.toString()}`;
+        params += `&zero=${y_zero.value.toString()}`;
+        params += `&boxplot=${y_boxplot.value.toString()}`;
+        params += `&logscale=${y_logscale.value.toString()}`;
 
         if (system.value.length > 0)
-            // XXX broken
-            url += `&filter=system=${system.value}`;
+            params += `&f:system=${encode_parameter_list(system.value)}`;
+
         if (environment.value.length > 0)
-            url += `&filter=environment=${environment.value}`;
-        // XXX handle production
+            params += `&f:environment=${encode_parameter_list(environment.value)}`;
+
         if (software_stack.value.length > 0)
-            url += `&filter=software_stack=${software_stack.value}`;
+            params += `&f:software_stack=${encode_parameter_list(software_stack.value)}`;
 
         selected_parameter_filters.value.forEach((values, key) => {
-            if (values.length > 0)
-                url += `&filter=${key}=${values}`;
+            params += `&f:${encodeURIComponent(key)}=${encode_parameter_list(values)}`;
         });
+
+        const current = URL.parse(window.location.href);
+        let url = current.origin + current.pathname + '?' + params;
 
         await navigator.clipboard.writeText(url);
 
@@ -3691,25 +3713,29 @@ onMounted(async () => {
     else
     {
         if ('start' in query || 'end' in query)
+        {
             set_last_period(0);
+
+            if ('start' in query)
+            {
+                log_info(`Setting start date to "${query.start}" (URL)`);
+                const d = paramGetString(query.start, /[0-9]{4}-[0-9]{2}-[0-9]{2}/);
+                start_date.value = date_reverse(d);
+                handled_params.add('start');
+                options_set_by_url.add('start');
+            }
+
+            if ('end' in query)
+            {
+                log_info(`Setting end date to "${query.end}" (URL)`);
+                const d = paramGetString(query.end, /[0-9]{4}-[0-9]{2}-[0-9]{2}/);
+                end_date.value = date_reverse(d);
+                handled_params.add('end');
+                options_set_by_url.add('end');
+            }
+        }
         else
             set_last_period(30);
-
-        if ('start' in query)
-        {
-            log_info(`Setting start date to "${query.start}" (URL)`);
-            start_date.value = paramGetString(query.start, /[0-9]{2}-[0-9]{2}-[0-9]{4}/);
-            handled_params.add('start');
-            options_set_by_url.add('start');
-        }
-
-        if ('end' in query)
-        {
-            log_info(`Setting end date to "${query.end}" (URL)`);
-            end_date.value = paramGetString(query.end, /[0-9]{2}-[0-9]{2}-[0-9]{4}/);
-            handled_params.add('end');
-            options_set_by_url.add('end');
-        }
     }
 
     // X & Y
@@ -3794,86 +3820,60 @@ onMounted(async () => {
 
     // Filters
 
-    if ('filter' in query)
+    let system_values = new Set<string>();
+    let environment_values = new Set<string>();
+    let software_stack_values = new Set<string>();
+    let parameter_values = new Map<string, Set<string|number>>();
+
+    for (let [f_pname, valuestring] of Object.entries(query))
     {
-        let filters;
-        if (Array.isArray(query.filter))
-            filters = query.filter;
-        else
-            filters = [query.filter];
+        // f:<pname>
+        if (!f_pname.startsWith('f:'))
+            continue;
 
-        console.log('(URL) Filters', filters);
+        const param_name = f_pname.substring(2);
+        const param_values = decode_parameter_list(valuestring);
 
-        let system_values = new Set<string>();
-        let environment_values = new Set<string>();
-        let software_stack_values = new Set<string>();
-        let parameter_values = new Map<string, Set<string|number>>();
+        param_values.forEach((pv) => {
 
-        filters.forEach((f) => {
-            const pp = f.split('=');
-
-            if (pp.length == 2)
-            {
-                const param_name = paramGetString(pp[0], /[a-z0-9_]+/);
-
-                if (param_name != null)
-                {
-                    const param_values = pp[1].split(',');
-                    
-                    param_values.forEach((vs) => {
-
-                        // XXX is this generic enough to cover all parameter values?
-                        const pv : string = paramGetString(vs, /[A-Za-z0-9/_:<>\.-]*/);
-                        if (pv != null)
-                        {
-                            log_info(`Adding filter on parameter "${param_name}" for value "${pv}" (URL)`);
-                            if (param_name == "system")
-                                system_values.add(pv);
-                            else if (param_name == "environment")
-                                environment_values.add(pv);
-                            else if (param_name == "software_stack")
-                                software_stack_values.add(pv);
-                            else
-                            {
-                                if (!parameter_values.has(param_name))
-                                    parameter_values.set(param_name, new Set<string|number>());
-                                parameter_values.get(param_name).add(pv);
-                            }
-
-                            filters_set_by_url.add(param_name);
-                        }
-                        else
-                            log_warning(`Value "${vs}" for parameter ${param_name} does not pass validation (URL)`);
-                    });
-                }
-                else
-                    log_warning(`Ignoring filter with malformed parameter name "${pp[0]}" (URL)`);
-            }
+            log_info(`Adding filter on parameter "${param_name}" for value "${pv}" (URL)`);
+            if (param_name == "system")
+                system_values.add(pv);
+            else if (param_name == "environment")
+                environment_values.add(pv);
+            else if (param_name == "software_stack")
+                software_stack_values.add(pv);
             else
-                log_warning(`Ignoring malformed filter expression "${f}", needs to be "<paramname>=<value>" (URL)`);
+            {
+                if (!parameter_values.has(param_name))
+                    parameter_values.set(param_name, new Set<string|number>());
+                parameter_values.get(param_name).add(pv);
+            }
+
+            filters_set_by_url.add(param_name);
+
         });
 
-        handled_params.add('filter');
-
-        system.value = Array.from(system_values).sort();
-        environment.value = Array.from(environment_values).sort();
-        software_stack.value = Array.from(software_stack_values).sort();
-
-        for (let [pname, pvalues] of parameter_values) {
-            selected_parameter_filters.value.set(pname, Array.from(pvalues).sort() as Array<string|number>);
-        }
-
-        log_info('Filter settings after parsing URL:')
-        if (system.value.length > 0)
-            log_info(`[System] ${system.value}`)
-        if (environment.value.length > 0)
-            log_info(`[Environment] ${environment.value}`)
-        if (software_stack.value.length > 0)
-            log_info(`[Software stack] ${software_stack.value}`)
-        for (let [pname, pvalues] of parameter_values) {
-            log_info(`[${pname}] ${selected_parameter_filters.value.get(pname)}`);
-        }
+        handled_params.add(f_pname);
     }
+
+    system.value = Array.from(system_values).sort();
+    environment.value = Array.from(environment_values).sort();
+    software_stack.value = Array.from(software_stack_values).sort();
+
+    for (let [pname, pvalues] of parameter_values) {
+        selected_parameter_filters.value.set(pname, Array.from(pvalues).sort() as Array<string|number>);
+    }
+
+    log_info('Filter settings after parsing URL:');
+    if (system.value.length > 0)
+        log_info(`[System] ${system.value}`);
+    if (environment.value.length > 0)
+        log_info(`[Environment] ${environment.value}`);
+    if (software_stack.value.length > 0)
+        log_info(`[Software stack] ${software_stack.value}`);
+    for (let [pname, pvalues] of parameter_values)
+        log_info(`[${pname}] ${selected_parameter_filters.value.get(pname)}`);
 
     // Check for unhandled URL options
     handled_params.add("group");
