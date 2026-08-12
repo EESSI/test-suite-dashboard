@@ -616,6 +616,7 @@ const groups : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.refram
 const tests : ComputedRef<Array<ReframeItem>> = computed(()=>store.state.reframe.tests)
 const fetching_data = computed(()=>store.state.reframe.fetchingData)
 const fetched_records : ComputedRef<Array<Record>> = computed(()=>store.state.reframe.currentRecords)
+const fetched_records_date_range : ComputedRef<Array<Date>> = computed(()=>store.state.reframe.currentRecordDateRange)
 const records_retrieval_time : ComputedRef<number> = computed(()=>store.state.reframe.retrievalTime)
 const fetched_systems : ComputedRef<Array<string>> = computed(()=>store.state.reframe.systems)
 const fetched_environments : ComputedRef<Array<string>> = computed(()=>store.state.reframe.environments)
@@ -1106,6 +1107,7 @@ function toggle_ignore_parameter(pname)
 function process_fetched_records()
 {
     console.log(new Date(), 'process_fetched_records()');
+    console.log('fetched_records_date_range', fetched_records_date_range.value[0], fetched_records_date_range.value[1]);
 
     // Propagate performance variables and test parameters onto their records,
     // with pv_ respectively tp_ prefix. This makes it easier to use those values
@@ -2810,18 +2812,22 @@ function update_plot()
     {
         let sd = dayjs(date_reverse(start_date.value));
         if (end_date.value == '')
-            extra_title.push(`${sd.format('DD-MM-YYYY')} - end`);
+            extra_title.push(`queried ${sd.format('DD-MM-YYYY')} - end`);
         else
         {
             let ed = dayjs(date_reverse(end_date.value));
-            extra_title.push(`${sd.format('DD-MM-YYYY')} - ${ed.format('DD-MM-YYYY')}`);
+            extra_title.push(`queried ${sd.format('DD-MM-YYYY')} - ${ed.format('DD-MM-YYYY')}`);
         }
     }
     else if (end_date.value != null && end_date.value != '')
     {
         let ed = dayjs(date_reverse(end_date.value));
-        extra_title.push(`start - ${ed.format('DD-MM-YYYY')}`);
+        extra_title.push(`queried start - ${ed.format('DD-MM-YYYY')}`);
     }
+
+    const rsd = fetched_records_date_range.value[0];
+    const red = fetched_records_date_range.value[1];
+    extra_title.push(`records ${dayjs(rsd).format('DD-MM-YYYY')} - ${dayjs(red).format('DD-MM-YYYY')}`);
 
     title = `${group.value} / ${test.value} `;
     if (extra_title.length > 0)

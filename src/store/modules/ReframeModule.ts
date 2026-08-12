@@ -91,6 +91,7 @@ interface ReframeState {
   fetchingData: boolean,
   currentQuery: string,
   currentRecords: Record[],
+  currentRecordDateRange: Date[],
   retrievalTime: number
 }
 
@@ -200,6 +201,7 @@ export default {
       fetchingData: false,
       currentQuery: '',
       currentRecords: [],
+      currentRecordDateRange: [null, null],
       retrievalTime: 0.0,
     }),
     mutations: {
@@ -236,6 +238,9 @@ export default {
       },
       SET_CURRENT_RECORDS(state: ReframeState, payload: Record[]): void {
         state.currentRecords = payload;
+      },
+      SET_CURRENT_RECORDS_DATE_RANGE(state: ReframeState, date_range: Date[]): void {
+        state.currentRecordDateRange = date_range;
       },
       SET_RETRIEVAL_TIME(state: ReframeState, retrievalTime: number) : void {
         state.retrievalTime = retrievalTime;
@@ -430,11 +435,18 @@ export default {
 
             commit('SET_RETRIEVAL_TIME', new Date().getTime() - t0)
 
+            let min_date : Date = null, max_date : Date = null;
+
             recordResponseData.timeseries.forEach((record) => {                
                 const r = record;
 
                 // Convert string (assumed to be in UTC) to Date
-                r.timestamp = parse_timestamp(r.timestamp)
+                const ts = parse_timestamp(r.timestamp)
+                if (min_date == null || (min_date !== undefined && ts < min_date))
+                    min_date = ts;
+                if (max_date == null || (min_date !== undefined && ts > max_date))
+                    max_date = ts;
+                r.timestamp = ts;
 
                 occuringSystems.add(r.system)
                 occuringEnvironments.add(r.environment)
@@ -457,10 +469,16 @@ export default {
             environments.sort()
             perfvars.sort()
 
+
+            let date_range = new Array<Date>();
+            date_range.push(min_date);
+            date_range.push(max_date);
+
             commit('SET_SYSTEMS', systems)
             commit('SET_ENVIRONMENTS', environments)
             commit('SET_VARIABLES', perfvars)
             commit('SET_CURRENT_RECORDS', records)
+            commit('SET_CURRENT_RECORDS_DATE_RANGE', date_range)
           })
           .finally(()=>{
             commit('SET_FETCHING_DATA', false)
@@ -468,6 +486,7 @@ export default {
       },
       clear_records({commit,dispatch}){
         commit('SET_CURRENT_RECORDS', [])
+        commit('SET_CURRENT_RECORDS_DATE_RANGE', [null, null])
         commit('SET_RETRIEVAL_TIME', 0.0)
         commit('SET_SYSTEMS', [])
         commit('SET_ENVIRONMENTS', [])
