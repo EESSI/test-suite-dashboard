@@ -809,7 +809,14 @@ function draw_symbol_special(ctx, state)
     ctx.font = SPECIAL_MARKER_FONT;
     ctx.textBaseline = "middle";
     ctx.textAlign = "center";
-    const s = state[0].toUpperCase();
+    let s = "";
+    if (state != "<unknown>")
+    {
+        // [S]kip(ed), [A]bort(ed)
+        s = state[0].toUpperCase();
+    }
+    else
+        s = "?";
     ctx.fillText(s, 0, 0);
 }
 
@@ -1762,8 +1769,8 @@ function filter_data()
             let s = ` ID ${r.id}`;
             if (r.hash)
                 s = `${s} (hash ${r.hash})`;
-            log_warning(`Unexpected test result value "${res}" on record ${s}, treating as FAILED`);
 
+            log_warning(`Unexpected test result value "${res}" on record ${s}, treating as FAILED`);
             r.pv_value = FAILED;
             r.pv_unit = "unitless";
             matching_records.push(toRaw(r));
@@ -3141,7 +3148,8 @@ function show_tooltip(event, d)
 
     if (d.result != "success")
     {
-        s += `<tr><td><b>result</b>             <td style="color: red">${d.result}`;
+        const r = d.result.replace("<", "&lt;").replace(">", "&gt;");
+        s += `<tr><td><b>result</b>             <td style="color: red">${r}`;
         if (d.fail_phase)
             s += ` (${d.fail_phase} phase)`;
         s += '</tr>';
@@ -4193,7 +4201,7 @@ function draw_line_graph(ctx)
             }
             else if (res == "failed" || res == "failure")
                 draw_symbol_failed(ctx);
-            else if (res == "skipped" || res == "skip" || res == "aborted" || res == "abort")
+            else if (res == "skipped" || res == "skip" || res == "aborted" || res == "abort" || res == "<unknown>")
                 draw_symbol_special(ctx, res);
             else
             {
