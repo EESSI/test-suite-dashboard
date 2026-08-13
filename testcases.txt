@@ -1,0 +1,10 @@
+A number of extreme test cases
+
+Large values for Y labels (12,000,000)
+http://localhost:5173/reframe?study=default&group=NCCL&test=tests&start=2026-05-16&x=timestamp&y=inplace_algbw&color=system&shape=environment&nice=true&zero=false&boxplot=false&logscale=false&f:mode=single-proc
+
+Long rotated X labels
+http://localhost:5173/reframe?study=default&group=OSU&test=MPIPt2ptBandwidthGPU2GPU&start=2026-05-16&x=messagesize&y=bandwidth&color=system&shape=environment&nice=true&zero=false&boxplot=false&logscale=false
+
+Large number (6020) of color labels
+http://localhost:5173/reframe?study=gemm_performance_curve&group=CUDA&test=CUBLAS_XGEMM&x=size&y=gflops&color=size&shape=environment&nice=true&zero=false&boxplot=false&logscale=false&f:.nid=gcn74&f:.part=snellius%3Agpu_h100&f:gemm=cublas_hgemm_tensor
