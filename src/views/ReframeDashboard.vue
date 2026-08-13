@@ -62,7 +62,7 @@
                     <div class="col-5">
                         <VueDatePicker id="start_date" v-model="start_date" :formats="{input:'dd-MM-yyyy'}" model-type='dd-MM-yyyy'
                             text-input auto-apply  :hide-navigation="['time']"
-                            @update:model-value="{ console.log('DOH', start_date); allow_record_fetch = true; last_period = 0; }" />
+                            @update:model-value="{ allow_record_fetch = true; last_period = 0; }" />
                     </div>
                     <div class="col-1 ps-0">
                         <div v-if="start_date != ''" class="ms-1 ps-2 pe-2 push-button" @click.stop="start_date_cleared">Clear</div>
@@ -74,7 +74,7 @@
                     <div class="col-5">
                         <VueDatePicker id="end_date" v-model="end_date" :formats="{input:'dd-MM-yyyy'}" model-type='dd-MM-yyyy'
                             text-input auto-apply  :hide-navigation="['time']"
-                            @update:model-value="{ console.log('DOH', end_date); allow_record_fetch = true; last_period = 0; }" />
+                            @update:model-value="{ allow_record_fetch = true; last_period = 0; }" />
                     </div>
                     <div class="col-1 ps-0">
                         <div v-if="end_date != ''" class="ms-1 ps-2 pe-2 push-button" @click.stop="end_date_cleared">Clear</div>
@@ -684,15 +684,13 @@ const ENVIRONMENT_TYPE_COLORS = {
 const MISSING_COLOR = '#ff00ff';
 
 // View is the full area of the visible canvas, including axes, ticks, labels, grid, title and subtitle, legends.
-// Graph is the actual graphical elements, i.e. data point markers and lines.
-
 // On-screen (visible) size! Not the offscreen size scaled by devicePixelRatio that is rendered
 // Initial size
 let VIEW_WIDTH = 1280;
 let VIEW_HEIGHT = 600;
 
 // Margins
-const VIEW_MARGIN_TOP = 60;
+const VIEW_MARGIN_TOP = 68;
 let VIEW_MARGIN_BOTTOM = 100;       // Gets set based on the need for rotated X labels
 const VIEW_MARGIN_LEFT = 160;
 let VIEW_MARGIN_RIGHT = 220;        // Gets updated in response to parameter string changes when loading new dataset
@@ -700,6 +698,7 @@ let VIEW_MARGIN_RIGHT = 220;        // Gets updated in response to parameter str
 const LEGEND_MARGIN_LEFT = 20;
 const LEGEND_BLOCK_TEXT_SEPARATION = 8; // Distance between legend color block and text label to the right of it
 
+// Graph is the actual graphical elements making up the plot, i.e. data point markers and lines
 let GRAPH_WIDTH = VIEW_WIDTH - VIEW_MARGIN_LEFT - VIEW_MARGIN_RIGHT;
 let GRAPH_HEIGHT = VIEW_HEIGHT - VIEW_MARGIN_BOTTOM - VIEW_MARGIN_TOP;
 
@@ -711,7 +710,7 @@ const BRUSH_OUTLINE = "black";
 
 // Fonts
 const TITLE_FONT = "bold 16px sans-serif";
-const SUBTITLE_FONT = "bold 14px sans-serif";
+const SUBTITLES_FONT = "bold 13px sans-serif";
 const XY_LABEL_FONT = "16px sans-serif";
 const TICK_LABEL_FONT = "13px sans-serif";
 const LEGEND_TITLE_FONT = "bold 13px sans-serif"
@@ -818,7 +817,7 @@ const LEGEND_ITEM_HEIGHT = 20;
 const LEGEND_COLOR_BLOCK_WIDTH = 16;
 const LEGEND_COLOR_BLOCK_HEIGHT = 5;
 
-let title = "", subtitle = "";
+let title = "", subtitle = "", data_subtitle = "";
 
 let filtered_records = [];
 let visible_records = [];
@@ -881,7 +880,7 @@ let marker_quadtree = d3.quadtree();
 const BRUSH_BAR_THICKNESS = 20;
 let BRUSH_X_LEFT = VIEW_MARGIN_LEFT;
 let BRUSH_X_TOP = VIEW_HEIGHT-20-BRUSH_BAR_THICKNESS;
-let BRUSH_Y_LEFT = 20;
+const BRUSH_Y_LEFT = 20;
 let BRUSH_Y_TOP = VIEW_MARGIN_TOP;
 
 let color_categories = [];
@@ -2286,7 +2285,7 @@ function resize_plot()
 
     BRUSH_X_LEFT = VIEW_MARGIN_LEFT;
     BRUSH_X_TOP = VIEW_HEIGHT-10-x_var_height-10-BRUSH_BAR_THICKNESS;
-    BRUSH_Y_LEFT = 20;
+    //BRUSH_Y_LEFT = 20;
     BRUSH_Y_TOP = VIEW_MARGIN_TOP;
 
     // Brush selection after rescale
@@ -2808,30 +2807,44 @@ function update_plot()
     if (study.value != '')
         extra_title.push(`study "${study.value}"`);
 
-    if (start_date.value != null && start_date.value != '')
-    {
-        let sd = dayjs(date_reverse(start_date.value));
-        if (end_date.value == '')
-            extra_title.push(`queried ${sd.format('DD-MM-YYYY')} - end`);
-        else
-        {
-            let ed = dayjs(date_reverse(end_date.value));
-            extra_title.push(`queried ${sd.format('DD-MM-YYYY')} - ${ed.format('DD-MM-YYYY')}`);
-        }
-    }
-    else if (end_date.value != null && end_date.value != '')
-    {
-        let ed = dayjs(date_reverse(end_date.value));
-        extra_title.push(`queried start - ${ed.format('DD-MM-YYYY')}`);
-    }
-
-    const rsd = fetched_records_date_range.value[0];
-    const red = fetched_records_date_range.value[1];
-    extra_title.push(`records ${dayjs(rsd).format('DD-MM-YYYY')} - ${dayjs(red).format('DD-MM-YYYY')}`);
-
     title = `${group.value} / ${test.value} `;
     if (extra_title.length > 0)
         title += `(${extra_title.join(", ")})`;
+
+    // Data range
+
+    data_subtitle = "";
+
+    if (start_date.value != null && start_date.value != '')
+    {
+        let sd = dayjs(date_reverse(start_date.value)).format('DD-MM-YYYY');
+        if (end_date.value != '')
+        {
+            let ed = dayjs(date_reverse(end_date.value)).format('DD-MM-YYYY');
+            if (sd != ed)
+                data_subtitle = `Queried ${sd} - ${ed} • `;
+            else
+                data_subtitle = `Queried ${sd} • `;
+        }
+        else
+            data_subtitle = `Queried ${sd} - end • `;
+    }
+    else if (end_date.value != null && end_date.value != '')
+    {
+        let ed = dayjs(date_reverse(end_date.value)).format('DD-MM-YYYY');
+        data_subtitle = `Queried start - ${ed} • `;
+    }
+    else
+        data_subtitle = `Queried all • `;
+
+    const rsd = fetched_records_date_range.value[0];
+    const red = fetched_records_date_range.value[1];
+    if (rsd != red)
+        data_subtitle += `Data ${dayjs(rsd).format('DD-MM-YYYY')} - ${dayjs(red).format('DD-MM-YYYY')}`;
+    else
+        data_subtitle += `Data ${dayjs(rsd).format('DD-MM-YYYY')}`;
+
+    // Subtitle, describing any filtering
 
     subtitle = "";
     let first = true;
@@ -4562,19 +4575,30 @@ function draw_plot(ctx, color_map, line_groups)
     }
 
     // Title and subtitle
+
+    let y;
+
     ctx.save();
         ctx.font = TITLE_FONT;
         ctx.textAlign = "center";
         ctx.fillStyle = "black";
-        ctx.fillText(title, VIEW_WIDTH/2, 20);
-        ctx.font = SUBTITLE_FONT;
-        ctx.fillText(subtitle, VIEW_WIDTH/2, 40);
+        y = 20;
+        ctx.fillText(title, VIEW_WIDTH/2, y);
+        ctx.font = SUBTITLES_FONT;
+        y += 16;
+        if (data_subtitle != "")
+        {
+            ctx.fillText(data_subtitle, VIEW_WIDTH/2, y);
+            y += 20;
+        }
+        if (subtitle != "")
+            ctx.fillText(subtitle, VIEW_WIDTH/2, y);
     ctx.restore();
 
     // Color and shape legend
     ctx.save();
         ctx.translate(VIEW_MARGIN_LEFT+GRAPH_WIDTH+LEGEND_MARGIN_LEFT, VIEW_MARGIN_TOP);
-        let y = 0;
+        y = 0;
 
         let color_legend_variable = color_variable.value;
         if (color_variable.value != '')
