@@ -4756,7 +4756,7 @@ log_warning(msg)
     log_messages.push({'timestamp': hhmmss, 'level': 'warning', 'msg': 'WARNING: '+msg });
 
     const div = document.querySelector('#log-output');
-    nextTick(() => div.scrollIntoView({'block': 'end'}));
+    nextTick(() => { div.scrollTop = div.scrollHeight; });
 
     console.warn(`log_warning(): ${msg}`);
 }
@@ -5093,6 +5093,29 @@ input[type="checkbox"]
     padding: 2px;
 }
 
+</style>
+
+<style scoped lang="css">
+.tab-content {
+  overflow: hidden;      /* stop it from spilling instead of clipping */
+  height: 100%;          /* .tab-content is a flex-item of the vh-26 container, but is itself block-level for its children, so it needs an explicit height to hand down */
+  display: flex;         /* optional but makes the next line reliable */
+  flex-direction: column;
+}
+
+#tab-logoutput.active {
+  height: 100%;           /* since .tab-content is now flex+column, this can be flex:1 1 auto instead */
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#log-output {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
 </style>
 
 <!-- Add "scoped" attribute to limit CSS to this component only -->
