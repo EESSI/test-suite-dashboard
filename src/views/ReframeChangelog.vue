@@ -6,7 +6,7 @@
         <li>See <a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/?label_name%5B%5D=reframe">here</a> for the full issue list (internal SURF gitlab)</li>
     </ul>
     <h4 style="text-align: center">Changelog</h4>
-    <b>Updates 3-12 August 2026</b>
+    <b>Updates 3-14 August 2026</b>
     <ul>
         <li>Allow multiple filter values to be selected, this is a long-standing feature request (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/71">#71</a>). Using the filtering drop-downs allows selecting multiple options (including searching for options by matching a type substring). Currently selected filter values are displayed in the drop-down boxes, and can easily by removed by clicking on the <code>x</code>.  When no filter values are selected no filtering is done on that parameter (i.e. all records included). When one or more values are selected for a parameter they are matched in a logical OR fashion. Matching of different parameter filters as a whole is still logical AND, this hasn't changed.</li>
         <li>Change the start/end date selection boxes, so they use a locale-independent dd-mm-yyyy format (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/207">#207</a>). Previously, the selection boxes would use a format that was dependent on the user's locale setting (e.g. mm/dd/yyyy), which could lead to textual inconsistencies, such as between the selection and the labels used in the plot. The dd-mm-yyyy format is now used consistently in the UI. We might want to revisit this later to switch back to dynamically use the user's locale settings consistently, but for now this is an improvement in the UI.</li>
@@ -22,6 +22,7 @@
         <li>Fix filtering on <code>&lt;missing&gt;</code> when testing against an integer parameter (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/235">#235</a>)</li>
         <li>Fix redraw of selection marker immediately after clicking on a data point (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/213">#213</a>)</li>
         <li>Better handle tests with results <code>&lt;unknown&gt;</code>, mark them as <code>?</code> in the plot (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/242">#242</a>)</li>
+        <li>Fix messages pane no longer scrolling to any warning message automatically (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/244">#244</a>)</li>
         <li>Fixed several bugs due to type mismatching (int vs string) in handling parameter values</li>
         <li>Didn't switch to tab Help when help was selected, but a different tab was currently active</li>
     </ul>
