@@ -17,6 +17,7 @@
         <li>Slightly increase the space for Y-axes labels on the left (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/230">#230</a>)</li>
         <li>Clear the log messages in the Messages tab when switching tests (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/227">#227</a>)</li>
         <li>Don't allow the zoom bar handles to cross (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/215">#215</a>)</li>
+        <li>Improve date handling in URLs. If start/end/last are included in a URL then they are used to set up the date range (including allowing empty start/end to leave them unspecified). Otherwise, a default of last 30 days is used (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/240">#240</a>)</li>
         <li>Fix incorrect time range and zoom bar after switching, when all datapoints have the same timestamp (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/216">#216</a>)</li>
         <li>Add a warning in case all records left after filtering failed, as this might cause the plot to misbehave (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/236">#236</a>)</li>
         <li>Fix filtering on <code>&lt;missing&gt;</code> when testing against an integer parameter (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/235">#235</a>)</li>

@@ -3067,14 +3067,31 @@ async function copy_state_url()
         params += `&group=${encodeURIComponent(group.value)}`;
         params += `&test=${encodeURIComponent(test.value)}`;
 
-        // Follows date part of ISO 8601 format, i.e. 2026-04-04
-        if (start_date.value != null && start_date.value != '')
-            params += `&start=${date_reverse(start_date.value)}`;
-        // XXX When the end date is not set, should we substitute today?
-        // As not specifying the end value will change the query results
-        // when the URL is fetched again on a later date
-        if (end_date.value != null && end_date.value != '')
-            params += `&end=${date_reverse(end_date.value)}`;
+        if (last_period.value > 0)
+        {
+            params += `&last=${last_period.value}`;
+        }
+        else
+        {
+            if (start_date.value != null)
+            {
+                if (start_date.value != '')
+                {
+                    // Follows date part of ISO 8601 format, i.e. 2026-04-04
+                    params += `&start=${date_reverse(start_date.value)}`;
+                }
+                else
+                    params += "&start=";
+            }
+
+            if (end_date.value != null)
+            {
+                if (end_date.value != '')
+                    params += `&end=${date_reverse(end_date.value)}`;
+                else
+                    params += "&end=";
+            }
+        }
 
         params += `&x=${encodeURIComponent(x_variable.value)}`;
         params += `&y=${encodeURIComponent(y_variable.value)}`;
@@ -3739,11 +3756,16 @@ onMounted(async () => {
 
     if ('last' in query)
     {
-        let last = paramGetInt(query.last);
-        log_info(`Retrieving data for last ${last} days (URL)`);
-        set_last_period(last);
-        handled_params.add('last');
-        options_set_by_url.add('last');
+        if (query.last != '')
+        {
+            const last = paramGetInt(query.last);
+            log_info(`Retrieving data for last ${last} days (URL)`);
+            set_last_period(last);
+            handled_params.add('last');
+            options_set_by_url.add('last');
+        }
+        else
+            log_warning('Ignoring empty last= parameter, should specify an interger value');
     }
     else if ('start' in query || 'end' in query)
     {
