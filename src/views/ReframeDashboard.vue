@@ -97,7 +97,7 @@
                             <option v-for="item in studies" :key="item.name" v-bind:value="item.name">{{item.name}}</option>
                         </select>
                     </div>
-                    <div class="col-1 ps-0"><label>({{studies.length}})</label></div>
+                    <div class="col-1 ps-0"><label>{{studies.length}}</label></div>
                 </div>
                 <div class="row">
                     <div class="col-4"><label class="me-1">Group</label></div>
@@ -107,7 +107,7 @@
                             <option v-for="item in groups" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
                         </select>
                     </div>
-                    <div class="col-1 ps-0"><label>({{groups.length}})</label></div>
+                    <div class="col-1 ps-0"><label>{{groups.length}}</label></div>
                 </div>
                 <div class="row">
                     <div class="col-4"><label class="me-1">Test</label></div>
@@ -117,7 +117,7 @@
                             <option v-for="item in tests" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
                         </select>
                     </div>
-                    <div class="col-1 ps-0"><label>({{tests.length}})</label></div>
+                    <div class="col-1 ps-0"><label>{{tests.length}}</label></div>
                 </div>
                 <div class="row mt-2 mb-2">
                     <div v-if="fetching_data" class="col-12 text-center status-active">
@@ -153,7 +153,7 @@
                         <option v-for="item in unfiltered_parameters" :key="item.key" v-bind:value="item.key">{{item.key}}</option>
                       </select>
                     </div>
-                    <div class="col-1 ps-0"><label>({{3+unfiltered_parameters.length}})</label></div>
+                    <div class="col-1 ps-0"><label>{{4+unfiltered_parameters.length}}</label></div>
                 </div>
 
                 <div class="row">
@@ -163,7 +163,7 @@
                         <option v-for="item in fetched_variables" :key="item">{{item}}</option>
                       </select>
                     </div>
-                    <div class="col-1 ps-0"><label>({{fetched_variables.length}})</label></div>
+                    <div class="col-1 ps-0"><label>{{fetched_variables.length}}</label></div>
                 </div>
 
                 <div class="row">
@@ -177,7 +177,7 @@
                         <option v-for="item in unfiltered_parameters" :key="item.key" v-bind:value="item.key">{{item.key}}</option>
                       </select>
                     </div>
-                    <div class="col-1 ps-0"><label>({{1+3+unfiltered_parameters.length}})</label></div>
+                    <div class="col-1 ps-0"><label>{{1+3+unfiltered_parameters.length}}</label></div>
                 </div>
 
                 <div class="row">
@@ -191,27 +191,24 @@
                         <option v-for="item in unfiltered_parameters" :key="item.key" v-bind:value="item.key">{{item.key}}</option>
                       </select>
                     </div>
-                    <div class="col-1 ps-0"><label>({{1+3+unfiltered_parameters.length}})</label></div>
+                    <div class="col-1 ps-0"><label>{{1+3+unfiltered_parameters.length}}</label></div>
                 </div>
 
-                <div class="row m-1">
-                    <div class="d-flex col-12 justify-content-center">
-                        <div class="row m-0 p-0">
+                <div class="row m-2 justify-content-center">
+                    <div class="col-12 m-0 p-0">
+                         <div :class="{ 'toggle-button-active' : y_nice }" class="ms-1 toggle-button" @click.stop="toggle_y_nice">Nice</div>
 
-                             <div :class="{ 'toggle-button-active' : y_nice }" class="ms-1 toggle-button" @click.stop="toggle_y_nice">Nice</div>
+                         <div v-if="y_logscale" class="ms-1 disabled-button">&nbsp;</div>
+                         <div v-else :class="{ 'toggle-button-active' : y_zero }" class="ms-1 toggle-button" @click.stop="toggle_y_zero">Zero</div>
 
-                             <div v-if="y_logscale" class="ms-1 disabled-button">&nbsp;</div>
-                             <div v-else :class="{ 'toggle-button-active' : y_zero }" class="ms-1 toggle-button" @click.stop="toggle_y_zero">Zero</div>
+                         <div v-if="x_variable == 'timestamp'" class="ms-1 disabled-button">&nbsp;</div>
+                         <div v-else :class="{ 'toggle-button-active' : y_boxplot }" class="ms-1 toggle-button" @click.stop="toggle_y_boxplot">Box plot</div>
 
-                             <div v-if="x_variable == 'timestamp'" class="ms-1 disabled-button">&nbsp;</div>
-                             <div v-else :class="{ 'toggle-button-active' : y_boxplot }" class="ms-1 toggle-button" @click.stop="toggle_y_boxplot">Box plot</div>
+                         <div v-if="y_percentage_mode" class="ms-1 disabled-button">&nbsp;</div>
+                         <div v-else :class="{ 'toggle-button-active' : y_logscale }" class="ms-1 toggle-button" @click.stop="toggle_y_logscale">Log</div>
 
-                             <div v-if="y_percentage_mode" class="ms-1 disabled-button">&nbsp;</div>
-                             <div v-else :class="{ 'toggle-button-active' : y_logscale }" class="ms-1 toggle-button" @click.stop="toggle_y_logscale">Log</div>
-
-                             <div v-if="selected_record == null || y_logscale" class="ms-1 disabled-button" style="width: 30px">&nbsp;</div>
-                             <div v-else :class="{ 'toggle-button-active' : y_percentage_mode }" class="ms-1 toggle-button" style="width: 30px" @click.stop="toggle_y_percentage_mode">%</div>
-                      </div>
+                         <div v-if="selected_record == null || y_logscale" class="ms-1 disabled-button" style="width: 30px">&nbsp;</div>
+                         <div v-else :class="{ 'toggle-button-active' : y_percentage_mode }" class="ms-1 toggle-button" style="width: 30px" @click.stop="toggle_y_percentage_mode">%</div>
                     </div>
                 </div>
 
@@ -238,7 +235,7 @@
                         <label v-else class="py-2">{{matching_system_values.values[0]}}</label>
                     </div>
                     <div class="col-1">&nbsp;</div>
-                    <div class="col-1 ps-1 text-align-right"><label>({{matching_system_values.length}})</label></div>
+                    <div class="col-1 ps-1 text-align-right"><label>{{matching_system_values.length}}</label></div>
                 </div>
 
                 <div class="row align-items-center">
@@ -251,7 +248,7 @@
                         <label v-else class="py-2">{{matching_environment_values[0]}}</label>
                     </div>
                     <div class="col-1">&nbsp;</div>
-                    <div class="col-1 ps-1 text-align-right"><label>({{matching_environment_values.length}})</label></div>
+                    <div class="col-1 ps-1 text-align-right"><label>{{matching_environment_values.length}}</label></div>
                 </div>
 
                 <div class="row align-items-center">
@@ -265,14 +262,13 @@
                         <label v-else class="py-2">{{matching_software_stack_values[0]}}</label>
                     </div>
                     <div class="col-1">&nbsp;</div>
-                    <div class="col-1 ps-1 text-align-right"><label>({{matching_software_stack_values.length}})</label></div>
+                    <div class="col-1 ps-1 text-align-right"><label>{{matching_software_stack_values.length}}</label></div>
                 </div>
 
                 <!-- Available parameters are dynamic per test, possibly further reduced by filtering down to a subset. But currently
                 we always show all parameters from the unfiltered records, even if some parameters (or parameter values) might not
-                be present in the record subset shown. We *do* highlight values not present in the current subset in parentheses. 
-                A further complexity is that some parameter values might be missing on records (e.g. test got updated at some point
-                to add a parameter), which can also be filtered on. -->
+                be present in the record subset shown. A further complexity is that some parameter values might be missing on
+                records (e.g. test got updated at some point to add a parameter), which can also be filtered on. -->
                 <div class="row align-items-center" v-for="parameter in unfiltered_parameters" :key=parameter.key>
                     <div class="col-4"><label class="me-1 p-2">{{clamp_string_middle(parameter.key,24)}}</label></div>
                     <div class="col-6">
@@ -287,7 +283,7 @@
                         <span class="small-toggle-button ps-2 pe-2" :class="{ 'small-toggle-button-active' : !ignored_grouping_parameters.has(parameter.key) }"
                             @click.stop="toggle_ignore_parameter(parameter.key)">G</span></div>
                     <div v-else class="col-1">&nbsp;&nbsp;&nbsp;</div>
-                    <div class="col-1 ps-1 text-align-right"><label>({{parameter.values.length}})</label></div>
+                    <div class="col-1 ps-1 text-align-right"><label>{{parameter.values.length > 1000 ? `${(parameter.values.length/1000).toFixed(0)}K` : parameter.values.length}}</label></div>
                 </div>
             </div>
           </div>
@@ -378,11 +374,11 @@
                             <p><code>Group</code> is the test group to query, <code>Test</code> is the specific test <i>within</i> the selected group. The number listed in parentheses with a group/test entry in the drop-down boxes is the number of available test records. The <code>Study</code> selection can be used to access specific sets of test results.</p>
                         </div>
                         <div class="col col-4 text-start">
-                            <p>The optional <code>Start date</code> and <code>End date</code> settings can be used to only retrieve records for a specific data range. Both settings specify an inclusive end point on the date range and are in local time. The <code>Last ... days</code> buttons allow easy settings of the data range to retrieve the most recent data points.</p>
+                            <p>The optional <code>Start date</code> and <code>End date</code> settings can be used to only retrieve records for a specific date range. Both settings specify an inclusive end point on the date range and are in local time. The <code>Last ... days</code> buttons allow easy setting of the date range to retrieve the most recent data points.</p>
                             <p>Based on the selection made all test records matching that selection will be retrieved from the database. You can further reduce the data points shown using the <b>Filtering</b> panel.</p>
                         </div>
                         <div class="col col-4 text-start">
-                            <p>As you might want to set multiple options before querying the database - which can take a few seconds - the only time data is retrieved automatically is when the <code>Test</code> value is changed. For other changes a <code>Fetch records</code> button will be shown after a change is made, which needs to be pressed to retrieve the changed selection of records. The plot will update automatically after the data has been fetched. </p>
+                            <p>As you might want to set multiple options before querying the database - which can take a few seconds - the only time data is retrieved automatically is when the <code>Test</code> value is changed. For other changes a <code>Fetch records</code> button will be shown after a change is made, which needs to be clicked to retrieve the changed selection of records. The plot will update automatically after the data has been fetched. </p>
                         </div>
                     </div>
                     <div v-else-if="instructions == 'plotting'" class="row">
@@ -432,7 +428,7 @@
                         <div class="col col-4 text-start">
                             <p>The  <b>Filtering</b> panel can be used to focus on a specific subset of the loaded test results, filtering out data points not matching the selected filter options. Filter options for <i>System</i>, <i>Environment</i> and <i>Software Stack</i> are always available, additional options are determined by the <b>test parameters</b> present on the records loaded.</p>
 
-                            <p>The number in parentheses right of the filter drop-down boxes shows the number of values present for that test parameter. Single values will be shown as text directly, without a selection drop-down box.</p>
+                            <p>The number right of the filter drop-down boxes shows the number of values present for that test parameter. Single values will be shown as text directly, without a selection drop-down box.</p>
 
                         </div>
                         <div class="col col-4 text-start">
