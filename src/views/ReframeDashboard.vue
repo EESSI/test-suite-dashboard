@@ -549,7 +549,7 @@
 
                 <!-- Log output -->
                 <div class="tab-pane p-2 justify-content-start" id="tab-logoutput" role="tabpanel" aria-labelledby="tab-logoutput">
-                    <div id='log-output' class="p-2 text-start" style="scroll: auto">
+                    <div id='log-output' class="p-2 text-start">
                         <span v-for="msg in log_messages" :style="{'color': LOG_OUTPUT_COLORS[msg.level]}">
                             {{ msg.timestamp }} - {{ msg.msg }}<br/>
                         </span>
@@ -3715,6 +3715,13 @@ onMounted(async () => {
     view_canvas.addEventListener('wheel', view_canvas_mousewheel);
     view_canvas.addEventListener('mouseleave', view_canvas_mouseleave);
 
+    // Make sure tab scrolls when it is switched to
+    document.querySelector('[data-bs-target="#tab-logoutput"]')
+      .addEventListener('shown.bs.tab', () => {
+        const div = document.querySelector('#log-output');
+        div.scrollTop = div.scrollHeight;
+      });
+
     //
     // Parse URL params
     //
@@ -3738,16 +3745,17 @@ onMounted(async () => {
         handled_params.add('last');
         options_set_by_url.add('last');
     }
-    else
+    else if ('start' in query || 'end' in query)
     {
-        if ('start' in query || 'end' in query)
-        {
-            set_last_period(0);
+        set_last_period(0);
 
-            if ('start' in query)
+        if ('start' in query)
+        {
+            if (query.start != '')
             {
                 log_info(`Setting start date to "${query.start}" (URL)`);
                 const d = paramGetString(query.start, /[0-9]{4}-[0-9]{2}-[0-9]{2}/);
+
                 if (d != null)
                 {
                     start_date.value = date_reverse(d);
@@ -3755,13 +3763,18 @@ onMounted(async () => {
                 }
                 else
                     log_warning(`Start date '${query.start}' has invalid format, should be yyyy-mm-dd`);
-                handled_params.add('start');
             }
 
-            if ('end' in query)
+            handled_params.add('start');
+        }
+
+        if ('end' in query)
+        {
+            if (query.end != '')
             {
                 log_info(`Setting end date to "${query.end}" (URL)`);
                 const d = paramGetString(query.end, /[0-9]{4}-[0-9]{2}-[0-9]{2}/);
+
                 if (d != null)
                 {
                     end_date.value = date_reverse(d);
@@ -3769,12 +3782,13 @@ onMounted(async () => {
                 }
                 else
                     log_warning(`End date '${query.end}' has invalid format, should be yyyy-mm-dd`);
-                handled_params.add('end');
             }
+
+            handled_params.add('end');
         }
-        else
-            set_last_period(30);
     }
+    else
+        set_last_period(30);
 
     // X & Y
 
@@ -4755,8 +4769,13 @@ log_warning(msg)
     const hhmmss = new Date().toTimeString().split(' ')[0]
     log_messages.push({'timestamp': hhmmss, 'level': 'warning', 'msg': 'WARNING: '+msg });
 
-    const div = document.querySelector('#log-output');
-    nextTick(() => { div.scrollTop = div.scrollHeight; });
+    const scrollToBottom = () => {
+        const div = document.querySelector('#log-output');
+        div.scrollTop = div.scrollHeight;
+    };
+
+    // Handles case where tab is already active
+    nextTick(scrollToBottom);
 
     console.warn(`log_warning(): ${msg}`);
 }
