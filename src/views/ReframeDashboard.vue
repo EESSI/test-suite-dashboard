@@ -1381,29 +1381,16 @@ function process_fetched_records()
             }
         }
 
-        if (valid_values.length == 0)
-        {
-            console.log("No valid values left, need to update the value currently set");
-
-            // Select default parameter filter value
-            if (parameter.values.length == 1 && !parameter.has_missing)
-            {
-                // Select single entry (first)
-                selected_parameter_filters.value.set(parameter.key, [ parameter.values[0] ]);
-                console.info(`Parameter ${parameter.key} only has a single value ${parameter.values[0]}`);
-            }
-            else if (parameter.values.length > 1 || parameter.has_missing)
-            {
-                // Select all entry (*)
-                selected_parameter_filters.value.set(parameter.key, []);
-            }
-            else
-                log_warning(`Parameter ${parameter.key} does not list any values`);
-        } 
-        else 
+        if (valid_values.length > 0)
         {
             console.log(`Valid values set for parameter ${parameter.key}: ${valid_values}`);
             selected_parameter_filters.value.set(parameter.key, valid_values);
+        }
+        else
+        {
+            // Don't impose any filtering
+            console.log("No valid values left, removing filter");
+            selected_parameter_filters.value.set(parameter.key, []);
         }
     });
 
