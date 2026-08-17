@@ -3124,7 +3124,7 @@ async function copy_state_url()
             params += `&nogrouping=${Array.from(values).join(",")}`
         }
 
-        if (selected_record != null)
+        if (selected_record.value != null)
             params += `&selected=${encodeURIComponent(selected_record.value.id)}`;
         if (y_percentage_mode.value)
             params += `&y_percentage_mode=true`;
@@ -3770,11 +3770,12 @@ onMounted(async () => {
             const last = paramGetInt(query.last);
             log_info(`Retrieving data for last ${last} days (URL)`);
             set_last_period(last);
-            handled_params.add('last');
             options_set_by_url.add('last');
         }
         else
-            log_warning('Ignoring empty last= parameter, should specify an interger value');
+            log_warning('Ignoring empty last= parameter, should specify an integer value (URL)');
+
+        handled_params.add('last');
     }
     else if ('start' in query || 'end' in query)
     {
@@ -3793,7 +3794,7 @@ onMounted(async () => {
                     options_set_by_url.add('start');
                 }
                 else
-                    log_warning(`Start date '${query.start}' has invalid format, should be yyyy-mm-dd`);
+                    log_warning(`Start date '${query.start}' has invalid format, should be yyyy-mm-dd (URL)`);
             }
 
             handled_params.add('start');
@@ -3812,7 +3813,7 @@ onMounted(async () => {
                     options_set_by_url.add('end');
                 }
                 else
-                    log_warning(`End date '${query.end}' has invalid format, should be yyyy-mm-dd`);
+                    log_warning(`End date '${query.end}' has invalid format, should be yyyy-mm-dd (URL)`);
             }
 
             handled_params.add('end');
@@ -3825,36 +3826,62 @@ onMounted(async () => {
 
     if ('x' in query)
     {
-        x_variable.value = paramGetString(query.x, /[A-Za-z0-9_]+/);
-        log_info(`Setting X variable to "${x_variable.value}" (URL)`);
+        const value = paramGetString(query.x, /[A-Za-z0-9_]+/);
+        if (value != null)
+        {
+            log_info(`Setting X variable to "${x_variable.value}" (URL)`);
+            x_variable.value = value;
+            options_set_by_url.add('x');
+        }
+        else
+            log_warning('Ignoring empty x= value (URL)');
+
         handled_params.add('x');
-        options_set_by_url.add('x');
     }
 
     if ('y' in query)
     {
-        y_variable.value = paramGetString(query.y, /[A-Za-z0-9_]+/);
-        log_info(`Setting Y variable to "${y_variable.value}" (URL)`);
+        const value = paramGetString(query.y, /[A-Za-z0-9_]+/);
+        if (value != null)
+        {
+            y_variable.value = value;
+            log_info(`Setting Y variable to "${y_variable.value}" (URL)`);
+            options_set_by_url.add('y');
+        }
+        else
+            log_warning('Ignoring empty y= value (URL)');
+
         handled_params.add('y');
-        options_set_by_url.add('y');
     }
 
     // Color & shape
 
     if ('color' in query)
     {
-        color_variable.value = paramGetString(query.color, /[A-Za-z_]+/);
-        log_info(`Setting color variable to "${color_variable.value}" (URL)`);
+        const value = paramGetString(query.color, /[A-Za-z_]+/);
+        if (value != null)
+        {
+            color_variable.value = value;
+            log_info(`Setting color variable to "${color_variable.value}" (URL)`);
+            options_set_by_url.add('color');
+        }
+        else
+            log_warning('Ignoring empty color= value (URL)');
         handled_params.add('color');
-        options_set_by_url.add('color');
     }
 
     if ('shape' in query)
     {
-        shape_variable.value = paramGetString(query.shape, /[A-Za-z_]+/);
-        log_info(`Setting shape variable to "${shape_variable.value}" (URL)`);
+        const value = paramGetString(query.shape, /[A-Za-z_]+/);
+        if (value != null)
+        {
+            shape_variable.value = value;
+            log_info(`Setting shape variable to "${shape_variable.value}" (URL)`);
+            options_set_by_url.add('shape');
+        }
+        else
+            log_warning('Ignoring empty shape= value (URL)');
         handled_params.add('shape');
-        options_set_by_url.add('shape');
     }
 
     // Plot options
