@@ -652,7 +652,7 @@ const y_boxplot = ref(false)
 const color_variable = ref('system')
 const shape_variable = ref('environment')
 const selected_parameter_filters = ref(new Map<string, Array<string|number>>());
-const ignored_grouping_parameters = ref(new Set());
+const ignored_grouping_parameters = ref(new Set<string>());
 const instructions = ref("");
 const missing = ref(MISSING);
 
@@ -1029,7 +1029,6 @@ async function test_changed()
 
     selected_record.value = null;
     y_percentage_mode.value = false;
-    ignored_grouping_parameters.value = new Set();
 
     reset_x_zoom();
     reset_y_zoom();
@@ -1389,6 +1388,17 @@ function process_fetched_records()
             selected_parameter_filters.value.set(parameter.key, []);
         }
     });
+
+    // Ignored parameters for line grouping
+    let keep_ignored = new Set<string>();
+    for (let pname of ignored_grouping_parameters.value.values())
+    {
+        if (unfiltered_parameters.value.some(e => e.key == pname))
+            keep_ignored.add(pname);
+        else
+            log_info(`Parameter "${pname}" not present, removing from ignored line grouping`);
+    }
+    ignored_grouping_parameters.value = keep_ignored;
 
     filter_data();
 
@@ -3101,6 +3111,12 @@ async function copy_state_url()
                params += `&f:${encodeURIComponent(key)}=${encode_parameter_list(values)}`;
         });
 
+        if (ignored_grouping_parameters.value.size > 0)
+        {
+            const values = ignored_grouping_parameters.value.values();
+            params += `&nogrouping=${Array.from(values).join(",")}`
+        }
+
         const current = URL.parse(window.location.href);
         let url = current.origin + current.pathname + '?' + params;
 
@@ -3922,6 +3938,15 @@ onMounted(async () => {
         selected_parameter_filters.value.set(pname, Array.from(pvalues).sort() as Array<string|number>);
     }
 
+    if ('nogrouping' in query)
+    {
+        let gg = query.nogrouping;
+        if (!Array.isArray(gg))
+            gg = gg.split(",");
+        ignored_grouping_parameters.value = new Set<string>(gg);
+        handled_params.add('nogrouping');
+    }
+
     if (system.value.length > 0)
         log_info(`[System] ${system.value}`);
     if (environment.value.length > 0)
@@ -3930,6 +3955,11 @@ onMounted(async () => {
         log_info(`[Software stack] ${software_stack.value}`);
     for (let [pname, pvalues] of parameter_values)
         log_info(`[${pname}] ${selected_parameter_filters.value.get(pname)}`);
+    if (ignored_grouping_parameters.value.size > 0)
+    {
+        const values = Array.from(ignored_grouping_parameters.value.values()).sort();
+        log_info(`Ignoring line grouping for parameter(s) ${values.map(e => `"${e}"`).join(", ")} (URL)`);
+    }
 
     // Check for unhandled URL options
     handled_params.add("group");
