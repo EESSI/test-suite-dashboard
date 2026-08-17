@@ -2,7 +2,7 @@
     <h4>Known issues:</h4>
     <ul>
         <li><b><i>The timestamp of a test shown is not the precise time at which the test ran</i></b>. Instead, a test has the <i>timestamp of when the Reframe run executing the test started</i>. This is a consequence of lack of detail in the Reframe output, and the data importing process.</li>
-        <li>Not all state elements are captured yet by the <code>Copy state URL</code> button. Missing are selected record, plot zoom, line grouping (<code>G</code> button), percentage mode (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/11">#11</a>)</li>
+        <li>The <code>Copy state URL</code> button does not capture the plot zoom state (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/11">#11</a>)</li>
         <li>See <a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/?label_name%5B%5D=reframe">here</a> for the full issue list (internal SURF gitlab)</li>
     </ul>
     <h4 style="text-align: center">Changelog</h4>
@@ -14,6 +14,7 @@
         <li>Improve date handling in URLs. If start/end/last are included in a URL then they are used to set up the date range (including allowing empty start/end to leave them unspecified). Otherwise, a default of last 30 days is used. Don't include filters in the state URL for parameters that only have a single value. (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/240">#240</a>)</li>
         <li>Better handle tests with results <code>&lt;unknown&gt;</code>, mark them as <code>?</code> in the plot (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/242">#242</a>)</li>
         <li>The plot title now also shows the actual date range of the records retrieved based on the user's query settings, as the retrieved range might be quite a smaller subset than the queried range. The title still shows the date query settings, as before (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/220">#220</a>)</li>
+        <li>Added line grouping (<code>G</code> buttons), selected record, and Y percentage mode to the state URL (partially fixes <a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/11">#11</a>)</li>
         <li>Improve the color scheme for non-SURF (i.e. EESSI) use (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/229">#229</a>). Also adds more colors, so cases with many categories should reuse fewer colors.</li>
         <li>Slightly decrease the vertical spacing between color/shape legend entries (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/231">#231</a>), to allow extreme cases to still fit on the plot</li>
         <li>Slightly increase the space for Y-axes labels on the left (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/230">#230</a>)</li>
