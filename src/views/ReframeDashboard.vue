@@ -311,7 +311,7 @@
                 <button class="nav-link" id="nav-tab-selection" data-bs-toggle="tab" data-bs-target="#tab-selection" type="button" role="tab"
                     aria-controls="tab-selection" aria-selected="false">Selection</button>
                 <button class="nav-link" id="nav-tab-logoutput" data-bs-toggle="tab" data-bs-target="#tab-logoutput" type="button" role="tab"
-                    aria-controls="tab-logoutput" aria-selected="false">Messages</button>
+                    aria-controls="tab-logoutput" aria-selected="false">Messages ({{log_messages.length}})</button>
                 <button class="nav-link active" id="nav-tab-help" data-bs-toggle="tab" data-bs-target="#tab-help" type="button" role="tab"
                     aria-controls="tab-help" aria-selected="true">Help</button>
             </div>
@@ -1071,6 +1071,7 @@ async function test_changed()
     await store.dispatch(`reframe/get_record_aggregation`, selection);
 
     console.log(new Date(), `Fetched ${fetched_records.value.length} records`);
+
     process_fetched_records();
 
     return true;
@@ -1107,6 +1108,9 @@ function toggle_ignore_parameter(pname)
 
 function process_fetched_records()
 {
+    // Below, we try to keep currently set filters and other option in place, if
+    // they match newly retrieved data.
+
     console.log(new Date(), 'process_fetched_records()');
     console.log('fetched_records_date_range', fetched_records_date_range.value[0], fetched_records_date_range.value[1]);
 
@@ -1389,16 +1393,19 @@ function process_fetched_records()
         }
     });
 
-    // Ignored parameters for line grouping
-    let keep_ignored = new Set<string>();
-    for (let pname of ignored_grouping_parameters.value.values())
+    // Try to keep ignored parameters for line grouping
+    if (ignored_grouping_parameters.value.size > 0)
     {
-        if (unfiltered_parameters.value.some(e => e.key == pname))
-            keep_ignored.add(pname);
-        else
-            log_info(`Parameter "${pname}" not present, removing from ignored line grouping`);
+        let keep_ignored = new Set<string>();
+        for (let pname of ignored_grouping_parameters.value.values())
+        {
+            if (unfiltered_parameters.value.some(e => e.key == pname))
+                keep_ignored.add(pname);
+            else
+                log_info(`Parameter "${pname}" not present, removing from ignored line grouping`);
+        }
+        ignored_grouping_parameters.value = keep_ignored;
     }
-    ignored_grouping_parameters.value = keep_ignored;
 
     filter_data();
 
@@ -3117,6 +3124,9 @@ async function copy_state_url()
             params += `&nogrouping=${Array.from(values).join(",")}`
         }
 
+        if (selected_record != null)
+            params += `&selected=${encodeURIComponent(selected_record.value.id)}`;
+
         const current = URL.parse(window.location.href);
         let url = current.origin + current.pathname + '?' + params;
 
@@ -3713,8 +3723,6 @@ function paramGetString(v, regexp: RegExp)
 
 onMounted(async () => {
 
-    log_info('Setting up');
-
     // Plot setup
     setup_plot();
 
@@ -3938,6 +3946,15 @@ onMounted(async () => {
         selected_parameter_filters.value.set(pname, Array.from(pvalues).sort() as Array<string|number>);
     }
 
+    if (system.value.length > 0)
+        log_info(`[System] ${system.value}`);
+    if (environment.value.length > 0)
+        log_info(`[Environment] ${environment.value}`);
+    if (software_stack.value.length > 0)
+        log_info(`[Software stack] ${software_stack.value}`);
+    for (let [pname, pvalues] of parameter_values)
+        log_info(`[${pname}] ${selected_parameter_filters.value.get(pname)}`);
+
     if ('nogrouping' in query)
     {
         let gg = query.nogrouping;
@@ -3947,18 +3964,21 @@ onMounted(async () => {
         handled_params.add('nogrouping');
     }
 
-    if (system.value.length > 0)
-        log_info(`[System] ${system.value}`);
-    if (environment.value.length > 0)
-        log_info(`[Environment] ${environment.value}`);
-    if (software_stack.value.length > 0)
-        log_info(`[Software stack] ${software_stack.value}`);
-    for (let [pname, pvalues] of parameter_values)
-        log_info(`[${pname}] ${selected_parameter_filters.value.get(pname)}`);
     if (ignored_grouping_parameters.value.size > 0)
     {
         const values = Array.from(ignored_grouping_parameters.value.values()).sort();
         log_info(`Ignoring line grouping for parameter(s) ${values.map(e => `"${e}"`).join(", ")} (URL)`);
+    }
+
+    let selected_record_id = "";
+    if ('selected' in query)
+    {
+        if (!Array.isArray(query.selected))
+            selected_record_id = query.selected;
+        else
+            log_warning(`Can only selected a single record ID in parameter "selected", ignoring (URL)`);
+
+        handled_params.add('selected');
     }
 
     // Check for unhandled URL options
@@ -4000,6 +4020,19 @@ onMounted(async () => {
 
                     test.value = t;
                     await test_changed();
+
+                    if (selected_record_id != "")
+                    {
+                        const found = filtered_records.find(r => r.id == selected_record_id)
+
+                        selected_record.value = null;
+                        if (found !== null)
+                        {
+                            selected_record.value = found;
+                            switch_to_tab('selection');
+                            update_plot();
+                        }
+                    }
                 }
                 else
                     log_warning(`Test value "${query.test}" requested does not match verification pattern, ignoring (URL)`);
