@@ -3126,6 +3126,8 @@ async function copy_state_url()
 
         if (selected_record != null)
             params += `&selected=${encodeURIComponent(selected_record.value.id)}`;
+        if (y_percentage_mode.value)
+            params += `&y_percentage_mode=true`;
 
         const current = URL.parse(window.location.href);
         let url = current.origin + current.pathname + '?' + params;
@@ -3971,6 +3973,7 @@ onMounted(async () => {
     }
 
     let selected_record_id = "";
+
     if ('selected' in query)
     {
         if (!Array.isArray(query.selected))
@@ -3979,6 +3982,18 @@ onMounted(async () => {
             log_warning(`Can only selected a single record ID in parameter "selected", ignoring (URL)`);
 
         handled_params.add('selected');
+    }
+
+    let percentage_mode = false;
+
+    if ('y_percentage_mode' in query)
+    {
+        if (!Array.isArray(query.y_percentage_mode))
+            percentage_mode = query.y_percentage_mode.toLowerCase() == "true";
+        else
+            log_warning(`y_percentage_mode parameter should be a single boolean, ignoring (URL)`);
+
+        handled_params.add('y_percentage_mode');
     }
 
     // Check for unhandled URL options
@@ -4030,9 +4045,20 @@ onMounted(async () => {
                         {
                             selected_record.value = found;
                             switch_to_tab('selection');
+
+                            if (percentage_mode)
+                            {
+                                log_info('Switching to percentage mode (URL)');
+                                y_percentage_mode.value = true;
+                            }
+
                             update_plot();
                         }
+                        else if (percentage_mode)
+                            log_warning('y_percentage_mode specified, but record selected not found, ignoring option (URL)');
                     }
+                    else if (percentage_mode)
+                        log_warning('y_percentage_mode specified, but not record selected, ignoring option (URL)');
                 }
                 else
                     log_warning(`Test value "${query.test}" requested does not match verification pattern, ignoring (URL)`);
