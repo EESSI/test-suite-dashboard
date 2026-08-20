@@ -37,7 +37,7 @@
                 <label class="me-1 p-0 mb-0 mt-1" :style="{color: num_matching_records == 0 ? 'red' : 'black'}">{{num_matching_records}} records have valid "{{y_variable}}" performance value</label>
               </div>
               <div class="row justify-content-center">
-                <label class="me-1 p-0 mb-1 mt-0" style="color: red">{{num_ignored_records > 0 ? `${num_ignored_records} records with a missing/null/NaN value ignored`: ""}}</label>
+                <label class="me-1 p-0 mb-1 mt-0" style="color: red">{{num_success_but_ignored_records > 0 ? `${num_success_but_ignored_records} success records with a missing/null/NaN value ignored`: ""}}</label>
               </div>
               <div class="row justify-content-center">
                 <label class="me-1 p-0 mb-0 mt-1" :style="{color: filtered_record_stats.get('count') == 0 ? 'red' : 'black'}">{{filtered_record_stats.get('count')}} records left after filtering</label>
@@ -630,7 +630,7 @@ const unfiltered_parameters : ComputedRef<Array<ParameterConfig>> = computed(()=
 const filtered_parameters = ref([]);
 const num_matching_records = ref(0);
 const num_filtered_records = ref(0);
-const num_ignored_records = ref(0);
+const num_success_but_ignored_records = ref(0);
 const fetched_record_stats = ref(new Map<string, number>());
 const filtered_record_stats = ref(new Map<string, number>());
 const processing_data = ref(false);
@@ -1754,7 +1754,7 @@ function filter_data()
 
     let matching_records = [];
     let matching_record_count = 0;
-    let missing_null_nan_count = 0;
+    let success_but_missing_null_nan_count = 0;
 
     fetched_records.value.forEach((r) => {
         const res = r.result;
@@ -1774,7 +1774,7 @@ function filter_data()
                     else
                     {
                         // Ignore records with missing, null or NaN values
-                        missing_null_nan_count++;
+                        success_but_missing_null_nan_count++;
                     }
 
                     return false;
@@ -1913,7 +1913,7 @@ function filter_data()
 
     filtered_record_stats.value = get_record_statistics(filtered_records);
 
-    num_ignored_records.value = missing_null_nan_count;
+    num_success_but_ignored_records.value = success_but_missing_null_nan_count;
     num_filtered_records.value = filtered_records.length;
 
     // Determine value unit by looking at the first and/or last filtered records (assumes unit is consistent over all records)
