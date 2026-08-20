@@ -28,24 +28,26 @@
             </div>
             <div v-if="!fetching_data" class="container">
               <div class="row justify-content-center">
-                <label class="me-1 p-0 mb-0 mt-1">{{fetched_records.length}} records retrieved based on test selection:</label>
+                <label class="me-1 p-0 mb-0 mt-1">{{fetched_records.length}} records retrieved based on test selection in {{(records_retrieval_time/1000).toFixed(3)}}s</label>
               </div>
               <div class="row justify-content-center">
-                <label class="me-1 p-0 mb-0 mt-0" :style="{color: num_matching_records == 0 ? 'red' : 'black'}">{{num_matching_records}} records with valid "{{y_variable}}" Y value</label>
+                <label class="me-1 p-0 mb-1 mt-0">({{fetched_record_stats.get('success')}} success, {{fetched_record_stats.get('failed')}} failed, {{fetched_record_stats.get('skipped')}} skipped, {{fetched_record_stats.get('aborted')}} aborted, {{fetched_record_stats.get('other')}} other)</label>
               </div>
               <div class="row justify-content-center">
-                <label class="me-1 p-0 mb-0 mt-0">{{num_failed_records}} failed, {{num_skipped_records}} skipped, {{num_aborted_records}} aborted</label>
+                <label class="me-1 p-0 mb-0 mt-1" :style="{color: num_matching_records == 0 ? 'red' : 'black'}">{{num_matching_records}} records have valid "{{y_variable}}" performance value</label>
               </div>
               <div class="row justify-content-center">
                 <label class="me-1 p-0 mb-1 mt-0" style="color: red">{{num_ignored_records > 0 ? `${num_ignored_records} records with a missing/null/NaN value ignored`: ""}}</label>
               </div>
               <div class="row justify-content-center">
-                <label class="me-1 p-0 mb-0 mt-0">retrieval took {{(records_retrieval_time/1000).toFixed(3)}}s</label>
+                <label class="me-1 p-0 mb-0 mt-1" :style="{color: filtered_record_stats.get('count') == 0 ? 'red' : 'black'}">{{filtered_record_stats.get('count')}} records left after filtering</label>
               </div>
               <div class="row justify-content-center">
-                <label class="me-1 p-0 mb-0 mt-1" :style="{color: num_filtered_records == 0 ? 'red' : 'black'}">{{num_filtered_records}} records left after filtering</label>
-                <label v-if="num_filtered_records == num_aborted_records+num_failed_records && (num_failed_records > 0 || num_aborted_records > 0)"
-                    style='color: red'>(note: all filtered records failed)</label>
+                <label class="me-1 p-0 mb-0 mt-0">({{filtered_record_stats.get('success')}} success, {{filtered_record_stats.get('failed')}} failed, {{filtered_record_stats.get('skipped')}} skipped, {{filtered_record_stats.get('aborted')}} aborted, {{filtered_record_stats.get('other')}} other)</label>
+              </div>
+              <div v-if="filtered_record_stats.get('success') == 0" class="row justify-content-center">
+                <label class="me-1 p-0 mb-0 mt-1" style='color: red'>No filtered records with success result</label>
+                <label v-if="x_variable != 'timestamp'" class="me-1 p-0 mb-1 mt-0" style='color: red'>Plot will be empty (X != timestamp)</label>
               </div>
               <div class="row justify-content-center"><label><p/></label></div>
             </div>
@@ -627,11 +629,10 @@ const unfiltered_parameters : ComputedRef<Array<ParameterConfig>> = computed(()=
 // as controlled by the current filtering. Some filtered records might not have all of these parameters set.
 const filtered_parameters = ref([]);
 const num_matching_records = ref(0);
-const num_failed_records = ref(0);
-const num_skipped_records = ref(0);
-const num_aborted_records = ref(0);
 const num_filtered_records = ref(0);
 const num_ignored_records = ref(0);
+const fetched_record_stats = ref(new Map<string, number>());
+const filtered_record_stats = ref(new Map<string, number>());
 const processing_data = ref(false);
 const allow_record_fetch = ref(false);
 const study = ref('default')
@@ -1109,6 +1110,38 @@ function toggle_ignore_parameter(pname)
     update_plot();
 }
 
+function get_record_statistics(records)
+{
+    let success = 0, failed = 0, skipped = 0, aborted = 0, other = 0;
+
+    records.forEach((r) => {
+        const res = r.result;
+
+        if (res == "success")
+            success += 1;
+        else if (res == "failed" || res == "failure")
+            failed++;
+        else if (res == "skipped" || res == "skip")
+            skipped++;
+        else if (res == "aborted" || res == "abort")
+            aborted++;
+        else
+        {
+            // XXX log
+            other++;
+        }
+    });
+
+    return new Map<string, number>([
+        ["count", records.length],
+        ["success", success],
+        ["failed", failed],
+        ["skipped", skipped],
+        ["aborted", aborted],
+        ["other", other]
+    ]);
+}
+
 
 function process_fetched_records()
 {
@@ -1117,6 +1150,9 @@ function process_fetched_records()
 
     console.log(new Date(), 'process_fetched_records()');
     console.log('fetched_records_date_range', fetched_records_date_range.value[0], fetched_records_date_range.value[1]);
+
+    fetched_record_stats.value = get_record_statistics(fetched_records.value);
+    console.log('fetched_record_stats', fetched_record_stats.value);
 
     // Propagate performance variables and test parameters onto their records,
     // with pv_ respectively tp_ prefix. This makes it easier to use those values
@@ -1719,7 +1755,6 @@ function filter_data()
     let matching_records = [];
     let matching_record_count = 0;
     let missing_null_nan_count = 0;
-    let failed_count = 0, skipped_count = 0, aborted_count = 0;
 
     fetched_records.value.forEach((r) => {
         const res = r.result;
@@ -1755,21 +1790,18 @@ function filter_data()
             r.pv_value = FAILED;
             r.pv_unit = "unitless";
             matching_records.push(toRaw(r));
-            failed_count++;
         }
         else if (res == "skipped" || res == "skip")
         {
             r.pv_value = SKIPPED;
             r.pv_unit = "unitless";
             matching_records.push(toRaw(r));
-            skipped_count++;
         }
         else if (res == "aborted" || res == "abort")
         {
             r.pv_value = ABORTED;
             r.pv_unit = "unitless";
             matching_records.push(toRaw(r));
-            aborted_count++;
         }
         else
         {
@@ -1781,7 +1813,6 @@ function filter_data()
             r.pv_value = FAILED;
             r.pv_unit = "unitless";
             matching_records.push(toRaw(r));
-            failed_count++;
         }
     });
 
@@ -1806,8 +1837,7 @@ function filter_data()
     matching_environment_values.value = Array.from(temp_env).toSorted();
     matching_software_stack_values.value = Array.from(temp_ss).toSorted();
 
-    console.log(`${matching_record_count} records match variable ${y_variable.value}, ${missing_null_nan_count} null/NaN/missing ignored, ${failed_count} failed, ${skipped_count} skipped, ${aborted_count} aborted`);
-    console.log(matching_records);
+    console.log('matching records', matching_records);
 
     // Filter on parameter values chosen, if any
     let parameter_value_filters = [];
@@ -1881,13 +1911,12 @@ function filter_data()
     // At this point we have a subset of records left, due to the selected filters having
     // been applied above, and records with null/NaN values left out
 
-    num_failed_records.value = failed_count;
-    num_skipped_records.value = skipped_count;
-    num_aborted_records.value = aborted_count;
+    filtered_record_stats.value = get_record_statistics(filtered_records);
+
     num_ignored_records.value = missing_null_nan_count;
     num_filtered_records.value = filtered_records.length;
 
-    // Determine value unit by looking at the first and last filtered records (assumes unit is consistent over all records)
+    // Determine value unit by looking at the first and/or last filtered records (assumes unit is consistent over all records)
     if (filtered_records.length >= 2)
     {
         let unit = filtered_records[0].pv_unit;
