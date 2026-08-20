@@ -97,7 +97,7 @@
                             <option v-for="item in studies" :key="item.name" v-bind:value="item.name">{{item.name}}</option>
                         </select>
                     </div>
-                    <div class="col-1 ps-0"><label>({{studies.length}})</label></div>
+                    <div class="col-1 ps-0"><label>{{studies.length}}</label></div>
                 </div>
                 <div class="row">
                     <div class="col-4"><label class="me-1">Group</label></div>
@@ -107,7 +107,7 @@
                             <option v-for="item in groups" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
                         </select>
                     </div>
-                    <div class="col-1 ps-0"><label>({{groups.length}})</label></div>
+                    <div class="col-1 ps-0"><label>{{groups.length}}</label></div>
                 </div>
                 <div class="row">
                     <div class="col-4"><label class="me-1">Test</label></div>
@@ -117,7 +117,7 @@
                             <option v-for="item in tests" :key="item.key" v-bind:value="item.key">{{item.key}} ({{item.doc_count}})</option>
                         </select>
                     </div>
-                    <div class="col-1 ps-0"><label>({{tests.length}})</label></div>
+                    <div class="col-1 ps-0"><label>{{tests.length}}</label></div>
                 </div>
                 <div class="row mt-2 mb-2">
                     <div v-if="fetching_data" class="col-12 text-center status-active">
@@ -153,7 +153,7 @@
                         <option v-for="item in unfiltered_parameters" :key="item.key" v-bind:value="item.key">{{item.key}}</option>
                       </select>
                     </div>
-                    <div class="col-1 ps-0"><label>({{3+unfiltered_parameters.length}})</label></div>
+                    <div class="col-1 ps-0"><label>{{4+unfiltered_parameters.length}}</label></div>
                 </div>
 
                 <div class="row">
@@ -163,7 +163,7 @@
                         <option v-for="item in fetched_variables" :key="item">{{item}}</option>
                       </select>
                     </div>
-                    <div class="col-1 ps-0"><label>({{fetched_variables.length}})</label></div>
+                    <div class="col-1 ps-0"><label>{{fetched_variables.length}}</label></div>
                 </div>
 
                 <div class="row">
@@ -177,7 +177,7 @@
                         <option v-for="item in unfiltered_parameters" :key="item.key" v-bind:value="item.key">{{item.key}}</option>
                       </select>
                     </div>
-                    <div class="col-1 ps-0"><label>({{1+3+unfiltered_parameters.length}})</label></div>
+                    <div class="col-1 ps-0"><label>{{1+3+unfiltered_parameters.length}}</label></div>
                 </div>
 
                 <div class="row">
@@ -191,27 +191,24 @@
                         <option v-for="item in unfiltered_parameters" :key="item.key" v-bind:value="item.key">{{item.key}}</option>
                       </select>
                     </div>
-                    <div class="col-1 ps-0"><label>({{1+3+unfiltered_parameters.length}})</label></div>
+                    <div class="col-1 ps-0"><label>{{1+3+unfiltered_parameters.length}}</label></div>
                 </div>
 
-                <div class="row m-1">
-                    <div class="d-flex col-12 justify-content-center">
-                        <div class="row m-0 p-0">
+                <div class="row m-2 justify-content-center">
+                    <div class="col-12 m-0 p-0">
+                         <div :class="{ 'toggle-button-active' : y_nice }" class="ms-1 toggle-button" @click.stop="toggle_y_nice">Nice</div>
 
-                             <div :class="{ 'toggle-button-active' : y_nice }" class="ms-1 toggle-button" @click.stop="toggle_y_nice">Nice</div>
+                         <div v-if="y_logscale" class="ms-1 disabled-button">&nbsp;</div>
+                         <div v-else :class="{ 'toggle-button-active' : y_zero }" class="ms-1 toggle-button" @click.stop="toggle_y_zero">Zero</div>
 
-                             <div v-if="y_logscale" class="ms-1 disabled-button">&nbsp;</div>
-                             <div v-else :class="{ 'toggle-button-active' : y_zero }" class="ms-1 toggle-button" @click.stop="toggle_y_zero">Zero</div>
+                         <div v-if="x_variable == 'timestamp'" class="ms-1 disabled-button">&nbsp;</div>
+                         <div v-else :class="{ 'toggle-button-active' : y_boxplot }" class="ms-1 toggle-button" @click.stop="toggle_y_boxplot">Box plot</div>
 
-                             <div v-if="x_variable == 'timestamp'" class="ms-1 disabled-button">&nbsp;</div>
-                             <div v-else :class="{ 'toggle-button-active' : y_boxplot }" class="ms-1 toggle-button" @click.stop="toggle_y_boxplot">Box plot</div>
+                         <div v-if="y_percentage_mode" class="ms-1 disabled-button">&nbsp;</div>
+                         <div v-else :class="{ 'toggle-button-active' : y_logscale }" class="ms-1 toggle-button" @click.stop="toggle_y_logscale">Log</div>
 
-                             <div v-if="y_percentage_mode" class="ms-1 disabled-button">&nbsp;</div>
-                             <div v-else :class="{ 'toggle-button-active' : y_logscale }" class="ms-1 toggle-button" @click.stop="toggle_y_logscale">Log</div>
-
-                             <div v-if="selected_record == null || y_logscale" class="ms-1 disabled-button" style="width: 30px">&nbsp;</div>
-                             <div v-else :class="{ 'toggle-button-active' : y_percentage_mode }" class="ms-1 toggle-button" style="width: 30px" @click.stop="toggle_y_percentage_mode">%</div>
-                      </div>
+                         <div v-if="selected_record == null || y_logscale" class="ms-1 disabled-button" style="width: 30px">&nbsp;</div>
+                         <div v-else :class="{ 'toggle-button-active' : y_percentage_mode }" class="ms-1 toggle-button" style="width: 30px" @click.stop="toggle_y_percentage_mode">%</div>
                     </div>
                 </div>
 
@@ -238,7 +235,7 @@
                         <label v-else class="py-2">{{matching_system_values.values[0]}}</label>
                     </div>
                     <div class="col-1">&nbsp;</div>
-                    <div class="col-1 ps-1 text-align-right"><label>({{matching_system_values.length}})</label></div>
+                    <div class="col-1 ps-1 text-align-right"><label>{{matching_system_values.length}}</label></div>
                 </div>
 
                 <div class="row align-items-center">
@@ -251,7 +248,7 @@
                         <label v-else class="py-2">{{matching_environment_values[0]}}</label>
                     </div>
                     <div class="col-1">&nbsp;</div>
-                    <div class="col-1 ps-1 text-align-right"><label>({{matching_environment_values.length}})</label></div>
+                    <div class="col-1 ps-1 text-align-right"><label>{{matching_environment_values.length}}</label></div>
                 </div>
 
                 <div class="row align-items-center">
@@ -265,14 +262,13 @@
                         <label v-else class="py-2">{{matching_software_stack_values[0]}}</label>
                     </div>
                     <div class="col-1">&nbsp;</div>
-                    <div class="col-1 ps-1 text-align-right"><label>({{matching_software_stack_values.length}})</label></div>
+                    <div class="col-1 ps-1 text-align-right"><label>{{matching_software_stack_values.length}}</label></div>
                 </div>
 
                 <!-- Available parameters are dynamic per test, possibly further reduced by filtering down to a subset. But currently
                 we always show all parameters from the unfiltered records, even if some parameters (or parameter values) might not
-                be present in the record subset shown. We *do* highlight values not present in the current subset in parentheses. 
-                A further complexity is that some parameter values might be missing on records (e.g. test got updated at some point
-                to add a parameter), which can also be filtered on. -->
+                be present in the record subset shown. A further complexity is that some parameter values might be missing on
+                records (e.g. test got updated at some point to add a parameter), which can also be filtered on. -->
                 <div class="row align-items-center" v-for="parameter in unfiltered_parameters" :key=parameter.key>
                     <div class="col-4"><label class="me-1 p-2">{{clamp_string_middle(parameter.key,24)}}</label></div>
                     <div class="col-6">
@@ -287,7 +283,7 @@
                         <span class="small-toggle-button ps-2 pe-2" :class="{ 'small-toggle-button-active' : !ignored_grouping_parameters.has(parameter.key) }"
                             @click.stop="toggle_ignore_parameter(parameter.key)">G</span></div>
                     <div v-else class="col-1">&nbsp;&nbsp;&nbsp;</div>
-                    <div class="col-1 ps-1 text-align-right"><label>({{parameter.values.length}})</label></div>
+                    <div class="col-1 ps-1 text-align-right"><label>{{parameter.values.length > 1000 ? `${(parameter.values.length/1000).toFixed(0)}K` : parameter.values.length}}</label></div>
                 </div>
             </div>
           </div>
@@ -315,7 +311,7 @@
                 <button class="nav-link" id="nav-tab-selection" data-bs-toggle="tab" data-bs-target="#tab-selection" type="button" role="tab"
                     aria-controls="tab-selection" aria-selected="false">Selection</button>
                 <button class="nav-link" id="nav-tab-logoutput" data-bs-toggle="tab" data-bs-target="#tab-logoutput" type="button" role="tab"
-                    aria-controls="tab-logoutput" aria-selected="false">Messages</button>
+                    aria-controls="tab-logoutput" aria-selected="false">Messages ({{log_messages.length}})</button>
                 <button class="nav-link active" id="nav-tab-help" data-bs-toggle="tab" data-bs-target="#tab-help" type="button" role="tab"
                     aria-controls="tab-help" aria-selected="true">Help</button>
             </div>
@@ -378,11 +374,11 @@
                             <p><code>Group</code> is the test group to query, <code>Test</code> is the specific test <i>within</i> the selected group. The number listed in parentheses with a group/test entry in the drop-down boxes is the number of available test records. The <code>Study</code> selection can be used to access specific sets of test results.</p>
                         </div>
                         <div class="col col-4 text-start">
-                            <p>The optional <code>Start date</code> and <code>End date</code> settings can be used to only retrieve records for a specific data range. Both settings specify an inclusive end point on the date range and are in local time. The <code>Last ... days</code> buttons allow easy settings of the data range to retrieve the most recent data points.</p>
+                            <p>The optional <code>Start date</code> and <code>End date</code> settings can be used to only retrieve records for a specific date range. Both settings specify an inclusive end point on the date range and are in local time. The <code>Last ... days</code> buttons allow easy setting of the date range to retrieve the most recent data points.</p>
                             <p>Based on the selection made all test records matching that selection will be retrieved from the database. You can further reduce the data points shown using the <b>Filtering</b> panel.</p>
                         </div>
                         <div class="col col-4 text-start">
-                            <p>As you might want to set multiple options before querying the database - which can take a few seconds - the only time data is retrieved automatically is when the <code>Test</code> value is changed. For other changes a <code>Fetch records</code> button will be shown after a change is made, which needs to be pressed to retrieve the changed selection of records. The plot will update automatically after the data has been fetched. </p>
+                            <p>As you might want to set multiple options before querying the database - which can take a few seconds - the only time data is retrieved automatically is when the <code>Test</code> value is changed. For other changes a <code>Fetch records</code> button will be shown after a change is made, which needs to be clicked to retrieve the changed selection of records. The plot will update automatically after the data has been fetched. </p>
                         </div>
                     </div>
                     <div v-else-if="instructions == 'plotting'" class="row">
@@ -432,7 +428,7 @@
                         <div class="col col-4 text-start">
                             <p>The  <b>Filtering</b> panel can be used to focus on a specific subset of the loaded test results, filtering out data points not matching the selected filter options. Filter options for <i>System</i>, <i>Environment</i> and <i>Software Stack</i> are always available, additional options are determined by the <b>test parameters</b> present on the records loaded.</p>
 
-                            <p>The number in parentheses right of the filter drop-down boxes shows the number of values present for that test parameter. Single values will be shown as text directly, without a selection drop-down box.</p>
+                            <p>The number right of the filter drop-down boxes shows the number of values present for that test parameter. Single values will be shown as text directly, without a selection drop-down box.</p>
 
                         </div>
                         <div class="col col-4 text-start">
@@ -549,7 +545,7 @@
 
                 <!-- Log output -->
                 <div class="tab-pane p-2 justify-content-start" id="tab-logoutput" role="tabpanel" aria-labelledby="tab-logoutput">
-                    <div id='log-output' class="p-2 text-start" style="scroll: auto">
+                    <div id='log-output' class="p-2 text-start">
                         <span v-for="msg in log_messages" :style="{'color': LOG_OUTPUT_COLORS[msg.level]}">
                             {{ msg.timestamp }} - {{ msg.msg }}<br/>
                         </span>
@@ -656,7 +652,7 @@ const y_boxplot = ref(false)
 const color_variable = ref('system')
 const shape_variable = ref('environment')
 const selected_parameter_filters = ref(new Map<string, Array<string|number>>());
-const ignored_grouping_parameters = ref(new Set());
+const ignored_grouping_parameters = ref(new Set<string>());
 const instructions = ref("");
 const missing = ref(MISSING);
 
@@ -1035,7 +1031,6 @@ async function test_changed()
 
     selected_record.value = null;
     y_percentage_mode.value = false;
-    ignored_grouping_parameters.value = new Set();
 
     reset_x_zoom();
     reset_y_zoom();
@@ -1078,6 +1073,7 @@ async function test_changed()
     await store.dispatch(`reframe/get_record_aggregation`, selection);
 
     console.log(new Date(), `Fetched ${fetched_records.value.length} records`);
+
     process_fetched_records();
 
     return true;
@@ -1114,6 +1110,9 @@ function toggle_ignore_parameter(pname)
 
 function process_fetched_records()
 {
+    // Below, we try to keep currently set filters and other option in place, if
+    // they match newly retrieved data.
+
     console.log(new Date(), 'process_fetched_records()');
     console.log('fetched_records_date_range', fetched_records_date_range.value[0], fetched_records_date_range.value[1]);
 
@@ -1383,31 +1382,32 @@ function process_fetched_records()
             }
         }
 
-        if (valid_values.length == 0)
-        {
-            console.log("No valid values left, need to update the value currently set");
-
-            // Select default parameter filter value
-            if (parameter.values.length == 1 && !parameter.has_missing)
-            {
-                // Select single entry (first)
-                selected_parameter_filters.value.set(parameter.key, [ parameter.values[0] ]);
-                console.info(`Parameter ${parameter.key} only has a single value ${parameter.values[0]}`);
-            }
-            else if (parameter.values.length > 1 || parameter.has_missing)
-            {
-                // Select all entry (*)
-                selected_parameter_filters.value.set(parameter.key, []);
-            }
-            else
-                log_warning(`Parameter ${parameter.key} does not list any values`);
-        } 
-        else 
+        if (valid_values.length > 0)
         {
             console.log(`Valid values set for parameter ${parameter.key}: ${valid_values}`);
             selected_parameter_filters.value.set(parameter.key, valid_values);
         }
+        else
+        {
+            // Don't impose any filtering
+            console.log("No valid values left, removing filter");
+            selected_parameter_filters.value.set(parameter.key, []);
+        }
     });
+
+    // Try to keep ignored parameters for line grouping
+    if (ignored_grouping_parameters.value.size > 0)
+    {
+        let keep_ignored = new Set<string>();
+        for (let pname of ignored_grouping_parameters.value.values())
+        {
+            if (unfiltered_parameters.value.some(e => e.key == pname))
+                keep_ignored.add(pname);
+            else
+                log_info(`Parameter "${pname}" not present, removing from ignored line grouping`);
+        }
+        ignored_grouping_parameters.value = keep_ignored;
+    }
 
     filter_data();
 
@@ -3072,14 +3072,31 @@ async function copy_state_url()
         params += `&group=${encodeURIComponent(group.value)}`;
         params += `&test=${encodeURIComponent(test.value)}`;
 
-        // Follows date part of ISO 8601 format, i.e. 2026-04-04
-        if (start_date.value != null && start_date.value != '')
-            params += `&start=${date_reverse(start_date.value)}`;
-        // XXX When the end date is not set, should we substitute today?
-        // As not specifying the end value will change the query results
-        // when the URL is fetched again on a later date
-        if (end_date.value != null && end_date.value != '')
-            params += `&end=${date_reverse(end_date.value)}`;
+        if (last_period.value > 0)
+        {
+            params += `&last=${last_period.value}`;
+        }
+        else
+        {
+            if (start_date.value != null)
+            {
+                if (start_date.value != '')
+                {
+                    // Follows date part of ISO 8601 format, i.e. 2026-04-04
+                    params += `&start=${date_reverse(start_date.value)}`;
+                }
+                else
+                    params += "&start=";
+            }
+
+            if (end_date.value != null)
+            {
+                if (end_date.value != '')
+                    params += `&end=${date_reverse(end_date.value)}`;
+                else
+                    params += "&end=";
+            }
+        }
 
         params += `&x=${encodeURIComponent(x_variable.value)}`;
         params += `&y=${encodeURIComponent(y_variable.value)}`;
@@ -3105,6 +3122,17 @@ async function copy_state_url()
             if (values.length > 0)
                params += `&f:${encodeURIComponent(key)}=${encode_parameter_list(values)}`;
         });
+
+        if (ignored_grouping_parameters.value.size > 0)
+        {
+            const values = ignored_grouping_parameters.value.values();
+            params += `&nogrouping=${Array.from(values).join(",")}`
+        }
+
+        if (selected_record.value != null)
+            params += `&selected=${encodeURIComponent(selected_record.value.id)}`;
+        if (y_percentage_mode.value)
+            params += `&y_percentage_mode=true`;
 
         const current = URL.parse(window.location.href);
         let url = current.origin + current.pathname + '?' + params;
@@ -3702,8 +3730,6 @@ function paramGetString(v, regexp: RegExp)
 
 onMounted(async () => {
 
-    log_info('Setting up');
-
     // Plot setup
     setup_plot();
 
@@ -3719,6 +3745,13 @@ onMounted(async () => {
     // why wheel and not mousewheel (the latter is deprecated)
     view_canvas.addEventListener('wheel', view_canvas_mousewheel);
     view_canvas.addEventListener('mouseleave', view_canvas_mouseleave);
+
+    // Make sure tab scrolls when it is switched to
+    document.querySelector('[data-bs-target="#tab-logoutput"]')
+      .addEventListener('shown.bs.tab', () => {
+        const div = document.querySelector('#log-output');
+        div.scrollTop = div.scrollHeight;
+      });
 
     //
     // Parse URL params
@@ -3742,87 +3775,126 @@ onMounted(async () => {
     }
     else if ('last' in query)
     {
-        let last = paramGetInt(query.last);
-        log_info(`Retrieving data for last ${last} days (URL)`);
-        set_last_period(last);
-        handled_params.add('last');
-        options_set_by_url.add('last');
-    }
-    else
-    {
-        if ('start' in query || 'end' in query)
+        if (query.last != '')
         {
-            set_last_period(0);
+            const last = paramGetInt(query.last);
+            log_info(`Retrieving data for last ${last} days (URL)`);
+            set_last_period(last);
+            options_set_by_url.add('last');
+        }
+        else
+            log_warning('Ignoring empty last= parameter, should specify an integer value (URL)');
 
-            if ('start' in query)
+        handled_params.add('last');
+    }
+    else if ('start' in query || 'end' in query)
+    {
+        set_last_period(0);
+
+        if ('start' in query)
+        {
+            if (query.start != '')
             {
                 log_info(`Setting start date to "${query.start}" (URL)`);
                 const d = paramGetString(query.start, /[0-9]{4}-[0-9]{2}-[0-9]{2}/);
+
                 if (d != null)
                 {
                     start_date.value = date_reverse(d);
                     options_set_by_url.add('start');
                 }
                 else
-                    log_warning(`Start date '${query.start}' has invalid format, should be yyyy-mm-dd`);
-                handled_params.add('start');
+                    log_warning(`Start date '${query.start}' has invalid format, should be yyyy-mm-dd (URL)`);
             }
 
-            if ('end' in query)
+            handled_params.add('start');
+        }
+
+        if ('end' in query)
+        {
+            if (query.end != '')
             {
                 log_info(`Setting end date to "${query.end}" (URL)`);
                 const d = paramGetString(query.end, /[0-9]{4}-[0-9]{2}-[0-9]{2}/);
+
                 if (d != null)
                 {
                     end_date.value = date_reverse(d);
                     options_set_by_url.add('end');
                 }
                 else
-                    log_warning(`End date '${query.end}' has invalid format, should be yyyy-mm-dd`);
-                handled_params.add('end');
+                    log_warning(`End date '${query.end}' has invalid format, should be yyyy-mm-dd (URL)`);
             }
+
+            handled_params.add('end');
         }
-        else
-        {
-            // Default when having some URL parameters, but no date range specified
-            set_last_period(0);
-        }
+    }
+    else
+    {
+        // Default when having some URL parameters, but no date range specified
+        set_last_period(0);
     }
 
     // X & Y
 
     if ('x' in query)
     {
-        x_variable.value = paramGetString(query.x, /[A-Za-z0-9_]+/);
-        log_info(`Setting X variable to "${x_variable.value}" (URL)`);
+        const value = paramGetString(query.x, /[A-Za-z0-9_]+/);
+        if (value != null)
+        {
+            log_info(`Setting X variable to "${x_variable.value}" (URL)`);
+            x_variable.value = value;
+            options_set_by_url.add('x');
+        }
+        else
+            log_warning('Ignoring empty x= value (URL)');
+
         handled_params.add('x');
-        options_set_by_url.add('x');
     }
 
     if ('y' in query)
     {
-        y_variable.value = paramGetString(query.y, /[A-Za-z0-9_]+/);
-        log_info(`Setting Y variable to "${y_variable.value}" (URL)`);
+        const value = paramGetString(query.y, /[A-Za-z0-9_]+/);
+        if (value != null)
+        {
+            y_variable.value = value;
+            log_info(`Setting Y variable to "${y_variable.value}" (URL)`);
+            options_set_by_url.add('y');
+        }
+        else
+            log_warning('Ignoring empty y= value (URL)');
+
         handled_params.add('y');
-        options_set_by_url.add('y');
     }
 
     // Color & shape
 
     if ('color' in query)
     {
-        color_variable.value = paramGetString(query.color, /[A-Za-z_]+/);
-        log_info(`Setting color variable to "${color_variable.value}" (URL)`);
+        const value = paramGetString(query.color, /[A-Za-z_]+/);
+        if (value != null)
+        {
+            color_variable.value = value;
+            log_info(`Setting color variable to "${color_variable.value}" (URL)`);
+            options_set_by_url.add('color');
+        }
+        else
+            log_warning('Ignoring empty color= value (URL)');
         handled_params.add('color');
-        options_set_by_url.add('color');
     }
 
     if ('shape' in query)
     {
-        shape_variable.value = paramGetString(query.shape, /[A-Za-z_]+/);
-        log_info(`Setting shape variable to "${shape_variable.value}" (URL)`);
+        const value = paramGetString(query.shape, /[A-Za-z_]+/);
+        if (value != null)
+        {
+            shape_variable.value = value;
+            log_info(`Setting shape variable to "${shape_variable.value}" (URL)`);
+            options_set_by_url.add('shape');
+        }
+        else
+            log_warning('Ignoring empty shape= value (URL)');
         handled_params.add('shape');
-        options_set_by_url.add('shape');
     }
 
     // Plot options
@@ -3925,6 +3997,45 @@ onMounted(async () => {
     for (let [pname, pvalues] of parameter_values)
         log_info(`[${pname}] ${selected_parameter_filters.value.get(pname)}`);
 
+    if ('nogrouping' in query)
+    {
+        let gg = query.nogrouping;
+        if (!Array.isArray(gg))
+            gg = gg.split(",");
+        ignored_grouping_parameters.value = new Set<string>(gg);
+        handled_params.add('nogrouping');
+    }
+
+    if (ignored_grouping_parameters.value.size > 0)
+    {
+        const values = Array.from(ignored_grouping_parameters.value.values()).sort();
+        log_info(`Ignoring line grouping for parameter(s) ${values.map(e => `"${e}"`).join(", ")} (URL)`);
+    }
+
+    let selected_record_id = "";
+
+    if ('selected' in query)
+    {
+        if (!Array.isArray(query.selected))
+            selected_record_id = query.selected;
+        else
+            log_warning(`Can only selected a single record ID in parameter "selected", ignoring (URL)`);
+
+        handled_params.add('selected');
+    }
+
+    let percentage_mode = false;
+
+    if ('y_percentage_mode' in query)
+    {
+        if (!Array.isArray(query.y_percentage_mode))
+            percentage_mode = query.y_percentage_mode.toLowerCase() == "true";
+        else
+            log_warning(`y_percentage_mode parameter should be a single boolean, ignoring (URL)`);
+
+        handled_params.add('y_percentage_mode');
+    }
+
     // Check for unhandled URL options
     handled_params.add("group");
     handled_params.add("test");
@@ -3964,6 +4075,30 @@ onMounted(async () => {
 
                     test.value = t;
                     await test_changed();
+
+                    if (selected_record_id != "")
+                    {
+                        const found = filtered_records.find(r => r.id == selected_record_id)
+
+                        selected_record.value = null;
+                        if (found !== null)
+                        {
+                            selected_record.value = found;
+                            switch_to_tab('selection');
+
+                            if (percentage_mode)
+                            {
+                                log_info('Switching to percentage mode (URL)');
+                                y_percentage_mode.value = true;
+                            }
+
+                            update_plot();
+                        }
+                        else if (percentage_mode)
+                            log_warning('y_percentage_mode specified, but record selected not found, ignoring option (URL)');
+                    }
+                    else if (percentage_mode)
+                        log_warning('y_percentage_mode specified, but not record selected, ignoring option (URL)');
                 }
                 else
                     log_warning(`Test value "${query.test}" requested does not match verification pattern, ignoring (URL)`);
@@ -4821,8 +4956,13 @@ log_warning(msg)
     const hhmmss = new Date().toTimeString().split(' ')[0]
     log_messages.push({'timestamp': hhmmss, 'level': 'warning', 'msg': 'WARNING: '+msg });
 
-    const div = document.querySelector('#log-output');
-    nextTick(() => div.scrollIntoView({'block': 'end'}));
+    const scrollToBottom = () => {
+        const div = document.querySelector('#log-output');
+        div.scrollTop = div.scrollHeight;
+    };
+
+    // Handles case where tab is already active
+    nextTick(scrollToBottom);
 
     console.warn(`log_warning(): ${msg}`);
 }
@@ -5159,6 +5299,29 @@ input[type="checkbox"]
     padding: 2px;
 }
 
+</style>
+
+<style scoped lang="css">
+.tab-content {
+  overflow: hidden;      /* stop it from spilling instead of clipping */
+  height: 100%;          /* .tab-content is a flex-item of the vh-26 container, but is itself block-level for its children, so it needs an explicit height to hand down */
+  display: flex;         /* optional but makes the next line reliable */
+  flex-direction: column;
+}
+
+#tab-logoutput.active {
+  height: 100%;           /* since .tab-content is now flex+column, this can be flex:1 1 auto instead */
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#log-output {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
 </style>
 
 <!-- Add "scoped" attribute to limit CSS to this component only -->

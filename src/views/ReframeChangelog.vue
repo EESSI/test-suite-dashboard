@@ -2,28 +2,33 @@
     <h4>Known issues:</h4>
     <ul>
         <li><b><i>The timestamp of a test shown is not the precise time at which the test ran</i></b>. Instead, a test has the <i>timestamp of when the Reframe run executing the test started</i>. This is a consequence of lack of detail in the Reframe output, and the data importing process.</li>
-        <li>Not all state elements are captured yet by the <code>Copy state URL</code> button. Missing are selected record, plot zoom, line grouping (<code>G</code> button), percentage mode (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/11">#11</a>)</li>
+        <li>The <code>Copy state URL</code> button does not capture the plot zoom state (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/11">#11</a>). See <a href="#url-parameters">below</a> for a description of the URL parameter that are supported.</li>
         <li>See <a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/?label_name%5B%5D=reframe">here</a> for the full issue list (internal SURF gitlab)</li>
     </ul>
     <h4 style="text-align: center">Changelog</h4>
-    <b>Updates 3-12 August 2026</b>
+    <b>Updates 3-17 August 2026</b>
     <ul>
-        <li>Allow multiple filter values to be selected, this is a long-standing feature request (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/71">#71</a>). Using the filtering drop-downs allows selecting multiple options (including searching for options by matching a type substring). Currently selected filter values are displayed in the drop-down boxes, and can easily by removed by clicking on the <code>x</code>.  When no filter values are selected no filtering is done on that parameter (i.e. all records included). When one or more values are selected for a parameter they are matched in a logical OR fashion. Matching of different parameter filters as a whole is still logical AND, this hasn't changed.</li>
+        <li>Allow multiple filter values to be selected, a long-standing feature request (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/71">#71</a>). Using the filtering drop-downs allows selecting multiple options (including searching for options by matching a type substring). Currently selected filter values are displayed in the drop-down boxes, and can easily be removed by clicking on the <code>x</code>.  When no filter values are selected no filtering is done on that parameter (i.e. all records included). When one or more values are selected for a parameter, records match in a logical OR fashion. Matching of different parameter filters together is still logical AND, this hasn't changed.</li>
         <li>Change the start/end date selection boxes, so they use a locale-independent dd-mm-yyyy format (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/207">#207</a>). Previously, the selection boxes would use a format that was dependent on the user's locale setting (e.g. mm/dd/yyyy), which could lead to textual inconsistencies, such as between the selection and the labels used in the plot. The dd-mm-yyyy format is now used consistently in the UI. We might want to revisit this later to switch back to dynamically use the user's locale settings consistently, but for now this is an improvement in the UI.</li>
         <li>Slightly change the way filters are encoded in a state URL, the format is now <code>f:param=value1,value2</code>. Redid the URL parsing to better handle encoding/decoding parameter values.</li>
-        <li>The plot title now also shows the actual date range of the records retrieved based on the user's query settings. The title also still shows the date query settings (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/220">#220</a>)</li>
+        <li>Improve date handling in URLs. If start/end/last are included in a URL then they are used to set up the date range (including allowing empty start/end to leave them unspecified). Otherwise, a default of last 30 days is used. Don't include filters in the state URL for parameters that only have a single value. (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/240">#240</a>)</li>
+        <li>Better handle tests with result <code>&lt;unknown&gt;</code>, mark them as <code>?</code> in the plot instead of failed (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/242">#242</a>)</li>
+        <li>The plot title now also shows the actual date range of the records retrieved based on the user's query settings, as the retrieved range might be quite a smaller subset than the queried range. The title still shows the date query settings, as before (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/220">#220</a>)</li>
+        <li>Added line grouping (<code>G</code> buttons), selected record, and Y percentage mode to the state URL (partially fixes <a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/11">#11</a>)</li>
         <li>Improve the color scheme for non-SURF (i.e. EESSI) use (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/229">#229</a>). Also adds more colors, so cases with many categories should reuse fewer colors.</li>
         <li>Slightly decrease the vertical spacing between color/shape legend entries (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/231">#231</a>), to allow extreme cases to still fit on the plot</li>
         <li>Slightly increase the space for Y-axes labels on the left (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/230">#230</a>)</li>
         <li>Clear the log messages in the Messages tab when switching tests (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/227">#227</a>)</li>
-        <li>Don't allow the zoom bar handles to cross (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/215">#215</a>)</li>
-        <li>Fix incorrect time range and zoom bar after switching, when all datapoints have the same timestamp (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/216">#216</a>)</li>
         <li>Add a warning in case all records left after filtering failed, as this might cause the plot to misbehave (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/236">#236</a>)</li>
+        <li>Fix Messages pane no longer scrolling to any warning message automatically (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/244">#244</a>)</li>
+        <li>Don't allow the zoom bar handles to cross (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/215">#215</a>)</li>
+        <li>Fix incorrect time range and zoom bar after switching X value, when all datapoints have the same timestamp (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/216">#216</a>)</li>
         <li>Fix filtering on <code>&lt;missing&gt;</code> when testing against an integer parameter (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/235">#235</a>)</li>
         <li>Fix redraw of selection marker immediately after clicking on a data point (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/213">#213</a>)</li>
-        <li>Better handle tests with results <code>&lt;unknown&gt;</code>, mark them as <code>?</code> in the plot (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/242">#242</a>)</li>
+        <li>Fix overflowing parameter count label by removing the parentheses around the labels and switching to "...K" when having > 1000 values. (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/241">#241</a>)</li>
         <li>Fixed several bugs due to type mismatching (int vs string) in handling parameter values</li>
-        <li>Didn't switch to tab Help when help was selected, but a different tab was currently active</li>
+        <li>Fix the Help tab not being switched to when a help icon was selected, but a different tab was currently active</li>
+        <li>Describe all the URL parameters supported, see <a href="#url-parameters">below</a>. (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/245">#245</a>)</li>
     </ul>
     <b>Updates 12 December 2025</b>
     <ul>
@@ -167,4 +172,118 @@
         colors, but with so many categories there is only so much we can do (looking at you, CUSOLVER/DGETRF_A100 showing size...)</li>
         <li>Some queries in the backend API have been optimized a bit</li>
     </ul>
+    <h4 id="url-parameters" style="text-align: center">URL parameters</h4>
+    The <code>Copy state URL</code> button can be used to capture the current state of the dashboard into a URL. This can be used, for example, for:
+    <ul>
+        <li>Reproduction of a specific set of data points and their visualization for later analysis and/or for transfer to a different person</li>
+        <li>Setting up the dashboard to a known begin state, which can then be tweaked further</li>
+        <li>Recording strange behaviour or a bug for debugging purposes</li>
+    </ul>
+    A regular HTTP <a target="new" href="https://en.wikipedia.org/wiki/Query_string">query string</a> is used to capture the different state values, i.e. <code>https://&lt;base-url&gt;?param1=value&amp;param2=value&amp;...</code>.
+    <p/>
+    <p>Parameter values should be using proper escape sequences to avoid being mis-parsed. Parameters that take a list of values, such as filter settings, should use commas to separate the values.</p>
+    <p><code>Timestamp</code>, <code>System</code>, <code>Environment</code> and <code>Software stack</code> from the UI are specified as <code>timestamp</code>, <code>system</code>, <code>environment</code> and <code>software_stack</code> respectively.</p>
+    <p>Note that for parameters which allow specifying an empty value, such as <code>study=</code> or <code>start=</code>, this does <b>not</b> lead to setting a default value. It implies the parameter is not specified.</p>
+    <p/>
+    The <code>&lt;parameters&gt;</code> part of the URL supports the options shown in the table below. In most cases these directly mirror the settings that are available from the UI.
+    <p/>
+    <table class="table table-striped">
+    <tbody>
+        <tr>
+            <th width="25%">Option</th>
+            <th width="45%">Description</th>
+            <th width="30%">Example(s)</th>
+        </tr>
+        <tr>
+            <td><code>study=[&lt;string&gt;]</code></td>
+            <td>Study to load</td>
+            <td><code>study=maintenance-2026-01</code></td>
+        </tr>
+        <tr>
+            <td><code>group=[&lt;string&gt;]</code></td>
+            <td>Group to load (selected from current study, if available)</td>
+            <td><code>group=GROMACS</code></td>
+        </tr>
+        <tr>
+            <td><code>test=[&lt;string&gt;]</code></td>
+            <td>Test to load (selected from current group, if available)</td>
+            <td><code>test=default</code></td>
+        </tr>
+        <tr>
+            <td><code>start=[&lt;yyyy-mm-dd&gt;]</code></td>
+            <td>Start date of data retrieval range</td>
+            <td><code>start=2026-01-01</code></td>
+        </tr>
+        <tr>
+            <td><code>end=[&lt;yyyy-mm-dd&gt;]</code></td>
+            <td>End date of data retrieval range</td>
+            <td><code>end=2026-05-31</code></td>
+        </tr>
+        <tr>
+            <td><code>last=&lt;integer&gt;</code></td>
+            <td>Retrieve the last N days of data. If provided, overrides any <code>start</code> and <code>end</code> parameters</td>
+            <td><code>last=30</code></td>
+        </tr>
+        <tr>
+            <td><code>x=&lt;string&gt;</code></td>
+            <td>Value to plot on the X axis.</td>
+            <td><code>x=timestamp</code><br/><code>x=system</code><br/><code>x=size</code></td>
+        </tr>
+        <tr>
+            <td><code>y=&lt;string&gt;</code></td>
+            <td>Value to plot on the Y axis</td>
+            <td><code>y=max_error</code><br/><code>y=time_total</code></td>
+        </tr>
+        <tr>
+            <td><code>color=&lt;string&gt;</code></td>
+            <td>Value to use for the color of data points</td>
+            <td><code>color=latency</code></td>
+        </tr>
+        <tr>
+            <td><code>shape=&lt;string&gt;</code></td>
+            <td>Value to use for the shape of data points</td>
+            <td><code>shape=software_stack</code></td>
+        </tr>
+        <tr>
+            <td><code>logscale=true|false</code></td>
+            <td>Whether to use logarithmic scale for the plot</td>
+            <td><code>logscale=true</code></td>
+        </tr>
+        <tr>
+            <td><code>nice=true|false</code></td>
+            <td>Whether to use a nicely rounded Y range in the plot</td>
+            <td><code>nice=false</code></td>
+        </tr>
+        <tr>
+            <td><code>zero=true|false</code></td>
+            <td>Whether to start the Y axis range at zero. Ignored when using logarithmic scale.</td>
+            <td><code>zero=true</code></td>
+        </tr>
+        <tr>
+            <td><code>boxplot=true|false</code></td>
+            <td>Whether to show a boxplot showing min/q1/median/q3/max values for a group of data points, instead of the points themselves. Only used when X value is not <code>timestamp</code></td>
+            <td><code>boxplot=true</code></td>
+        </tr>
+        <tr>
+            <td><code>selected=&lt;string&gt;</code></td>
+            <td>Record to select (by ID). If the record can not be found in the currently selected subset then this parameter is ignored.</td>
+            <td><code>selected=14584387</code></td>
+        </tr>
+        <tr>
+            <td><code>y_percentage_mode=true|false</code></td>
+            <td>Show Y values as a percentage difference from the selected record. Only used when there is a selected record, and not using logarithmic scale.</td>
+            <td><code>y_percentage_mode=true</code></td>
+        </tr>
+        <tr>
+            <td><code>nogrouping=&lt;string&gt;,...</code></td>
+            <td>Ignore the given value(s) for line grouping.</td>
+            <td><code>nogrouping=module_name,stage</code></td>
+        </tr>
+        <tr>
+            <td><code>f:&lt;parameter&gt;=&lt;string&gt;,...</code></td>
+            <td>Enable filter the given parameter on one or more values.</td>
+            <td><code>f:system=snellius%3Agpu_h100</code><br/><code>f:size=1024,8192</code></td>
+        </tr>
+    </tbody>
+    </table>
 </template>
