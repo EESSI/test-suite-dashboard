@@ -14,6 +14,7 @@
                 <div class="btn-group col-11 ps-2" role="group">
                   <button class="btn btn-sm btn-dark m-0 me-1" @click="export_jpg()">Save to JPG</button>
                   <button class="btn btn-sm btn-dark m-0 me-1" @click="export_png()">Save to PNG</button>
+                  <button class="btn btn-sm btn-dark m-0 me-1" :disabled="group == '' || test == ''" @click="copy_test_name()">Copy test name</button>
                   <button class="btn btn-sm btn-dark m-0 me-1" @click="copy_state_url()">Copy state URL</button>
                 </div>
               </div>
@@ -98,7 +99,7 @@
                             <option v-for="item in studies" :key="item.name" v-bind:value="item.name">{{item.name}}</option>
                         </select>
                     </div>
-                    <div class="col-1 ps-0"><label>{{studies.length}}</label></div>
+                    <div class="col-1 ps-0"><label>{{1+studies.length}}</label></div>
                 </div>
                 <div class="row">
                     <div class="col-4"><label class="me-1">Group</label></div>
@@ -887,7 +888,9 @@ let BRUSH_X_TOP = VIEW_HEIGHT-20-BRUSH_BAR_THICKNESS;
 const BRUSH_Y_LEFT = 20;
 let BRUSH_Y_TOP = VIEW_MARGIN_TOP;
 
+const CONTINUOUS_COLORMAP_THRESHOLD = 10;
 let color_categories = [];
+let continuous_colormap = false;
 let shape_categories = [];
 let use_rotated_x_labels = false;
 const X_LABEL_ROTATION = 30;
@@ -1578,6 +1581,7 @@ function update_color_and_shape_categories()
     ];
 
     color_map = {};
+    continuous_colormap = false;
     let next_missing_color_index = 0;
     if (color_variable.value == "system")
     {
@@ -1622,10 +1626,12 @@ function update_color_and_shape_categories()
     }
     else
     {
-        if (color_categories.length > 10)
+        if (color_categories.length > CONTINUOUS_COLORMAP_THRESHOLD)
         {
             const N = color_categories.length;
-            log_warning(`More than 10 color categories (${N}) for value ${color_variable.value}, switching to rainbow color map`);
+            log_warning(`More than ${CONTINUOUS_COLORMAP_THRESHOLD} color categories (${N}) for value ${color_variable.value}, switching to rainbow color map`);
+
+            continuous_colormap = true;
             color_categories.map(function(e,i) {
                 color_map[e] = toRaw(e) == MISSING ? MISSING_COLOR : d3.color(d3.interpolateRainbow(i/N)).formatHex();
             });
@@ -3059,6 +3065,16 @@ function decode_parameter_list(s)
     return s.split(',').map((vs) => decodeURIComponent(vs));
 }
 
+async function copy_test_name()
+{
+    try {
+        const text = `${group.value}-${test.value}`;
+        await navigator.clipboard.writeText(text);
+    } catch (error) {
+        log_error(`Failed to copy test name to clipboard: ${error}`);
+    }
+}
+
 async function copy_state_url()
 {
     try {
@@ -3138,7 +3154,6 @@ async function copy_state_url()
     } catch (error) {
         log_error(`Failed to copy URL to clipboard: ${error}`);
     }
-    //<a :href="$options.api_server + clipboard_path">{{clipboard_path}}</a>
 }
 
 function string_value(s)
@@ -3675,15 +3690,6 @@ switch_to_tab(tab)
 
 // URL parsing
 
-const router = useRouter();
-const route = useRoute();
-
-async function getUrlQueryParams()
-{
-    // router is async so we wait for it to be ready
-    await router.isReady()
-}
-
 function paramGetInt(v)
 {
     if (Array.isArray(v))
@@ -3724,6 +3730,9 @@ function paramGetString(v, regexp: RegExp)
     return v;
 }
 
+const router = useRouter();
+const route = useRoute();
+
 onMounted(async () => {
 
     // Plot setup
@@ -3753,8 +3762,8 @@ onMounted(async () => {
     // Parse URL params
     //
 
-    const route = useRoute();
-    getUrlQueryParams();
+    // router is async so we wait for it to be ready
+    await router.isReady()
     const query = route.query;
     console.log('query', query);
 
@@ -3764,7 +3773,12 @@ onMounted(async () => {
 
     // Period
 
-    if ('last' in query)
+    if (Object.entries(query).length == 0)
+    {
+        // Default when loaded without any ULR parameters
+        set_last_period(30);
+    }
+    else if ('last' in query)
     {
         if (query.last != '')
         {
@@ -3821,7 +3835,10 @@ onMounted(async () => {
         }
     }
     else
-        set_last_period(30);
+    {
+        // Default when having one or more URL parameters, but no date range specified
+        set_last_period(0);
+    }
 
     // X & Y
 
@@ -4450,6 +4467,9 @@ The highlight layer could even be a mini-canvas that is drawn at the position of
 the drawImage(image, dx, dy) coordinates
 
 See https://stackoverflow.com/a/3008863 and https://stackoverflow.com/a/28800335
+
+Note that we currently do not use multi-layered canvases, as performance has been
+quite good, even for large numbers of points.
 */
 function draw_plot(ctx, color_map, line_groups)
 {
@@ -4740,6 +4760,7 @@ function draw_plot(ctx, color_map, line_groups)
     ctx.restore();
 
     // Color and shape legend
+
     ctx.save();
         ctx.translate(VIEW_MARGIN_LEFT+GRAPH_WIDTH+LEGEND_MARGIN_LEFT, VIEW_MARGIN_TOP);
         y = 0;
@@ -4747,6 +4768,7 @@ function draw_plot(ctx, color_map, line_groups)
         let color_legend_variable = color_variable.value;
         if (color_variable.value != '')
         {
+            // Variable name
             if (color_variable.value == "system")
                 color_legend_variable = "System";
             else if (color_variable.value == "environment")
@@ -4761,23 +4783,69 @@ function draw_plot(ctx, color_map, line_groups)
             ctx.fillText(color_legend_variable, 0, y);
             y += 30;
 
+            // Legend entries
             ctx.font = LEGEND_ENTRY_FONT;
             ctx.textBaseline = "middle";
-            color_categories.forEach(value => {
-                let color = color_map[value];
+            if (continuous_colormap)
+            {
+                // Want as full coverage of the colormap as possible. We currently draw all elements
+                // (even though there might be thousands), which seems to have good performance.
+
+                const BH = 300; // Bar height
+                const EH = 4;   // Item height
+                const N = color_categories.length;
+
+                color_categories.forEach((value, index) => {
+
+                    const ey = y + (index / color_categories.length)*BH;
+                    let color = color_map[value];
+
+                    ctx.beginPath();
+                    ctx.fillStyle = color;
+                    ctx.rect(0, ey-0.5*LEGEND_COLOR_BLOCK_HEIGHT,
+                        LEGEND_COLOR_BLOCK_WIDTH, LEGEND_COLOR_BLOCK_HEIGHT);
+                    ctx.fill();
+                });
+
+                // Labels
+                let indices = [0];
+                for (let i = 1; i < CONTINUOUS_COLORMAP_THRESHOLD; i++)
+                {
+                    const f = 1.0 * i / CONTINUOUS_COLORMAP_THRESHOLD;
+                    indices.push(Math.floor(f*N));
+                }
+                indices.push(N-1);
 
                 ctx.fillStyle = "black";
-                ctx.fillText(value != MISSING ? value : "<missing>",
-                    LEGEND_COLOR_BLOCK_WIDTH+LEGEND_BLOCK_TEXT_SEPARATION, y);
+                indices.forEach(index => {
+                    const value = color_categories[index];
+                    const ey = y + (index / color_categories.length)*BH;
+                    let color = color_map[value];
 
-                ctx.beginPath();
-                ctx.fillStyle = color;
-                ctx.rect(0, y-0.5*LEGEND_COLOR_BLOCK_HEIGHT,
-                    LEGEND_COLOR_BLOCK_WIDTH, LEGEND_COLOR_BLOCK_HEIGHT);
-                ctx.fill();
+                    ctx.fillText(value != MISSING ? value : "<missing>",
+                        LEGEND_COLOR_BLOCK_WIDTH+LEGEND_BLOCK_TEXT_SEPARATION, ey);
+                });
 
-                y += LEGEND_ITEM_HEIGHT;
-            });
+                y += BH + LEGEND_ITEM_HEIGHT;
+            }
+            else
+            {
+                color_categories.forEach(value => {
+                    let color = color_map[value];
+
+                    ctx.fillStyle = "black";
+                    ctx.fillText(value != MISSING ? value : "<missing>",
+                        LEGEND_COLOR_BLOCK_WIDTH+LEGEND_BLOCK_TEXT_SEPARATION, y);
+
+                    ctx.beginPath();
+                    ctx.fillStyle = color;
+                    ctx.rect(0, y-0.5*LEGEND_COLOR_BLOCK_HEIGHT,
+                        LEGEND_COLOR_BLOCK_WIDTH, LEGEND_COLOR_BLOCK_HEIGHT);
+                    ctx.fill();
+
+                    y += LEGEND_ITEM_HEIGHT;
+                });
+            }
 
             y += 20;
         }
@@ -4785,6 +4853,7 @@ function draw_plot(ctx, color_map, line_groups)
         let shape_legend_variable = shape_variable.value;
         if (shape_variable.value != '')
         {
+            // Variable name
             if (shape_variable.value == "system")
                 shape_legend_variable = "System";
             else if (shape_variable.value == "environment")
@@ -4797,6 +4866,7 @@ function draw_plot(ctx, color_map, line_groups)
             ctx.fillText(shape_legend_variable, 0, y);
             y += 20;
 
+            // Legend entries
             ctx.font = LEGEND_ENTRY_FONT;
             ctx.textBaseline = "middle";
             shape_categories.forEach(value => {
