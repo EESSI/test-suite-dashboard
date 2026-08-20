@@ -98,7 +98,7 @@
                             <option v-for="item in studies" :key="item.name" v-bind:value="item.name">{{item.name}}</option>
                         </select>
                     </div>
-                    <div class="col-1 ps-0"><label>{{studies.length}}</label></div>
+                    <div class="col-1 ps-0"><label>{{1+studies.length}}</label></div>
                 </div>
                 <div class="row">
                     <div class="col-4"><label class="me-1">Group</label></div>
@@ -3689,15 +3689,6 @@ switch_to_tab(tab)
 
 // URL parsing
 
-const router = useRouter();
-const route = useRoute();
-
-async function getUrlQueryParams()
-{
-    // router is async so we wait for it to be ready
-    await router.isReady()
-}
-
 function paramGetInt(v)
 {
     if (Array.isArray(v))
@@ -3738,6 +3729,9 @@ function paramGetString(v, regexp: RegExp)
     return v;
 }
 
+const router = useRouter();
+const route = useRoute();
+
 onMounted(async () => {
 
     // Plot setup
@@ -3767,8 +3761,8 @@ onMounted(async () => {
     // Parse URL params
     //
 
-    const route = useRoute();
-    getUrlQueryParams();
+    // router is async so we wait for it to be ready
+    await router.isReady()
     const query = route.query;
     console.log('query', query);
 
@@ -3841,7 +3835,7 @@ onMounted(async () => {
     }
     else
     {
-        // Default when having some URL parameters, but no date range specified
+        // Default when having one or more URL parameters, but no date range specified
         set_last_period(0);
     }
 
