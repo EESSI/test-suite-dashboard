@@ -14,6 +14,7 @@
                 <div class="btn-group col-11 ps-2" role="group">
                   <button class="btn btn-sm btn-dark m-0 me-1" @click="export_jpg()">Save to JPG</button>
                   <button class="btn btn-sm btn-dark m-0 me-1" @click="export_png()">Save to PNG</button>
+                  <button class="btn btn-sm btn-dark m-0 me-1" :disabled="group == '' || test == ''" @click="copy_test_name()">Copy test name</button>
                   <button class="btn btn-sm btn-dark m-0 me-1" @click="copy_state_url()">Copy state URL</button>
                 </div>
               </div>
@@ -3063,6 +3064,16 @@ function decode_parameter_list(s)
     return s.split(',').map((vs) => decodeURIComponent(vs));
 }
 
+async function copy_test_name()
+{
+    try {
+        const text = `${group.value}-${test.value}`;
+        await navigator.clipboard.writeText(text);
+    } catch (error) {
+        log_error(`Failed to copy test name to clipboard: ${error}`);
+    }
+}
+
 async function copy_state_url()
 {
     try {
@@ -3142,7 +3153,6 @@ async function copy_state_url()
     } catch (error) {
         log_error(`Failed to copy URL to clipboard: ${error}`);
     }
-    //<a :href="$options.api_server + clipboard_path">{{clipboard_path}}</a>
 }
 
 function string_value(s)
