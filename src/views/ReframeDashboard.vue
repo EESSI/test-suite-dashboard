@@ -43,7 +43,8 @@
               </div>
               <div class="row justify-content-center">
                 <label class="me-1 p-0 mb-0 mt-1" :style="{color: num_filtered_records == 0 ? 'red' : 'black'}">{{num_filtered_records}} records left after filtering</label>
-                <label v-if="num_filtered_records == num_failed_records && num_failed_records > 0" style='color: red'>(note: all filtered records failed)</label>
+                <label v-if="num_filtered_records == num_aborted_records+num_failed_records && (num_failed_records > 0 || num_aborted_records > 0)"
+                    style='color: red'>(note: all filtered records failed)</label>
               </div>
               <div class="row justify-content-center"><label><p/></label></div>
             </div>
