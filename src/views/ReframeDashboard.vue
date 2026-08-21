@@ -2445,7 +2445,6 @@ function update_x_ticks_time(t0, t1)
     let tdiff_days = d3.timeDay.count(t0, t1);
     //console.log('tdiff_days', tdiff_days);
 
-    // XXX should depend on plot width as well?
     if (tdiff_days <= 2)
     {
         if (tdiff_days > 0 || t0 != t1)
@@ -4247,16 +4246,33 @@ function view_draw(redraw_plot=true)
     {
         // Helper lines to see canvas size
         view_context.lineWidth = 1;
-        view_context.strokeStyle = "magenta";
 
+        // Canvas cross
+        view_context.strokeStyle = "magenta";
         view_context.beginPath();
-            // Canvas cross
             view_context.moveTo(0, 0);
             view_context.lineTo(VIEW_WIDTH, VIEW_HEIGHT);
             view_context.moveTo(VIEW_WIDTH, 0);
             view_context.lineTo(0, VIEW_HEIGHT);
+        view_context.stroke();
 
-            // Mouse cross-hairs
+        // Margins
+        view_context.strokeStyle = "orange";
+        view_context.beginPath();
+            view_context.moveTo(VIEW_MARGIN_LEFT, 0);
+            view_context.lineTo(VIEW_MARGIN_LEFT, VIEW_HEIGHT);
+            view_context.moveTo(VIEW_MARGIN_LEFT+GRAPH_WIDTH, 0);
+            view_context.lineTo(VIEW_MARGIN_LEFT+GRAPH_WIDTH, VIEW_HEIGHT);
+
+            view_context.moveTo(0, VIEW_MARGIN_TOP);
+            view_context.lineTo(VIEW_WIDTH, VIEW_MARGIN_TOP);
+            view_context.moveTo(0, VIEW_MARGIN_TOP+GRAPH_HEIGHT);
+            view_context.lineTo(VIEW_WIDTH, VIEW_MARGIN_TOP+GRAPH_HEIGHT);
+        view_context.stroke();
+
+        // Mouse cross-hairs
+        view_context.strokeStyle = "red";
+        view_context.beginPath();
             view_context.moveTo(debug_last_mouse_offset[0], 0);
             view_context.lineTo(debug_last_mouse_offset[0], VIEW_HEIGHT);
             view_context.moveTo(0, debug_last_mouse_offset[1]);
@@ -4273,7 +4289,8 @@ function view_draw(redraw_plot=true)
             5, 20);
         view_context.fillText(`view margins: left ${VIEW_MARGIN_LEFT}, right ${VIEW_MARGIN_RIGHT}`, 5, 35);
         view_context.fillText(`view margins: top ${VIEW_MARGIN_TOP}, bottom ${VIEW_MARGIN_BOTTOM}`, 5, 50);
-        view_context.fillText(`mouse mode: ${mouse_mode}`, 5, 65);
+        view_context.fillText(`graph: width ${GRAPH_WIDTH}, height ${GRAPH_HEIGHT}`, 5, 65);
+        view_context.fillText(`mouse mode: ${mouse_mode}`, 5, 80);
     }
 }
 
@@ -4584,8 +4601,18 @@ function draw_plot(ctx, color_map, line_groups)
         }
         else
         {
+            // We might need to skip drawing ticks to avoid overlap. Choice depends on graph
+            // width and tick label width
+            const label_width = ctx.measureText(x_tick_format(x_tick_values[0])).width;
+            const y = VIEW_MARGIN_TOP+GRAPH_HEIGHT+10;
+            let last_x = 0;
             x_tick_values.forEach((tick, idx) => {
-                ctx.fillText(x_tick_format(tick), x_scale(tick), VIEW_MARGIN_TOP+GRAPH_HEIGHT+10);
+                // Skip drawing tick if it would overlap with last drawn tick
+                const x = x_scale(tick);
+                if (x - last_x < label_width+10)
+                    return;
+                ctx.fillText(x_tick_format(tick), x, y);
+                last_x = x;
             });
         }
 
@@ -4614,6 +4641,7 @@ function draw_plot(ctx, color_map, line_groups)
         //
         // Y ticks and labels
         //
+
         ctx.font = TICK_LABEL_FONT;
         ctx.textAlign = "right";
         ctx.textBaseline = "middle";
