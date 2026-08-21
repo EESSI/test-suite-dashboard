@@ -1332,7 +1332,9 @@ function process_fetched_records()
     // else: leave as []
 
     have_production_software_stack.value = fetched_records.value.some(r => { return r.is_production_software_stack; });
-    //log_info(have_production_software_stack.value ? "Production software stack set on (some) records" : "Production software stack not set on any records");
+
+    log_info(`software_stack ${software_stack.value}`);
+    log_info(have_production_software_stack.value ? "Production software stack set on (some) records" : "Production software stack not set on any records");
 
     if (software_stack.value.length > 0)
     {
@@ -1367,6 +1369,10 @@ function process_fetched_records()
         }
 
         software_stack.value = new_software_stacks_filter;
+    }
+    else if (have_production_software_stack.value)
+    {
+        software_stack.value = [ 'production' ];
     }
     // else: leave as []
 
