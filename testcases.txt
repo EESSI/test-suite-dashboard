@@ -15,3 +15,6 @@ Extreme draw times
 default/OSU/MPIPt2PtBandwidth has 132k records (24/8/26).
 Across all dates showing bandwidth leads to drawing 88k+ data points, around 280ms on firefox.
 Interestingly, draw times on chrome are much higher, easily 600+ms
+
+Extremely long performance variable names
+default/NHC/gpu
