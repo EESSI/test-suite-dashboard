@@ -928,10 +928,28 @@ function protected_y_scale(v)
     return y_scale(v);
 }
 
-async function study_changed()
+async function study_changed_manually()
 {
+    filters_set_by_url.clear();
+    options_set_by_url.clear();
+
     if (study.value == '' || studies.value.some(item => item.name == study.value))
     {
+        if (study.value != '')
+        {
+            // We assume a study is not continuously updated, but generates results
+            // in a specific time period (and a limited number of records).
+            // Clear the date range query, as it's not very likely that for the currently
+            // selected period there are results for the study selected (which leads
+            // to no results, which is confusing)
+            set_last_period(0);
+        }
+        else
+        {
+            // Don't want to query all data when no study is selected, so use default last N period
+            set_last_period(30);
+        }
+
         group.value = '';
         test.value = '';
         selected_record.value = null;
@@ -939,21 +957,9 @@ async function study_changed()
         allow_record_fetch.value = true;
 
         await store.dispatch(`reframe/get_groups`, {'study':study.value});
-
-        return true;
     }
     else
-    {
         log_warning(`Study "${study.value}" not found`);
-        return false;
-    }
-}
-
-async function study_changed_manually()
-{
-    filters_set_by_url.clear();
-    options_set_by_url.clear();
-    await study_changed();
 }
 
 async function group_changed()
