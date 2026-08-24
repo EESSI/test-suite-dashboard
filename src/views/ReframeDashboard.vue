@@ -26,7 +26,7 @@
                 <img v-if="instructions == 'records'" class="icon" src="@/assets/instructions128active.png"/>
                 <img v-else class="icon" src="@/assets/instructions128.png"/>
             </div>
-            <div v-if="!fetching_data" class="container">
+            <div v-if="!fetching_data && test != ''" class="container">
               <div class="row justify-content-center">
                 <label class="me-1 p-0 mb-0 mt-1">{{fetched_records.length}} records retrieved based on test selection in {{(records_retrieval_time/1000).toFixed(3)}}s</label>
               </div>
@@ -479,22 +479,22 @@
                             <div v-if="selected_record.result == 'success'" class="col col-3 text-start">
                                 <!--- highlight current y_variable? -->
                                 <div v-for="pv in selected_record.performance_variables.filter((pv) => pv.name.substr(0,5) != 'time_')" class="row">
-                                    <div class="col-7"><label class="mr-1"><b>{{clamp_string_middle(pv.name,26)}}</b></label></div>
-                                    <div class="col-5"><label class="mr-1">{{format_value(pv.value)}} {{pv.unit != "unitless" ? pv.unit : ""}}</label></div>
+                                    <div class="col-6"><label class="mr-1"><b>{{clamp_string_middle(pv.name,26)}}</b></label></div>
+                                    <div class="col-6"><label class="mr-1">{{format_value(pv.value)}} {{pv.unit != "unitless" ? pv.unit : ""}}</label></div>
                                 </div>
                             </div>
                             <div v-else class="col col-3 text-start">
                                 <div class="row">
-                                    <div class="col-5 pb-0"><label class="mr-1"><b>Result</b></label></div>
-                                    <div class="col-7"><label class="mr-1" style="color: red">{{selected_record.result}}</label></div>
+                                    <div class="col-4 pb-0"><label class="mr-1"><b>Result</b></label></div>
+                                    <div class="col-8"><label class="mr-1" style="color: red">{{selected_record.result}}</label></div>
                                 </div>
                                 <div v-if="selected_record.fail_phase" class="row" >
-                                    <div class="col-5 pb-0"><label class="mr-1"><b>Fail phase</b></label></div>
-                                    <div class="col-7"><label class="mr-1" style="color: red">{{selected_record.fail_phase}}</label></div>
+                                    <div class="col-4 pb-0"><label class="mr-1"><b>Fail phase</b></label></div>
+                                    <div class="col-8"><label class="mr-1" style="color: red">{{selected_record.fail_phase}}</label></div>
                                 </div>
                                 <div v-if="selected_record.fail_reason" class="row" >
-                                    <div class="col-5 pb-0"><label class="mr-1"><b>Fail reason</b></label></div>
-                                    <div class="col-7"><label class="mr-1" style="color: red">{{clamp_string(selected_record.fail_reason,128)}}</label></div>
+                                    <div class="col-4 pb-0"><label class="mr-1"><b>Fail reason</b></label></div>
+                                    <div class="col-8"><label class="mr-1" style="color: red">{{clamp_string(selected_record.fail_reason,128)}}</label></div>
                                 </div>
                             </div>
 
@@ -1339,7 +1339,7 @@ function process_fetched_records()
 
     have_production_software_stack.value = fetched_records.value.some(r => { return r.is_production_software_stack; });
 
-    log_info(`software_stack ${software_stack.value}`);
+    //log_info(`software_stack ${software_stack.value}`);
     log_info(have_production_software_stack.value ? "Production software stack set on (some) records" : "Production software stack not set on any records");
 
     if (software_stack.value.length > 0)
@@ -4252,7 +4252,7 @@ function view_draw(redraw_plot=true)
 
     const t1 = new Date().getTime();
 
-    //console.log('view draw', t0, t1, t1-t0);
+    console.log(`view_draw() done in ${(t1-t0)}ms`);
 
     if (DEBUG_PLOT)
     {
