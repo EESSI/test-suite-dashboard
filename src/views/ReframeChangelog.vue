@@ -8,7 +8,7 @@
     <h4 style="text-align: center">Changelog</h4>
     <b>Updates 2 August 2026</b>
     <ul>
-        <li>Fix an issue where the continuous color scale fewer value labels than possible (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/255">#255</a>)</li>
+        <li>Fix an issue where the continuous color scale shows fewer value labels than optimal (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/255">#255</a>)</li>
     </ul>
     <b>Updates 3-21 August 2026 (release 0.3.1)</b>
     <ul>
