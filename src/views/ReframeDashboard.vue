@@ -47,7 +47,7 @@
               </div>
               <div v-if="filtered_record_stats.get('success') == 0" class="row justify-content-center">
                 <label class="me-1 p-0 mb-0 mt-1" style='color: red'>No filtered records with success result</label>
-                <label v-if="x_variable != 'timestamp'" class="me-1 p-0 mb-1 mt-0" style='color: red'>Plot will be empty (X != timestamp)</label>
+                <label v-if="x_variable != 'timestamp'" class="me-1 p-0 mb-1 mt-0" style='color: red'>Plot will be empty (X != Time)</label>
               </div>
               <div class="row justify-content-center"><label><p/></label></div>
             </div>
@@ -4834,9 +4834,10 @@ function draw_plot(ctx, color_map, line_groups)
         ctx.translate(VIEW_MARGIN_LEFT+GRAPH_WIDTH+LEGEND_MARGIN_LEFT, VIEW_MARGIN_TOP);
         y = 0;
 
-        let color_legend_variable = color_variable.value;
         if (color_variable.value != '')
         {
+            let color_legend_variable = color_variable.value;
+
             // Variable name
             if (color_variable.value == "system")
                 color_legend_variable = "System";
@@ -4858,42 +4859,47 @@ function draw_plot(ctx, color_map, line_groups)
             if (continuous_colormap)
             {
                 // Want as full coverage of the colormap as possible. We currently draw all elements
-                // (even though there might be thousands), which seems to have good performance.
+                // (even though there might be thousands), which still seems to have good performance.
 
                 const BH = 300; // Bar height
                 const EH = 4;   // Item height
                 const N = color_categories.length;
 
+                let prev_my = 0;
+                let last_drawn = false;
                 color_categories.forEach((value, index) => {
 
-                    const ey = y + (index / color_categories.length)*BH;
-                    let color = color_map[value];
+                    const my = y + (index / color_categories.length)*BH;
 
+                    // Value color block
+                    let color = color_map[value];
                     ctx.beginPath();
                     ctx.fillStyle = color;
-                    ctx.rect(0, ey-0.5*LEGEND_COLOR_BLOCK_HEIGHT,
+                    ctx.rect(0, my-0.5*LEGEND_COLOR_BLOCK_HEIGHT,
                         LEGEND_COLOR_BLOCK_WIDTH, LEGEND_COLOR_BLOCK_HEIGHT);
                     ctx.fill();
+
+                    // Value label (only draw next one if it doesn't overlap one drawn previously)
+                    if (my > prev_my+LEGEND_COLOR_BLOCK_HEIGHT+10)
+                    {
+                        ctx.fillStyle = "black";
+                        ctx.fillText(value != MISSING ? value : "<missing>",
+                            LEGEND_COLOR_BLOCK_WIDTH+LEGEND_BLOCK_TEXT_SEPARATION, my);
+
+                        prev_my = my;
+                        if (index == color_categories.length-1)
+                            last_drawn = true;
+                    }
                 });
 
-                // Labels
-                let indices = [0];
-                for (let i = 1; i < CONTINUOUS_COLORMAP_THRESHOLD; i++)
+                // Draw the final label value
+                if (!last_drawn)
                 {
-                    const f = 1.0 * i / CONTINUOUS_COLORMAP_THRESHOLD;
-                    indices.push(Math.floor(f*N));
+                    const last_value = color_categories[color_categories.length-1];
+                    ctx.fillStyle = "black";
+                    ctx.fillText(last_value != MISSING ? last_value : "<missing>",
+                        LEGEND_COLOR_BLOCK_WIDTH+LEGEND_BLOCK_TEXT_SEPARATION, y+(color_categories.length-1)/color_categories.length*BH);
                 }
-                indices.push(N-1);
-
-                ctx.fillStyle = "black";
-                indices.forEach(index => {
-                    const value = color_categories[index];
-                    const ey = y + (index / color_categories.length)*BH;
-                    let color = color_map[value];
-
-                    ctx.fillText(value != MISSING ? value : "<missing>",
-                        LEGEND_COLOR_BLOCK_WIDTH+LEGEND_BLOCK_TEXT_SEPARATION, ey);
-                });
 
                 y += BH + LEGEND_ITEM_HEIGHT;
             }
@@ -4919,9 +4925,10 @@ function draw_plot(ctx, color_map, line_groups)
             y += 20;
         }
 
-        let shape_legend_variable = shape_variable.value;
         if (shape_variable.value != '')
         {
+            let shape_legend_variable = shape_variable.value;
+
             // Variable name
             if (shape_variable.value == "system")
                 shape_legend_variable = "System";
