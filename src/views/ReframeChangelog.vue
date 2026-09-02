@@ -2,6 +2,7 @@
     <h4>Known issues:</h4>
     <ul>
         <li><b><i>The timestamp of a test shown is not the precise time at which the test ran</i></b>. Instead, a test has the <i>timestamp of when the Reframe run executing the test started</i>. This is a consequence of lack of detail in the Reframe output, and the data importing process.</li>
+        <li>On <code>https://dashboards[-dev].hpcv.surf.nl</code> the state URL is not working correctly yet (<a href="https://git.ia.surf.nl/hpcv-services/containers/hpc-dashboards-frontend/-/work_items/232">#232</a>)</li>
         <li>The <code>Copy state URL</code> button does not capture the plot zoom state (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/11">#11</a>). See <a href="#url-parameters">below</a> for a description of the URL parameter that are supported.</li>
         <li>See <a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/?label_name%5B%5D=reframe">here</a> for the full issue list (internal SURF gitlab)</li>
     </ul>
