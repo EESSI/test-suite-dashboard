@@ -1,49 +1,37 @@
 {
-  "name": "hpc-dashboards",
+  "name": "@SURF/reframe-dashboard",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
+  "main": "",
+  "module": "",
+  "exports": {
+    ".": {
+      "import": "./dist/reframe-dashboard.es.js"
+    }
+  },
   "scripts": {
-    "dev": "nodemon -r dotenv/config server.js",
-    "build": "npm run build:client && npm run build:server",
-    "build:client": "vue-tsc && vite build --outDir dist/client",
-    "build:server": "vue-tsc && vite build --outDir dist/server --ssr src/entry-server.ts",
-    "preview": "cross-env NODE_ENV=production nodemon -r dotenv/config server.js"
+    "dev": "vite --port 5174",
+    "build": "vue-tsc && vite build"
+  },
+  "peerDependencies": {
+    "vue": "^3.2.0",
+    "vuex": "^4.0.0"
   },
   "dependencies": {
-    "@dsb-norge/vue-keycloak-js": "^3.0.3",
-    "@types/d3": "^7.4.0",
     "@vuepic/vue-datepicker": "^14.0.0",
     "bootstrap": "^5.3.3",
-    "compression": "^1.8.0",
+    "file-saver": "^2.0.5",
     "d3": "^7.8.2",
     "dayjs": "^1.11.12",
-    "dotenv": "^16.4.7",
-    "express": "^5.1.0",
-    "file-saver": "^2.0.5",
-    "http-server": "^14.1.1",
-    "madge": "^8.0.0",
-    "numeral": "^2.0.6",
-    "sirv": "^3.0.1",
-    "uuid": "^3.4.0",
-    "vue": "^3.2.45",
-    "vue-multiselect": "^3.5.0",
-    "vue-router": "^4.0.0-0",
-    "vue-tsc": "^2.2.8",
-    "vuex": "^4.0.1-0"
+    "vue-multiselect": "^3.5.0"
   },
   "devDependencies": {
-    "@types/express": "^5.0.1",
-    "@types/file-saver": "^2.0.5",
-    "@types/node": "^22.14.0",
+    "@types/d3": "^7.4.0",
     "@vitejs/plugin-vue": "^5.2.0",
-    "cross-env": "^7.0.3",
     "eslint": "^8.57.1",
     "eslint-plugin-vue": "^8.7.1",
-    "http-proxy-middleware": "^3.0.3",
-    "nodemon": "^3.1.9",
     "sass": "1.77.6",
-    "ts-node": "^10.9.2",
+    "vue-tsc": "^2.2.8",
     "typescript": "^5.2.2",
     "vite": "^6.0.6",
     "vite-plugin-checker": "^0.9.1"

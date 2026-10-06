@@ -1,7 +1,4 @@
-import config from "@/config";
-import { useKeycloak, VueKeycloakInstance } from "@dsb-norge/vue-keycloak-js";
 import * as d3 from "d3";
-import { DeepReadonly } from "vue";
 
 const MISSING = "<missing>";
 
@@ -95,14 +92,7 @@ interface ReframeState {
   retrievalTime: number
 }
 
-const REFRAME_API_ENDPOINT = `${config.env.VITE_REFRAME_API_ENDPOINT}`;
 const parse_timestamp = d3.utcParse("%Y-%m-%dT%H:%M:%S")
-
-let keycloak;
-if(!import.meta.env.SSR){
-  const { useKeycloak } = await import('@dsb-norge/vue-keycloak-js')
-  keycloak = useKeycloak()
-}
 
 function sort_eessi_scale_values(values)
 {
@@ -185,9 +175,26 @@ function sort_eessi_scale_values(values)
     return new_order;
 }
 
+// Authentication interface for potential authentication schemes, currently geared towards JWT's
+interface AuthContext {
+  getToken: () => string | null
+  isAuthenticated: () => boolean
+  getTenantId: () => string | null
+}
 
+const noAuth: AuthContext = {
+  getToken: () => null,
+  isAuthenticated: () => false,
+  getTenantId: () => null,
+}
 
-export default {
+interface Options {
+  apiBase: string
+}
+
+export default function createStoreModule(options: Options = { apiBase: ''}, auth: AuthContext = noAuth) {
+  const apiBase = options.apiBase;
+  return {
     namespaced: true,
     state: (): ReframeState => ({
       groups: [],
@@ -252,7 +259,7 @@ export default {
                   method: 'GET',
                   headers: {
                       "Content-type": "application/json; charset=UTF-8",
-                      "Authorization": keycloak ? `Bearer ${keycloak?.token}` : ''
+                      "Authorization": auth.isAuthenticated ? `Bearer ${auth.getToken()}` : ''
                   },
               })
               .then((response) => {
@@ -266,7 +273,7 @@ export default {
       },
       get_groups({commit, dispatch},{study}): void {
         commit('SET_FETCHING_DATA', true)
-        let url = `${REFRAME_API_ENDPOINT}/tests`
+        let url = `${apiBase}/tests`
         if (study != '') {
             const params = new URLSearchParams({study: study}).toString();
             url += `?${params}`
@@ -281,7 +288,7 @@ export default {
       },
       get_tests({commit, dispatch},{study, group}): void {
         commit('SET_FETCHING_DATA', true)
-        let url = `${REFRAME_API_ENDPOINT}/tests/${group}`
+        let url = `${apiBase}/tests/${group}`
         if (study != '') {
             const params = new URLSearchParams({study: study}).toString();
             url += `?${params}`
@@ -297,7 +304,7 @@ export default {
       /*
       get_systems({commit, dispatch},{group,test}): void {
         commit('SET_FETCHING_DATA', true)
-        return dispatch('apiGetQuery', {'url':`${REFRAME_API_ENDPOINT}/tests/${group}/${test}`})
+        return dispatch('apiGetQuery', {'url':`${apiBase}/tests/${group}/${test}`})
           .then((responseData: any)=>{
               commit('SET_SYSTEMS', responseData.tests.tests)
           })
@@ -309,7 +316,7 @@ export default {
       /*
       get_environments({commit, dispatch},{group,test,system}): void {
         commit('SET_FETCHING_DATA', true)
-        return dispatch('apiGetQuery', {'url':`${REFRAME_API_ENDPOINT}/tests/${group}/${test}/${system}`})
+        return dispatch('apiGetQuery', {'url':`${apiBase}/tests/${group}/${test}/${system}`})
           .then((responseData: any)=>{
               commit('SET_ENVIRONMENTS', responseData.tests.tests)
           })
@@ -321,7 +328,7 @@ export default {
       /*
       get_variables({commit, dispatch},{group,test,system,environment}): void {
         commit('SET_FETCHING_DATA', true)
-        return dispatch('apiGetQuery', {'url':`${REFRAME_API_ENDPOINT}/tests/${group}/${test}/${system}/${environment}`})
+        return dispatch('apiGetQuery', {'url':`${apiBase}/tests/${group}/${test}/${system}/${environment}`})
           .then((responseData: any)=>{
               commit('SET_VARIABLES', responseData.tests.tests)
           })
@@ -332,7 +339,7 @@ export default {
       */
       get_software_stacks({commit, dispatch},{group,test,study,min_timestamp,max_timestamp}): void {
         commit('SET_FETCHING_DATA', true)
-        let url = `${REFRAME_API_ENDPOINT}/tests/${group}/${test}/_software_stacks`;
+        let url = `${apiBase}/tests/${group}/${test}/_software_stacks`;
 
         const urlparams = {};
         if (study != '')
@@ -354,7 +361,7 @@ export default {
       },
       get_studies({commit, dispatch}): void {
         commit('SET_FETCHING_DATA', true)
-          return dispatch('apiGetQuery', {'url':`${REFRAME_API_ENDPOINT}/_studies`})
+          return dispatch('apiGetQuery', {'url':`${apiBase}/_studies`})
         .then((responseData: any)=>{
           commit('SET_STUDIES', responseData.studies)
         })
@@ -364,7 +371,7 @@ export default {
       },
       get_parameters({commit, dispatch},{group,test,study,min_timestamp,max_timestamp}): void {
         commit('SET_FETCHING_DATA', true)
-        let url = `${REFRAME_API_ENDPOINT}/tests/${group}/${test}/_params`;
+        let url = `${apiBase}/tests/${group}/${test}/_params`;
 
         const urlparams = {};
         if (study != '')
@@ -411,7 +418,7 @@ export default {
       },
       get_record_aggregation({commit, dispatch},{group, test, study, min_timestamp, max_timestamp}): void {
         commit('SET_FETCHING_DATA', true)
-        let url = `${REFRAME_API_ENDPOINT}/tests/${group}/${test}/_timeseries`;
+        let url = `${apiBase}/tests/${group}/${test}/_timeseries`;
 
         const urlparams = {};
         if (study != '')
@@ -493,6 +500,7 @@ export default {
         commit('SET_VARIABLES', [])
       }
     },
+  }
 }
 
 export {type ReframeState, type ReframeItem, type ReframeStudy, type Record, type ParameterConfig, sort_eessi_scale_values}

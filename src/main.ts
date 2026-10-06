@@ -1,12 +1,15 @@
-import { createSSRApp } from 'vue'
-import store from './store'
+import { createApp } from 'vue'
+import { createStore } from 'vuex'
+import createStoreModule from './store/ReframeModule'
+import 'bootstrap'
+import './css/main.scss'
+import 'bootstrap/dist/css/bootstrap.min.css'
 import App from './App.vue'
-import router from './router'
 
-export async function createApp(){
-    const app = createSSRApp(App)
-        .use(store)
-        .use(router)
+const store = createStore({
+  modules: { reframe: createStoreModule({'apiBase': import.meta.env.VITE_REFRAME_API_ENDPOINT}) },
+})
 
-    return { app }
-}
+const app = createApp(App)
+    .use(store)
+    .mount("#app")

@@ -1,6 +1,6 @@
-# HPC dashboards front-end
+# Reframe dashboard
 
-The contains the front-end code for the internal Reframe/EAR dashboards, plus the EESSI dashboards.
+This repo contains the source code for the Reframe dashboard. Within the context of the 
 
 Before running, building or containerizing the dashboards please configure the `.env-example` file to your liking and remove the `-example`.
 
