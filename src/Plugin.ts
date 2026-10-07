@@ -16,7 +16,7 @@ export default {
     // Register the store module on the host's store
     if (options.store) {
       options.store.registerModule(
-        options.namespace || 'openDashboard',
+        options.namespace || 'reframe',
         createStoreModule({'apiBase':options.apiBase})
       )
     }
