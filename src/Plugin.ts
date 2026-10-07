@@ -1,9 +1,9 @@
 import { Store } from 'vuex/types/index.js'
 import ReframeDashboard from './views/ReframeDashboard.vue'
 import createStoreModule from './store/ReframeModule'
-
+import 'bootstrap'
 import './css/main.scss'
-
+import 'bootstrap/dist/css/bootstrap.min.css'
 export { ReframeDashboard }
 
 interface PluginOptions {
