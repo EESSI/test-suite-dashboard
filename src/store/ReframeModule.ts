@@ -259,7 +259,7 @@ export default function createStoreModule(options: Options = { apiBase: ''}, aut
                   method: 'GET',
                   headers: {
                       "Content-type": "application/json; charset=UTF-8",
-                      "Authorization": auth.isAuthenticated ? `Bearer ${auth.getToken()}` : ''
+                      "Authorization": auth.isAuthenticated() ? `Bearer ${auth.getToken()}` : ''
                   },
               })
               .then((response) => {
