@@ -26,6 +26,9 @@ export default defineConfig(({ mode }) => {
             },
             rollupOptions: {
                 external: ['vue', 'vuex'],
+                output: {
+                    exports: 'named',
+                },
             },
         },
         server:{

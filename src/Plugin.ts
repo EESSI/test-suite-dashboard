@@ -1,5 +1,5 @@
 import { Store } from 'vuex/types/index.js'
-import ReframeDashboard from './components/ReframeDashboard.vue'
+import ReframeDashboard from './views/ReframeDashboard.vue'
 import createStoreModule from './store/ReframeModule'
 
 export { ReframeDashboard }
