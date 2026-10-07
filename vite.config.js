@@ -24,6 +24,7 @@ export default defineConfig(({ mode }) => {
                 name: 'ReframeDashboard',
                 fileName: (format) => `reframe-dashboard.${format}.js`,
             },
+            cssCodeSplit: false,  // bundle all CSS into one file
             rollupOptions: {
                 external: ['vue', 'vuex'],
                 output: {
