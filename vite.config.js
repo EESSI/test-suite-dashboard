@@ -18,7 +18,15 @@ export default defineConfig(({ mode }) => {
         },
         build:{
             target: 'esnext',
-            minify: false,
+            minify: true,
+            lib: {
+                entry: 'src/Plugin.ts',
+                name: 'ReframeDashboard',
+                fileName: (format) => `reframe-dashboard.${format}.js`,
+            },
+            rollupOptions: {
+                external: ['vue', 'vuex'],
+            },
         },
         server:{
             proxy: {
