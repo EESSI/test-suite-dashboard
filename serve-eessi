@@ -1,7 +1,4 @@
 #!/bin/sh
 REFRAME_API=https://dashboard.eessi.io/reframe-api \
 VITE_REFRAME_API_ENDPOINT=/reframe-api \
-VITE_EAR_BACKEND_ENDPOINT=/ear-backend \
-VITE_REFRAME_ONLY=1 \
-VITE_DISABLEAUTH=true \
 npm run dev
