@@ -1,10 +1,12 @@
 import { Store } from 'vuex/types/index.js'
 import ReframeDashboard from './views/ReframeDashboard.vue'
+import EESSIAbout from './views/EESSIAbout.vue'
+import ReframeChangelog from './views/ReframeChangelog.vue'
 import createStoreModule from './store/ReframeModule'
 
 import './css/main.scss'
 
-export { ReframeDashboard }
+export { ReframeDashboard, ReframeChangelog, EESSIAbout }
 
 interface PluginOptions {
   store?: Store<any>
