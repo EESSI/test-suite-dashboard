@@ -1,5 +1,5 @@
 {
-  "name": "@SURF/reframe-dashboard",
+  "name": "@surf/reframe-dashboard",
   "version": "0.1.0",
   "type": "module",
   "main": "./dist/reframe-dashboard.es.js",
