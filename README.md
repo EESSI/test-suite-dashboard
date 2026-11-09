@@ -1,23 +1,20 @@
 # Reframe dashboard
 
-This repo contains the source code for the Reframe dashboard. Within the context of the 
+This repo contains the source code for the Reframe dashboard. Within the context of the MultiXScale project an EESSI test-suite was created, this dashboard is part of this test-suite.
 
 Before running, building or containerizing the dashboards please configure the `.env-example` file to your liking and remove the `-example`.
 
-## Local development deployment
+## Local development front-end deployment
 
 Requirements:
 
-- npm: ^10.+
+- npm: ^12.+
 
 In the root directory install all required packages with: `npm ci`.
 
 Then in this same root directory start the front-end development server with: `npm run dev` 
 
-For both EAR backend and Reframe API please refer to their repositories:
-
-- [EAR back-end](https://git.ia.surfsara.nl/visalisation/hpc-dashboards/ear-backend)
-- [Reframe API](https://git.ia.surfsara.nl/visalisation/hpc-dashboards/reframe-api)
+This will run the reframe dashboard. For the API, please refer to the API section.
 
 ## Local Docker deployment
 
