@@ -572,7 +572,6 @@
 <script setup lang="ts">
 
 import { computed, Ref, ref, ComputedRef, onMounted, toRaw, isReactive, nextTick } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
 import { useStore } from 'vuex';
 import Multiselect from 'vue-multiselect';
 import { VueDatePicker } from '@vuepic/vue-datepicker';
@@ -580,7 +579,7 @@ import '@vuepic/vue-datepicker/dist/main.css';
 import * as d3 from "d3";
 import pkg from 'file-saver';
 const {saveAs} = pkg;
-import { ReframeItem,  ReframeStudy, Record, ParameterConfig, DisplayStyle, sort_eessi_scale_values } from '../store/modules/ReframeModule'
+import { ReframeItem,  ReframeStudy, Record, ParameterConfig, DisplayStyle, sort_eessi_scale_values } from '../store/ReframeModule'
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 //import timezone from 'dayjs/plugin/timezone';
@@ -3240,7 +3239,7 @@ function show_tooltip(event, d)
 
     let s = '<table class="tooltip-table">';
     s += `<tr><td><b>testcase id</b>          <td>${d.id}</tr>`;
-    if (config.env.VITE_REFRAME_ONLY)
+    if (d.hash)
     {
         // EESSI testcase hash
         s += `<tr><td><b>testcase hash</b>       <td>${d.hash}</tr>`;
@@ -3797,8 +3796,18 @@ function paramGetString(v, regexp: RegExp)
     return v;
 }
 
-const router = useRouter();
-const route = useRoute();
+// Parse the URL query string into the same shape vue-router's route.query had
+function parse_url_query(): { [key: string]: string | string[] }
+{
+    const query: { [key: string]: string | string[] } = {};
+    const params = new URLSearchParams(window.location.search);
+    for (const key of new Set(params.keys()))
+    {
+        const values = params.getAll(key);
+        query[key] = values.length == 1 ? values[0] : values;
+    }
+    return query;
+}
 
 onMounted(async () => {
 
@@ -3830,8 +3839,7 @@ onMounted(async () => {
     //
 
     // router is async so we wait for it to be ready
-    await router.isReady()
-    const query = route.query;
+    const query = parse_url_query();
     console.log('query', query);
 
     let handled_params = new Set();
