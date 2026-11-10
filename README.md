@@ -24,12 +24,12 @@ Requirements:
 
 First you need to build the instance by running the following command in the repo root directory:
 
-``` docker build -f ./ops/Dockerfile.node -t dashboards .```
+``` docker build -f ./ops/Dockerfile.node -t reframe-dashboard .```
 
 Then you can run it with:
 
-```docker run --env-file .env -p 5173:5173 --rm --name dashboards dashboards```
+```docker run --env-file .env -p 5173:5173 --rm --name reframe-dashboard reframe-dashboard```
 
-## Build and deploy containers on the ResearchCloud instance
+## API
 
-This is handled in the hpc-dashboard-deployment repository (https://git.ia.surfsara.nl/visalisation/hpc-dashboards/hpc-dashboards-deployment).
+** work in progress and might move to another repo **
