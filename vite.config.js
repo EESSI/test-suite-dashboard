@@ -35,7 +35,7 @@ export default defineConfig(({ mode }) => {
         server:{
             proxy: {
                 '/reframe-api': {
-                    target: env.DEV_REFRAME_API ?? 'http://localhost:5050',
+                    target: env.REFRAME_API ?? 'http://localhost:5050',
                     changeOrigin: false,
                     rewrite: path => path.replace(/^\/reframe-api/, ''),
                 },
