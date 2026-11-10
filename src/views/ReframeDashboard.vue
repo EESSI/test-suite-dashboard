@@ -34,18 +34,15 @@
                 <label class="me-1 p-0 mb-1 mt-0">({{fetched_record_stats.get('success')}} success, {{fetched_record_stats.get('failed')}} failed, {{fetched_record_stats.get('skipped')}} skipped, {{fetched_record_stats.get('aborted')}} aborted, {{fetched_record_stats.get('other')}} other)</label>
               </div>
               <div class="row justify-content-center">
-                <label class="me-1 p-0 mb-0 mt-1" :style="{color: num_matching_records == 0 ? 'red' : 'black'}">{{num_matching_records}} records have valid "{{y_variable}}" performance value</label>
+                <label class="me-1 p-0 mb-0 mt-1" :style="{color: num_matching_records == 0 ? 'red' : 'black'}">{{num_matching_records}} success records matching "{{y_variable}}" performance value</label>
               </div>
               <div class="row justify-content-center">
-                <label class="me-1 p-0 mb-1 mt-0" style="color: red">{{num_success_but_ignored_records > 0 ? `${num_success_but_ignored_records} success records with a missing/null/NaN value ignored`: ""}}</label>
-              </div>
-              <div class="row justify-content-center">
-                <label class="me-1 p-0 mb-0 mt-1" :style="{color: filtered_record_stats.get('count') == 0 ? 'red' : 'black'}">{{filtered_record_stats.get('count')}} records left after filtering</label>
+                <label class="me-1 p-0 mb-0 mt-1" :style="{color: filtered_record_stats.get('count') == 0 ? 'red' : 'black'}">{{filtered_record_stats.get('count')}} records left to be plotted after filtering</label>
               </div>
               <div class="row justify-content-center">
                 <label class="me-1 p-0 mb-0 mt-0">({{filtered_record_stats.get('success')}} success, {{filtered_record_stats.get('failed')}} failed, {{filtered_record_stats.get('skipped')}} skipped, {{filtered_record_stats.get('aborted')}} aborted, {{filtered_record_stats.get('other')}} other)</label>
               </div>
-              <div v-if="filtered_record_stats.get('success') == 0" class="row justify-content-center">
+              <div v-if="filtered_record_stats.get('count') > 0 && filtered_record_stats.get('success') == 0" class="row justify-content-center">
                 <label class="me-1 p-0 mb-0 mt-1" style='color: red'>No filtered records with success result</label>
                 <label v-if="x_variable != 'timestamp'" class="me-1 p-0 mb-1 mt-0" style='color: red'>Plot will be empty (X != Time)</label>
               </div>
@@ -476,28 +473,6 @@
                                 </div>
                             </div>
 
-                            <div v-if="selected_record.result == 'success'" class="col col-3 text-start">
-                                <!--- highlight current y_variable? -->
-                                <div v-for="pv in selected_record.performance_variables.filter((pv) => pv.name.substr(0,5) != 'time_')" class="row">
-                                    <div class="col-6"><label class="mr-1"><b>{{clamp_string_middle(pv.name,26)}}</b></label></div>
-                                    <div class="col-6"><label class="mr-1">{{format_value(pv.value)}} {{pv.unit != "unitless" ? pv.unit : ""}}</label></div>
-                                </div>
-                            </div>
-                            <div v-else class="col col-3 text-start">
-                                <div class="row">
-                                    <div class="col-4 pb-0"><label class="mr-1"><b>Result</b></label></div>
-                                    <div class="col-8"><label class="mr-1" style="color: red">{{selected_record.result}}</label></div>
-                                </div>
-                                <div v-if="selected_record.fail_phase" class="row" >
-                                    <div class="col-4 pb-0"><label class="mr-1"><b>Fail phase</b></label></div>
-                                    <div class="col-8"><label class="mr-1" style="color: red">{{selected_record.fail_phase}}</label></div>
-                                </div>
-                                <div v-if="selected_record.fail_reason" class="row" >
-                                    <div class="col-4 pb-0"><label class="mr-1"><b>Fail reason</b></label></div>
-                                    <div class="col-8"><label class="mr-1" style="color: red">{{clamp_string(selected_record.fail_reason,128)}}</label></div>
-                                </div>
-                            </div>
-
                             <div class="col col-3 text-start">
                                 <div class="row">
                                     <div class="col-6"><label class="mr-1"><b>System</b></label></div>
@@ -512,10 +487,43 @@
                                     <div class="col-6">{{selected_record.software_stack}}{{selected_record.is_production_software_stack ? " (production)" : ""}}</div>
                                 </div>
                                 <!-- sort by name -->
-                                <div v-for="tp in selected_record.test_parameters" class="row">
+                                <div v-for="tp in selected_record.test_parameters.toSorted((a,b) => a.name.localeCompare(b.name))" class="row">
                                     <div class="col-6"><label class="mr-1"><b>{{clamp_string_middle(tp.name,24)}}</b></label></div>
                                     <!-- would like to format number values in a better way -->
                                     <div class="col-6"><label class="mr-1">{{tp.value}}</label></div>
+                                </div>
+                            </div>
+
+                            <div v-if="[DisplayStyle.Success, DisplayStyle.Missing, DisplayStyle.Null].includes(selected_record.display)" class="col col-3 text-start">
+                                <div class="row">
+                                    <div class="col-6 pb-0"><label class="mr-1"><b>Result</b></label></div>
+                                    <div class="col-6"><label class="mr-1">{{selected_record.result}}</label></div>
+                                </div>
+                                <div v-for="pv in selected_record.performance_variables.filter((pv) => pv.name.substr(0,5) != 'time_').toSorted((a,b) => a.name.localeCompare(b.name))" class="row">
+                                    <div class="col-6"><label class="mr-1"><b>{{clamp_string_middle(pv.name,26)}}</b></label></div>
+                                    <div v-if="pv.value == MISSING" class="col-6">
+                                        <label class="mr-1" style="color: red">missing</label>
+                                    </div>
+                                    <div v-else-if="pv.value == null" class="col-6">
+                                        <label class="mr-1" style="color: red">null</label>
+                                    </div>
+                                    <div v-else class="col-6">
+                                        <label class="mr-1">{{format_value(pv.value)}} {{pv.unit != "(unitless)" ? pv.unit : ""}}</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div v-else class="col col-3 text-start">
+                                <div class="row">
+                                    <div class="col-4 pb-0"><label class="mr-1"><b>Result</b></label></div>
+                                    <div class="col-8"><label class="mr-1" style="color: red">{{selected_record.result}}</label></div>
+                                </div>
+                                <div v-if="selected_record.fail_phase" class="row" >
+                                    <div class="col-4 pb-0"><label class="mr-1"><b>Fail phase</b></label></div>
+                                    <div class="col-8"><label class="mr-1" style="color: red">{{selected_record.fail_phase}}</label></div>
+                                </div>
+                                <div v-if="selected_record.fail_reason" class="row" >
+                                    <div class="col-4 pb-0"><label class="mr-1"><b>Fail reason</b></label></div>
+                                    <div class="col-8"><label class="mr-1" style="color: red">{{clamp_string(selected_record.fail_reason,128)}}</label></div>
                                 </div>
                             </div>
 
@@ -563,7 +571,8 @@
 
 <script setup lang="ts">
 
-import { computed, Ref, ref, ComputedRef, onMounted, toRaw, nextTick } from 'vue';
+import { computed, Ref, ref, ComputedRef, onMounted, toRaw, isReactive, nextTick } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useStore } from 'vuex';
 import Multiselect from 'vue-multiselect';
 import { VueDatePicker } from '@vuepic/vue-datepicker';
@@ -571,7 +580,7 @@ import '@vuepic/vue-datepicker/dist/main.css';
 import * as d3 from "d3";
 import pkg from 'file-saver';
 const {saveAs} = pkg;
-import { ReframeItem,  ReframeStudy, Record, ParameterConfig, sort_eessi_scale_values } from '../store/ReframeModule'
+import { ReframeItem,  ReframeStudy, Record, ParameterConfig, DisplayStyle, sort_eessi_scale_values } from '../store/modules/ReframeModule'
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 //import timezone from 'dayjs/plugin/timezone';
@@ -601,9 +610,6 @@ const LOGSCALE_ZERO = 1e-3;
 // This isn't entirely optimal, as there is a very small chance this
 // is used as a valid value.
 const MISSING = "<missing>";
-const FAILED = "<failed>";
-const SKIPPED = "<skipped>";
-const ABORTED = "<aborted>";
 // Used as Y value for segments of test records that all failed (and so
 // no sensible Y performance value is available)
 const FAILED_Y_VALUE = LOGSCALE_ZERO;
@@ -628,7 +634,6 @@ const unfiltered_parameters : ComputedRef<Array<ParameterConfig>> = computed(()=
 const filtered_parameters = ref([]);
 const num_matching_records = ref(0);
 const num_filtered_records = ref(0);
-const num_success_but_ignored_records = ref(0);
 const fetched_record_stats = ref(new Map<string, number>());
 const filtered_record_stats = ref(new Map<string, number>());
 const processing_data = ref(false);
@@ -655,7 +660,6 @@ const shape_variable = ref('environment')
 const selected_parameter_filters = ref(new Map<string, Array<string|number>>());
 const ignored_grouping_parameters = ref(new Set<string>());
 const instructions = ref("");
-const missing = ref(MISSING);
 
 // Well-defined (and fixed) colors per system node type and environment, for consistency and easy interpretation
 const SYSTEM_TYPE_COLORS = {
@@ -794,8 +798,8 @@ function draw_symbol_failed(ctx)
     ctx.fill();
 }
 
-// Letter in a rectangle
-function draw_symbol_special(ctx, state)
+// Letter/symbol in a rectangle
+function draw_symbol_special(ctx, style)
 {
     const S = 15;
 
@@ -803,17 +807,21 @@ function draw_symbol_special(ctx, state)
     ctx.rect(-S/2, -S/2, S, S);
     ctx.stroke();
 
+    let s = "";
+    if (style == DisplayStyle.Unknown)
+        s = "?";
+    else if (style == DisplayStyle.Missing)
+        s = "M";
+    else if (style == DisplayStyle.Skipped)
+        s = "S";
+    else if (style == DisplayStyle.Aborted)
+        s = "A";
+    else if (style == DisplayStyle.Null)
+        s = "N";
+
     ctx.font = SPECIAL_MARKER_FONT;
     ctx.textBaseline = "middle";
     ctx.textAlign = "center";
-    let s = "";
-    if (state != "<unknown>")
-    {
-        // [S]kip(ed), [A]bort(ed)
-        s = state[0].toUpperCase();
-    }
-    else
-        s = "?";
     ctx.fillText(s, 0, 0);
 }
 
@@ -1764,53 +1772,57 @@ function filter_data()
 
     let matching_records = [];
     let matching_record_count = 0;
-    let success_but_missing_null_nan_count = 0;
 
     fetched_records.value.forEach((r) => {
         const res = r.result;
         if (res == "success")
         {
-            r.performance_variables.every((pv) => {
+            r.performance_variables.forEach((pv) => {
                 if (pv.name == y_variable.value)
                 {
-                    if (pv.value != null && !isNaN(pv.value))
+                    // Propagate Y value on to record, for use during plotting
+                    // XXX We don't check for a NaN value, as that can't be encoded in JSON (even though it is
+                    // a legal javascript value), so can't be present in the records served through the API
+                    if (pv.value == "<unknown>")
                     {
-                        // Propagate Y value on to record, for use during plotting
-                        r.pv_value = pv.value;
-                        r.pv_unit = pv.unit;
-                        matching_records.push(toRaw(r));
-                        matching_record_count++;
+                        console.log("Warning: have record with '<unknown>' result!", r)
+                        r.display = DisplayStyle.Unknown;
                     }
+                    else if (pv.value == null)
+                        r.display = DisplayStyle.Null;
+                    else if (pv.value == MISSING)
+                        r.display = DisplayStyle.Missing;
                     else
-                    {
-                        // Ignore records with missing, null or NaN values
-                        success_but_missing_null_nan_count++;
-                    }
-
-                    return false;
+                        r.display = DisplayStyle.Success;
+                    r.current_value = pv.value;
+                    r.current_unit = pv.unit;
+                    matching_records.push(r);
+                    matching_record_count++;
                 }
-                return true;
             })
         }
+        // Records below are technically not matching the chosen Y variable, but we want to know about 
+        // non-successful tests.
+        // Mark value as failed/skipped/aborted, will update later to nearest value from successful run
         else if (res == "failed" || res == "failure")
         {
-            // Record is technically not matching the chosen Y variable, but we want to know
-            // about failed tests.
-            // Mark value as failed, will update later to nearest value from successful run
-            r.pv_value = FAILED;
-            r.pv_unit = "unitless";
+            r.display = DisplayStyle.Failed;
+            r.current_value = "<failed>";
+            r.current_unit = "unitless";
             matching_records.push(toRaw(r));
         }
         else if (res == "skipped" || res == "skip")
         {
-            r.pv_value = SKIPPED;
-            r.pv_unit = "unitless";
+            r.display = DisplayStyle.Skipped;
+            r.current_value = "<skipped>";
+            r.current_unit = "unitless";
             matching_records.push(toRaw(r));
         }
         else if (res == "aborted" || res == "abort")
         {
-            r.pv_value = ABORTED;
-            r.pv_unit = "unitless";
+            r.display = DisplayStyle.Aborted;
+            r.current_value = "<aborted>";
+            r.current_unit = "unitless";
             matching_records.push(toRaw(r));
         }
         else
@@ -1819,9 +1831,10 @@ function filter_data()
             if (r.hash)
                 s = `${s} (hash ${r.hash})`;
 
-            log_warning(`Unexpected test result value "${res}" on record ${s}, treating as FAILED`);
-            r.pv_value = FAILED;
-            r.pv_unit = "unitless";
+            log_warning(`Unexpected test result value "${res}" on record ${s}`);
+            r.display = DisplayStyle.Unknown;
+            r.current_value = "<unknow>";
+            r.current_unit = "unitless";
             matching_records.push(toRaw(r));
         }
     });
@@ -1841,8 +1854,8 @@ function filter_data()
             temp_ss.add("production");
     });
 
-    // These lists of values are set based on the test selection only, the filter
-    // settings have no influence.
+    // These lists of values are set based on the test selection only (i.e. all tests),
+    // the filter settings have no influence.
     matching_system_values.value = Array.from(temp_sys).toSorted();
     matching_environment_values.value = Array.from(temp_env).toSorted();
     matching_software_stack_values.value = Array.from(temp_ss).toSorted();
@@ -1916,22 +1929,21 @@ function filter_data()
         filtered_records = matching_records;
     }
 
-    console.log('filtered_records', filtered_records);
+    console.log('filtered_records', structuredClone(filtered_records));
 
     // At this point we have a subset of records left, due to the selected filters having
     // been applied above, and records with null/NaN values left out
 
     filtered_record_stats.value = get_record_statistics(filtered_records);
 
-    num_success_but_ignored_records.value = success_but_missing_null_nan_count;
     num_filtered_records.value = filtered_records.length;
 
     // Determine value unit by looking at the first and/or last filtered records (assumes unit is consistent over all records)
     if (filtered_records.length >= 2)
     {
-        let unit = filtered_records[0].pv_unit;
+        let unit = filtered_records[0].current_unit;
         if (unit == "unitless")
-            unit = filtered_records[filtered_records.length-1].pv_unit;
+            unit = filtered_records[filtered_records.length-1].current_unit;
         y_unit.value = unit;
     }
     else
@@ -1972,9 +1984,9 @@ function filter_data()
     visible_records = filtered_records;
     if (!x_is_timestamp())
     {
-        // Beeswarm plot only shows successful tests, so need to filter out
-        // the non-successful ones as the legend entries might contain values
-        // not shown in the plot otherwise
+        // The Beeswarm plot only shows successful tests (as we have no good way to
+        // show non-successful ones). So need to filter out the non-successful
+        // results as the legend entries might contain values not present in the plot otherwise
         visible_records = filtered_records.filter(r => r.result == "success");
     }
 
@@ -2053,7 +2065,16 @@ function filter_data()
 
     // Determine value (Y) extent
 
-    overall_value_extent = d3.extent(visible_records.map(r => r.pv_value));
+    /*visible_records.forEach(r => {
+        if ((typeof r.current_value === 'string' || r.current_value instanceof String) && r.current_value != "<missing>")
+        {
+            console.log('STRING', r);
+        }
+    });*/
+
+    overall_value_extent = d3.extent(visible_records.map(r => {
+        return r.current_value == MISSING ? 0 : r.current_value;
+    }));
     console.log('overall value extent', overall_value_extent);
 
     if (overall_value_extent[0] == overall_value_extent[1])
@@ -2602,14 +2623,15 @@ function update_line_groups()
         // Split into segments, based on success yes/no
         let segments = [];
         let segment = [];
-        let last_result = line_records[0].result == 'success';
+        let last_result = line_records[0].result == 'success' && line_records[0].current_value != null && line_records[0].current_value != MISSING;
 
         line_records.forEach(r => {
-            if ((r.result == 'success') != last_result)
+            let result = r.result == 'success' && r.current_value != null && r.current_value != MISSING;
+            if (result != last_result)
             {
                 // Start new segment
                 segments.push(segment);
-                last_result = r.result == 'success';
+                last_result = result;
                 segment = [r];
             }
             else
@@ -2625,7 +2647,7 @@ function update_line_groups()
         // to get dotted lines to/from the first/last non-successful marker.
         segments.forEach((segment, index) => {
 
-            if (segment[0].result == "success")
+            if (segment[0].result == "success" && segment[0].current_value != null && segment[0].current_value != MISSING)
                 return true;
 
             // Defaults for when there's only a single failed segment, no good value available
@@ -2639,8 +2661,8 @@ function update_line_groups()
                 // Take last successful test value
                 const prev_segment = segments[index-1];
                 const prev_record = prev_segment[prev_segment.length-1];
-                value = prev_record.pv_value;
-                unit = prev_record.pv_unit;
+                value = prev_record.current_value;
+                unit = prev_record.current_unit;
             }
             // First segment has failures, take next successful test value
             // index == 0 at this point
@@ -2648,14 +2670,14 @@ function update_line_groups()
             {
                 const next_segment = segments[index+1];
                 const next_record = next_segment[0];
-                value = next_record.pv_value;
-                unit = next_record.pv_unit;
+                value = next_record.current_value;
+                unit = next_record.current_unit;
             }
 
             // Update the values in the records used during plotting
             segment.forEach(r => {
-                r.pv_value = value;
-                r.pv_unit = unit;
+                r.current_value = value;
+                r.current_unit = unit;
             });
 
             // Add begin/end "records" as needed to link up failure segments
@@ -2683,7 +2705,7 @@ function update_line_groups()
 
     });
 
-    //console.log(line_groups.length, 'line segments', line_groups);
+    console.log(line_groups.length, 'line segments', line_groups);
 }
 
 function epanechnikov(bandwidth)
@@ -2727,8 +2749,8 @@ function update_beeswarm_groups()
         // Initial X value is on the category axes, will be altered left/right by layouting below
         d.x = overall_x_categories.indexOf(x_func(d));
 
-        // Y value is always based on pv_value, and will stay fixed
-        d.y = +d.pv_value;
+        // Y value is always based on current_value, and will stay fixed
+        d.y = +d.current_value;
     });
 
     // For each X category value we create a separate beeswarm plot (group)
@@ -2770,24 +2792,24 @@ function update_beeswarm_groups()
     // Layout each filtered group separately
     filtered_groups.forEach(function(group_records, index) {
 
-        // Sort by increasing pv_value, for computing statistics. This is
+        // Sort by increasing current_value, for computing statistics. This is
         // crucial for d3.quantileSorted() to return correct results.
         group_records.sort(function(a,b) {
-            return (+a.pv_value) - (+b.pv_value);
+            return (+a.current_value) - (+b.current_value);
         });
         console.log('group_records', group_records);
 
-        const min_value = +group_records[0].pv_value;
-        const max_value = +group_records[group_records.length-1].pv_value;
+        const min_value = +group_records[0].current_value;
+        const max_value = +group_records[group_records.length-1].current_value;
         const median_value = d3.median(group_records,
             //@ts-ignore
-            r => +r.pv_value);
+            r => +r.current_value);
         const q1_value = d3.quantileSorted(group_records, 0.25,
             //@ts-ignore
-            r => +r.pv_value);
+            r => +r.current_value);
         const q3_value = d3.quantileSorted(group_records, 0.75,
             //@ts-ignore
-            r => +r.pv_value);
+            r => +r.current_value);
         console.log(`min ${min_value}, q1 ${q1_value}, median ${median_value}, q3 ${q3_value}, max ${max_value}`);
 
         const stats_center_x = overall_x_categories.indexOf(x_func(group_records[0]));
@@ -2952,7 +2974,7 @@ function update_marker_quadtree()
     {
         marker_quadtree = d3.quadtree(filtered_records,
             d => x_scale(d.timestamp),
-            d => protected_y_scale(+d.pv_value));
+            d => protected_y_scale(+d.current_value));
     }
     else
     {
@@ -3218,7 +3240,7 @@ function show_tooltip(event, d)
 
     let s = '<table class="tooltip-table">';
     s += `<tr><td><b>testcase id</b>          <td>${d.id}</tr>`;
-    if (d.hash)
+    if (config.env.VITE_REFRAME_ONLY)
     {
         // EESSI testcase hash
         s += `<tr><td><b>testcase hash</b>       <td>${d.hash}</tr>`;
@@ -3228,7 +3250,16 @@ function show_tooltip(event, d)
         <tr><td><b>timestamp</b>            <td>${TOOLTIP_FORMAT_DATETIME_UTC(d.timestamp)}</tr>
         `;
 
-    if (d.result != "success")
+    if ([DisplayStyle.Success, DisplayStyle.Missing, DisplayStyle.Null].includes(d.display))
+    {
+        if (d.display == DisplayStyle.Success)
+            s += `<tr><td><b>${y_variable.value}</b>  <td><b>${VALUE_FORMAT.format(d.current_value)} ${y_unit.value}</b></tr>`;
+        else if (d.display == DisplayStyle.Missing)
+            s += `<tr><td><b>${y_variable.value}</b>  <td><b style="color: red">missing</b></tr>`;
+        else
+            s += `<tr><td><b>${y_variable.value}</b>  <td><b style="color: red">null</b></tr>`;
+    }
+    else
     {
         const r = d.result.replace("<", "&lt;").replace(">", "&gt;");
         s += `<tr><td><b>result</b>             <td style="color: red">${r}`;
@@ -3239,8 +3270,6 @@ function show_tooltip(event, d)
         if (d.fail_reason)
             s += `<tr><td><b>fail reason</b>    <td style="color: red">${clamp_string(d.fail_reason)}</tr>`;
     }
-    else
-        s += `<tr><td><b>${y_variable.value}</b>  <td><b>${VALUE_FORMAT.format(d.pv_value)} ${y_unit.value}</b></tr>`;
 
     s += `
         <tr style="background-color: lightgrey"><td><b>system</b>               <td>${string_value(d.system)}</tr>
@@ -3279,7 +3308,7 @@ function show_tooltip(event, d)
     const rect = tooltip_div.node().getBoundingClientRect()
 
     //console.log('tooltip', x, y);
-    const tooltip_width = 550;
+    const tooltip_width = 450;
     const right = x - 20;
     const left = right - tooltip_width;
     let top = y - 70;
@@ -3768,18 +3797,8 @@ function paramGetString(v, regexp: RegExp)
     return v;
 }
 
-// Parse the URL query string into the same shape vue-router's route.query had
-function parse_url_query(): { [key: string]: string | string[] }
-{
-    const query: { [key: string]: string | string[] } = {};
-    const params = new URLSearchParams(window.location.search);
-    for (const key of new Set(params.keys()))
-    {
-        const values = params.getAll(key);
-        query[key] = values.length == 1 ? values[0] : values;
-    }
-    return query;
-}
+const router = useRouter();
+const route = useRoute();
 
 onMounted(async () => {
 
@@ -3810,7 +3829,9 @@ onMounted(async () => {
     // Parse URL params
     //
 
-    const query = parse_url_query();
+    // router is async so we wait for it to be ready
+    await router.isReady()
+    const query = route.query;
     console.log('query', query);
 
     let handled_params = new Set();
@@ -4180,9 +4201,10 @@ if(!import.meta.env.SSR){
 function view_draw(redraw_plot=true)
 {
     const t0 = new Date().getTime();
+    let points_drawn = 0;
 
     if (redraw_plot)
-        draw_plot(plot_context, color_map, line_groups);
+        points_drawn = draw_plot(plot_context, color_map, line_groups);
 
     view_context.resetTransform();
     //view_context.imageSmoothingEnabled = false;   // No effect here
@@ -4207,7 +4229,7 @@ function view_draw(redraw_plot=true)
         if (x_is_timestamp())
         {
             cx = x_scale(highlighted_record.timestamp);
-            cy = protected_y_scale(+highlighted_record.pv_value);
+            cy = protected_y_scale(+highlighted_record.current_value);
         }
         else
         {
@@ -4236,7 +4258,7 @@ function view_draw(redraw_plot=true)
             if (x_is_timestamp())
             {
                 cx = x_scale(SR.timestamp);
-                cy = protected_y_scale(+SR.pv_value);
+                cy = protected_y_scale(+SR.current_value);
             }
             else
             {
@@ -4302,7 +4324,7 @@ function view_draw(redraw_plot=true)
         view_context.fillStyle = "magenta";
         view_context.textAlign = "left";
         view_context.textBaseline = "top";
-        view_context.fillText(`view draw: ${t1-t0}ms`, 5, 5);
+        view_context.fillText(`view draw: ${t1-t0}ms (${points_drawn} points)`, 5, 5);
         view_context.fillText(`view canvas: rendered ${view_canvas.width} x ${view_canvas.height}, displayed ${VIEW_WIDTH.toFixed(2)} x ${VIEW_HEIGHT.toFixed(2)}, devicePixelRatio = ${window.devicePixelRatio.toFixed(2)}`,
             5, 20);
         view_context.fillText(`view margins: left ${VIEW_MARGIN_LEFT}, right ${VIEW_MARGIN_RIGHT}`, 5, 35);
@@ -4316,6 +4338,7 @@ const CLIP_MARGIN = 5;
 
 function draw_line_graph(ctx)
 {
+    // Clip rectangle. Slightly larger than the graph area to allow markers to be less clipped
     const GRAPH_CLIPPED_LEFT = VIEW_MARGIN_LEFT-CLIP_MARGIN;
     const GRAPH_CLIPPED_TOP = VIEW_MARGIN_TOP-CLIP_MARGIN;
     const GRAPH_CLIPPED_WIDTH = GRAPH_WIDTH+2*CLIP_MARGIN;
@@ -4323,8 +4346,6 @@ function draw_line_graph(ctx)
     const GRAPH_CLIPPED_RIGHT = GRAPH_CLIPPED_LEFT + GRAPH_CLIPPED_WIDTH - 1;
     const GRAPH_CLIPPED_BOTTOM = GRAPH_CLIPPED_TOP + GRAPH_CLIPPED_HEIGHT - 1;
 
-    // Clip rectangle. Slightly larger than the graph area to allow markers to be
-    // less clipped
     ctx.beginPath();
     ctx.rect(GRAPH_CLIPPED_LEFT, GRAPH_CLIPPED_TOP, GRAPH_CLIPPED_WIDTH, GRAPH_CLIPPED_HEIGHT);
     ctx.clip();
@@ -4335,9 +4356,12 @@ function draw_line_graph(ctx)
 
     // Lines
 
+    console.log(structuredClone(line_groups))
+
     line_groups.forEach(line => {
         let d_prev = line[0];
-        let use_failure_style = d_prev.result != "success";
+
+        let use_failure_style = d_prev.display != DisplayStyle.Success;
         let last_color_func = color_func(d_prev);
 
         ctx.setLineDash(use_failure_style ? [2,3] : []);
@@ -4349,13 +4373,16 @@ function draw_line_graph(ctx)
         ctx.strokeStyle = color_map[color_func(d_prev)] + 'e5';
 
         ctx.beginPath();
-        ctx.moveTo(x_scale(d_prev.timestamp), protected_y_scale(+d_prev.pv_value));
+        ctx.moveTo(x_scale(d_prev.timestamp), protected_y_scale(+d_prev.current_value));
 
         for (let i = 1; i < line.length; i++)
         {
             const d = line[i];
-            const need_failure_style = (d_prev.result != "success") || (d.result != "success");
+
+            const need_failure_style = d_prev.display != DisplayStyle.Success || d.display != DisplayStyle.Success;
             const current_color_func = color_func(d);
+
+            console.log('failure style', i, need_failure_style, d)
 
             if (need_failure_style != use_failure_style)
             {
@@ -4364,7 +4391,7 @@ function draw_line_graph(ctx)
 
                 // Start new path, from previous point
                 ctx.beginPath();
-                ctx.moveTo(x_scale(d_prev.timestamp), protected_y_scale(+d_prev.pv_value));
+                ctx.moveTo(x_scale(d_prev.timestamp), protected_y_scale(+d_prev.current_value));
 
                 // Set line style (after beginPath)
                 ctx.setLineDash(need_failure_style ? [2,3] : []);
@@ -4373,7 +4400,7 @@ function draw_line_graph(ctx)
                 use_failure_style = need_failure_style;
             }
 
-            ctx.lineTo(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
+            ctx.lineTo(x_scale(d.timestamp), protected_y_scale(+d.current_value));
 
             if (current_color_func != last_color_func)
             {
@@ -4381,7 +4408,7 @@ function draw_line_graph(ctx)
                 ctx.stroke();
                 ctx.strokeStyle = color_map[color_func(d)] + 'e5';
                 ctx.beginPath();
-                ctx.moveTo(x_scale(d.timestamp), protected_y_scale(+d.pv_value));
+                ctx.moveTo(x_scale(d.timestamp), protected_y_scale(+d.current_value));
             }
 
             last_color_func = current_color_func;
@@ -4398,7 +4425,7 @@ function draw_line_graph(ctx)
     const saved_transform = ctx.getTransform();
     filtered_records.forEach(d => {
         const x = x_scale(d.timestamp);
-        const y = protected_y_scale(+d.pv_value);
+        let y = d.current_value == MISSING ? GRAPH_CLIPPED_BOTTOM : protected_y_scale(+d.current_value);
         // Do manual culling here, to avoid a lot of draw and transform calls when zoomed in
         // Is probably a minor speed up, line drawing would benefit more, but is somewhat
         // more complex to implement efficiently.
@@ -4407,8 +4434,9 @@ function draw_line_graph(ctx)
             ctx.translate(x, y);
             ctx.fillStyle = ctx.strokeStyle = color_map[color_func(d)];
 
-            const res = d.result;
-            if (res == "success")
+            const style = d.display;
+
+            if (style == DisplayStyle.Success)
             {
                 const draw_func = symbol_generator_map[shape_func(d)];
 
@@ -4416,19 +4444,16 @@ function draw_line_graph(ctx)
                 draw_func(ctx);
                 ctx.fill();
             }
-            else if (res == "failed" || res == "failure")
+            else if (style == DisplayStyle.Failed)
                 draw_symbol_failed(ctx);
-            else if (res == "skipped" || res == "skip" || res == "aborted" || res == "abort" || res == "<unknown>")
-                draw_symbol_special(ctx, res);
             else
-            {
-                console.warn(`Don't have a specific shape for test state '${res}', showing as failed`);
-                draw_symbol_failed(ctx);
-            }
+                draw_symbol_special(ctx, style);
 
             ctx.setTransform(saved_transform);
         }
     });
+
+    return filtered_records.length;
 }
 
 function draw_beeswarm_graph(ctx)
@@ -4484,10 +4509,14 @@ function draw_beeswarm_graph(ctx)
                 ctx.lineTo(x+HALF_BOX_WIDTH, p_median_y);
             ctx.stroke();
         });
+
+        return 0;
     }
     else
     {
         const saved_transform = ctx.getTransform();
+
+        let points_drawn = 0;
 
         filtered_records.forEach(d => {
             const x = x_scale(d.x);
@@ -4508,6 +4537,8 @@ function draw_beeswarm_graph(ctx)
                     ctx.beginPath();
                     draw_func(ctx);
                     ctx.fill();
+
+                    points_drawn++;
                 }
                 // XXX need to figure out a good way to show failed tests (or even if we should show them).
                 // they're also not included in the beeswarm records being layed out anyway
@@ -4517,6 +4548,8 @@ function draw_beeswarm_graph(ctx)
                 ctx.setTransform(saved_transform);
             }
         });
+
+        return points_drawn;
     }
 }
 
@@ -4538,6 +4571,8 @@ quite good, even for large numbers of points.
 function draw_plot(ctx, color_map, line_groups)
 {
     console.log('draw_plot()')
+
+    let points_drawn = 0;
 
     ctx.resetTransform();
     //ctx.translate(0.5, 0.5);
@@ -4563,7 +4598,7 @@ function draw_plot(ctx, color_map, line_groups)
             ctx.fillText(l, x, y);
             y += 20;
         });
-        return;
+        return 0;
     }
     else if (test.value == '')
     {
@@ -4572,7 +4607,7 @@ function draw_plot(ctx, color_map, line_groups)
         ctx.textBaseline = "middle";
         ctx.fillStyle = "black";
         ctx.fillText("No test selection made yet, see instructions below under Help", VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, VIEW_MARGIN_TOP+GRAPH_HEIGHT/2);
-        return;
+        return 0;
     }
     else if (x_is_timestamp() && line_groups.length == 0)
     {
@@ -4582,7 +4617,7 @@ function draw_plot(ctx, color_map, line_groups)
         ctx.fillStyle = "black";
         ctx.fillText("No records to show", VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, VIEW_MARGIN_TOP+GRAPH_HEIGHT/2);
         ctx.fillText("(either none in the retrieved selection, or none left after filtering)", VIEW_MARGIN_LEFT+GRAPH_WIDTH/2, VIEW_MARGIN_TOP+GRAPH_HEIGHT/2+20);
-        return;
+        return 0;
     }
 
     // Axes and grid
@@ -4675,7 +4710,7 @@ function draw_plot(ctx, color_map, line_groups)
         // Tick labels
         if (y_percentage_mode.value)
         {
-            const R = +selected_record.value.pv_value;
+            const R = +selected_record.value.current_value;
             let max_perc = 100 * (y_scale.domain()[1] - R) / R;
             let min_perc = 100 * (y_scale.domain()[0] - R) / R;
             console.log(`value ${R}, extent ${y_scale.domain()}`)
@@ -4759,9 +4794,9 @@ function draw_plot(ctx, color_map, line_groups)
     // Draw the graph content itself
     ctx.save();
         if (x_is_timestamp())
-            draw_line_graph(ctx);
+            points_drawn = draw_line_graph(ctx);
         else
-            draw_beeswarm_graph(ctx);
+            points_drawn = draw_beeswarm_graph(ctx);
     ctx.restore();
 
     // X and Y zoom brushes
@@ -4975,6 +5010,8 @@ function draw_plot(ctx, color_map, line_groups)
     ctx.restore();
 
     console.log('draw_plot() drawing done')
+
+    return points_drawn;
 }
 
 function
@@ -5473,7 +5510,6 @@ span.multiselect__tag {
 .multiselect__current {
     line-height: 16px;
     min-height: 20px;
-    color: #f00;
 }
 
 .multiselect__select {
@@ -5487,6 +5523,8 @@ span.multiselect__tag {
 .multiselect__option {
     min-height: 20px;
     line-height: 16px;
+    background: #eee;
+    color: black;
 }
 
 .multiselect__option::after {
@@ -5495,6 +5533,11 @@ span.multiselect__tag {
 
 .multiselect__option--highlight {
     background: rgb(40, 167, 69);
+    color: white;
+}
+
+.multiselect__content-wrapper {
+  border-color: #ccc;
 }
 
 /* The rectangle with the caret */

@@ -1,4 +1,5 @@
 import * as d3 from "d3";
+import { markRaw } from "vue";
 
 const MISSING = "<missing>";
 
@@ -46,6 +47,17 @@ interface TestParameter {
   value: any,
 }
 
+// Note: state for the currently shown performance value only!
+enum DisplayStyle {
+    Success,            // Successful test, including available performance value
+    Failed,             // Failed test
+    Aborted,            // Aborted test
+    Skipped,            // Skipped test
+    Missing,            // Successful test, but missing currently selected performance value
+    Null,               // Successful test, but performance value is null
+    Unknown,            // Successful test, but performance value is "<unknown>"
+}
+
 interface Record {
   id: string,
   hash: string,
@@ -68,12 +80,15 @@ interface Record {
   test_suite_version: string,
   test_suite_branch: string,
   tags: string[],
-  // Not set here, but in the view
-  pv_unit: string,
-  pv_value: string,
+  // Not set here, but in the view based on interaction. This is used for easier access to the current
+  // value being plotted (which will always be only a single one) instead of having to
+  // access the current value through performance_variables[] on each draw call.
+  current_unit: string,
+  current_value: string,
   // For rendering
   x: number,
   y: number,
+  display: DisplayStyle,
 }
 
 interface ReframeState {
@@ -244,7 +259,7 @@ export default function createStoreModule(options: Options = { apiBase: ''}, aut
         state.currentQuery = payload;
       },
       SET_CURRENT_RECORDS(state: ReframeState, payload: Record[]): void {
-        state.currentRecords = payload;
+        state.currentRecords = markRaw(payload);
       },
       SET_CURRENT_RECORDS_DATE_RANGE(state: ReframeState, date_range: Date[]): void {
         state.currentRecordDateRange = date_range;
@@ -503,4 +518,10 @@ export default function createStoreModule(options: Options = { apiBase: ''}, aut
   }
 }
 
-export {type ReframeState, type ReframeItem, type ReframeStudy, type Record, type ParameterConfig, sort_eessi_scale_values}
+export {
+    type ReframeState, type ReframeItem, type ReframeStudy,
+    type Record,
+    type ParameterConfig,
+    DisplayStyle,
+    sort_eessi_scale_values
+}

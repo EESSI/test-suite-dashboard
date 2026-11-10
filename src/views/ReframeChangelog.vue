@@ -7,8 +7,14 @@
         <li>See <a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/?label_name%5B%5D=reframe">here</a> for the full issue list (internal SURF gitlab)</li>
     </ul>
     <h4 style="text-align: center">Changelog</h4>
-    <b>Updates 2 August 2026</b>
+    <b>Updates 2 August - 14 October 2026 (unreleased)</b>
     <ul>
+        <li>Refactor the way test results are displayed, including better handling of successful tests that had a missing or null result. Only successful tests that produced a non-null value are now shown as dot markers, all other records are shown with an appropriate marker.</li>
+        <li>Show the performance variables and test parameters of the selected record in sorted order</li>
+        <li>In the selected record panel show the test parameters column before the performance variables</li>
+        <li>Added a bit of background color to the filtering multi-select drop-downs, to make the selection list stand out more</li>
+        <li>Trimmed empty space from the hover tooltip</li>
+        <li>Make some of the descriptions in the record statistics a bit more explicit, to avoid confusion (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/256">#256</a>)</li>
         <li>Fix an issue where the continuous color scale shows fewer value labels than optimal (<a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/255">#255</a>)</li>
     </ul>
     <b>Updates 3-21 August 2026 (release 0.3.1)</b>
