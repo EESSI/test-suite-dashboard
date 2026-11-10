@@ -4390,8 +4390,6 @@ function draw_line_graph(ctx)
             const need_failure_style = d_prev.display != DisplayStyle.Success || d.display != DisplayStyle.Success;
             const current_color_func = color_func(d);
 
-            console.log('failure style', i, need_failure_style, d)
-
             if (need_failure_style != use_failure_style)
             {
                 // Stroke line up to this point since the style will change
