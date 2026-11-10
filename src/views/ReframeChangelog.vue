@@ -7,9 +7,10 @@
         <li>See <a href="https://git.ia.surf.nl/visalisation/hpc-dashboards/hpc-dashboards-frontend/-/issues/?label_name%5B%5D=reframe">here</a> for the full issue list (internal SURF gitlab)</li>
     </ul>
     <h4 style="text-align: center">Changelog</h4>
-    <b>Updates 2 August - 14 October 2026 (unreleased)</b>
+    <b>Updates 2 August - 10 November 2026 (unreleased)</b>
     <ul>
         <li>Refactor the way test results are displayed, including better handling of successful tests that had a missing or null result. Only successful tests that produced a non-null value are now shown as dot markers, all other records are shown with an appropriate marker.</li>
+        <li>When one or more URL parameters/filters are set, but there is no option to filter on the production software stack, do not activate the production stack filter (<a href="https://git.ia.surf.nl/hpcv-services/containers/hpc-dashboards-frontend/-/work_items/259">#259</a>). In the previous situation this lead to the state captured in the URL not reproducing the actual plot, as the production filter was activated in all cases.</li>
         <li>Show the performance variables and test parameters of the selected record in sorted order</li>
         <li>In the selected record panel show the test parameters column before the performance variables</li>
         <li>Added a bit of background color to the filtering multi-select drop-downs, to make the selection list stand out more</li>

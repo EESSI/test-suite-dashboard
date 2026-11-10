@@ -1356,7 +1356,10 @@ function process_fetched_records()
             if (value == 'production')
             {
                 if (have_production_software_stack.value)
-                    new_software_stacks_filter.push('production');
+                {
+                    if (!have_url_parameters())
+                        new_software_stacks_filter.push('production');
+                }
                 else if (filters_set_by_url.has('software_stack'))
                     log_warning(`No records have value "production" for parameter "software_stack"", ignoring value (URL)`);
             }
@@ -1381,7 +1384,7 @@ function process_fetched_records()
 
         software_stack.value = new_software_stacks_filter;
     }
-    else if (have_production_software_stack.value)
+    else if (have_production_software_stack.value && !have_url_parameters())
     {
         software_stack.value = [ 'production' ];
     }
@@ -3809,6 +3812,11 @@ function parse_url_query(): { [key: string]: string | string[] }
     return query;
 }
 
+function have_url_parameters()
+{
+    return (options_set_by_url.size + filters_set_by_url.size) > 0;
+}
+
 onMounted(async () => {
 
     // Plot setup
@@ -3838,7 +3846,6 @@ onMounted(async () => {
     // Parse URL params
     //
 
-    // router is async so we wait for it to be ready
     const query = parse_url_query();
     console.log('query', query);
 
