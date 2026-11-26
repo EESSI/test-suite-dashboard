@@ -7,7 +7,7 @@ import 'bootstrap/dist/css/bootstrap.min.css'
 import App from './App.vue'
 
 const store = createStore({
-  modules: { reframe: createStoreModule({'apiBase': import.meta.env.VITE_REFRAME_API_ENDPOINT}) },
+  modules: { reframe: createStoreModule({'apiBase': import.meta.env.VITE_REFRAME_API_ENDPOINT ?? '/reframe-api'}) },
 })
 
 const app = createApp(App)

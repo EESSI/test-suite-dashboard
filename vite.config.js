@@ -16,7 +16,13 @@ export default defineConfig(({ mode }) => {
                 '@': fileURLToPath(new URL('./src', import.meta.url)),
             }
         },
-        build:{
+        // `vite build` builds the plugin library into dist/ (see package.json exports),
+        // `vite build --mode app` builds the standalone application (index.html) into dist-app/
+        build: mode === 'app' ? {
+            target: 'esnext',
+            minify: true,
+            outDir: 'dist-app',
+        } : {
             target: 'esnext',
             minify: true,
             lib: {
